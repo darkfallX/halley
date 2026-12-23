@@ -103,4 +103,15 @@ export const MIGRATIONS = [
     primary key (network, from_ledger)
   );
   `,
+  `
+  -- Answers to "how much can safely go this way?", kept so that each one can be looked up again.
+  create table capacity_reports (
+    id text primary key,
+    question text not null,
+    created_at timestamptz not null default now(),
+    digest text not null,
+    body jsonb not null
+  );
+  create index capacity_by_question on capacity_reports (question, created_at desc);
+  `,
 ]

@@ -1,7 +1,8 @@
 import { readFile, readdir } from 'node:fs/promises'
 import { Keypair, TransactionBuilder, nativeToScVal, scValToNative, xdr, Address } from '@stellar/stellar-sdk'
 import { beforeEach, expect, it } from 'vitest'
-import { NoAnswer, ReadOnlyNetwork, agree, confirm, follow, observe, shortfall, type Reading, type Watch } from '../src/index.ts'
+import { NoAnswer } from '@orbit/market'
+import { ReadOnlyNetwork, agree, capacity, confirm, follow, observe, type Reading, type Watch } from '../src/index.ts'
 
 const watch: Watch = JSON.parse(await readFile('config/mainnet/watch.json', 'utf8'))
 const NOW = Date.UTC(2026, 11, 23, 13)
@@ -24,6 +25,13 @@ const fresh = () => ({
   dex: { 'USDC>EURC': 0.93, 'EURC>XLM': 10.7, 'XLM>USDC': 0.1, 'EURC>USDC': 1.07 } as Record<string, number>,
   dexPath: {} as Record<string, string[]>,
   soroswap: 0.93,
+  /** The Soroswap pool's coins, [USDC, EURC], and an error it could be hiding. */
+  pool: [8_000n * 10_000_000n, 7_476n * 10_000_000n],
+  poolLie: 0n,
+  dexDepth: Infinity,
+  turnAway: 0,
+  atOnce: 0,
+  mostAtOnce: 0,
   blend: { status: 1, cash: 10n ** 15n },
   code: {} as Record<string, string>,
 })
@@ -38,6 +46,10 @@ const pretend: typeof fetch = async (input, init) => {
   const rpc = world.rpc[url.href.replace(/\/$/, '')]
   if (rpc) {
     if (!rpc.up) throw new Error('connection refused')
+    world.mostAtOnce = Math.max(world.mostAtOnce, ++world.atOnce)
+    await new Promise(done => setTimeout(done, 0))
+    world.atOnce--
+    if (body.method === 'simulateTransaction' && world.turnAway-- > 0) return reply({ jsonrpc: '2.0', id: 1, error: { message: 'preflight queue full; retry later' } })
     const result = await answer(body.method, body.params, rpc)
     return reply({ jsonrpc: '2.0', id: 1, result })
   }
@@ -58,7 +70,7 @@ const pretend: typeof fetch = async (input, init) => {
   const rate = world.dex[`${from}>${to}`]
   const out = to === 'XLM' ? {} : { destination_asset_code: to, destination_asset_issuer: watch.assets[to as 'USDC'].issuer }
   const path = (world.dexPath[`${from}>${to}`] ?? []).map(c => ({ asset_code: c, asset_issuer: watch.assets[c as 'USDC'].issuer }))
-  return reply({ _embedded: { records: rate ? [{ destination_amount: (Number(url.searchParams.get('source_amount')) * rate).toFixed(7), path, ...out }] : [] } })
+  return reply({ _embedded: { records: rate && Number(url.searchParams.get('source_amount')) <= world.dexDepth ? [{ source_amount: url.searchParams.get('source_amount'), destination_amount: (Number(url.searchParams.get('source_amount')) * rate).toFixed(7), path, ...out }] : [] } })
 }
 
 async function answer(question: string, params: any, rpc: { age: number; passphrase: string }) {
@@ -83,6 +95,12 @@ async function answer(question: string, params: any, rpc: { age: number; passphr
   const value = (() => {
     if (contract === watch.contracts.reflector.id) return { price: world.reflector[args[0][1]], timestamp: stamp }
     if (contract === watch.contracts.redstone.id) return { price: world.redstone[coinOf(args[0][1])], timestamp: stamp }
+    if (method === 'get_reserves') return world.pool
+    if (method === 'token_0') return new Address(watch.assets.USDC.contract)
+    if (method === 'router_get_amounts_out' && world.soroswap === 0) {
+      const kept = args[0] - (args[0] * 3n + 999n) / 1000n
+      return [args[0], (kept * world.pool[1]!) / (world.pool[0]! + kept) - world.poolLie]
+    }
     if (method === 'router_get_amounts_out') return [args[0], BigInt(Math.floor(Number(args[0]) * world.soroswap))]
     if (method === 'get_config') return { status: world.blend.status }
     if (method === 'get_reserve') return { config: { enabled: true, supply_cap: 10n ** 16n }, data: { b_rate: 1_163_397_152_398n, b_supply: 10n ** 13n } }
@@ -94,6 +112,7 @@ async function answer(question: string, params: any, rpc: { age: number; passphr
 }
 /** Amounts are i128 on Stellar, and everything else keeps its obvious type. */
 function native(v: any): xdr.ScVal {
+  if (v instanceof Address) return v.toScVal()
   if (Array.isArray(v)) return xdr.ScVal.scvVec(v.map(native))
   if (typeof v === 'bigint') return nativeToScVal(v, { type: 'i128' })
   if (typeof v === 'number') return xdr.ScVal.scvU32(v)
@@ -105,7 +124,7 @@ beforeEach(() => {
   world = fresh()
   requests = []
 })
-const network = () => new ReadOnlyNetwork({ ...watch, amounts: ['1', '100'] }, pretend)
+const network = () => new ReadOnlyNetwork({ ...watch, amounts: ['1', '100'] }, pretend, 1)
 const look = async () => {
   const seen = await observe(network(), undefined, NOW)
   return { seen, lap: (route: string) => seen.laps.find(l => l.route === route)! }
@@ -142,14 +161,15 @@ it('refuses to send even a perfectly good signed transaction', async () => {
 })
 
 it('has no way to sign: the package never loads keys, wallets or the sending code', async () => {
-  const files = await readdir('packages/mirror/src')
-  const text = (await Promise.all(files.map(f => readFile(`packages/mirror/src/${f}`, 'utf8')))).join('\n')
-  expect([...new Set([...text.matchAll(/from '([^.'][^']*)'/g)].map(m => m[1]))].sort()).toEqual(['@orbit/domain', '@orbit/sdk', '@stellar/stellar-sdk'])
+  const source = async (name: string) => (await Promise.all((await readdir(`packages/${name}/src`)).map(f => readFile(`packages/${name}/src/${f}`, 'utf8')))).join('\n')
+  const [text, market] = [await source('mirror'), await source('market')]
+  expect([...new Set([...market.matchAll(/from '([^.'][^']*)'/g)].map(m => m[1]))].sort()).toEqual(['@orbit/domain', '@orbit/sdk'])
+  expect([...new Set([...text.matchAll(/from '([^.'][^']*)'/g)].map(m => m[1]))].sort()).toEqual(['@orbit/domain', '@orbit/market', '@orbit/sdk', '@stellar/stellar-sdk'])
   const used = [...text.matchAll(/import (?:type )?\{([^}]*)\} from '@stellar\/stellar-sdk'/g)].flatMap(m => m[1]!.split(',').map(s => s.trim()))
   expect([...new Set(used)].sort()).toEqual(['Account', 'Address', 'Contract', 'StrKey', 'TransactionBuilder', 'scValToNative', 'xdr'])
   expect(text).not.toMatch(/\.sign\(|import\(|require\(/)
   const { dependencies } = JSON.parse(await readFile('packages/mirror/package.json', 'utf8'))
-  expect(Object.keys(dependencies).sort()).toEqual(['@orbit/domain', '@orbit/sdk', '@stellar/stellar-sdk'])
+  expect(Object.keys(dependencies).sort()).toEqual(['@orbit/domain', '@orbit/market', '@orbit/sdk', '@stellar/stellar-sdk'])
   expect(Keypair).toBeDefined() // the library has one, and the package above does not take it
 })
 
@@ -179,7 +199,7 @@ it('old prices are not used, and with too few left the answer is unknown, not ba
   world.kraken.EURC = null
   const { seen, lap } = await look()
   expect(seen.prices.EURC!.usd).toBeNull()
-  expect(lap('R03')).toMatchObject({ state: 'unknown', returned: null, why: 'no agreed price for EURC' })
+  expect(lap('R03')).toMatchObject({ state: 'unknown', returned: null, why: 'no agreed price for USDC in EURC' })
   expect(lap('R03').stops[0]!.fault).toBe('prices')
   expect(lap('R04').state).toBe('healthy') // the same coin back needs no price
 })
@@ -254,6 +274,16 @@ it('switches to a backup when a provider is down, behind, or on the wrong networ
   expect(blind.problems[0]).toContain('different network')
 })
 
+it('waits its turn, and tries again when a busy provider turns it away', async () => {
+  world.turnAway = 6
+  const { seen } = await look()
+  expect(seen.laps.every(l => l.state === 'healthy')).toBe(true)
+  expect(world.mostAtOnce).toBeLessThanOrEqual(5)
+  world.turnAway = 10_000
+  const stuck = (await look()).lap('R03')
+  expect(stuck).toMatchObject({ state: 'unknown' }) // still our problem, never the market's
+})
+
 it('will not add up answers from different moments', async () => {
   world.horizon.ledger = 990
   const { seen } = await look()
@@ -271,13 +301,6 @@ it('steadies the public answer', () => {
   expect(confirm(['healthy', 'healthy', 'healthy', 'unknown', 'stale', 'unknown'])).toBe('unknown')
 })
 
-it('rounds a loss against us', () => {
-  expect(shortfall(10_000n, 9_999n)).toBe(1)
-  expect(shortfall(1_000_000n, 999_999n)).toBe(1)
-  expect(shortfall(1_000_000n, 1_000_001n) + 0).toBe(0)
-  expect(shortfall(10_000n, 0n)).toBe(10_000)
-})
-
 it('reports a stretch of history it can no longer get', async () => {
   const pages: object[] = []
   const net = network()
@@ -290,4 +313,43 @@ it('reports a stretch of history it can no longer get', async () => {
   expect(await follow(net, at, 900)).toMatchObject({ gap: null })
   expect(pages).toMatchObject([{ startLedger: 500 }, { startLedger: 895 }])
   await expect(network().provider(NOW + 3_600_000)).rejects.toThrow(NoAnswer)
+})
+
+// --- How much can go ---
+
+it('finds the real limits: exact for the pool, sampled for the open market', async () => {
+  world.soroswap = 0
+  world.dexDepth = 43_210
+  const report = await capacity(network(), 'USDC', 'EURC', { amount: 2_500_0000000n }, undefined, NOW)
+  expect(report.best).toBe('dex')
+  const [dex, pool] = report.candidates
+  expect(dex).toMatchObject({ id: 'dex', certainty: 'sampled', limitedBy: { reason: 'no_depth' } })
+  expect(Number(dex!.largestPassing) / 1e7).toBeGreaterThan(43_210 * 0.95)
+  expect(Number(dex!.largestPassing) / 1e7).toBeLessThanOrEqual(43_210)
+  expect(pool).toMatchObject({ certainty: 'exact', limitedBy: { reason: 'below_floor' }, asked: { verdict: 'fail' } })
+  expect(pool!.checks).toHaveLength(3)
+  expect(pool!.checks.every(c => c.match)).toBe(true)
+  expect(requests.every(r => r.method === 'GET' || r.question !== 'sendTransaction')).toBe(true)
+})
+
+it('does not call the pool exact if Soroswap itself gives a different answer', async () => {
+  world.soroswap = 0
+  world.poolLie = 1n
+  const report = await capacity(network(), 'USDC', 'EURC', {}, undefined, NOW)
+  expect(report.candidates.find(c => c.id === 'soroswap')!.certainty).toBe('sampled')
+  expect(report.problems.join()).toContain('not exact')
+})
+
+it('lets a visitor tighten the limit but never loosen it', async () => {
+  const limit = async (bps?: number) => (await capacity(network(), 'USDC', 'EURC', {}, bps, NOW)).limits.stopLossBps
+  expect([await limit(), await limit(50), await limit(9_000)]).toEqual([300, 50, 300])
+  await expect(capacity(network(), 'USDC', 'DOGE', {}, undefined, NOW)).rejects.toThrow('cannot go')
+})
+
+it('finds the limit of a round trip', async () => {
+  world.dexDepth = 5_000
+  const report = await capacity(network(), 'USDC', 'USDC', {}, undefined, NOW)
+  expect(report.candidates.map(c => c.id).sort()).toEqual(['R02', 'R03', 'R04'])
+  expect(report.candidates.find(c => c.id === 'R04')).toMatchObject({ certainty: 'exact', firstFailing: null })
+  expect(report.candidates.find(c => c.id === 'R02')!.limitedBy).toMatchObject({ venue: 'Stellar DEX', reason: 'no_depth' })
 })

@@ -1,14 +1,15 @@
 import { parseUnits } from '@orbit/domain'
 import type { Observation, PaperState, Price } from '@orbit/sdk'
-import { ROUTES, paperLap } from './lap.ts'
-import { Look, NoAnswer, type ReadOnlyNetwork } from './network.ts'
-import { fairPrice, type FairPrice } from './prices.ts'
+import { NoAnswer, trip } from '@orbit/market'
+import { LAPS, type Prices, judge, lapCandidates } from './lap.ts'
+import type { Look, ReadOnlyNetwork } from './network.ts'
+import { type FairPrice, fairPrice } from './prices.ts'
 import type { Coin } from './watch.ts'
 
-const COINS: Coin[] = ['USDC', 'EURC', 'XLM']
+export const COINS: Coin[] = ['USDC', 'EURC', 'XLM']
 
 /** Looks at everything once. It always gives back a record, even when we could see nothing. */
-export async function observe(network: ReadOnlyNetwork, routes: string[] = ROUTES.map(r => r.id), now = Date.now()): Promise<Observation> {
+export async function observe(network: ReadOnlyNetwork, routes: string[] = LAPS.map(r => r.id), now = Date.now()): Promise<Observation> {
   const { watch } = network
   const blank: Observation = { network: 'mainnet', kind: 'read-only', at: new Date(now).toISOString(), provider: null, skippedProviders: [], ledgers: null, prices: {}, issuers: {}, laps: [], changedCode: [], problems: [], inputs: [] }
   let look: Look
@@ -29,19 +30,20 @@ export async function observe(network: ReadOnlyNetwork, routes: string[] = ROUTE
     Promise.all(issued.map(async i => [i.coin, await noted(`${i.coin} issuer`, look.get(`${watch.horizon}/accounts/${i.issuer}`).then(r => powers(r.json)), null)] as const)),
     ...COINS.map(coin => fairPrice(look, coin, Math.floor(now / 1000))),
   ])
-  const prices = Object.fromEntries(COINS.map((c, i) => [c, found[i]!])) as Record<Coin, FairPrice>
+  const prices = Object.fromEntries(COINS.map((c, i) => [c, found[i]!])) as Prices
   if (horizon) {
     if (horizon.network_passphrase !== watch.passphrase) return { ...blank, problems: ['Horizon is on a different network'] }
     look.ledgers.push(horizon.history_latest_ledger)
   }
-  const wanted = ROUTES.filter(r => routes.includes(r.id)).flatMap(route => watch.amounts.map(amount => ({ route, amount: parseUnits(amount, 7) })))
-  let laps = await Promise.all(wanted.map(w => paperLap(look, w.route, w.amount, prices)))
+  const rules = judge(prices, watch.limits)
+  const wanted = lapCandidates(look).filter(r => routes.includes(r.id)).flatMap(lap => watch.amounts.map(amount => ({ lap, amount: parseUnits(amount, 7) })))
+  let laps = await Promise.all(wanted.map(async w => ({ route: w.lap.id, name: w.lap.name, ...(await trip(w.lap.stops, w.amount, rules)) })))
 
   const ledgers = { from: Math.min(...look.ledgers), to: Math.max(...look.ledgers) }
   if (ledgers.to - ledgers.from > watch.limits.ledgerSkew) {
     // Answers from different moments cannot be added up into one trip.
     problems.push(`our answers are ${ledgers.to - ledgers.from} ledgers apart`)
-    laps = laps.map(l => ({ ...l, state: 'stale' satisfies PaperState, returned: null, lossBps: null, stoppedAt: null, why: 'our data did not line up' }))
+    laps = laps.map(l => ({ ...l, state: 'stale' satisfies PaperState, returned: null, lossBps: null, stoppedAt: null, reason: 'no_answer', why: 'our data did not line up' }))
   }
   return {
     ...blank,
@@ -62,7 +64,7 @@ function powers(account: unknown) {
   return { mustApproveHolders: approve, canFreeze: freeze, canTakeBack: clawback }
 }
 
-const plain = (p: FairPrice): Price => ({ usd: p.usd?.toString() ?? null, used: p.used.map(u => ({ ...u, usd: u.usd.toString() })), rejected: p.rejected })
+export const plain = (p: FairPrice): Price => ({ usd: p.usd?.toString() ?? null, used: p.used.map(u => ({ ...u, usd: u.usd.toString() })), rejected: p.rejected })
 
 /**
  * Steadies the public answer: 2 bad looks in a row turn it bad, and 3 good ones turn it good.

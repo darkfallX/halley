@@ -35,6 +35,9 @@ importers:
       '@orbit/keys':
         specifier: workspace:*
         version: link:../../packages/keys
+      '@orbit/market':
+        specifier: workspace:*
+        version: link:../../packages/market
       '@orbit/mirror':
         specifier: workspace:*
         version: link:../../packages/mirror
@@ -68,6 +71,9 @@ importers:
       '@orbit/keys':
         specifier: workspace:*
         version: link:../../packages/keys
+      '@orbit/market':
+        specifier: workspace:*
+        version: link:../../packages/market
       '@orbit/mirror':
         specifier: workspace:*
         version: link:../../packages/mirror
@@ -107,11 +113,23 @@ importers:
         specifier: 17.4.0
         version: 17.4.0
 
+  packages/market:
+    dependencies:
+      '@orbit/domain':
+        specifier: workspace:*
+        version: link:../domain
+      '@orbit/sdk':
+        specifier: workspace:*
+        version: link:../sdk
+
   packages/mirror:
     dependencies:
       '@orbit/domain':
         specifier: workspace:*
         version: link:../domain
+      '@orbit/market':
+        specifier: workspace:*
+        version: link:../market
       '@orbit/sdk':
         specifier: workspace:*
         version: link:../sdk
@@ -130,6 +148,12 @@ importers:
       '@orbit/evidence':
         specifier: workspace:*
         version: link:../evidence
+      '@orbit/market':
+        specifier: workspace:*
+        version: link:../market
+      '@orbit/sdk':
+        specifier: workspace:*
+        version: link:../sdk
       '@orbit/stellar':
         specifier: workspace:*
         version: link:../stellar

@@ -3,18 +3,26 @@ import type { FastifyInstance } from 'fastify'
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it } from 'vitest'
 import { openStore, type Store } from '@orbit/db'
 import { Halley, type RunEvent } from '@orbit/sdk'
+import { NoAnswer } from '@orbit/market'
+import { labCapacity } from '@orbit/routes'
 import { PUBLIC_LAP, buildServer } from '../src/server.ts'
 
 let store: Store
 let app: FastifyInstance
 let woken = 0
+let measured = 0
+const measure: NonNullable<Parameters<typeof buildServer>[0]['measure']> = async (network, from, to, question) => {
+  measured++
+  if (network === 'mainnet') throw new NoAnswer('offline')
+  return labCapacity(from, to, question)
+}
 beforeAll(async () => void (store = await openStore()), 60_000)
 afterAll(() => store.close())
 beforeEach(async () => {
-  await store.db.exec('truncate runs, steps, attempts, events, outbox, leases, sessions, observations')
-  woken = 0
+  await store.db.exec('truncate runs, steps, attempts, events, outbox, leases, sessions, observations, capacity_reports')
+  woken = measured = 0
   const manifest = JSON.parse(await readFile('config/testnet/manifest.json', 'utf8'))
-  app = await buildServer({ store, manifest, wake: () => woken++, readyAccounts: () => 0, everyMinutes: 5, watchSeconds: 60, limits: { lapsPerSession: 2, sessionsPerHour: 3, waiting: 3 } })
+  app = await buildServer({ store, manifest, wake: () => woken++, readyAccounts: () => 0, everyMinutes: 5, watchSeconds: 60, measure, limits: { questionsPerHour: 12, freshAnswersPerHour: 3, lapsPerSession: 2, sessionsPerHour: 3, waiting: 3 } })
 })
 afterEach(() => app.close())
 
@@ -108,7 +116,7 @@ it('tells home, travelling, stopped and unknown apart', async () => {
 
 it('publishes its own description and hides nothing behind it', async () => {
   const paths = Object.keys((await app.inject('/v1/openapi.json')).json().paths)
-  expect(paths.sort()).toEqual(['/v1/mirror', '/v1/runs', '/v1/runs/{id}', '/v1/runs/{id}/events', '/v1/runs/{id}/receipt', '/v1/sessions', '/v1/status'])
+  expect(paths.sort()).toEqual(['/v1/capacity', '/v1/capacity/{id}', '/v1/mirror', '/v1/runs', '/v1/runs/{id}', '/v1/runs/{id}/events', '/v1/runs/{id}/receipt', '/v1/sessions', '/v1/status'])
   expect((await app.inject('/v1/runs/00000000-0000-4000-8000-000000000000/receipt')).statusCode).toBe(404)
   expect((await app.inject('/v1/runs/not-an-id')).statusCode).toBe(400)
 })
@@ -128,4 +136,27 @@ it('shows what the watcher saw, and stops vouching for it once it is old', async
   expect((await mirror()).routes[1]).toMatchObject({ now: 'unknown', confirmed: 'good' })
   await store.db.exec(`update observations set observed_at = observed_at - interval '10 minutes'`)
   expect(await mirror()).toMatchObject({ current: false, routes: [{ now: 'stale', confirmed: 'unknown' }, { now: 'stale', confirmed: 'unknown' }] })
+})
+
+it('answers how much can go, once per question, and keeps the answer', async () => {
+  const ask = (body: object) => app.inject({ method: 'POST', url: '/v1/capacity', payload: { network: 'testnet', from: 'ODUSD', to: 'ODEUR', ...body } })
+  const [a, b] = await Promise.all([ask({ amount: '10000' }), ask({ amount: '10000' })])
+  expect([a.statusCode, b.statusCode, measured]).toEqual([200, 200, 1])
+  expect(a.json().report).toMatchObject({ best: 'B', candidates: [{ id: 'B', asked: { verdict: 'pass', returned: '98715803439' } }, { id: 'A', asked: { verdict: 'fail', reason: 'below_floor' } }] })
+  expect((await ask({ amount: '10000' })).json().id).toBe(a.json().id)
+  expect((await app.inject(`/v1/capacity/${a.json().id}`)).json()).toEqual(a.json())
+  expect((await app.inject('/v1/capacity/00000000-0000-4000-8000-000000000000')).statusCode).toBe(404)
+  for (const bad of [{ amount: '0' }, { amount: '-1' }, { amount: 5 }, { amount: '1.00000001' }, { atLeast: '5' }, { maxLossBps: 9000 }, { to: 'DOGE' }]) expect((await ask(bad)).statusCode, JSON.stringify(bad)).toBe(400)
+  expect((await ask({ from: 'USDC' })).json().code).toBe('NO_SUCH_ROUTE')
+})
+
+it('says it cannot tell when the network is out of reach, and does not flood it', async () => {
+  const ask = (amount: string) => app.inject({ method: 'POST', url: '/v1/capacity', payload: { network: 'mainnet', from: 'USDC', to: 'EURC', amount } })
+  expect((await ask('1')).json()).toMatchObject({ code: 'NO_ANSWER' })
+  await ask('2')
+  await ask('3')
+  expect((await ask('4')).json().code).toBe('BUSY')
+  for (let i = 0; i < 8; i++) await ask('5')
+  expect((await ask('6')).statusCode).toBe(429)
+  expect(measured).toBe(3)
 })

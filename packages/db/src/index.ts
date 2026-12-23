@@ -220,6 +220,22 @@ export class Store {
     return (await this.db.query<{ n: number }>('select next_ledger n from event_progress where network = $1', [network])).rows[0]?.n ?? null
   }
 
+  async saveCapacity(id: string, question: string, body: object) {
+    const hash = digest('capacity', body)
+    await this.db.query('insert into capacity_reports (id, question, digest, body) values ($1, $2, $3, $4)', [id, question, hash, JSON.stringify(body)])
+    return hash
+  }
+
+  async capacity<T>(id: string) {
+    return (await this.db.query<{ id: string; digest: string; body: T }>('select id, digest, body from capacity_reports where id = $1', [id])).rows[0] ?? null
+  }
+
+  async recentCapacity<T>(question: string, seconds: number) {
+    return (await this.db.query<{ id: string; digest: string; body: T }>(
+      'select id, digest, body from capacity_reports where question = $1 and created_at > now() - make_interval(secs => $2) order by created_at desc limit 1', [question, seconds],
+    )).rows[0] ?? null
+  }
+
   async watchSummary(network: string) {
     const [looks, events, gaps] = await Promise.all([
       this.db.query<{ n: number; since: Date | null }>('select count(*)::int n, min(observed_at) since from observations where network = $1', [network]),

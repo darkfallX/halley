@@ -39,6 +39,14 @@ export type Status = {
  * - `unknown`: we could not find out, which says nothing about the place
  */
 export type PaperState = 'healthy' | 'degraded' | 'unsafe_under_policy' | 'unavailable' | 'stale' | 'unknown'
+/**
+ * - `below_floor`: it would lose more than we allow. `too_good`: it offers suspiciously much
+ * - `no_depth`: the market is too small. This is never about your balance: no account is checked
+ * - `too_large`: over a fixed limit, such as the guard's or the pool's
+ * - `whole_trip`: each stop was fine, but together they lose too much
+ * - `no_price`, `no_answer`: we could not tell
+ */
+export type StopReason = 'below_floor' | 'too_good' | 'no_depth' | 'too_large' | 'frozen' | 'refused' | 'whole_trip' | 'below_minimum' | 'no_price' | 'no_answer'
 /** Amounts are whole base units with 7 decimals. A loss below zero is a gain. */
 export type PaperStop = {
   venue: string
@@ -54,9 +62,12 @@ export type PaperStop = {
   state: PaperState
   /** Whose problem it is, when there is one. */
   fault: 'market' | 'prices' | 'ours' | null
+  reason: StopReason | null
   why: string | null
 }
-export type PaperLap = { route: string; name: string; amount: string; state: PaperState; returned: string | null; lossBps: number | null; stoppedAt: string | null; why: string | null; stops: PaperStop[] }
+/** One amount, followed from the first stop to the last, or to where it stops. */
+export type Trip = { amount: string; state: PaperState; returned: string | null; lossBps: number | null; stoppedAt: string | null; reason: StopReason | null; why: string | null; stops: PaperStop[] }
+export type PaperLap = { route: string; name: string } & Trip
 export type Price = { usd: string | null; used: { source: string; usd: string; at: number }[]; rejected: { source: string; why: string }[] }
 /** One read-only look at the real network. Nothing was sent, and no real money moved. */
 export type Observation = {
@@ -94,6 +105,48 @@ export type Mirror = {
   events: { saved: number; lastLedger: number | null; gaps: { from: number; to: number }[] }
 }
 
+export type CapacityPoint = Trip & {
+  verdict: 'pass' | 'fail' | 'unknown'
+  /** How much worse the rate is than for the smallest amount tried. Part of the loss, not on top of it. */
+  priceImpactBps: number | null
+}
+export type CapacityCandidate = {
+  id: string
+  name: string
+  points: CapacityPoint[]
+  /** Unbroken runs of amounts that passed. */
+  passing: { from: string; to: string }[]
+  /** The largest amount that passed. Null if none did. */
+  largestPassing: string | null
+  /** The smallest larger amount that failed. Null means no limit was found up to the largest amount tried. */
+  firstFailing: string | null
+  limitedBy: { venue: string | null; reason: StopReason | null; why: string | null } | null
+  /** `exact`: right to the last digit. `sampled`: amounts between two tries were not checked. `incomplete`: some answers were missing. */
+  certainty: 'exact' | 'sampled' | 'incomplete'
+  /** The answer for the exact amount you asked about. */
+  asked: CapacityPoint | null
+  toReceive: { wanted: string; send: string | null; lossBps: number | null; verdict: 'pass' | 'fail' | 'unknown'; why: string | null } | null
+  /** Where our maths was compared with the contract's own answer. */
+  checks: { what: string; amount: string; ours: string; theirs: string; match: boolean }[]
+}
+export type CapacityQuestion = { network: 'mainnet' | 'testnet'; from: string; to: string; amount?: string; receive?: string; atLeast?: string; maxLossBps?: number }
+/** How much can safely go from one coin to another, or round and home again. Nothing is sent, and no account is checked. */
+export type SavedCapacity = { id: string; digest: string; report: CapacityReport }
+export type CapacityReport = {
+  network: 'mainnet' | 'testnet' | 'model'
+  from: string
+  to: string
+  at: string
+  ledgers: { from: number; to: number } | null
+  limits: { stopLossBps: number; tripLossBps: number }
+  question: { amount: string | null; receive: string | null; atLeast: string | null }
+  prices: Record<string, Price>
+  /** Best first. */
+  candidates: CapacityCandidate[]
+  best: string | null
+  problems: string[]
+}
+
 export class ApiError extends Error {
   readonly status: number
   readonly code: string
@@ -114,6 +167,9 @@ export class Halley {
   status = () => this.#get<Status>('/v1/status')
   /** The latest read-only look at the real network. */
   mirror = () => this.#get<Mirror>('/v1/mirror')
+  /** How much can safely go this way right now? Amounts are plain numbers as text, such as "2500.5". */
+  capacity = (question: CapacityQuestion) => this.#send<SavedCapacity>('/v1/capacity', question)
+  savedCapacity = (id: string) => this.#get<SavedCapacity>(`/v1/capacity/${id}`)
   run = (id: string) => this.#get<Run>(`/v1/runs/${id}`)
 
   /** Starts a lap. Repeating it with the same key gives back the same lap. */

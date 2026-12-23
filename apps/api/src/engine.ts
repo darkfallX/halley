@@ -33,6 +33,9 @@ export class Engine {
     return this.#ready.length
   }
 
+  /** The guard only answers while the lab's price feeds are fresh. */
+  wakeFeeds = () => this.#feeds.fresh()
+
   async start() {
     const { store, chain, manifest, keys, everyMinutes } = this.#o
     const found = await recover(store, chain)

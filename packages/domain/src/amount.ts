@@ -36,11 +36,18 @@ export function mulDivCeil(a: bigint, b: bigint, d: bigint): bigint {
   return (a * b + d - 1n) / d
 }
 
-/** Same formula as `constant_product_out` in the contracts: 0.30% fee, rounds down. */
-export function constantProductOut(amountIn: bigint, reserveIn: bigint, reserveOut: bigint): bigint {
+/** Same formula as `constant_product_out` in the contracts, where the fee is 0.30%. Rounds down. */
+export function constantProductOut(amountIn: bigint, reserveIn: bigint, reserveOut: bigint, feeBps = 30n): bigint {
   if (amountIn <= 0n || reserveIn <= 0n || reserveOut <= 0n) throw new RangeError('amounts must be positive')
-  const withFee = amountIn * 997n
-  return (withFee * reserveOut) / (reserveIn * 1000n + withFee)
+  if (feeBps < 0n || feeBps >= BPS) throw new RangeError('the fee must be below 100%')
+  const withFee = amountIn * (BPS - feeBps)
+  return (withFee * reserveOut) / (reserveIn * BPS + withFee)
+}
+
+/** The smallest input that pays out at least this much. */
+export function constantProductIn(amountOut: bigint, reserveIn: bigint, reserveOut: bigint, feeBps = 30n): bigint {
+  if (amountOut <= 0n || reserveIn <= 0n || amountOut >= reserveOut) throw new RangeError('the pool cannot pay that')
+  return mulDivCeil(amountOut * reserveIn, BPS, (reserveOut - amountOut) * (BPS - feeBps))
 }
 
 export function lapResult(deployed: bigint, returned: bigint) {

@@ -1,0 +1,224 @@
+{
+ "network": "testnet",
+ "at": "2026-12-23T13:38:48.886Z",
+ "pools": {
+  "oneA": {
+   "id": "CBGC4GIVUADQ5DAQJ55WRSPQ2GQRPXRBYLDELZBLUCIQPUXLQ4AT6GA6",
+   "kind": "A"
+  },
+  "oneC": {
+   "id": "CCELROSJ4Y6MLXYKALP656GD3LU2BV3HVAFPC777O7SLRRBDBVJNQVME",
+   "kind": "C"
+  },
+  "carelessA": {
+   "id": "CBZ6HLBI4SRAMRL7JK6DP5XVHHRJQDSXBGLFLOVT4SQOOJWJ6YU2DQ6C",
+   "kind": "A"
+  },
+  "carelessC": {
+   "id": "CAQ7IOA3XDT7SSRRPZQCSVQFGAQHZIHZ6E7FEH45IW2HG6RN6GGNJBBQ",
+   "kind": "C"
+  },
+  "guardedA": {
+   "id": "CCQPGKPAWP7B3EWGHLA7WVAEQLB3457DMIC6UPXWEO2WBQKUWJFBUPJR",
+   "kind": "A"
+  },
+  "guardedB": {
+   "id": "CBGMNNYDNS32W5PTSH6FDUTMLDVZCNWTPVSDLXNRLQ53DBFJZCTO5Q6U",
+   "kind": "B"
+  },
+  "guardedC": {
+   "id": "CCNTAX4UQETW2DQTGWJVVKVIGKXOSAVFZWN5VXKXMPWEGQONWOJ3FLJE",
+   "kind": "C"
+  }
+ },
+ "guard": "CBYFYGV725WTX5VVEEM6AX7HKAJ2MS5BCBKUJIPELH462OMMYOJWSQLF",
+ "checks": [
+  {
+   "what": "oneA starts with exactly the right amounts",
+   "expected": "1000000000000,1000000000000",
+   "found": "1000000000000,1000000000000",
+   "ok": true
+  },
+  {
+   "what": "oneC starts with exactly the right amounts",
+   "expected": "10000000000000,10000000000000",
+   "found": "10000000000000,10000000000000",
+   "ok": true
+  },
+  {
+   "what": "carelessA starts with exactly the right amounts",
+   "expected": "1000000000000,1000000000000",
+   "found": "1000000000000,1000000000000",
+   "ok": true
+  },
+  {
+   "what": "carelessC starts with exactly the right amounts",
+   "expected": "10000000000000,10000000000000",
+   "found": "10000000000000,10000000000000",
+   "ok": true
+  },
+  {
+   "what": "guardedA starts with exactly the right amounts",
+   "expected": "1000000000000,1000000000000",
+   "found": "1000000000000,1000000000000",
+   "ok": true
+  },
+  {
+   "what": "guardedB starts with exactly the right amounts",
+   "expected": "10000000000000,10000000000000",
+   "found": "10000000000000,10000000000000",
+   "ok": true
+  },
+  {
+   "what": "guardedC starts with exactly the right amounts",
+   "expected": "10000000000000,10000000000000",
+   "found": "10000000000000,10000000000000",
+   "ok": true
+  },
+  {
+   "what": "Pool A, 1 in",
+   "expected": "0.9969900",
+   "found": "0.9969900",
+   "ok": true
+  },
+  {
+   "what": "Pool B, 1 in",
+   "expected": "0.9969990",
+   "found": "0.9969990",
+   "ok": true
+  },
+  {
+   "what": "Pool A, 100 in",
+   "expected": "99.6006981",
+   "found": "99.6006981",
+   "ok": true
+  },
+  {
+   "what": "Pool B, 100 in",
+   "expected": "99.6900609",
+   "found": "99.6900609",
+   "ok": true
+  },
+  {
+   "what": "Pool A, 1000 in",
+   "expected": "987.1580343",
+   "found": "987.1580343",
+   "ok": true
+  },
+  {
+   "what": "Pool B, 1000 in",
+   "expected": "996.0069810",
+   "found": "996.0069810",
+   "ok": true
+  },
+  {
+   "what": "Pool A, 10000 in",
+   "expected": "9066.1089388",
+   "found": "9066.1089388",
+   "ok": true
+  },
+  {
+   "what": "Pool B, 10000 in",
+   "expected": "9871.5803439",
+   "found": "9871.5803439",
+   "ok": true
+  },
+  {
+   "what": "Pool A, 100000 in",
+   "expected": "49924.8873309",
+   "found": "49924.8873309",
+   "ok": true
+  },
+  {
+   "what": "Pool B, 100000 in",
+   "expected": "90661.0893880",
+   "found": "90661.0893880",
+   "ok": true
+  },
+  {
+   "what": "Pool A, 1000000 in",
+   "expected": "90884.2297174",
+   "found": "90884.2297174",
+   "ok": true
+  },
+  {
+   "what": "Pool B, 1000000 in",
+   "expected": "499248.8733099",
+   "found": "499248.8733099",
+   "ok": true
+  },
+  {
+   "what": "1 came back as",
+   "expected": "0.9939980",
+   "found": "0.9939980",
+   "ok": true,
+   "hash": "558c1043bc164ee00f4946cf6ae4573b8c2ccfb9ee3612b43d784931d96cbeac"
+  },
+  {
+   "what": "10000 came back as",
+   "expected": "8957.9405877",
+   "found": "8957.9405877",
+   "ok": true,
+   "hash": "8568ed5758d6aaf15149fcba1b4322ee4444af9c73b9bfd16ac2404037c88136"
+  },
+  {
+   "what": "the guard refuses Pool A",
+   "expected": "Refused,14",
+   "found": "Refused,14",
+   "ok": true,
+   "hash": "01669dd686dbd8c87c2ddd7430eefa05fe60350c7b732cd97355b3017f4fedb4"
+  },
+  {
+   "what": "nothing moved",
+   "expected": "100000000000,0",
+   "found": "100000000000,0",
+   "ok": true
+  },
+  {
+   "what": "the other way out is Pool B",
+   "expected": "9871.5803439",
+   "found": "9871.5803439",
+   "ok": true,
+   "hash": "82774f88b4c02321011ef10d930b688a2c9874547a274939077716e078e2d17c"
+  },
+  {
+   "what": "10000 came back as",
+   "expected": "9746.0453596",
+   "found": "9746.0453596",
+   "ok": true,
+   "hash": "a476ece7b40384b0aa75190e8e8d342900f0c1c5c90461cd55c5b67139e676af"
+  },
+  {
+   "what": "the edge is one step wide",
+   "expected": "27918807969",
+   "found": "27918807969",
+   "ok": true
+  },
+  {
+   "what": "the guard refuses 2791.8807969",
+   "expected": "Refused,14",
+   "found": "Refused,14",
+   "ok": true,
+   "hash": "a171d7ab7cca450d354bdd7c149a6430538d9d0eea5df2d16c6ebe87511e24cb"
+  },
+  {
+   "what": "and will not run it either",
+   "expected": "14",
+   "found": "14",
+   "ok": true
+  },
+  {
+   "what": "the guard allows 2791.8807968, and it pays",
+   "expected": "27081243729",
+   "found": "27081243729",
+   "ok": true,
+   "hash": "2b6bf8093158331ac33123f9a677253c42100ecf3663e5b9eb8c9a4ac4c6729c"
+  },
+  {
+   "what": "one step was left over",
+   "expected": "1",
+   "found": "1",
+   "ok": true
+  }
+ ]
+}

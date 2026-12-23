@@ -4,8 +4,9 @@ import Fastify, { type FastifyReply } from 'fastify'
 import { Conflict, LimitReached, type RunRow, type Store } from '@orbit/db'
 import { formatUnits, parseUnits } from '@orbit/domain'
 import { type Manifest, R01_STEPS } from '@orbit/routes'
+import { type Question, NoAnswer } from '@orbit/market'
 import { confirm } from '@orbit/mirror'
-import { FINISHED, type Mirror, type Observation, type Run, type RunEvent, type Status } from '@orbit/sdk'
+import { type CapacityQuestion, type CapacityReport, FINISHED, type Mirror, type Observation, type Run, type RunEvent, type Status } from '@orbit/sdk'
 
 export const PUBLIC_LAP = 'public-lap'
 export type ServerOptions = {
@@ -17,11 +18,13 @@ export type ServerOptions = {
   everyMinutes: number | null
   /** How often the watcher looks at the real network. */
   watchSeconds?: number | null
+  /** Works out how much can go one way. Reads only. */
+  measure?: (network: 'mainnet' | 'testnet', from: string, to: string, question: Question, maxLossBps?: number) => Promise<CapacityReport>
   limits?: Partial<typeof LIMITS>
   /** Set only behind a proxy we control. Otherwise visitors could fake their address. */
   trustProxy?: boolean
 }
-const LIMITS = { lapsPerSession: 5, sessionMinutes: 60, sessionsPerHour: 10, waiting: 20, lapsPerDay: 2_000 }
+const LIMITS = { lapsPerSession: 5, sessionMinutes: 60, sessionsPerHour: 10, waiting: 20, lapsPerDay: 2_000, questionsPerHour: 60, freshAnswersPerHour: 40, answerSeconds: 60 }
 const MAX_UNITS = 1_000n * 10_000_000n
 const ID = { type: 'object', required: ['id'], properties: { id: { type: 'string', format: 'uuid' } } } as const
 
@@ -43,7 +46,10 @@ export async function buildServer(o: ServerOptions) {
 
   // Addresses are only counted in memory for an hour, never saved.
   let visits = new Map<string, number>()
-  const forget = setInterval(() => (visits = new Map()), 3_600_000).unref()
+  let questions = new Map<string, number>()
+  let measured = 0
+  const measuring = new Map<string, Promise<{ id: string; digest: string; report: CapacityReport }>>()
+  const forget = setInterval(() => ([visits, questions, measured] = [new Map(), new Map(), 0]), 3_600_000).unref()
   app.addHook('onClose', async () => clearInterval(forget))
 
   app.get('/v1/openapi.json', { schema: { hide: true } }, async () => app.swagger())
@@ -92,6 +98,69 @@ export async function buildServer(o: ServerOptions) {
       since: since?.toISOString() ?? null,
       events: { saved: events, lastLedger: await store.nextLedger('mainnet'), gaps },
     }
+  })
+
+  app.post<{ Body: CapacityQuestion }>(
+    '/v1/capacity',
+    {
+      schema: {
+        summary: 'How much can safely go from one coin to another, or round and home? Nothing is sent, and no account is checked.',
+        body: {
+          type: 'object',
+          required: ['network', 'from', 'to'],
+          additionalProperties: false,
+          properties: {
+            network: { type: 'string', enum: ['mainnet', 'testnet'] },
+            from: { type: 'string', enum: ['USDC', 'EURC', 'XLM', 'ODUSD', 'ODEUR'] },
+            to: { type: 'string', enum: ['USDC', 'EURC', 'XLM', 'ODUSD', 'ODEUR'] },
+            ...Object.fromEntries(['amount', 'receive', 'atLeast'].map(name => [name, { type: 'string', pattern: '^[0-9]{1,10}(\\.[0-9]{1,7})?$' }])),
+            maxLossBps: { type: 'integer', minimum: 1, maximum: 300 },
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      if (!o.measure) return refuse(reply, 503, 'BUSY', 'this is switched off here')
+      const asked = (questions.get(request.ip) ?? 0) + 1
+      if (asked > limits.questionsPerHour) return refuse(reply, 429, 'TOO_MANY_QUESTIONS', 'too many questions from here this hour')
+      questions.set(request.ip, asked)
+      const { network, from, to, maxLossBps, ...amounts } = request.body
+      let question: Question
+      try {
+        question = Object.fromEntries(Object.entries(amounts).map(([name, text]) => [name, parseUnits(text, 7)]))
+        if (Object.values(question).some(n => n === 0n)) throw new RangeError('zero')
+      } catch {
+        return refuse(reply, 400, 'BAD_AMOUNT', 'that is not an amount we can use')
+      }
+      if (question.atLeast && !question.amount) return refuse(reply, 400, 'BAD_AMOUNT', 'a minimum needs an amount to go with it')
+      const key = JSON.stringify([network, from, to, maxLossBps ?? null, amounts.amount ?? null, amounts.receive ?? null, amounts.atLeast ?? null])
+      const recent = await store.recentCapacity<CapacityReport>(key, limits.answerSeconds)
+      if (recent) return { id: recent.id, digest: recent.digest, report: recent.body }
+      // The same question asked twice at once is worked out once.
+      let work = measuring.get(key)
+      if (!work) {
+        if (measured >= limits.freshAnswersPerHour) return refuse(reply, 503, 'BUSY', 'we have asked the network a lot this hour, please try again later')
+        measured++
+        work = (async () => {
+          const report = await o.measure!(network, from, to, question, maxLossBps)
+          const id = randomUUID()
+          return { id, digest: await store.saveCapacity(id, key, report), report }
+        })().finally(() => measuring.delete(key))
+        measuring.set(key, work)
+      }
+      try {
+        return await work
+      } catch (error) {
+        if (error instanceof RangeError) return refuse(reply, 400, 'NO_SUCH_ROUTE', error.message)
+        if (error instanceof NoAnswer) return refuse(reply, 503, 'NO_ANSWER', 'we could not reach the network, so we cannot tell')
+        throw error
+      }
+    },
+  )
+
+  app.get<{ Params: { id: string } }>('/v1/capacity/:id', { schema: { summary: 'An answer given earlier', params: ID } }, async (request, reply) => {
+    const found = await store.capacity<CapacityReport>(request.params.id)
+    return found ? { id: found.id, digest: found.digest, report: found.body } : refuse(reply, 404, 'NO_SUCH_ANSWER', 'there is no such answer')
   })
 
   app.post('/v1/sessions', { schema: { summary: 'Get a short-lived pass to start laps. No account or wallet.' } }, async (request, reply) => {

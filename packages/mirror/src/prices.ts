@@ -1,6 +1,7 @@
 import { xdr, Address } from '@stellar/stellar-sdk'
 import { BPS, parseUnits } from '@orbit/domain'
-import { NoAnswer, SaidNo, type Look } from './network.ts'
+import { NoAnswer, SaidNo } from '@orbit/market'
+import type { Look } from './network.ts'
 import type { Coin } from './watch.ts'
 
 /** Prices are US dollars with 14 decimals, as whole numbers. */

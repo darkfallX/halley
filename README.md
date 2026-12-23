@@ -13,6 +13,7 @@ Halley sends a dollar through exchanges on Stellar and expects it back. Every la
 | Another contract reads the result, and refused to trade while the dollar was stuck | Alerts sent to people |
 | Receipts checked against Stellar's own records | |
 | Watches the real Stellar network and works out what would happen to a real dollar, sending nothing | |
+| Finds how much can safely go each way, and which stop is the limit | |
 
 **What is simulated:** the dollar (ODUSD) and the euro (ODEUR) are our own test tokens, and the exchanges and price feeds are ours too. Nothing here has real value.
 
@@ -22,10 +23,11 @@ Needs Node 22.18 or newer and pnpm 10.
 ```sh
 pnpm install
 pnpm orbit mirror     # what would happen to a real dollar right now. Sends nothing
+pnpm orbit capacity --from USDC --to EURC --amount 2500     # how much could safely go right now. Sends nothing
 pnpm orbit verify --bundle evidence/7ea12679-2ebd-498a-b7b8-29c868fa6699
 ```
 
-The second command checks our first lap against Stellar's public records. You can also [open its first trade in an explorer](https://stellar.expert/explorer/testnet/tx/f29dcad7c794244e1ffea22a44c25a9b6fdb1e32fdf25a4da4fe5ae85dafcc14).
+The last command checks our first lap against Stellar's public records. You can also [open its first trade in an explorer](https://stellar.expert/explorer/testnet/tx/f29dcad7c794244e1ffea22a44c25a9b6fdb1e32fdf25a4da4fe5ae85dafcc14).
 
 To run your own lap, deploy your own copy first. That needs Rust 1.99.1 and Stellar CLI 30 or newer.
 

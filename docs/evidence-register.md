@@ -98,6 +98,40 @@ Read-only. No real money moved, and there are no keys for the real network anywh
 - The loss limits (3% a stop, 5% a trip) are our own choice and have not been tuned.
 - Alerts are only shown in the API. Nothing is sent to anyone yet.
 
+### How much can safely go, 23 Dec 2026
+
+"Safe" means losing at most 3% at a stop. Nobody's balance is checked, and "you have too little" is never mixed up with "the market is too small".
+
+**On the test network**, with real test trades. Seven brand-new pools were made, each holding exactly the amounts in section 7.3.
+
+| Item | Found | How |
+|---|---|---|
+| The fixed numbers in section 7.3 | 12 of 12 single trades match to the last digit | Quotes from the contracts, `evidence/capacity/depth-v1.json` |
+| Round trips | 1 came back as 0.9939980. 10,000 came back as 8,957.9405877 with no protection, and as 9,746.0453596 with the guard, which refused Pool A and used Pool B | Settled trades, same file |
+| The exact edge of Pool A | The guard allowed 2,791.8807968 and refused 2,791.8807969. Nothing moved on the refusal | A settled trade and a recorded refusal, same file |
+| While laps kept trading | 9 of 9 answers were exact, and every contract and guard check agreed | `pnpm orbit capacity --lab` |
+
+**On the real network**, read-only, for USDC to EURC at 13:53 UTC. These are quotes at one moment, not trades.
+
+| Way | Largest that passed | First that failed | How sure |
+|---|---|---|---|
+| Stellar DEX | 88,480 | 89,200 | Sampled. Amounts between the ones we tried were not checked |
+| Soroswap's direct USDC/EURC pool | 229.9187997 | 229.9187998 | Exact. Soroswap's own quote agreed at all 3 amounts we checked |
+
+Record: `evidence/mainnet/2026-12-23-limits.json`. 70 of 70 tests pass. Breaking 2 rules of the search on purpose made the right tests fail.
+
+**Bugs found by running it**
+- The free real-network provider turned us away for asking too much at once, so routes showed "unknown". Requests now wait their turn and try again.
+- One-way answers for our pools were capped by the limit for the way home. Fixed.
+- A mismatch was blamed on "the pool probably changed" without checking. It now checks, and says so plainly if our own maths is wrong.
+
+**Limits**
+- The answer moves with the market. The DEX limit was between 87,040 and 88,480 in 22 minutes.
+- Our test pools take 13 to 24 seconds, because the free test-network provider answers about 4 questions a second.
+- Splitting one trade over two markets is not tried.
+- Network fees are not counted.
+- A limit is not advice, and no answer allows any spending.
+
 ## Open prerequisites
 - No hosting is chosen, so nothing can run around the clock yet.
 - Circle's sandbox answered 200, but no bridge transfer has been attempted.

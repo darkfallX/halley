@@ -1,0 +1,1093 @@
+{
+  "network": "mainnet",
+  "from": "USDC",
+  "to": "EURC",
+  "at": "2026-12-23T13:53:11.806Z",
+  "ledgers": {
+    "from": 66148515,
+    "to": 66148518
+  },
+  "limits": {
+    "stopLossBps": 300,
+    "tripLossBps": 500
+  },
+  "question": {
+    "amount": "25000000000",
+    "receive": "10000000000",
+    "atLeast": null
+  },
+  "prices": {
+    "USDC": {
+      "usd": "99976797843441",
+      "used": [
+        {
+          "source": "Kraken",
+          "usd": "99975000000000",
+          "at": 1798033995
+        },
+        {
+          "source": "Reflector",
+          "usd": "99975595686882",
+          "at": 1798033800
+        },
+        {
+          "source": "Bitstamp",
+          "usd": "99978000000000",
+          "at": 1798033996
+        },
+        {
+          "source": "RedStone",
+          "usd": "99980892000000",
+          "at": 1798033838
+        }
+      ],
+      "rejected": [
+        {
+          "source": "Chainlink",
+          "why": "too old (1192 min)"
+        }
+      ]
+    },
+    "EURC": {
+      "usd": "106833027118146",
+      "used": [
+        {
+          "source": "Kraken",
+          "usd": "106700500000000",
+          "at": 1798033995
+        },
+        {
+          "source": "Reflector",
+          "usd": "106965554236293",
+          "at": 1798033800
+        }
+      ],
+      "rejected": [
+        {
+          "source": "RedStone",
+          "why": "too old (81 min)"
+        },
+        {
+          "source": "Chainlink",
+          "why": "too old (135 min)"
+        }
+      ]
+    },
+    "XLM": {
+      "usd": "11295645500000",
+      "used": [
+        {
+          "source": "Coinbase",
+          "usd": "11291300000000",
+          "at": 1798033994
+        },
+        {
+          "source": "Kraken",
+          "usd": "11293350000000",
+          "at": 1798033995
+        },
+        {
+          "source": "Bitstamp",
+          "usd": "11293450000000",
+          "at": 1798033995
+        },
+        {
+          "source": "RedStone",
+          "usd": "11297841000000",
+          "at": 1798033730
+        },
+        {
+          "source": "Reflector",
+          "usd": "11309413421210",
+          "at": 1798033800
+        },
+        {
+          "source": "Chainlink",
+          "usd": "11332363500000",
+          "at": 1798032779
+        }
+      ],
+      "rejected": []
+    }
+  },
+  "candidates": [
+    {
+      "id": "dex",
+      "name": "Stellar DEX",
+      "points": [
+        {
+          "amount": "10000000",
+          "state": "healthy",
+          "returned": "9390170",
+          "lossBps": -34,
+          "stoppedAt": null,
+          "reason": null,
+          "why": null,
+          "stops": [
+            {
+              "venue": "Stellar DEX",
+              "from": "USDC",
+              "to": "EURC",
+              "basis": "quoted",
+              "paid": "10000000",
+              "received": "9390170",
+              "fair": "9358229",
+              "lossBps": -34,
+              "via": [],
+              "state": "healthy",
+              "fault": null,
+              "reason": null,
+              "why": null
+            }
+          ],
+          "verdict": "pass",
+          "priceImpactBps": 0
+        },
+        {
+          "amount": "100000000",
+          "state": "healthy",
+          "returned": "93900682",
+          "lossBps": -34,
+          "stoppedAt": null,
+          "reason": null,
+          "why": null,
+          "stops": [
+            {
+              "venue": "Stellar DEX",
+              "from": "USDC",
+              "to": "EURC",
+              "basis": "quoted",
+              "paid": "100000000",
+              "received": "93900682",
+              "fair": "93582294",
+              "lossBps": -34,
+              "via": [],
+              "state": "healthy",
+              "fault": null,
+              "reason": null,
+              "why": null
+            }
+          ],
+          "verdict": "pass",
+          "priceImpactBps": 1
+        },
+        {
+          "amount": "1000000000",
+          "state": "healthy",
+          "returned": "938976121",
+          "lossBps": -33,
+          "stoppedAt": null,
+          "reason": null,
+          "why": null,
+          "stops": [
+            {
+              "venue": "Stellar DEX",
+              "from": "USDC",
+              "to": "EURC",
+              "basis": "quoted",
+              "paid": "1000000000",
+              "received": "938976121",
+              "fair": "935822942",
+              "lossBps": -33,
+              "via": [],
+              "state": "healthy",
+              "fault": null,
+              "reason": null,
+              "why": null
+            }
+          ],
+          "verdict": "pass",
+          "priceImpactBps": 1
+        },
+        {
+          "amount": "10000000000",
+          "state": "healthy",
+          "returned": "9388861975",
+          "lossBps": -32,
+          "stoppedAt": null,
+          "reason": null,
+          "why": null,
+          "stops": [
+            {
+              "venue": "Stellar DEX",
+              "from": "USDC",
+              "to": "EURC",
+              "basis": "quoted",
+              "paid": "10000000000",
+              "received": "9388861975",
+              "fair": "9358229429",
+              "lossBps": -32,
+              "via": [],
+              "state": "healthy",
+              "fault": null,
+              "reason": null,
+              "why": null
+            }
+          ],
+          "verdict": "pass",
+          "priceImpactBps": 2
+        },
+        {
+          "amount": "25000000000",
+          "state": "healthy",
+          "returned": "23469051588",
+          "lossBps": -31,
+          "stoppedAt": null,
+          "reason": null,
+          "why": null,
+          "stops": [
+            {
+              "venue": "Stellar DEX",
+              "from": "USDC",
+              "to": "EURC",
+              "basis": "quoted",
+              "paid": "25000000000",
+              "received": "23469051588",
+              "fair": "23395573574",
+              "lossBps": -31,
+              "via": [],
+              "state": "healthy",
+              "fault": null,
+              "reason": null,
+              "why": null
+            }
+          ],
+          "verdict": "pass",
+          "priceImpactBps": 3
+        },
+        {
+          "amount": "100000000000",
+          "state": "healthy",
+          "returned": "93785493901",
+          "lossBps": -21,
+          "stoppedAt": null,
+          "reason": null,
+          "why": null,
+          "stops": [
+            {
+              "venue": "Stellar DEX",
+              "from": "USDC",
+              "to": "EURC",
+              "basis": "quoted",
+              "paid": "100000000000",
+              "received": "93785493901",
+              "fair": "93582294296",
+              "lossBps": -21,
+              "via": [],
+              "state": "healthy",
+              "fault": null,
+              "reason": null,
+              "why": null
+            }
+          ],
+          "verdict": "pass",
+          "priceImpactBps": 13
+        },
+        {
+          "amount": "280000000000",
+          "state": "healthy",
+          "returned": "262385551730",
+          "lossBps": -13,
+          "stoppedAt": null,
+          "reason": null,
+          "why": null,
+          "stops": [
+            {
+              "venue": "Stellar DEX",
+              "from": "USDC",
+              "to": "EURC",
+              "basis": "quoted",
+              "paid": "280000000000",
+              "received": "262385551730",
+              "fair": "262030424029",
+              "lossBps": -13,
+              "via": [],
+              "state": "healthy",
+              "fault": null,
+              "reason": null,
+              "why": null
+            }
+          ],
+          "verdict": "pass",
+          "priceImpactBps": 21
+        },
+        {
+          "amount": "460000000000",
+          "state": "healthy",
+          "returned": "430830245722",
+          "lossBps": -8,
+          "stoppedAt": null,
+          "reason": null,
+          "why": null,
+          "stops": [
+            {
+              "venue": "Stellar DEX",
+              "from": "USDC",
+              "to": "EURC",
+              "basis": "quoted",
+              "paid": "460000000000",
+              "received": "430830245722",
+              "fair": "430478553763",
+              "lossBps": -8,
+              "via": [],
+              "state": "healthy",
+              "fault": null,
+              "reason": null,
+              "why": null
+            }
+          ],
+          "verdict": "pass",
+          "priceImpactBps": 26
+        },
+        {
+          "amount": "640000000000",
+          "state": "healthy",
+          "returned": "598966441265",
+          "lossBps": 0,
+          "stoppedAt": null,
+          "reason": null,
+          "why": null,
+          "stops": [
+            {
+              "venue": "Stellar DEX",
+              "from": "USDC",
+              "to": "EURC",
+              "basis": "quoted",
+              "paid": "640000000000",
+              "received": "598966441265",
+              "fair": "598926683496",
+              "lossBps": 0,
+              "via": [],
+              "state": "healthy",
+              "fault": null,
+              "reason": null,
+              "why": null
+            }
+          ],
+          "verdict": "pass",
+          "priceImpactBps": 34
+        },
+        {
+          "amount": "820000000000",
+          "state": "healthy",
+          "returned": "759259182199",
+          "lossBps": 106,
+          "stoppedAt": null,
+          "reason": null,
+          "why": null,
+          "stops": [
+            {
+              "venue": "Stellar DEX",
+              "from": "USDC",
+              "to": "EURC",
+              "basis": "quoted",
+              "paid": "820000000000",
+              "received": "759259182199",
+              "fair": "767374813230",
+              "lossBps": 106,
+              "via": [],
+              "state": "healthy",
+              "fault": null,
+              "reason": null,
+              "why": null
+            }
+          ],
+          "verdict": "pass",
+          "priceImpactBps": 140
+        },
+        {
+          "amount": "856000000000",
+          "state": "healthy",
+          "returned": "790390741413",
+          "lossBps": 134,
+          "stoppedAt": null,
+          "reason": null,
+          "why": null,
+          "stops": [
+            {
+              "venue": "Stellar DEX",
+              "from": "USDC",
+              "to": "EURC",
+              "basis": "quoted",
+              "paid": "856000000000",
+              "received": "790390741413",
+              "fair": "801064439177",
+              "lossBps": 134,
+              "via": [],
+              "state": "healthy",
+              "fault": null,
+              "reason": null,
+              "why": null
+            }
+          ],
+          "verdict": "pass",
+          "priceImpactBps": 167
+        },
+        {
+          "amount": "863200000000",
+          "state": "healthy",
+          "returned": "796543419227",
+          "lossBps": 140,
+          "stoppedAt": null,
+          "reason": null,
+          "why": null,
+          "stops": [
+            {
+              "venue": "Stellar DEX",
+              "from": "USDC",
+              "to": "EURC",
+              "basis": "quoted",
+              "paid": "863200000000",
+              "received": "796543419227",
+              "fair": "807802364366",
+              "lossBps": 140,
+              "via": [],
+              "state": "healthy",
+              "fault": null,
+              "reason": null,
+              "why": null
+            }
+          ],
+          "verdict": "pass",
+          "priceImpactBps": 173
+        },
+        {
+          "amount": "870400000000",
+          "state": "healthy",
+          "returned": "802434366126",
+          "lossBps": 149,
+          "stoppedAt": null,
+          "reason": null,
+          "why": null,
+          "stops": [
+            {
+              "venue": "Stellar DEX",
+              "from": "USDC",
+              "to": "EURC",
+              "basis": "quoted",
+              "paid": "870400000000",
+              "received": "802434366126",
+              "fair": "814540289555",
+              "lossBps": 149,
+              "via": [],
+              "state": "healthy",
+              "fault": null,
+              "reason": null,
+              "why": null
+            }
+          ],
+          "verdict": "pass",
+          "priceImpactBps": 183
+        },
+        {
+          "amount": "877600000000",
+          "state": "healthy",
+          "returned": "804872649546",
+          "lossBps": 200,
+          "stoppedAt": null,
+          "reason": null,
+          "why": null,
+          "stops": [
+            {
+              "venue": "Stellar DEX",
+              "from": "USDC",
+              "to": "EURC",
+              "basis": "quoted",
+              "paid": "877600000000",
+              "received": "804872649546",
+              "fair": "821278214745",
+              "lossBps": 200,
+              "via": [],
+              "state": "healthy",
+              "fault": null,
+              "reason": null,
+              "why": null
+            }
+          ],
+          "verdict": "pass",
+          "priceImpactBps": 234
+        },
+        {
+          "amount": "884800000000",
+          "state": "healthy",
+          "returned": "805901186360",
+          "lossBps": 268,
+          "stoppedAt": null,
+          "reason": null,
+          "why": null,
+          "stops": [
+            {
+              "venue": "Stellar DEX",
+              "from": "USDC",
+              "to": "EURC",
+              "basis": "quoted",
+              "paid": "884800000000",
+              "received": "805901186360",
+              "fair": "828016139934",
+              "lossBps": 268,
+              "via": [],
+              "state": "healthy",
+              "fault": null,
+              "reason": null,
+              "why": null
+            }
+          ],
+          "verdict": "pass",
+          "priceImpactBps": 301
+        },
+        {
+          "amount": "892000000000",
+          "state": "unsafe_under_policy",
+          "returned": null,
+          "lossBps": null,
+          "stoppedAt": "Stellar DEX",
+          "reason": "below_floor",
+          "why": "it would lose 3.43%",
+          "stops": [
+            {
+              "venue": "Stellar DEX",
+              "from": "USDC",
+              "to": "EURC",
+              "basis": "quoted",
+              "paid": "892000000000",
+              "received": "806132806259",
+              "fair": "834754065123",
+              "lossBps": 343,
+              "via": [],
+              "state": "unsafe_under_policy",
+              "fault": "market",
+              "reason": "below_floor",
+              "why": "it would lose 3.43%"
+            }
+          ],
+          "verdict": "fail",
+          "priceImpactBps": 376
+        },
+        {
+          "amount": "928000000000",
+          "state": "unsafe_under_policy",
+          "returned": null,
+          "lossBps": null,
+          "stoppedAt": "Stellar DEX",
+          "reason": "below_floor",
+          "why": "it would lose 7.13%",
+          "stops": [
+            {
+              "venue": "Stellar DEX",
+              "from": "USDC",
+              "to": "EURC",
+              "basis": "quoted",
+              "paid": "928000000000",
+              "received": "806556138368",
+              "fair": "868443691070",
+              "lossBps": 713,
+              "via": [],
+              "state": "unsafe_under_policy",
+              "fault": "market",
+              "reason": "below_floor",
+              "why": "it would lose 7.13%"
+            }
+          ],
+          "verdict": "fail",
+          "priceImpactBps": 745
+        },
+        {
+          "amount": "964000000000",
+          "state": "unsafe_under_policy",
+          "returned": null,
+          "lossBps": null,
+          "stoppedAt": "Stellar DEX",
+          "reason": "below_floor",
+          "why": "it would lose 10.59%",
+          "stops": [
+            {
+              "venue": "Stellar DEX",
+              "from": "USDC",
+              "to": "EURC",
+              "basis": "quoted",
+              "paid": "964000000000",
+              "received": "806602424087",
+              "fair": "902133317017",
+              "lossBps": 1059,
+              "via": [],
+              "state": "unsafe_under_policy",
+              "fault": "market",
+              "reason": "below_floor",
+              "why": "it would lose 10.59%"
+            }
+          ],
+          "verdict": "fail",
+          "priceImpactBps": 1090
+        },
+        {
+          "amount": "1000000000000",
+          "state": "unsafe_under_policy",
+          "returned": null,
+          "lossBps": null,
+          "stoppedAt": "Stellar DEX",
+          "reason": "below_floor",
+          "why": "it would lose 13.81%",
+          "stops": [
+            {
+              "venue": "Stellar DEX",
+              "from": "USDC",
+              "to": "EURC",
+              "basis": "quoted",
+              "paid": "1000000000000",
+              "received": "806648318730",
+              "fair": "935822942963",
+              "lossBps": 1381,
+              "via": [],
+              "state": "unsafe_under_policy",
+              "fault": "market",
+              "reason": "below_floor",
+              "why": "it would lose 13.81%"
+            }
+          ],
+          "verdict": "fail",
+          "priceImpactBps": 1410
+        },
+        {
+          "amount": "10000000000000",
+          "state": "unsafe_under_policy",
+          "returned": null,
+          "lossBps": null,
+          "stoppedAt": "Stellar DEX",
+          "reason": "below_floor",
+          "why": "it would lose 99.04%",
+          "stops": [
+            {
+              "venue": "Stellar DEX",
+              "from": "USDC",
+              "to": "EURC",
+              "basis": "quoted",
+              "paid": "10000000000000",
+              "received": "90100035313",
+              "fair": "9358229429638",
+              "lossBps": 9904,
+              "via": [
+                "XLM"
+              ],
+              "state": "unsafe_under_policy",
+              "fault": "market",
+              "reason": "below_floor",
+              "why": "it would lose 99.04%"
+            }
+          ],
+          "verdict": "fail",
+          "priceImpactBps": 9905
+        }
+      ],
+      "passing": [
+        {
+          "from": "10000000",
+          "to": "884800000000"
+        }
+      ],
+      "largestPassing": "884800000000",
+      "firstFailing": "892000000000",
+      "limitedBy": {
+        "venue": "Stellar DEX",
+        "reason": "below_floor",
+        "why": "it would lose 3.43%"
+      },
+      "certainty": "sampled",
+      "asked": {
+        "amount": "25000000000",
+        "state": "healthy",
+        "returned": "23469051588",
+        "lossBps": -31,
+        "stoppedAt": null,
+        "reason": null,
+        "why": null,
+        "stops": [
+          {
+            "venue": "Stellar DEX",
+            "from": "USDC",
+            "to": "EURC",
+            "basis": "quoted",
+            "paid": "25000000000",
+            "received": "23469051588",
+            "fair": "23395573574",
+            "lossBps": -31,
+            "via": [],
+            "state": "healthy",
+            "fault": null,
+            "reason": null,
+            "why": null
+          }
+        ],
+        "verdict": "pass",
+        "priceImpactBps": 3
+      },
+      "toReceive": {
+        "wanted": "10000000000",
+        "send": "10650978012",
+        "lossBps": -32,
+        "verdict": "pass",
+        "why": null
+      },
+      "checks": []
+    },
+    {
+      "id": "soroswap",
+      "name": "Soroswap USDC/EURC pool",
+      "points": [
+        {
+          "amount": "10000000",
+          "state": "healthy",
+          "returned": "9338114",
+          "lossBps": 22,
+          "stoppedAt": null,
+          "reason": null,
+          "why": null,
+          "stops": [
+            {
+              "venue": "Soroswap USDC/EURC pool",
+              "from": "USDC",
+              "to": "EURC",
+              "basis": "calculated",
+              "paid": "10000000",
+              "received": "9338114",
+              "fair": "9358229",
+              "lossBps": 22,
+              "via": [],
+              "state": "healthy",
+              "fault": null,
+              "reason": null,
+              "why": null
+            }
+          ],
+          "verdict": "pass",
+          "priceImpactBps": 0
+        },
+        {
+          "amount": "100000000",
+          "state": "healthy",
+          "returned": "93275851",
+          "lossBps": 33,
+          "stoppedAt": null,
+          "reason": null,
+          "why": null,
+          "stops": [
+            {
+              "venue": "Soroswap USDC/EURC pool",
+              "from": "USDC",
+              "to": "EURC",
+              "basis": "calculated",
+              "paid": "100000000",
+              "received": "93275851",
+              "fair": "93582294",
+              "lossBps": 33,
+              "via": [],
+              "state": "healthy",
+              "fault": null,
+              "reason": null,
+              "why": null
+            }
+          ],
+          "verdict": "pass",
+          "priceImpactBps": 12
+        },
+        {
+          "amount": "1000000000",
+          "state": "healthy",
+          "returned": "922358527",
+          "lossBps": 144,
+          "stoppedAt": null,
+          "reason": null,
+          "why": null,
+          "stops": [
+            {
+              "venue": "Soroswap USDC/EURC pool",
+              "from": "USDC",
+              "to": "EURC",
+              "basis": "calculated",
+              "paid": "1000000000",
+              "received": "922358527",
+              "fair": "935822942",
+              "lossBps": 144,
+              "via": [],
+              "state": "healthy",
+              "fault": null,
+              "reason": null,
+              "why": null
+            }
+          ],
+          "verdict": "pass",
+          "priceImpactBps": 123
+        },
+        {
+          "amount": "2299187997",
+          "state": "healthy",
+          "returned": "2087083891",
+          "lossBps": 300,
+          "stoppedAt": null,
+          "reason": null,
+          "why": null,
+          "stops": [
+            {
+              "venue": "Soroswap USDC/EURC pool",
+              "from": "USDC",
+              "to": "EURC",
+              "basis": "calculated",
+              "paid": "2299187997",
+              "received": "2087083891",
+              "fair": "2151632877",
+              "lossBps": 300,
+              "via": [],
+              "state": "healthy",
+              "fault": null,
+              "reason": null,
+              "why": null
+            }
+          ],
+          "verdict": "pass",
+          "priceImpactBps": 280
+        },
+        {
+          "amount": "2299187998",
+          "state": "unsafe_under_policy",
+          "returned": null,
+          "lossBps": null,
+          "stoppedAt": "Soroswap USDC/EURC pool",
+          "reason": "below_floor",
+          "why": "it would lose 3.01%",
+          "stops": [
+            {
+              "venue": "Soroswap USDC/EURC pool",
+              "from": "USDC",
+              "to": "EURC",
+              "basis": "calculated",
+              "paid": "2299187998",
+              "received": "2087083891",
+              "fair": "2151632878",
+              "lossBps": 301,
+              "via": [],
+              "state": "unsafe_under_policy",
+              "fault": "market",
+              "reason": "below_floor",
+              "why": "it would lose 3.01%"
+            }
+          ],
+          "verdict": "fail",
+          "priceImpactBps": 280
+        },
+        {
+          "amount": "10000000000",
+          "state": "unsafe_under_policy",
+          "returned": null,
+          "lossBps": null,
+          "stoppedAt": "Soroswap USDC/EURC pool",
+          "reason": "below_floor",
+          "why": "it would lose 11.33%",
+          "stops": [
+            {
+              "venue": "Soroswap USDC/EURC pool",
+              "from": "USDC",
+              "to": "EURC",
+              "basis": "calculated",
+              "paid": "10000000000",
+              "received": "8298344287",
+              "fair": "9358229429",
+              "lossBps": 1133,
+              "via": [],
+              "state": "unsafe_under_policy",
+              "fault": "market",
+              "reason": "below_floor",
+              "why": "it would lose 11.33%"
+            }
+          ],
+          "verdict": "fail",
+          "priceImpactBps": 1114
+        },
+        {
+          "amount": "25000000000",
+          "state": "unsafe_under_policy",
+          "returned": null,
+          "lossBps": null,
+          "stoppedAt": "Soroswap USDC/EURC pool",
+          "reason": "below_floor",
+          "why": "it would lose 24.03%",
+          "stops": [
+            {
+              "venue": "Soroswap USDC/EURC pool",
+              "from": "USDC",
+              "to": "EURC",
+              "basis": "calculated",
+              "paid": "25000000000",
+              "received": "17774231164",
+              "fair": "23395573574",
+              "lossBps": 2403,
+              "via": [],
+              "state": "unsafe_under_policy",
+              "fault": "market",
+              "reason": "below_floor",
+              "why": "it would lose 24.03%"
+            }
+          ],
+          "verdict": "fail",
+          "priceImpactBps": 2387
+        },
+        {
+          "amount": "100000000000",
+          "state": "unsafe_under_policy",
+          "returned": null,
+          "lossBps": null,
+          "stoppedAt": "Soroswap USDC/EURC pool",
+          "reason": "below_floor",
+          "why": "it would lose 55.74%",
+          "stops": [
+            {
+              "venue": "Soroswap USDC/EURC pool",
+              "from": "USDC",
+              "to": "EURC",
+              "basis": "calculated",
+              "paid": "100000000000",
+              "received": "41426989792",
+              "fair": "93582294296",
+              "lossBps": 5574,
+              "via": [],
+              "state": "unsafe_under_policy",
+              "fault": "market",
+              "reason": "below_floor",
+              "why": "it would lose 55.74%"
+            }
+          ],
+          "verdict": "fail",
+          "priceImpactBps": 5564
+        },
+        {
+          "amount": "1000000000000",
+          "state": "unsafe_under_policy",
+          "returned": null,
+          "lossBps": null,
+          "stoppedAt": "Soroswap USDC/EURC pool",
+          "reason": "below_floor",
+          "why": "it would lose 92.64%",
+          "stops": [
+            {
+              "venue": "Soroswap USDC/EURC pool",
+              "from": "USDC",
+              "to": "EURC",
+              "basis": "calculated",
+              "paid": "1000000000000",
+              "received": "68955334737",
+              "fair": "935822942963",
+              "lossBps": 9264,
+              "via": [],
+              "state": "unsafe_under_policy",
+              "fault": "market",
+              "reason": "below_floor",
+              "why": "it would lose 92.64%"
+            }
+          ],
+          "verdict": "fail",
+          "priceImpactBps": 9262
+        },
+        {
+          "amount": "10000000000000",
+          "state": "unsafe_under_policy",
+          "returned": null,
+          "lossBps": null,
+          "stoppedAt": "Soroswap USDC/EURC pool",
+          "reason": "below_floor",
+          "why": "it would lose 99.22%",
+          "stops": [
+            {
+              "venue": "Soroswap USDC/EURC pool",
+              "from": "USDC",
+              "to": "EURC",
+              "basis": "calculated",
+              "paid": "10000000000000",
+              "received": "73863589942",
+              "fair": "9358229429638",
+              "lossBps": 9922,
+              "via": [],
+              "state": "unsafe_under_policy",
+              "fault": "market",
+              "reason": "below_floor",
+              "why": "it would lose 99.22%"
+            }
+          ],
+          "verdict": "fail",
+          "priceImpactBps": 9921
+        }
+      ],
+      "passing": [
+        {
+          "from": "10000000",
+          "to": "2299187997"
+        }
+      ],
+      "largestPassing": "2299187997",
+      "firstFailing": "2299187998",
+      "limitedBy": {
+        "venue": "Soroswap USDC/EURC pool",
+        "reason": "below_floor",
+        "why": "it would lose 3.01%"
+      },
+      "certainty": "exact",
+      "asked": {
+        "amount": "25000000000",
+        "state": "unsafe_under_policy",
+        "returned": null,
+        "lossBps": null,
+        "stoppedAt": "Soroswap USDC/EURC pool",
+        "reason": "below_floor",
+        "why": "it would lose 24.03%",
+        "stops": [
+          {
+            "venue": "Soroswap USDC/EURC pool",
+            "from": "USDC",
+            "to": "EURC",
+            "basis": "calculated",
+            "paid": "25000000000",
+            "received": "17774231164",
+            "fair": "23395573574",
+            "lossBps": 2403,
+            "via": [],
+            "state": "unsafe_under_policy",
+            "fault": "market",
+            "reason": "below_floor",
+            "why": "it would lose 24.03%"
+          }
+        ],
+        "verdict": "fail",
+        "priceImpactBps": 2387
+      },
+      "toReceive": {
+        "wanted": "10000000000",
+        "send": "12368753289",
+        "lossBps": 1361,
+        "verdict": "fail",
+        "why": "it would cost far more than is fair"
+      },
+      "checks": [
+        {
+          "what": "Soroswap's own quote",
+          "amount": "2299187997",
+          "ours": "2087083891",
+          "theirs": "2087083891",
+          "match": true
+        },
+        {
+          "what": "Soroswap's own quote",
+          "amount": "2299187998",
+          "ours": "2087083891",
+          "theirs": "2087083891",
+          "match": true
+        },
+        {
+          "what": "Soroswap's own quote",
+          "amount": "25000000000",
+          "ours": "17774231164",
+          "theirs": "17774231164",
+          "match": true
+        }
+      ]
+    }
+  ],
+  "best": "dex",
+  "problems": []
+}

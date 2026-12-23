@@ -7,8 +7,10 @@
   "dependencies": {
     "@orbit/db": "workspace:*",
     "@orbit/domain": "workspace:*",
+    "@orbit/evidence": "workspace:*",
+    "@orbit/market": "workspace:*",
+    "@orbit/sdk": "workspace:*",
     "@orbit/stellar": "workspace:*",
-    "@stellar/stellar-sdk": "17.4.0",
-    "@orbit/evidence": "workspace:*"
+    "@stellar/stellar-sdk": "17.4.0"
   }
 }

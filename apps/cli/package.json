@@ -8,6 +8,7 @@
     "@orbit/domain": "workspace:*",
     "@orbit/evidence": "workspace:*",
     "@orbit/keys": "workspace:*",
+    "@orbit/market": "workspace:*",
     "@orbit/mirror": "workspace:*",
     "@orbit/routes": "workspace:*",
     "@orbit/sdk": "workspace:*",

@@ -1,5 +1,6 @@
 import { Account, Contract, StrKey, TransactionBuilder, scValToNative, xdr } from '@stellar/stellar-sdk'
 import { sha256 } from '@orbit/domain'
+import { NoAnswer, SaidNo } from '@orbit/market'
 import type { Watch } from './watch.ts'
 
 /**
@@ -10,10 +11,9 @@ const QUESTIONS = ['getHealth', 'getNetwork', 'getLedgerEntries', 'simulateTrans
 type Question = (typeof QUESTIONS)[number]
 const PRICE_HOSTS = ['api.kraken.com', 'www.bitstamp.net', 'api.exchange.coinbase.com']
 
-/** The network or the market answered, and the answer was no. */
-export class SaidNo extends Error {}
-/** We could not get an answer. That says nothing about the market. */
-export class NoAnswer extends Error {}
+/** Too busy to answer right now. */
+class TurnedAway extends NoAnswer {}
+const AT_ONCE = 5
 
 /** A fingerprint of one raw answer, so a saved observation can be matched to what was really received. */
 export type Input = { from: string; sha256: string }
@@ -29,10 +29,15 @@ export type ChainEvent = { id: string; ledger: number; ledgerClosedAt: string; c
 
 export class ReadOnlyNetwork {
   readonly watch: Watch
+  /** Milliseconds, doubled for each try. */
+  readonly patience: number
   readonly #fetch: typeof fetch
   readonly #known = new Set<string>()
-  constructor(watch: Watch, fetcher: typeof fetch = fetch) {
+  readonly #waiting: (() => void)[] = []
+  #busy = 0
+  constructor(watch: Watch, fetcher: typeof fetch = fetch, patience = 250) {
     this.watch = watch
+    this.patience = patience
     this.#fetch = fetcher
   }
 
@@ -60,10 +65,30 @@ export class ReadOnlyNetwork {
   async ask<Q extends Question>(url: string, question: Q, params?: object, inputs?: Input[]): Promise<Rpc[Q]> {
     if (!QUESTIONS.includes(question)) throw new Error(`"${question}" is not a read-only question`)
     if (!this.watch.rpc.includes(url)) throw new Error(`${url} is not an approved provider`)
+    // Free providers turn us away when we ask too much at once, so wait our turn, and try again if we are.
+    if (this.#busy >= AT_ONCE) await new Promise<void>(go => this.#waiting.push(go))
+    else this.#busy++
+    try {
+      for (let tries = 1; ; tries++) {
+        try {
+          return await this.#askOnce(url, question, params, inputs)
+        } catch (error) {
+          if (!(error instanceof TurnedAway) || tries === 4) throw error
+          await new Promise(done => setTimeout(done, this.patience * 2 ** tries))
+        }
+      }
+    } finally {
+      const next = this.#waiting.shift()
+      if (next) next()
+      else this.#busy--
+    }
+  }
+
+  async #askOnce<Q extends Question>(url: string, question: Q, params?: object, inputs?: Input[]): Promise<Rpc[Q]> {
     const { json, sha256 } = await this.#request(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: question, params }) })
     inputs?.push({ from: `${new URL(url).host} ${question}`, sha256 })
     const answer = json as { result?: Rpc[Q]; error?: { message?: string } }
-    if (!answer.result) throw new NoAnswer(`${question} failed: ${answer.error?.message ?? 'empty answer'}`)
+    if (!answer.result) throw new (/queue full|retry later|too many|rate/i.test(answer.error?.message ?? '') ? TurnedAway : NoAnswer)(`${question} failed: ${answer.error?.message ?? 'empty answer'}`)
     return answer.result
   }
 
@@ -87,35 +112,49 @@ export class ReadOnlyNetwork {
     } catch (error) {
       throw new NoAnswer(`${new URL(url).host} did not answer: ${(error as Error).message}`)
     }
-    if (!answer.ok) throw new NoAnswer(`${new URL(url).host} answered ${answer.status}`)
+    if (!answer.ok) throw new (answer.status === 429 ? TurnedAway : NoAnswer)(`${new URL(url).host} answered ${answer.status}`)
     try {
-      return { json: JSON.parse(text) as unknown, sha256: sha256(text), at: Date.parse(answer.headers.get('date') ?? '') || Date.now() }
+      return { json: JSON.parse(text) as unknown, sha256: sha256(text), at: Date.parse(answer.headers.get('date') ?? '') || Date.now(), ledger: Number(answer.headers.get('latest-ledger')) || null }
     } catch {
       throw new NoAnswer(`${new URL(url).host} sent something unreadable`)
     }
   }
 }
 
+/** One moment. Asking the same thing twice gives the first answer again, so every sum uses the same facts. */
 export class Look {
   readonly provider: Provider
   readonly network: ReadOnlyNetwork
   /** Every ledger an answer came from. */
   readonly ledgers: number[]
   readonly inputs: Input[] = []
+  readonly #answers = new Map<string, Promise<unknown>>()
   constructor(network: ReadOnlyNetwork, provider: Provider) {
     this.network = network
     this.provider = provider
     this.ledgers = [provider.ledger]
   }
 
-  async get(url: string) {
-    const answer = await this.network.get(url)
-    this.inputs.push({ from: new URL(url).host + new URL(url).pathname, sha256: answer.sha256 })
-    return answer
+  get(url: string) {
+    return this.#once(url, async () => {
+      const answer = await this.network.get(url)
+      this.inputs.push({ from: new URL(url).host + new URL(url).pathname, sha256: answer.sha256 })
+      if (answer.ledger) this.ledgers.push(answer.ledger)
+      return answer
+    })
+  }
+
+  #once<T>(question: string, ask: () => Promise<T>): Promise<T> {
+    if (!this.#answers.has(question)) this.#answers.set(question, ask())
+    return this.#answers.get(question) as Promise<T>
   }
 
   /** Asks what a contract would answer. The request has no owner and no signature, so it could not be sent. */
-  async read(contract: string, method: string, ...args: xdr.ScVal[]): Promise<unknown> {
+  read(contract: string, method: string, ...args: xdr.ScVal[]): Promise<unknown> {
+    return this.#once([contract, method, ...args.map(a => a.toXDR('base64'))].join(' '), () => this.#read(contract, method, args))
+  }
+
+  async #read(contract: string, method: string, args: xdr.ScVal[]): Promise<unknown> {
     const nobody = new Account(StrKey.encodeEd25519PublicKey(Buffer.alloc(32)), '0')
     const tx = new TransactionBuilder(nobody, { fee: '100', networkPassphrase: this.network.watch.passphrase }).addOperation(new Contract(contract).call(method, ...args)).setTimeout(60).build()
     const answer = await this.network.ask(this.provider.url, 'simulateTransaction', { transaction: tx.toXDR() }, this.inputs)
