@@ -1,0 +1,216 @@
+import { Asset, Keypair, Operation } from '@stellar/stellar-sdk'
+import type { Store } from '@orbit/db'
+import { BPS, formatUnits, lapResult, mulDivCeil } from '@orbit/domain'
+import { type Chain, type Outcome, Refused, type Signed, TESTNET, address, call, i128, intent, symbol } from '@orbit/stellar'
+import type { Manifest } from './manifest.ts'
+import type { FeedKeeper } from './upkeep.ts'
+
+export const R01_STEPS = ['out', 'home', 'refusal']
+/** Section 7.3: this much through the shallow pool must always be refused. */
+const TOO_MUCH = 100_000_000_000n
+
+type Leg = { name: string; route: string; venue: string; venueName: string; tokenIn: string; tokenOut: string; revision: number }
+export type LegResult = { name: string; hash: string; ledger: number; paid: string; received: string; floor: string; networkFee: string }
+/**
+ * Where a lap ended early. `route` means the exchange or the guard said no.
+ * `ours` means our own connection or worker failed, which says nothing about the exchange.
+ */
+export type Stop = { step: string; venue: string; venueName: string; fault: 'route' | 'ours'; code: number | null; reason: string }
+export type LapReport = {
+  runId: string
+  owner: string
+  state: 'COMPLETED' | 'PARTIAL' | 'FAILED'
+  startedLedger: number
+  legs: LegResult[]
+  refusal: { hash: string; ledger: number; code: number; amount: string; networkFee: string } | null
+  stoppedAt: Stop | null
+  accounting: { deployed: string; returned: string; principalDelta: string; returnBps: string; leftOver: string; networkFees: string }
+}
+
+/** A new test account that can hold both lab tokens. No wallet, no visitor key, nothing of value. */
+export async function openAccount(chain: Chain, m: Manifest, sponsor: Keypair, atoms: bigint) {
+  const account = Keypair.random()
+  await chain.fund(account.publicKey())
+  const [usd, eur] = [new Asset('ODUSD', m.issuer), new Asset('ODEUR', m.issuer)]
+  await chain.sendClassic(
+    [account, sponsor],
+    [
+      Operation.changeTrust({ asset: usd }),
+      Operation.changeTrust({ asset: eur }),
+      Operation.payment({ source: sponsor.publicKey(), destination: account.publicKey(), asset: usd, amount: formatUnits(atoms, 7) }),
+    ],
+  )
+  return account
+}
+
+/** R01, for a run that has already been claimed: out through one pool, home through another, then one trade that must be refused. */
+export async function runLap(o: { chain: Chain; store: Store; manifest: Manifest; feeds: FeedKeeper; account: Keypair; id: string; atoms: bigint }): Promise<LapReport> {
+  const { chain, store, manifest: m, id, atoms } = o
+  const owner = o.account.publicKey()
+  const revision = async (route: string) => ((await chain.read(m.policy, 'active_policy', symbol(route))) as [number, unknown])[0]
+  const [start, startedLedger, outRevision, homeRevision] = await Promise.all([holdings(chain, m, owner), chain.ledger(), revision('OUT'), revision('HOME'), o.feeds.fresh()])
+  if (start.ODUSD < atoms || start.ODEUR !== 0n) {
+    await store.moveRun(id, 'BLOCKED', { reason: 'INSUFFICIENT_BALANCE' })
+    throw new Error('the account is not ready for this lap')
+  }
+  for (const state of ['PLANNED', 'READY', 'RUNNING'] as const) await store.moveRun(id, state)
+
+  const out: Leg = { name: 'out', route: 'OUT', venue: m.pools.A, venueName: 'Pool A', tokenIn: m.assets.ODUSD, tokenOut: m.assets.ODEUR, revision: outRevision }
+  const home: Leg = { name: 'home', route: 'HOME', venue: m.pools.C, venueName: 'Pool C', tokenIn: m.assets.ODEUR, tokenOut: m.assets.ODUSD, revision: homeRevision }
+  const legs: LegResult[] = []
+  let refusal: LapReport['refusal'] = null
+  let stoppedAt: Stop | null = null
+  let held = start
+  let carrying = atoms
+
+  const quoteStep = async (seq: number, leg: Leg, amount: bigint) => {
+    await o.feeds.fresh()
+    await store.moveStep(id, seq, 'OBSERVED', { venue: leg.venueName, amount: amount.toString(), ODUSD: held.ODUSD.toString(), ODEUR: held.ODEUR.toString() })
+    const [quote, nonce, ledger] = (await Promise.all([
+      chain.read(leg.venue, 'quote', address(leg.tokenIn), i128(amount)),
+      chain.read(m.guard, 'next_nonce', address(owner)),
+      chain.ledger(),
+    ])) as [bigint, bigint, number]
+    await store.moveStep(id, seq, 'QUOTED', { quote: quote.toString() })
+    const order = (minOut: bigint) =>
+      intent({ owner, recipient: owner, route: leg.route, revision: leg.revision, venue: leg.venue, token_in: leg.tokenIn, token_out: leg.tokenOut, amount_in: amount, min_out: minOut, nonce, expires_ledger: ledger + 20 })
+    return { quote, order }
+  }
+
+  const trade = async (seq: number, leg: Leg) => {
+    const { quote, order } = await quoteStep(seq, leg, carrying)
+    const wanted = order(mulDivCeil(quote, BPS - 50n, BPS))
+    const [draft, checks] = await Promise.all([
+      chain.simulate(owner, call(m.guard, 'execute_exact_in', wanted)),
+      chain.read(m.guard, 'preview', wanted) as Promise<{ floor_out: bigint }>,
+    ])
+    await store.moveStep(id, seq, 'SIMULATED')
+    await store.moveStep(id, seq, 'POLICY_CHECKED', { floor: checks.floor_out.toString() })
+    const settled = await transact(o, seq, draft)
+    const receipt = settled.value as { debit: bigint; credit: bigint }
+    const now = await holdings(chain, m, owner)
+    const [usd, eur] = [now.ODUSD - held.ODUSD, now.ODEUR - held.ODEUR]
+    const [paid, received] = leg === out ? [-usd, eur] : [-eur, usd]
+    if (paid !== carrying || paid !== receipt.debit || received !== receipt.credit) throw new Error(`balances after "${leg.name}" do not match its receipt`)
+    held = now
+    carrying = received
+    legs.push({ name: leg.name, hash: settled.hash, ledger: settled.ledger, paid: paid.toString(), received: received.toString(), floor: checks.floor_out.toString(), networkFee: settled.feePaid.toString() })
+    await store.moveStep(id, seq, 'RECONCILED', { venue: leg.venueName, paid: paid.toString(), received: received.toString() })
+  }
+
+  const refuse = async (seq: number) => {
+    const { order } = await quoteStep(seq, out, TOO_MUCH)
+    const draft = await chain.simulate(owner, call(m.guard, 'check_and_record', order(0n)))
+    await store.moveStep(id, seq, 'SIMULATED')
+    await store.moveStep(id, seq, 'POLICY_CHECKED', { expected: 'refusal' })
+    const settled = await transact(o, seq, draft)
+    const [answer, code] = settled.value as [string, number]
+    const now = await holdings(chain, m, owner)
+    if (answer !== 'Refused' || now.ODUSD !== held.ODUSD || now.ODEUR !== held.ODEUR) throw new Refused('an unsafe trade was not refused')
+    refusal = { hash: settled.hash, ledger: settled.ledger, code, amount: TOO_MUCH.toString(), networkFee: settled.feePaid.toString() }
+    await store.moveStep(id, seq, 'RECONCILED', { refusedWith: code })
+  }
+
+  const plan: [Leg, (seq: number) => Promise<void>][] = [
+    [out, seq => trade(seq, out)],
+    [home, seq => trade(seq, home)],
+    [out, refuse],
+  ]
+  for (const [seq, [leg, act]] of plan.entries()) {
+    try {
+      await act(seq)
+    } catch (error) {
+      const fault = error instanceof Refused ? 'route' : 'ours'
+      stoppedAt = { step: R01_STEPS[seq]!, venue: leg.venue, venueName: leg.venueName, fault, code: (error instanceof Refused && error.code) || null, reason: String((error as Error).message).slice(0, 300) }
+      const now = (await store.run(id))!.steps[seq]!.state
+      if (['PENDING', 'OBSERVED', 'QUOTED', 'SIMULATED'].includes(now)) await store.moveStep(id, seq, 'REJECTED_PREFLIGHT', { stoppedAt })
+      break
+    }
+  }
+
+  await store.moveRun(id, 'RECONCILING')
+  const end = await holdings(chain, m, owner)
+  const returned = end.ODUSD - (start.ODUSD - atoms)
+  const state = !stoppedAt && end.ODEUR === 0n ? 'COMPLETED' : legs.length ? 'PARTIAL' : 'FAILED'
+  const { principalDelta, returnBps } = lapResult(atoms, returned)
+  const report: LapReport = {
+    runId: id,
+    owner,
+    state,
+    startedLedger,
+    legs,
+    refusal,
+    stoppedAt,
+    accounting: {
+      deployed: atoms.toString(),
+      returned: returned.toString(),
+      principalDelta: principalDelta.toString(),
+      returnBps: returnBps.toString(),
+      leftOver: end.ODEUR.toString(),
+      networkFees: [...legs, ...(refusal ? [refusal as { networkFee: string }] : [])].reduce((sum, t) => sum + BigInt(t.networkFee), 0n).toString(),
+    },
+  }
+  await store.moveRun(id, state, { returned: report.accounting.returned, stoppedAt })
+  return report
+}
+
+/**
+ * Finishes what a stopped worker left behind, by asking the network. It never sends anything.
+ * Laps that had not moved money are marked blocked. The rest are kept for a person to look at.
+ */
+export async function recover(store: Store, chain: Chain) {
+  const found = []
+  for (const a of await store.openAttempts()) {
+    const outcome = await chain.settle(a.tx_hash, Number(a.valid_until))
+    await store.settleAttempt(a.run_id, a.seq, a.tx_hash, outcome.status, 'ledger' in outcome ? outcome.ledger : undefined)
+    found.push({ run: a.run_id, step: a.seq, hash: a.tx_hash, outcome: outcome.status })
+  }
+  for (const { id } of await store.interruptedRuns()) await abandon(store, id, 'our worker stopped during this lap')
+  return found
+}
+
+/** Closes a lap we can no longer drive, without claiming anything about the exchange. */
+export async function abandon(store: Store, id: string, reason: string) {
+  const state = (await store.run(id))?.state
+  if (state === 'VALIDATING' || state === 'PLANNED' || state === 'READY') return store.moveRun(id, 'BLOCKED', { reason })
+  if (state === 'RUNNING') await store.moveRun(id, 'RECONCILING', { reason })
+  if (state === 'RUNNING' || state === 'RECONCILING') await store.moveRun(id, 'RECOVERY_REQUIRED', { reason })
+}
+
+async function transact(o: { chain: Chain; store: Store; account: Keypair; id: string }, seq: number, draft: Parameters<Chain['sign']>[0]) {
+  const { chain, store, account, id } = o
+  const generation = await store.lease(account.publicKey(), id, 120)
+  if (generation === null) throw new Error('another worker is using this account')
+  await store.moveStep(id, seq, 'RESERVED')
+  const signed = chain.sign(draft, account)
+  await store.moveStep(id, seq, 'AUTHORIZED')
+  await store.recordAttempt(id, seq, { network: TESTNET.name, hash: signed.hash, source: account.publicKey(), generation, validUntil: signed.validUntil })
+  let outcome
+  try {
+    outcome = await chain.submit(signed)
+  } catch (error) {
+    // It may still have landed. Keep asking about this one, and never send another in its place.
+    await store.moveStep(id, seq, 'UNKNOWN_SUBMISSION', { reason: String(error).slice(0, 300) })
+    outcome = await askUntilKnown(chain, signed)
+  }
+  await store.settleAttempt(id, seq, signed.hash, outcome.status, 'ledger' in outcome ? outcome.ledger : undefined)
+  if (outcome.status === 'failed') throw new Refused(`transaction ${signed.hash} failed on the network`)
+  if (outcome.status === 'expired') throw new Error(`transaction ${signed.hash} was never picked up`)
+  return outcome
+}
+
+async function askUntilKnown(chain: Chain, signed: Signed): Promise<Outcome> {
+  for (let tries = 1; ; tries++) {
+    try {
+      return await chain.settle(signed.hash, signed.validUntil)
+    } catch (error) {
+      if (tries === 12) throw new Error(`still no answer for ${signed.hash}`, { cause: error })
+      await new Promise(done => setTimeout(done, 10_000))
+    }
+  }
+}
+
+async function holdings(chain: Chain, m: Manifest, owner: string) {
+  const [ODUSD, ODEUR] = await Promise.all([chain.balance(m.assets.ODUSD, owner), chain.balance(m.assets.ODEUR, owner)])
+  return { ODUSD, ODEUR }
+}

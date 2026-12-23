@@ -45,12 +45,28 @@ Facts checked by running something, with the date. Anything not listed here is u
 **Limits**
 - Both laps used our own lab pools and lab tokens. No real app has been touched.
 - We run all the reporters and both price feeds, so they are one party, not independent ones.
-- Each lap was started by hand. Nothing runs unattended yet.
 - The first receipt's fee total leaves out the refusal's fee. Fixed before the second lap.
-- A lap takes 80 to 110 seconds from start to receipt, which is slow for a judge.
-- Rent: the first user of a new contract paid 5.86 test XLM, and the treasury's first trade 2.90. Later trades cost about 0.03. The likely cause is `keep_alive` extending storage for 30 days. The operator should pay this, not a user.
+- Rent: the first user of a new contract paid 5.86 test XLM, and the treasury's first trade 2.90. Later trades cost about 0.03. The likely cause is `keep_alive` extending storage for 30 days. The server now pays this itself.
+
+### API, sessions and laps that run by themselves, 23 Dec 2026
+
+| Item | Found | How |
+|---|---|---|
+| A visitor's lap | Dollar home after 17 seconds, whole lap in 23. No wallet, key or account | `evidence/d67c879c-2e86-4de1-b15b-bd35b0b40532` |
+| A stop broken in secret | Pool C was changed to pay 10% less. Halley named Pool C 13 seconds later, with laps every minute. The public record changed to stuck, and the treasury refused to trade (`e55ffda3...`). After the repair, everything recovered without help | `apps/cli/src/break-drill.ts` |
+| The stuck lap's receipt | Passes every check, and shows the dollar still held as 0.9968308 ODEUR | `evidence/f92a1943-de36-4e7a-999f-72c9b243f968` |
+| Server killed just after sending a payment | The restarted server settled that payment and did not resend it | Process killed by hand |
+| Three visitors at once, plus the public lap | All came home. 41 to 51 seconds each | `pnpm orbit run`, three in parallel |
+| Pool upkeep | A 1,000-unit lap pushed Pool A out of balance and the server traded it back | Pool reserves |
+| Double click, limits, reconnects, status | 24 of 24 tests pass | `pnpm test` |
+
+**Bugs found by running it:** both reporters signed at once, so laps were not published. Reused accounts ran short on 1,000-unit laps. The alarm would have flickered off during each new attempt. All fixed.
+
+**Limits**
+- The server runs on one computer. It is not hosted, so there is no public link.
+- How fast a broken stop is named depends on the schedule. At the default of one lap every 5 minutes it could take over 5 minutes.
+- A person broke the pool on purpose. No real outage has been caught.
 
 ## Open prerequisites
-- Move storage rent from users to a scheduled operator job.
 - No hosting is chosen, so nothing can run around the clock yet.
 - Circle's sandbox answered 200, but no bridge transfer has been attempted.

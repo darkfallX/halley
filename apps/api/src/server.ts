@@ -1,0 +1,180 @@
+import { randomBytes, randomUUID } from 'node:crypto'
+import swagger from '@fastify/swagger'
+import Fastify, { type FastifyReply } from 'fastify'
+import { Conflict, LimitReached, type RunRow, type Store } from '@orbit/db'
+import { formatUnits, parseUnits } from '@orbit/domain'
+import { type Manifest, R01_STEPS } from '@orbit/routes'
+import { FINISHED, type Run, type RunEvent, type Status } from '@orbit/sdk'
+
+export const PUBLIC_LAP = 'public-lap'
+export type ServerOptions = {
+  store: Store
+  manifest: Manifest
+  /** Called when there is a new lap to run. */
+  wake: () => void
+  readyAccounts: () => number
+  everyMinutes: number | null
+  limits?: Partial<typeof LIMITS>
+  /** Set only behind a proxy we control. Otherwise visitors could fake their address. */
+  trustProxy?: boolean
+}
+const LIMITS = { lapsPerSession: 5, sessionMinutes: 60, sessionsPerHour: 10, waiting: 20, lapsPerDay: 2_000 }
+const MAX_UNITS = 1_000n * 10_000_000n
+const ID = { type: 'object', required: ['id'], properties: { id: { type: 'string', format: 'uuid' } } } as const
+
+export async function buildServer(o: ServerOptions) {
+  const { store } = o
+  const limits = { ...LIMITS, ...o.limits }
+  const app = Fastify({ trustProxy: o.trustProxy ?? false, bodyLimit: 4_096, forceCloseConnections: true, ajv: { customOptions: { removeAdditional: false, coerceTypes: false } } })
+  await app.register(swagger, { openapi: { info: { title: 'Halley', version: '0.1.0', description: 'One dollar, in permanent orbit around Stellar. If it stops, you know exactly where. Test network only.' } } })
+
+  const refuse = (reply: FastifyReply, status: number, code: string, message: string) => reply.code(status).send({ code, message })
+  app.setErrorHandler((error: Error & { statusCode?: number; validation?: unknown }, _request, reply) => {
+    if (error instanceof Conflict) return refuse(reply, 409, 'KEY_REUSED', error.message)
+    if (error instanceof LimitReached) return refuse(reply, 429, 'SESSION_USED_UP', error.message)
+    if (error.statusCode && error.statusCode < 500) return refuse(reply, error.statusCode, error.validation ? 'BAD_REQUEST' : 'REFUSED', error.message)
+    console.error(error)
+    return refuse(reply, 500, 'INTERNAL', 'something went wrong on our side')
+  })
+  app.setNotFoundHandler((_request, reply) => refuse(reply, 404, 'NOT_FOUND', 'there is nothing here'))
+
+  // Addresses are only counted in memory for an hour, never saved.
+  let visits = new Map<string, number>()
+  const forget = setInterval(() => (visits = new Map()), 3_600_000).unref()
+  app.addHook('onClose', async () => clearInterval(forget))
+
+  app.get('/v1/openapi.json', { schema: { hide: true } }, async () => app.swagger())
+
+  app.get('/v1/status', { schema: { summary: 'Is the dollar home, travelling or stopped?' } }, async (): Promise<Status> => {
+    const laps = await store.latestRuns(PUBLIC_LAP, 50)
+    const [newest] = laps
+    // A lap that failed on our side says nothing about the route, so it changes nothing here.
+    const verdict = laps.find(r => r.state === 'COMPLETED' || (r.report as Run['report'])?.stoppedAt?.fault === 'route')
+    const last = verdict ? await store.run(verdict.id) : null
+    const fresh = verdict && o.everyMinutes && Date.now() - verdict.created_at.getTime() < 2 * o.everyMinutes * 60_000
+    const travelling = !!newest && !FINISHED.includes(newest.state)
+    // Once stopped, it stays stopped until a lap gets home. A new attempt is not good news yet.
+    const dollar = fresh && verdict.state !== 'COMPLETED' ? 'stopped' : travelling ? 'travelling' : fresh ? 'home' : 'unknown'
+    return {
+      network: 'testnet',
+      dollar,
+      travelling,
+      lastLap: last && view(last, last.steps),
+      lastHome: laps.find(r => r.state === 'COMPLETED')?.created_at.toISOString() ?? null,
+      laps: laps.map(r => ({ id: r.id, state: r.state, at: r.created_at.toISOString() })),
+      everyMinutes: o.everyMinutes,
+      waiting: await store.runsWaiting(),
+      readyAccounts: o.readyAccounts(),
+    }
+  })
+
+  app.post('/v1/sessions', { schema: { summary: 'Get a short-lived pass to start laps. No account or wallet.' } }, async (request, reply) => {
+    const seen = (visits.get(request.ip) ?? 0) + 1
+    if (seen > limits.sessionsPerHour) return refuse(reply, 429, 'TOO_MANY_SESSIONS', 'too many sessions from here this hour')
+    visits.set(request.ip, seen)
+    const token = randomBytes(24).toString('base64url')
+    await store.createSession(randomUUID(), token, limits.lapsPerSession, limits.sessionMinutes)
+    return reply.code(201).send({ token, laps: limits.lapsPerSession, minutes: limits.sessionMinutes })
+  })
+
+  app.post<{ Body: { route: 'R01'; amount?: string } }>(
+    '/v1/runs',
+    {
+      schema: {
+        summary: 'Send a test dollar round. Repeating the same Idempotency-Key gives back the same lap.',
+        headers: { type: 'object', required: ['idempotency-key'], properties: { 'idempotency-key': { type: 'string', minLength: 8, maxLength: 100 } } },
+        body: {
+          type: 'object',
+          required: ['route'],
+          additionalProperties: false,
+          properties: { route: { type: 'string', enum: ['R01'] }, amount: { type: 'string', pattern: '^[0-9]{1,4}(\\.[0-9]{1,7})?$', default: '1' } },
+        },
+      },
+    },
+    async (request, reply) => {
+      const token = /^Bearer (\S+)$/.exec(request.headers.authorization ?? '')?.[1]
+      const session = token ? await store.session(token) : null
+      if (!session) return refuse(reply, 401, 'NO_SESSION', 'start a session first')
+      let atoms: bigint
+      try {
+        atoms = parseUnits(request.body.amount ?? '1', 7)
+      } catch {
+        return refuse(reply, 400, 'BAD_AMOUNT', 'that is not an amount we can use')
+      }
+      if (atoms < 10_000n || atoms > MAX_UNITS) return refuse(reply, 400, 'BAD_AMOUNT', 'choose an amount from 0.001 to 1000')
+      if ((await store.runsWaiting()) >= limits.waiting || (await store.runsToday()) >= limits.lapsPerDay) return refuse(reply, 503, 'BUSY', 'too many laps are waiting, please try again soon')
+      const made = await store.createRun(
+        randomUUID(),
+        { network: 'testnet', actor: session.id, idempotencyKey: request.headers['idempotency-key'] as string, route: 'R01', params: { atoms: atoms.toString() }, steps: R01_STEPS },
+        session.id,
+      )
+      o.wake()
+      return reply.code(made.created ? 202 : 200).send(made)
+    },
+  )
+
+  app.get<{ Params: { id: string } }>('/v1/runs/:id', { schema: { summary: 'Where one lap is now', params: ID } }, async (request, reply) => {
+    const run = await store.run(request.params.id)
+    return run ? view(run, run.steps) : refuse(reply, 404, 'NO_SUCH_RUN', 'there is no such lap')
+  })
+
+  app.get<{ Params: { id: string } }>('/v1/runs/:id/receipt', { schema: { summary: 'The signed receipt, as a set of files', params: ID } }, async (request, reply) => {
+    return (await store.bundle(request.params.id)) ?? refuse(reply, 404, 'NO_RECEIPT', 'this lap has no receipt yet')
+  })
+
+  app.get<{ Params: { id: string } }>('/v1/runs/:id/events', { schema: { summary: 'Live events. Send Last-Event-ID to continue where you left off.', params: ID } }, async (request, reply) => {
+    const { id } = request.params
+    if (!(await store.run(id))) return refuse(reply, 404, 'NO_SUCH_RUN', 'there is no such lap')
+    const asked = Number(request.headers['last-event-id'] ?? -1)
+    let last = Number.isSafeInteger(asked) && asked >= -1 ? asked : -1
+    reply.hijack()
+    const out = reply.raw
+    out.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', 'x-accel-buffering': 'no' })
+
+    let again = true
+    let sending = false
+    const send = async () => {
+      again = true
+      if (sending) return
+      sending = true
+      try {
+        while (again && !out.writableEnded) {
+          again = false
+          for (const event of (await store.events(id, last)) as RunEvent[]) {
+            last = event.seq
+            out.write(`id: ${event.seq}\nevent: ${event.kind}\ndata: ${JSON.stringify(event)}\n\n`)
+          }
+          // The final state can arrive before the last events are read, so check after sending.
+          if (!again && FINISHED.includes((await store.run(id))!.state) && !(await store.events(id, last)).length) out.end()
+        }
+      } catch (error) {
+        console.error(error)
+        out.end() // the visitor's client reconnects from the last event it saw
+      } finally {
+        sending = false
+      }
+    }
+    const beat = setInterval(() => out.write(': still here\n\n'), 15_000)
+    store.changes.on(id, send)
+    out.on('close', () => {
+      clearInterval(beat)
+      store.changes.off(id, send)
+    })
+    await send()
+  })
+
+  return app
+}
+
+function view(run: RunRow, steps: Run['steps']): Run {
+  return {
+    id: run.id,
+    route: run.route,
+    state: run.state,
+    amount: formatUnits(BigInt(run.params.atoms ?? '0'), 7),
+    public: run.actor === PUBLIC_LAP,
+    createdAt: run.created_at.toISOString(),
+    steps,
+    report: run.report as Run['report'],
+  }
+}

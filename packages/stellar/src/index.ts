@@ -5,6 +5,8 @@ import {
   Contract,
   Keypair,
   Networks,
+  Operation,
+  SorobanDataBuilder,
   StrKey,
   Transaction,
   TransactionBuilder,
@@ -44,12 +46,14 @@ export async function connect() {
 
 export class Chain {
   readonly server: rpc.Server
+  /** The last transaction each account is sending, so its sequence numbers never collide. */
+  readonly #turns = new Map<string, Promise<unknown>>()
   constructor(server: rpc.Server) {
     this.server = server
   }
 
   async ledger() {
-    return (await this.server.getLatestLedger()).sequence
+    return (await retry(() => this.server.getLatestLedger())).sequence
   }
 
   /** Test XLM from Stellar's own faucet. */
@@ -62,15 +66,15 @@ export class Chain {
   async read(contract: string, method: string, ...args: xdr.ScVal[]): Promise<unknown> {
     const nobody = new Account(StrKey.encodeEd25519PublicKey(Buffer.alloc(32)), '0')
     const tx = this.#builder(nobody).addOperation(new Contract(contract).call(method, ...args)).build()
-    const answer = await this.server.simulateTransaction(tx)
+    const answer = await retry(() => this.server.simulateTransaction(tx))
     if (rpc.Api.isSimulationError(answer)) throw refusal(answer.error)
     return answer.result ? scValToNative(answer.result.retval) : undefined
   }
 
   /** Works out the exact cost and permissions of a call. Signs and sends nothing. */
   async simulate(source: string, operation: xdr.Operation) {
-    const draft = this.#builder(await this.server.getAccount(source)).addOperation(operation).build()
-    const answer = await this.server.simulateTransaction(draft)
+    const draft = this.#builder(await retry(() => this.server.getAccount(source))).addOperation(operation).build()
+    const answer = await retry(() => this.server.simulateTransaction(draft))
     if (rpc.Api.isSimulationError(answer)) throw refusal(answer.error)
     if (rpc.Api.isSimulationRestore(answer)) throw new Refused('some contract data is archived and must be restored first')
     return rpc.assembleTransaction(draft, answer).build()
@@ -89,7 +93,7 @@ export class Chain {
   async submit(signed: Signed): Promise<Outcome> {
     const tx = TransactionBuilder.fromXDR(signed.bytes, TESTNET.passphrase)
     for (let wait = 1; ; wait *= 2) {
-      const sent = await this.server.sendTransaction(tx)
+      const sent = await retry(() => this.server.sendTransaction(tx)) // the same bytes, so repeating is safe
       if (sent.status === 'PENDING' || sent.status === 'DUPLICATE') break
       if (sent.status === 'ERROR') throw new Refused(`the network rejected ${signed.hash}: ${sent.errorResult?.toXDR('base64') ?? 'no detail'}`)
       if (wait > 8) break
@@ -101,7 +105,7 @@ export class Chain {
   /** Waits for a definite answer. Losing contact throws, because silence is not proof of failure. */
   async settle(hash: string, validUntil: number): Promise<Outcome> {
     for (;;) {
-      const found = await this.server.getTransaction(hash)
+      const found = await retry(() => this.server.getTransaction(hash))
       if (found.status === rpc.Api.GetTransactionStatus.SUCCESS) {
         return {
           status: 'success',
@@ -114,20 +118,53 @@ export class Chain {
       if (found.status === rpc.Api.GetTransactionStatus.FAILED) return { status: 'failed', hash, ledger: found.ledger }
       // This server has seen ledgers past the deadline and not this hash, so it can no longer land.
       if (Number(found.latestLedgerCloseTime) > validUntil + 10) return { status: 'expired', hash }
-      await sleep(1500)
+      await sleep(700)
     }
   }
 
   /** For setup scripts, where there is no run to record. */
   async send(signer: Keypair, operation: xdr.Operation): Promise<Settled> {
-    return this.#finish(this.sign(await this.simulate(signer.publicKey(), operation), signer))
+    return this.#inTurn(signer.publicKey(), async () => this.#finish(this.sign(await this.simulate(signer.publicKey(), operation), signer)))
   }
 
   /** Ordinary Stellar operations, which need no simulation. */
   async sendClassic(signers: [Keypair, ...Keypair[]], operations: xdr.Operation[]): Promise<Settled> {
-    const builder = this.#builder(await this.server.getAccount(signers[0].publicKey()))
-    for (const operation of operations) builder.addOperation(operation)
-    return this.#finish(this.sign(builder.build(), ...signers))
+    const source = signers[0].publicKey()
+    return this.#inTurn(source, async () => {
+      const builder = this.#builder(await retry(() => this.server.getAccount(source)))
+      for (const operation of operations) builder.addOperation(operation)
+      return this.#finish(this.sign(builder.build(), ...signers))
+    })
+  }
+
+  /** Pays to keep contracts and their code stored, so that a visitor never has to. */
+  async payRent(payer: Keypair, contracts: string[], codeHashes: string[], minimum: number, target: number) {
+    const keys = [
+      ...contracts.map(c => new Contract(c).getFootprint()),
+      ...codeHashes.map(h => xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash: Buffer.from(h, 'hex') }))),
+    ]
+    const now = await this.ledger()
+    const { entries } = await retry(() => this.server.getLedgerEntries(...keys))
+    if (entries.length !== keys.length) throw new Error('some contracts are no longer stored on the network')
+    const low = entries.filter(e => (e.liveUntilLedgerSeq ?? 0) - now < minimum).map(e => e.key)
+    if (!low.length) return 0
+    await this.#inTurn(payer.publicKey(), async () => {
+      const tx = new TransactionBuilder(await retry(() => this.server.getAccount(payer.publicKey())), { fee: BASE_FEE, networkPassphrase: TESTNET.passphrase })
+        .setTimeout(60)
+        .addOperation(Operation.extendFootprintTtl({ extendTo: target }))
+        .setSorobanData(new SorobanDataBuilder().setReadOnly(low).build())
+        .build()
+      const answer = await retry(() => this.server.simulateTransaction(tx))
+      if (rpc.Api.isSimulationError(answer)) throw refusal(answer.error)
+      return this.#finish(this.sign(rpc.assembleTransaction(tx, answer).build(), payer))
+    })
+    return low.length
+  }
+
+  async #inTurn<T>(account: string, work: () => Promise<T>): Promise<T> {
+    const mine = (this.#turns.get(account) ?? Promise.resolve()).then(work, work)
+    this.#turns.set(account, mine)
+    return mine
   }
 
   async #finish(signed: Signed): Promise<Settled> {
@@ -188,6 +225,18 @@ export const intent = (i: Intent) =>
     nonce: u64(i.nonce),
     expires_ledger: u32(i.expires_ledger),
   })
+
+/** Tries again after a dropped connection. A refusal is an answer, so it is never retried. */
+async function retry<T>(work: () => Promise<T>): Promise<T> {
+  for (let tries = 1; ; tries++) {
+    try {
+      return await work()
+    } catch (error) {
+      if (error instanceof Refused || tries === 4) throw error
+      await sleep(400 * 2 ** tries)
+    }
+  }
+}
 
 const sleep = (ms: number) => new Promise(done => setTimeout(done, ms))
 

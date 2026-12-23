@@ -7,10 +7,11 @@ Halley sends a dollar through exchanges on Stellar and expects it back. Every la
 ## Status: early build, test network only
 | Works today | Not built yet |
 |---|---|
-| A full lap: $1.0000000 out, $0.9939980 home | Laps that run by themselves |
-| A trade that is too large for its pool is refused, on the public record | Stops at real apps such as Soroswap and Blend |
-| Receipts checked against Stellar's own records | A web page, and a way to try it without installing anything |
-| A crashed worker finds its payment and never sends it twice | Watching the live Stellar network |
+| A dollar goes round and comes home, about 23 seconds a lap | Stops at real apps such as Soroswap and Blend |
+| Laps run by themselves on a schedule | A web page and a public link |
+| When we broke a pool in secret, Halley named the right one 13 seconds later | Watching the live Stellar network |
+| Another contract reads the result, and refused to trade while the dollar was stuck | Replaying the 2026 incidents |
+| Receipts checked against Stellar's own records | |
 
 **What is simulated:** the dollar (ODUSD) and the euro (ODEUR) are our own test tokens, and the exchanges and price feeds are ours too. Nothing here has real value.
 
@@ -29,8 +30,11 @@ To run your own lap, deploy your own copy first. That needs Rust 1.99.1 and Stel
 ```sh
 pnpm contracts:build
 pnpm testnet:deploy
-pnpm orbit run
+pnpm start          # the server, with a public lap every 5 minutes
+pnpm orbit run      # in a second terminal: one lap, watched live
 ```
+
+The API describes itself at `/v1/openapi.json`.
 
 ## More
 - [What has been proven, and its limits](docs/evidence-register.md)

@@ -1,0 +1,19 @@
+{
+  "name": "@orbit/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { "./server": "./src/server.ts", "./engine": "./src/engine.ts" },
+  "dependencies": {
+    "@fastify/swagger": "9.10.0",
+    "@orbit/db": "workspace:*",
+    "@orbit/domain": "workspace:*",
+    "@orbit/evidence": "workspace:*",
+    "@orbit/keys": "workspace:*",
+    "@orbit/routes": "workspace:*",
+    "@orbit/sdk": "workspace:*",
+    "@orbit/stellar": "workspace:*",
+    "@stellar/stellar-sdk": "17.4.0",
+    "fastify": "5.12.10"
+  }
+}

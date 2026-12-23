@@ -1,11 +1,23 @@
+import { EventEmitter } from 'node:events'
 import { PGlite, type Transaction } from '@electric-sql/pglite'
-import { canMoveRun, canMoveStep, digest, type RunState, type StepState } from '@orbit/domain'
+import { canMoveRun, canMoveStep, digest, sha256, type RunState, type StepState } from '@orbit/domain'
 import { MIGRATIONS } from './schema.ts'
 
 export class Conflict extends Error {}
+export class LimitReached extends Error {}
 
 export type RunRequest = { network: string; actor: string; idempotencyKey: string; route: string; params: Record<string, unknown>; steps: string[] }
-export type RunEvent = { seq: number; kind: string; body: Record<string, unknown> }
+export type RunEvent = { seq: number; kind: string; at: string; body: Record<string, unknown> }
+export type RunRow = {
+  id: string
+  actor: string
+  route: string
+  state: RunState
+  params: Record<string, string>
+  created_at: Date
+  report: Record<string, unknown> | null
+}
+const RUN_COLUMNS = 'id, actor, route, state, params, created_at, report'
 export type AttemptInput = { network: string; hash: string; source: string; generation: number; validUntil: number }
 
 /** PostgreSQL running inside this process. Pass a folder to keep the data. */
@@ -24,6 +36,8 @@ export async function openStore(folder?: string) {
 
 export class Store {
   readonly db: PGlite
+  /** Emits a run's id whenever it has new events. */
+  readonly changes = new EventEmitter().setMaxListeners(0)
   constructor(db: PGlite) {
     this.db = db
   }
@@ -32,13 +46,13 @@ export class Store {
   }
 
   /** The same key and request always give back the same run. The same key with a different request is a conflict. */
-  async createRun(id: string, r: RunRequest): Promise<{ id: string; created: boolean }> {
+  async createRun(id: string, r: RunRequest, sessionId?: string): Promise<{ id: string; created: boolean }> {
     const requestDigest = digest('run-request', { route: r.route, params: r.params, steps: r.steps })
-    return this.db.transaction(async tx => {
+    return this.#commit(async tx => {
       const made = await tx.query(
-        `insert into runs (id, network, actor, idempotency_key, request_digest, route, state)
-         values ($1, $2, $3, $4, $5, $6, 'REQUESTED') on conflict (network, actor, idempotency_key) do nothing returning id`,
-        [id, r.network, r.actor, r.idempotencyKey, requestDigest, r.route],
+        `insert into runs (id, network, actor, idempotency_key, request_digest, route, params, state)
+         values ($1, $2, $3, $4, $5, $6, $7, 'REQUESTED') on conflict (network, actor, idempotency_key) do nothing returning id`,
+        [id, r.network, r.actor, r.idempotencyKey, requestDigest, r.route, JSON.stringify(r.params)],
       )
       if (!made.rows.length) {
         const old = (await tx.query<{ id: string; request_digest: string }>(
@@ -47,6 +61,11 @@ export class Store {
         )).rows[0]!
         if (old.request_digest !== requestDigest) throw new Conflict('this key was already used for a different request')
         return { id: old.id, created: false }
+      }
+      if (sessionId) {
+        // Only a genuinely new run costs the session anything.
+        const paid = await tx.query('update sessions set runs_left = runs_left - 1 where id = $1 and runs_left > 0 and expires_at > now() returning 1', [sessionId])
+        if (!paid.rows.length) throw new LimitReached('this session has no laps left')
       }
       for (const [seq, name] of r.steps.entries()) await tx.query('insert into steps (run_id, seq, name) values ($1, $2, $3)', [id, seq, name])
       await this.#emit(tx, id, 'run.requested', { route: r.route })
@@ -62,21 +81,73 @@ export class Store {
 
   /** The state change, its event and the outgoing message are saved together or not at all. */
   moveRun(id: string, to: RunState, body: Record<string, unknown> = {}) {
-    return this.db.transaction(async tx => {
-      const from = (await tx.query<{ state: RunState }>('select state from runs where id = $1 for update', [id])).rows[0]?.state
-      if (!from || !canMoveRun(from, to)) throw new Conflict(`run cannot go from ${from} to ${to}`)
-      await tx.query('update runs set state = $2 where id = $1', [id, to])
-      await this.#emit(tx, id, 'run.state', { from, to, ...body })
+    return this.#commit(tx => this.#moveRun(tx, id, to, body))
+  }
+
+  /** Takes the oldest waiting run. Two workers can never take the same one. */
+  claimRun(): Promise<RunRow | null> {
+    return this.#commit(async tx => {
+      const run = (await tx.query<RunRow>(`select ${RUN_COLUMNS} from runs where state = 'REQUESTED' order by created_at, id limit 1 for update skip locked`)).rows[0]
+      if (run) await this.#moveRun(tx, run.id, 'VALIDATING', {})
+      return run ?? null
     })
   }
 
+  async run(id: string) {
+    const run = (await this.db.query<RunRow>(`select ${RUN_COLUMNS} from runs where id = $1`, [id])).rows[0]
+    if (!run) return null
+    const steps = (await this.db.query<{ name: string; state: StepState }>('select name, state from steps where run_id = $1 order by seq', [id])).rows
+    return { ...run, steps }
+  }
+
+  async latestRuns(actor: string, limit: number) {
+    return (await this.db.query<RunRow>(`select ${RUN_COLUMNS} from runs where actor = $1 order by created_at desc limit $2`, [actor, limit])).rows
+  }
+
+  async runsWaiting() {
+    return (await this.db.query<{ n: number }>(`select count(*)::int n from runs where state = 'REQUESTED'`)).rows[0]!.n
+  }
+
+  async runsToday() {
+    return (await this.db.query<{ n: number }>(`select count(*)::int n from runs where created_at > now() - interval '1 day'`)).rows[0]!.n
+  }
+
+  saveResult(id: string, report: object, bundle: Record<string, string>) {
+    return this.db.query('update runs set report = $2, bundle = $3 where id = $1', [id, JSON.stringify(report), JSON.stringify(bundle)])
+  }
+
+  async bundle(id: string) {
+    return (await this.db.query<{ bundle: Record<string, string> | null }>('select bundle from runs where id = $1', [id])).rows[0]?.bundle ?? null
+  }
+
+  /** Runs a stopped worker left part way. Waiting runs are not here: they are simply picked up again. */
+  async interruptedRuns() {
+    return (await this.db.query<{ id: string; state: RunState }>(`select id, state from runs where state in ('VALIDATING', 'PLANNED', 'READY', 'RUNNING', 'RECONCILING')`)).rows
+  }
+
+  /** Keeps only a hash of the token, so a leaked database cannot be used to start laps. */
+  async createSession(id: string, token: string, runs: number, minutes: number) {
+    await this.db.query('delete from sessions where expires_at < now()')
+    await this.db.query('insert into sessions values ($1, $2, $3, now() + make_interval(mins => $4))', [id, sha256(token), runs, minutes])
+  }
+
+  async session(token: string) {
+    return (await this.db.query<{ id: string; runs_left: number }>('select id, runs_left from sessions where token_hash = $1 and expires_at > now()', [sha256(token)])).rows[0] ?? null
+  }
+
+  /** Announces saved events. Anything a crash left unannounced goes out on the next call. */
+  async deliver() {
+    const rows = (await this.db.query<{ run_id: string }>('update outbox set delivered_at = now() where delivered_at is null returning run_id')).rows
+    for (const id of new Set(rows.map(r => r.run_id))) this.changes.emit(id)
+  }
+
   moveStep(id: string, seq: number, to: StepState, body: Record<string, unknown> = {}) {
-    return this.db.transaction(tx => this.#moveStep(tx, id, seq, to, body))
+    return this.#commit(tx => this.#moveStep(tx, id, seq, to, body))
   }
 
   /** Saves the transaction hash before it is sent. Refuses if another one could still land, or if the lease moved on. */
   recordAttempt(id: string, seq: number, a: AttemptInput) {
-    return this.db.transaction(async tx => {
+    return this.#commit(async tx => {
       const lease = (await tx.query<{ generation: number }>('select generation from leases where name = $1 and expires_at > now() for update', [a.source])).rows[0]
       if (lease?.generation !== a.generation) throw new Conflict('this worker no longer controls the account')
       const open = await tx.query(`select 1 from attempts where run_id = $1 and seq = $2 and outcome in ('pending', 'success')`, [id, seq])
@@ -90,7 +161,7 @@ export class Store {
   }
 
   settleAttempt(id: string, seq: number, hash: string, outcome: 'success' | 'failed' | 'expired', ledger?: number) {
-    return this.db.transaction(async tx => {
+    return this.#commit(async tx => {
       const done = await tx.query(`update attempts set outcome = $4, ledger = $5 where run_id = $1 and seq = $2 and tx_hash = $3 and outcome = 'pending' returning 1`, [id, seq, hash, outcome, ledger ?? null])
       if (!done.rows.length) throw new Conflict('that attempt is not waiting for a result')
       await this.#moveStep(tx, id, seq, outcome === 'success' ? 'CONFIRMED' : outcome === 'failed' ? 'REJECTED_ONCHAIN' : 'EXPIRED', { hash, ...(ledger ? { ledger } : {}) })
@@ -119,7 +190,20 @@ export class Store {
   }
 
   async events(id: string, after = -1): Promise<RunEvent[]> {
-    return (await this.db.query<RunEvent>('select seq, kind, body from events where run_id = $1 and seq > $2 order by seq', [id, after])).rows
+    return (await this.db.query<RunEvent>(`select seq, kind, to_char(created_at at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') at, body from events where run_id = $1 and seq > $2 order by seq`, [id, after])).rows
+  }
+
+  async #commit<T>(work: (tx: Transaction) => Promise<T>): Promise<T> {
+    const result = await this.db.transaction(work)
+    await this.deliver()
+    return result
+  }
+
+  async #moveRun(tx: Transaction, id: string, to: RunState, body: Record<string, unknown>) {
+    const from = (await tx.query<{ state: RunState }>('select state from runs where id = $1 for update', [id])).rows[0]?.state
+    if (!from || !canMoveRun(from, to)) throw new Conflict(`run cannot go from ${from} to ${to}`)
+    await tx.query('update runs set state = $2 where id = $1', [id, to])
+    await this.#emit(tx, id, 'run.state', { from, to, ...body })
   }
 
   async #moveStep(tx: Transaction, id: string, seq: number, to: StepState, body: Record<string, unknown>) {

@@ -8,7 +8,7 @@ const request: RunRequest = { network: 'testnet', actor: 'judge', idempotencyKey
 let store: Store
 // Starting PostgreSQL is slow, so the tests share one and empty it each time.
 beforeAll(async () => void (store = await openStore()), 60_000)
-beforeEach(() => store.db.exec('truncate runs, steps, attempts, events, outbox, leases'))
+beforeEach(() => store.db.exec('truncate runs, steps, attempts, events, outbox, leases, sessions'))
 afterAll(() => store.close())
 
 async function toAuthorized(s: Store, id: string, seq: number) {
@@ -73,3 +73,21 @@ it('remembers an unfinished transaction after a restart', async () => {
     await rm(folder, { recursive: true, force: true })
   }
 }, 60_000)
+
+it('hands each waiting run to one worker only', async () => {
+  await store.createRun('a', request)
+  await store.createRun('b', { ...request, idempotencyKey: 'k2' })
+  const claimed = await Promise.all([store.claimRun(), store.claimRun(), store.claimRun()])
+  expect(claimed.map(r => r?.id).sort()).toEqual(['a', 'b', undefined])
+  expect((await store.interruptedRuns()).map(r => r.id).sort()).toEqual(['a', 'b'])
+})
+
+it('announces events a crash left unannounced', async () => {
+  await store.createRun('a', request)
+  await store.db.exec('update outbox set delivered_at = null')
+  const heard: string[] = []
+  store.changes.on('a', () => heard.push('a'))
+  await store.deliver()
+  await store.deliver()
+  expect(heard).toEqual(['a'])
+})

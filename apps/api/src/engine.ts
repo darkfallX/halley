@@ -1,0 +1,111 @@
+import { randomUUID } from 'node:crypto'
+import type { Keypair } from '@stellar/stellar-sdk'
+import type { RunRow, Store } from '@orbit/db'
+import type { loadKeys } from '@orbit/keys'
+import { type Manifest, FeedKeeper, R01_STEPS, abandon, openAccount, payRent, publishLap, rebalance, recover, runLap, sealLap } from '@orbit/routes'
+import type { Chain } from '@orbit/stellar'
+import { PUBLIC_LAP } from './server.ts'
+
+const ONE = 10_000_000n
+/** The largest lap a visitor may ask for. An account that can no longer cover it is retired. */
+const ACCOUNT_NEEDS = 1_000n * ONE
+const ACCOUNT_FLOAT = 1_100n * ONE
+const LAPS_AT_ONCE = 3
+
+type Options = { store: Store; chain: Chain; manifest: Manifest; keys: Awaited<ReturnType<typeof loadKeys>>; everyMinutes: number | null; readyTarget: number }
+
+/** Runs waiting laps, starts the public one on a schedule, and keeps the lab in working order. */
+export class Engine {
+  readonly #o: Options
+  readonly #feeds: FeedKeeper
+  readonly #ready: { account: Keypair; held: bigint }[] = []
+  readonly #laps = new Set<Promise<void>>()
+  #filling: Promise<void> | null = null
+  #timers: NodeJS.Timeout[] = []
+  #stopping = false
+
+  constructor(o: Options) {
+    this.#o = o
+    this.#feeds = new FeedKeeper(o.chain, o.manifest, [o.keys.feeder1, o.keys.feeder2])
+  }
+
+  get readyAccounts() {
+    return this.#ready.length
+  }
+
+  async start() {
+    const { store, chain, manifest, keys, everyMinutes } = this.#o
+    const found = await recover(store, chain)
+    if (found.length) console.log(`settled ${found.length} payment(s) left by the last worker`)
+    await store.deliver()
+    const upkeep = () => payRent(chain, manifest, keys.admin).then(n => n && console.log(`paid storage rent for ${n} entries`), complain('rent'))
+    await upkeep()
+    this.#timers.push(setInterval(upkeep, 6 * 3_600_000), setInterval(this.wake, 5_000))
+    if (everyMinutes) {
+      this.#timers.push(setInterval(() => void this.#schedule(everyMinutes).catch(complain('schedule')), 5_000))
+      await this.#schedule(everyMinutes)
+    }
+    this.wake()
+  }
+
+  /** Lets running laps finish, so nothing is left half done. */
+  async stop() {
+    this.#stopping = true
+    this.#timers.forEach(clearInterval)
+    await Promise.allSettled([...this.#laps, this.#filling])
+  }
+
+  wake = () => {
+    if (this.#stopping) return
+    this.#fill()
+    while (this.#laps.size < LAPS_AT_ONCE) {
+      const lap: Promise<void> = this.#next().finally(() => this.#laps.delete(lap))
+      this.#laps.add(lap)
+    }
+  }
+
+  /** One public lap per time slot. The slot is the key, so a restart cannot start a second one. */
+  async #schedule(minutes: number) {
+    const slot = Math.floor(Date.now() / (minutes * 60_000))
+    const made = await this.#o.store.createRun(randomUUID(), { network: 'testnet', actor: PUBLIC_LAP, idempotencyKey: `every-${minutes}-${slot}`, route: 'R01', params: { atoms: ONE.toString() }, steps: R01_STEPS })
+    if (made.created) this.wake()
+  }
+
+  async #next() {
+    try {
+      for (let run = await this.#o.store.claimRun(); run; run = this.#stopping ? null : await this.#o.store.claimRun()) await this.#run(run)
+    } catch (error) {
+      complain('worker')(error)
+    }
+  }
+
+  async #run(run: RunRow) {
+    const { store, chain, manifest, keys } = this.#o
+    const publicLap = run.actor === PUBLIC_LAP
+    try {
+      if (publicLap) await rebalance(chain, manifest, keys.admin)
+      const { account, held } = this.#ready.pop() ?? { account: await openAccount(chain, manifest, keys.admin, ACCOUNT_FLOAT), held: ACCOUNT_FLOAT }
+      this.#fill()
+      const report = await runLap({ chain, store, manifest, feeds: this.#feeds, account, id: run.id, atoms: BigInt(run.params.atoms!) })
+      const bundle = sealLap(manifest, report, await store.events(run.id), keys.evidence)
+      await store.saveResult(run.id, report, bundle)
+      const left = held + BigInt(report.accounting.principalDelta)
+      if (report.state === 'COMPLETED' && left >= ACCOUNT_NEEDS) this.#ready.unshift({ account, held: left })
+      // Only the public lap speaks for the route, and a fault of ours is not news about the route.
+      if (publicLap && report.stoppedAt?.fault !== 'ours') await publishLap(chain, manifest, report, bundle, [keys.reporter1, keys.reporter2])
+    } catch (error) {
+      complain(`lap ${run.id}`)(error)
+      await abandon(store, run.id, 'our worker hit a problem')
+    }
+  }
+
+  #fill() {
+    if (this.#filling || this.#stopping || this.#ready.length >= this.#o.readyTarget) return
+    const { chain, manifest, keys } = this.#o
+    this.#filling = openAccount(chain, manifest, keys.admin, ACCOUNT_FLOAT)
+      .then(account => void this.#ready.push({ account, held: ACCOUNT_FLOAT }), complain('new account'))
+      .finally(() => (this.#filling = null))
+  }
+}
+
+const complain = (what: string) => (error: unknown) => console.error(`${what}:`, error instanceof Error ? error.message : error)

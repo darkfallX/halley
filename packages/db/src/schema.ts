@@ -59,4 +59,18 @@ export const MIGRATIONS = [
     expires_at timestamptz not null
   );
   `,
+  `
+  create table sessions (
+    id text primary key,
+    token_hash text not null unique,
+    runs_left int not null check (runs_left >= 0),
+    expires_at timestamptz not null
+  );
+  alter table runs
+    add column params jsonb not null default '{}',
+    add column report jsonb,
+    add column bundle jsonb;
+  create index runs_by_state on runs (state, created_at);
+  create index outbox_waiting on outbox (id) where delivered_at is null;
+  `,
 ]

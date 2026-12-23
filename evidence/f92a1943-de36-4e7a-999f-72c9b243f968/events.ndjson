@@ -1,0 +1,19 @@
+{"at":"2026-12-23T12:16:00.335Z","body":{"route":"R01"},"kind":"run.requested","seq":0}
+{"at":"2026-12-23T12:16:00.382Z","body":{"from":"REQUESTED","to":"VALIDATING"},"kind":"run.state","seq":1}
+{"at":"2026-12-23T12:16:08.266Z","body":{"from":"VALIDATING","to":"PLANNED"},"kind":"run.state","seq":2}
+{"at":"2026-12-23T12:16:08.274Z","body":{"from":"PLANNED","to":"READY"},"kind":"run.state","seq":3}
+{"at":"2026-12-23T12:16:08.283Z","body":{"from":"READY","to":"RUNNING"},"kind":"run.state","seq":4}
+{"at":"2026-12-23T12:16:08.291Z","body":{"ODEUR":"0","ODUSD":"10000000000","amount":"10000000","from":"PENDING","step":0,"to":"OBSERVED","venue":"Pool A"},"kind":"step.state","seq":5}
+{"at":"2026-12-23T12:16:09.901Z","body":{"from":"OBSERVED","quote":"9968308","step":0,"to":"QUOTED"},"kind":"step.state","seq":6}
+{"at":"2026-12-23T12:16:10.563Z","body":{"from":"QUOTED","step":0,"to":"SIMULATED"},"kind":"step.state","seq":7}
+{"at":"2026-12-23T12:16:10.581Z","body":{"floor":"9918467","from":"SIMULATED","step":0,"to":"POLICY_CHECKED"},"kind":"step.state","seq":8}
+{"at":"2026-12-23T12:16:10.602Z","body":{"from":"POLICY_CHECKED","step":0,"to":"RESERVED"},"kind":"step.state","seq":9}
+{"at":"2026-12-23T12:16:10.631Z","body":{"from":"RESERVED","step":0,"to":"AUTHORIZED"},"kind":"step.state","seq":10}
+{"at":"2026-12-23T12:16:10.642Z","body":{"from":"AUTHORIZED","hash":"158e4a6c585bc7d79951b15547358e0a216e6eb99113e1cd18451082254a63d1","step":0,"to":"SUBMITTED"},"kind":"step.state","seq":11}
+{"at":"2026-12-23T12:16:13.270Z","body":{"from":"SUBMITTED","hash":"158e4a6c585bc7d79951b15547358e0a216e6eb99113e1cd18451082254a63d1","ledger":6400903,"step":0,"to":"CONFIRMED"},"kind":"step.state","seq":12}
+{"at":"2026-12-23T12:16:13.598Z","body":{"from":"CONFIRMED","paid":"10000000","received":"9968308","step":0,"to":"RECONCILED","venue":"Pool A"},"kind":"step.state","seq":13}
+{"at":"2026-12-23T12:16:13.613Z","body":{"ODEUR":"9968308","ODUSD":"9990000000","amount":"9968308","from":"PENDING","step":1,"to":"OBSERVED","venue":"Pool C"},"kind":"step.state","seq":14}
+{"at":"2026-12-23T12:16:14.730Z","body":{"from":"OBSERVED","quote":"9938274","step":1,"to":"QUOTED"},"kind":"step.state","seq":15}
+{"at":"2026-12-23T12:16:15.349Z","body":{"from":"QUOTED","step":1,"stoppedAt":{"code":16,"fault":"route","reason":"the contract refused with code 16","step":"home","venue":"CDAAUPWI4AMN75EB6L2XNOWLKFAM52S6UHWNJ4VY5ETWYDWT4DVZOM25","venueName":"Pool C"},"to":"REJECTED_PREFLIGHT"},"kind":"step.state","seq":16}
+{"at":"2026-12-23T12:16:15.365Z","body":{"from":"RUNNING","to":"RECONCILING"},"kind":"run.state","seq":17}
+{"at":"2026-12-23T12:16:15.698Z","body":{"from":"RECONCILING","returned":"0","stoppedAt":{"code":16,"fault":"route","reason":"the contract refused with code 16","step":"home","venue":"CDAAUPWI4AMN75EB6L2XNOWLKFAM52S6UHWNJ4VY5ETWYDWT4DVZOM25","venueName":"Pool C"},"to":"PARTIAL"},"kind":"run.state","seq":18}

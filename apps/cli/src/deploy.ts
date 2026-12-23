@@ -4,7 +4,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { Address, Asset, Operation, type xdr } from '@stellar/stellar-sdk'
 import type { Manifest } from '@orbit/routes'
 import { TESTNET, address, bytes, call, connect, i128, list, struct, symbol, u32, u64 } from '@orbit/stellar'
-import { ROLES, loadKeys } from './keys.ts'
+import { ROLES, loadKeys } from '@orbit/keys'
 
 const OUT = 'config/testnet/manifest.json'
 const PROGRESS = '.data/deploy-progress.json'

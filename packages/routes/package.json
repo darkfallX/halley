@@ -8,6 +8,7 @@
     "@orbit/db": "workspace:*",
     "@orbit/domain": "workspace:*",
     "@orbit/stellar": "workspace:*",
-    "@stellar/stellar-sdk": "17.4.0"
+    "@stellar/stellar-sdk": "17.4.0",
+    "@orbit/evidence": "workspace:*"
   }
 }

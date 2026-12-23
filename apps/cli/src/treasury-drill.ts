@@ -1,14 +1,14 @@
 /** Drill: the treasury must trade what the last lap covered, and refuse anything larger. */
 import { readFile } from 'node:fs/promises'
-import { refreshFeeds, type Manifest } from '@orbit/routes'
+import { FeedKeeper, type Manifest } from '@orbit/routes'
 import { address, call, connect, intent, symbol } from '@orbit/stellar'
-import { loadKeys } from './keys.ts'
+import { loadKeys } from '@orbit/keys'
 
 const m: Manifest = JSON.parse(await readFile('config/testnet/manifest.json', 'utf8'))
 const [keys, chain] = [await loadKeys(), await connect()]
 const json = (value: unknown) => JSON.stringify(value, (_, v) => (typeof v === 'bigint' ? v.toString() : v))
 console.log('last lap', json(await chain.read(m.registry, 'latest', symbol('OUT'))).slice(0, 260))
-await refreshFeeds(chain, m, [keys.feeder1, keys.feeder2])
+await new FeedKeeper(chain, m, [keys.feeder1, keys.feeder2]).fresh()
 for (const units of [1n, 2n]) {
   const before = await chain.balance(m.assets.ODUSD, m.treasury)
   const nonce = (await chain.read(m.guard, 'next_nonce', address(m.treasury))) as bigint

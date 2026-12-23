@@ -12,7 +12,8 @@
     "test:contracts": "cargo test --workspace",
     "contracts:build": "stellar contract build",
     "testnet:deploy": "node apps/cli/src/deploy.ts",
-    "orbit": "node apps/cli/src/orbit.ts"
+    "orbit": "node apps/cli/src/orbit.ts",
+    "start": "node apps/api/src/main.ts"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
