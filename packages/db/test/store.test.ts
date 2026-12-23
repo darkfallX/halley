@@ -1,0 +1,75 @@
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest'
+import { Conflict, openStore, type RunRequest, type Store } from '../src/index.ts'
+
+const request: RunRequest = { network: 'testnet', actor: 'judge', idempotencyKey: 'k1', route: 'R01', params: { atoms: '10000000' }, steps: ['out', 'home'] }
+let store: Store
+// Starting PostgreSQL is slow, so the tests share one and empty it each time.
+beforeAll(async () => void (store = await openStore()), 60_000)
+beforeEach(() => store.db.exec('truncate runs, steps, attempts, events, outbox, leases'))
+afterAll(() => store.close())
+
+async function toAuthorized(s: Store, id: string, seq: number) {
+  for (const state of ['OBSERVED', 'QUOTED', 'SIMULATED', 'POLICY_CHECKED', 'RESERVED', 'AUTHORIZED'] as const) await s.moveStep(id, seq, state)
+}
+const attempt = (hash: string, generation = 1) => ({ network: 'testnet', hash, source: 'GSOURCE', generation, validUntil: 100 })
+
+it('gives the same run back for a repeated request', async () => {
+  const both = await Promise.all([store.createRun('a', request), store.createRun('b', request)])
+  expect(new Set(both.map(r => r.id)).size).toBe(1)
+  expect(both.filter(r => r.created)).toHaveLength(1)
+  await expect(store.createRun('c', { ...request, params: { atoms: '2' } })).rejects.toThrow(Conflict)
+  expect((await store.createRun('d', { ...request, actor: 'someone else' })).created).toBe(true)
+})
+
+it('saves a state change and its event together, or neither', async () => {
+  await store.createRun('a', request)
+  await store.moveRun('a', 'VALIDATING')
+  await expect(store.moveRun('a', 'COMPLETED')).rejects.toThrow(Conflict)
+  expect(await store.runState('a')).toBe('VALIDATING')
+  expect((await store.events('a')).map(e => [e.seq, e.kind])).toEqual([[0, 'run.requested'], [1, 'run.state']])
+  expect(await store.events('a', 0)).toHaveLength(1)
+})
+
+it('never opens a second transaction while the first might still land', async () => {
+  await store.createRun('a', request)
+  await store.lease('GSOURCE', 'worker-1', 60)
+  await toAuthorized(store, 'a', 0)
+  await store.recordAttempt('a', 0, attempt('h1'))
+  await expect(store.recordAttempt('a', 0, attempt('h2'))).rejects.toThrow(Conflict)
+  await store.moveStep('a', 0, 'UNKNOWN_SUBMISSION')
+  await expect(store.recordAttempt('a', 0, attempt('h2'))).rejects.toThrow(Conflict)
+  await store.settleAttempt('a', 0, 'h1', 'success', 7)
+  await expect(store.settleAttempt('a', 0, 'h1', 'failed')).rejects.toThrow(Conflict)
+})
+
+it('blocks a worker whose lease was taken over', async () => {
+  await store.createRun('a', request)
+  await toAuthorized(store, 'a', 0)
+  expect(await store.lease('GSOURCE', 'old', 60)).toBe(1)
+  expect(await store.lease('GSOURCE', 'new', 60)).toBeNull()
+  await store.db.exec(`update leases set expires_at = now() - interval '1 second'`)
+  expect(await store.lease('GSOURCE', 'new', 60)).toBe(2)
+  await expect(store.recordAttempt('a', 0, attempt('h1', 1))).rejects.toThrow('no longer controls')
+  await store.recordAttempt('a', 0, attempt('h1', 2))
+})
+
+it('remembers an unfinished transaction after a restart', async () => {
+  const folder = await mkdtemp(join(tmpdir(), 'orbit-'))
+  try {
+    const first = await openStore(folder)
+    await first.createRun('a', request)
+    await first.lease('GSOURCE', 'w', 60)
+    await toAuthorized(first, 'a', 0)
+    await first.recordAttempt('a', 0, attempt('h1'))
+    await first.close()
+    const second = await openStore(folder)
+    expect((await second.openAttempts()).map(a => a.tx_hash)).toEqual(['h1'])
+    expect(await second.createRun('z', request)).toEqual({ id: 'a', created: false })
+    await second.close()
+  } finally {
+    await rm(folder, { recursive: true, force: true })
+  }
+}, 60_000)

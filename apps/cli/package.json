@@ -1,0 +1,14 @@
+{
+  "name": "@orbit/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@orbit/db": "workspace:*",
+    "@orbit/domain": "workspace:*",
+    "@orbit/evidence": "workspace:*",
+    "@orbit/routes": "workspace:*",
+    "@orbit/stellar": "workspace:*",
+    "@stellar/stellar-sdk": "17.4.0"
+  }
+}

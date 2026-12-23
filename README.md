@@ -1,0 +1,39 @@
+# Buckstop
+
+**One dollar, in permanent orbit around Stellar. If it stops, you know exactly where.**
+
+Buckstop sends a dollar through exchanges on Stellar and expects it back. Every lap leaves receipts anyone can check. A guard contract refuses unsafe trades, and other contracts can refuse to trade when the dollar did not come home.
+
+## Status: early build, test network only
+| Works today | Not built yet |
+|---|---|
+| A full lap: $1.0000000 out, $0.9939980 home | Laps that run by themselves |
+| A trade that is too large for its pool is refused, on the public record | Stops at real apps such as Soroswap and Blend |
+| Receipts checked against Stellar's own records | A web page, and a way to try it without installing anything |
+| A crashed worker finds its payment and never sends it twice | Watching the live Stellar network |
+
+**What is simulated:** the dollar (ODUSD) and the euro (ODEUR) are our own test tokens, and the exchanges and price feeds are ours too. Nothing here has real value.
+
+## See it for yourself
+Needs Node 22.18 or newer and pnpm 10.
+
+```sh
+pnpm install
+pnpm orbit verify --bundle evidence/7ea12679-2ebd-498a-b7b8-29c868fa6699
+```
+
+This checks our first lap against Stellar's public records. You can also [open its first trade in an explorer](https://stellar.expert/explorer/testnet/tx/f29dcad7c794244e1ffea22a44c25a9b6fdb1e32fdf25a4da4fe5ae85dafcc14).
+
+To run your own lap, deploy your own copy first. That needs Rust 1.99.1 and Stellar CLI 30 or newer.
+
+```sh
+pnpm contracts:build
+pnpm testnet:deploy
+pnpm orbit run
+```
+
+## More
+- [What has been proven, and its limits](docs/evidence-register.md)
+- [Contract addresses](config/testnet/manifest.json)
+- [Commands and layout](AGENTS.md)
+- [Full specification](docs/architecture.md)

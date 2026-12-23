@@ -1,0 +1,13 @@
+{
+  "name": "@orbit/routes",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@orbit/db": "workspace:*",
+    "@orbit/domain": "workspace:*",
+    "@orbit/stellar": "workspace:*",
+    "@stellar/stellar-sdk": "17.4.0"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "buckstop",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.24.0",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "test:contracts": "cargo test --workspace",
+    "contracts:build": "stellar contract build",
+    "testnet:deploy": "node apps/cli/src/deploy.ts",
+    "orbit": "node apps/cli/src/orbit.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,0 +1,19 @@
+[package]
+name = "contract-tests"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+doctest = false
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+orbit-types = { workspace = true }
+orbit-policy = { path = "../orbit-policy" }
+orbit-guard = { path = "../orbit-guard" }
+orbit-registry = { path = "../orbit-registry" }
+orbit-consumer = { path = "../orbit-consumer" }
+lab-pool = { path = "../lab-pool" }
+lab-feed = { path = "../lab-feed" }

@@ -1,0 +1,41 @@
+export const RUN_NEXT = {
+  REQUESTED: ['VALIDATING'],
+  VALIDATING: ['PLANNED', 'BLOCKED', 'FAILED'],
+  PLANNED: ['READY', 'BLOCKED'],
+  READY: ['RUNNING', 'BLOCKED'],
+  RUNNING: ['RECONCILING'],
+  RECONCILING: ['COMPLETED', 'PARTIAL', 'BLOCKED', 'FAILED', 'RECOVERY_REQUIRED'],
+  COMPLETED: [],
+  PARTIAL: [],
+  BLOCKED: [],
+  FAILED: [],
+  RECOVERY_REQUIRED: ['RECONCILING'],
+} as const satisfies Record<string, readonly string[]>
+export type RunState = keyof typeof RUN_NEXT
+
+export const STEP_NEXT = {
+  PENDING: ['OBSERVED', 'UNSUPPORTED', 'CANCELLED'],
+  OBSERVED: ['QUOTED', 'REJECTED_PREFLIGHT', 'CANCELLED'],
+  QUOTED: ['SIMULATED', 'REJECTED_PREFLIGHT', 'EXPIRED', 'CANCELLED'],
+  SIMULATED: ['POLICY_CHECKED', 'REJECTED_PREFLIGHT', 'EXPIRED', 'CANCELLED'],
+  POLICY_CHECKED: ['RESERVED', 'REJECTED_ONCHAIN', 'EXPIRED', 'CANCELLED'],
+  RESERVED: ['AUTHORIZED', 'EXPIRED', 'CANCELLED'],
+  AUTHORIZED: ['SUBMITTED', 'EXPIRED'],
+  SUBMITTED: ['CONFIRMED', 'REJECTED_ONCHAIN', 'UNKNOWN_SUBMISSION'],
+  // A timeout is not proof of failure. Only evidence moves a step out of here.
+  UNKNOWN_SUBMISSION: ['CONFIRMED', 'REJECTED_ONCHAIN', 'EXPIRED'],
+  CONFIRMED: ['RECONCILED', 'AWAITING_EXTERNAL', 'RECOVERING'],
+  AWAITING_EXTERNAL: ['RECONCILED', 'RECOVERING'],
+  RECOVERING: ['RECONCILED'],
+  RECONCILED: [],
+  UNSUPPORTED: [],
+  REJECTED_PREFLIGHT: [],
+  REJECTED_ONCHAIN: [],
+  EXPIRED: [],
+  CANCELLED: [],
+} as const satisfies Record<string, readonly string[]>
+export type StepState = keyof typeof STEP_NEXT
+
+const allows = (next: readonly string[], to: string) => next.includes(to)
+export const canMoveRun = (from: RunState, to: RunState) => allows(RUN_NEXT[from], to)
+export const canMoveStep = (from: StepState, to: StepState) => allows(STEP_NEXT[from], to)

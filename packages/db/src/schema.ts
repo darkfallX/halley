@@ -1,0 +1,62 @@
+/** Applied in order, once each. Never edit a published entry: add a new one. */
+export const MIGRATIONS = [
+  `
+  create table runs (
+    id text primary key,
+    network text not null,
+    actor text not null,
+    idempotency_key text not null,
+    request_digest text not null,
+    route text not null,
+    state text not null,
+    plan jsonb,
+    created_at timestamptz not null default now(),
+    unique (network, actor, idempotency_key)
+  );
+  create table steps (
+    run_id text not null references runs(id),
+    seq int not null,
+    name text not null,
+    state text not null default 'PENDING',
+    primary key (run_id, seq)
+  );
+  -- Written before broadcast, so a crash can always be reconciled by hash.
+  create table attempts (
+    network text not null,
+    tx_hash text not null,
+    run_id text not null,
+    seq int not null,
+    source_account text not null,
+    generation int not null,
+    valid_until bigint not null,
+    outcome text not null default 'pending' check (outcome in ('pending', 'success', 'failed', 'expired')),
+    ledger bigint,
+    primary key (network, tx_hash),
+    foreign key (run_id, seq) references steps(run_id, seq)
+  );
+  -- At most one live transaction per step. This is the database's own double-spend guard.
+  create unique index one_open_attempt on attempts (run_id, seq) where outcome in ('pending', 'success');
+  create table events (
+    run_id text not null references runs(id),
+    seq int not null,
+    kind text not null,
+    body jsonb not null,
+    created_at timestamptz not null default now(),
+    primary key (run_id, seq)
+  );
+  create table outbox (
+    id bigint generated always as identity primary key,
+    run_id text not null,
+    event_seq int not null,
+    delivered_at timestamptz,
+    unique (run_id, event_seq),
+    foreign key (run_id, event_seq) references events(run_id, seq)
+  );
+  create table leases (
+    name text primary key,
+    holder text not null,
+    generation int not null,
+    expires_at timestamptz not null
+  );
+  `,
+]
