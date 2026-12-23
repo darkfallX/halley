@@ -1,8 +1,8 @@
-# Buckstop
+# Halley
 
 **One dollar, in permanent orbit around Stellar. If it stops, you know exactly where.**
 
-Buckstop sends a dollar through exchanges on Stellar and expects it back. Every lap leaves receipts anyone can check. A guard contract refuses unsafe trades, and other contracts can refuse to trade when the dollar did not come home.
+Halley sends a dollar through exchanges on Stellar and expects it back. Every lap leaves receipts anyone can check. A guard contract refuses unsafe trades, and other contracts can refuse to trade when the dollar did not come home.
 
 ## Status: early build, test network only
 | Works today | Not built yet |
