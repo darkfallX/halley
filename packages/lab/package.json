@@ -1,0 +1,17 @@
+{
+  "name": "@orbit/lab",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@orbit/db": "workspace:*",
+    "@orbit/domain": "workspace:*",
+    "@orbit/evidence": "workspace:*",
+    "@orbit/mirror": "workspace:*",
+    "@orbit/routes": "workspace:*",
+    "@orbit/sdk": "workspace:*",
+    "@orbit/stellar": "workspace:*",
+    "@stellar/stellar-sdk": "17.4.0"
+  }
+}

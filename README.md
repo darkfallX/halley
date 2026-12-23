@@ -15,8 +15,9 @@ Halley sends a dollar through exchanges on Stellar and expects it back. Every la
 | Watches the real Stellar network and works out what would happen to a real dollar, sending nothing | |
 | Finds how much can safely go each way, and which stop is the limit | |
 | Replays the February and August 2026 incidents from the original ledgers, second by second | |
+| A Failure Lab: 12 things broken on purpose, with and without Halley | |
 
-**What is simulated:** the dollar (ODUSD) and the euro (ODEUR) are our own test tokens, and the exchanges and price feeds are ours too. Nothing here has real value.
+**What is simulated:** the dollar (ODUSD) and the euro (ODEUR) are our own test tokens, and the exchanges, price feeds, vault, bridge and shop are ours too. Nothing here has real value.
 
 ## See it for yourself
 Needs Node 22.18 or newer and pnpm 10.
@@ -27,6 +28,7 @@ pnpm orbit mirror     # what would happen to a real dollar right now. Sends noth
 pnpm orbit capacity --from USDC --to EURC --amount 2500     # how much could safely go right now. Sends nothing
 pnpm orbit replay --dataset february     # a real incident, and what each safety rule would have said. Needs no network
 pnpm orbit history verify --dataset february     # checks our record of it against Stellar's own ledgers
+pnpm orbit experiment verify --bundle evidence/experiments/poor-execution     # an exchange that paid short, looked up on Stellar
 pnpm orbit verify --bundle evidence/7ea12679-2ebd-498a-b7b8-29c868fa6699
 ```
 
@@ -39,6 +41,7 @@ pnpm contracts:build
 pnpm testnet:deploy
 pnpm start          # the server, with a public lap every 5 minutes
 pnpm orbit run      # in a second terminal: one lap, watched live
+pnpm orbit experiment --scenario poor-execution     # break something on purpose
 ```
 
 The API describes itself at `/v1/openapi.json`.

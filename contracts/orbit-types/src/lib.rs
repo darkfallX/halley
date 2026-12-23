@@ -177,6 +177,17 @@ pub trait RegistryInterface {
     fn latest(env: Env, route: Symbol) -> Option<Observation>;
 }
 
+/// SHA-256 of "Test SDF Network ; September 2015".
+pub const TESTNET_ID: [u8; 32] = [
+    0xce, 0xe0, 0x30, 0x2d, 0x59, 0x84, 0x4d, 0x32, 0xbd, 0xca, 0x91, 0x5c, 0x82, 0x03, 0xdd, 0x44, 0xb3, 0x3f, 0xbb, 0x7e, 0xdc,
+    0x19, 0x05, 0x1e, 0xa3, 0x7a, 0xbe, 0xdf, 0x28, 0xec, 0xd4, 0x72,
+];
+
+/// Every contract with a fault switch calls this when it is created, so none can exist on the real network.
+pub fn lab_only(env: &Env) {
+    assert!(env.ledger().network_id().to_array() == TESTNET_ID, "test network only");
+}
+
 /// Keeps a contract's own instance (and code) alive. Called on every write path.
 pub fn keep_alive(env: &Env) {
     env.storage().instance().extend_ttl(TTL_MIN, TTL_TARGET);

@@ -3,7 +3,7 @@ import { openStore } from '@orbit/db'
 import { loadKeys } from '@orbit/keys'
 import { ReadOnlyNetwork, type Watch, capacity } from '@orbit/mirror'
 import { type Manifest, labCapacity } from '@orbit/routes'
-import { connect } from '@orbit/stellar'
+import { TESTNET, connect } from '@orbit/stellar'
 import { Engine } from './engine.ts'
 import { buildServer } from './server.ts'
 import { Watcher } from './watcher.ts'
@@ -19,7 +19,8 @@ const watchSeconds = number('WATCH_EVERY_SECONDS', 60) || null
 const manifest: Manifest = JSON.parse(await readFile('config/testnet/manifest.json', 'utf8'))
 await mkdir('.data', { recursive: true })
 const [keys, chain, store] = [await loadKeys(), await connect(), await openStore('.data/db')]
-const engine = new Engine({ store, chain, manifest, keys, everyMinutes, readyTarget: number('READY_ACCOUNTS', 3) })
+const labChain = await connect(TESTNET.backupRpc).catch(() => chain)
+const engine = new Engine({ store, chain, labChain, manifest, keys, everyMinutes, readyTarget: number('READY_ACCOUNTS', 3) })
 const network = new ReadOnlyNetwork(JSON.parse(await readFile('config/mainnet/watch.json', 'utf8')) as Watch)
 const app = await buildServer({
   measure: async (where, from, to, question, maxLossBps) => {

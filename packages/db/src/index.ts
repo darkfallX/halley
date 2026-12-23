@@ -245,6 +245,44 @@ export class Store {
     return { looks: looks.rows[0]!.n, since: looks.rows[0]!.since, events: events.rows[0]!.n, gaps: gaps.rows }
   }
 
+  /** Uses up one of the session's turns, like a lap does. The same key gives back the same experiment. */
+  async createExperiment(id: string, session: string, key: string, scenario: string): Promise<{ id: string; created: boolean }> {
+    return this.#commit(async tx => {
+      const made = await tx.query('insert into experiments (id, actor, idempotency_key, scenario) values ($1, $2, $3, $4) on conflict (actor, idempotency_key) do nothing returning id', [id, session, key, scenario])
+      if (!made.rows.length) {
+        const old = (await tx.query<{ id: string; scenario: string }>('select id, scenario from experiments where actor = $1 and idempotency_key = $2', [session, key])).rows[0]!
+        if (old.scenario !== scenario) throw new Conflict('that key was already used for a different experiment')
+        return { id: old.id, created: false }
+      }
+      const paid = await tx.query('update sessions set runs_left = runs_left - 1 where id = $1 and runs_left > 0 returning 1', [session])
+      if (!paid.rows.length) throw new LimitReached('this session has used all its turns')
+      return { id, created: true }
+    })
+  }
+  async claimExperiment() {
+    return (await this.db.query<{ id: string; scenario: string }>(
+      `update experiments set state = 'running' where id = (select id from experiments where state = 'waiting' order by created_at limit 1) and state = 'waiting' returning id, scenario`,
+    )).rows[0] ?? null
+  }
+  async addMoment(id: string, moment: object) {
+    await this.db.query('update experiments set timeline = timeline || $2::jsonb where id = $1', [id, JSON.stringify([moment])])
+  }
+  async finishExperiment(id: string, state: string, report: object, bundle: Record<string, string> | null) {
+    await this.db.query('update experiments set state = $2, report = $3, bundle = $4 where id = $1', [id, state, JSON.stringify(report), bundle && JSON.stringify(bundle)])
+  }
+  /** Experiments a stopped worker left part way. Their contracts are thrown away, so there is nothing to repair. */
+  async dropInterruptedExperiments() {
+    return (await this.db.query(`update experiments set state = 'could not finish' where state = 'running' returning id`)).rows.length
+  }
+  async experiment(id: string) {
+    return (await this.db.query<{ id: string; scenario: string; state: string; created_at: Date; timeline: unknown[]; report: unknown; bundle: Record<string, string> | null }>('select id, scenario, state, created_at, timeline, report, bundle from experiments where id = $1', [id])).rows[0] ?? null
+  }
+  async experimentCounts() {
+    return (await this.db.query<{ waiting: number; today: number }>(
+      `select count(*) filter (where state in ('waiting', 'running'))::int as waiting, count(*) filter (where created_at > now() - interval '1 day')::int as today from experiments`,
+    )).rows[0]!
+  }
+
   async #commit<T>(work: (tx: Transaction) => Promise<T>): Promise<T> {
     const result = await this.db.transaction(work)
     await this.deliver()

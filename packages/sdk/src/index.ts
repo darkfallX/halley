@@ -147,6 +147,54 @@ export type CapacityReport = {
   problems: string[]
 }
 
+/**
+ * How we know something:
+ * - `settled`: a transaction that went through
+ * - `recorded refusal`: a transaction that went through and says no, moving nothing
+ * - `failed on-chain`: a transaction the network ran and then undid completely
+ * - `simulated`: the network's answer to "what would happen", with nothing sent
+ * - `read`: balances and other contract data, read from the network
+ * - `our program`: what our own software did or said. Nobody else can check this one on Stellar
+ */
+export type Proof = 'settled' | 'recorded refusal' | 'failed on-chain' | 'simulated' | 'read' | 'our program'
+/** `control` has no fault. `careless` meets the fault with no protection. `halley` meets the same fault with it. */
+export type Arm = 'control' | 'careless' | 'halley'
+export type Moment = { at: string; who: Arm | 'lab'; what: 'setup' | 'fault' | 'act' | 'see' | 'restore'; text: string; hash?: string }
+export type Check = { who: Arm | 'lab'; what: string; expected: string; found: string; ok: boolean; proof: Proof; hash?: string }
+export type ScenarioInfo = {
+  id: string
+  title: string
+  /** What is broken on purpose. */
+  fault: string
+  /** What should happen if Halley works. */
+  expect: string
+  /** What the experiment can touch. */
+  touches: string
+  /** Roughly how long it takes. */
+  seconds: number
+}
+export type ExperimentState = 'waiting' | 'running' | 'as expected' | 'not as expected' | 'could not finish'
+export type ExperimentReport = {
+  schema: 1
+  id: string
+  scenario: string
+  network: string
+  seed: string
+  startedAt: string
+  finishedAt: string
+  state: ExperimentState
+  /** Contracts made for this experiment alone. Only these could be broken. */
+  made: Record<string, string>
+  outcome: Partial<Record<Arm, string>>
+  checks: Check[]
+  timeline: Moment[]
+  /** What this does not show. */
+  limits: string[]
+  /** Our own problem, if one stopped the experiment. It says nothing about the scenario. */
+  problem: string | null
+}
+export type Experiment = { id: string; scenario: string; state: ExperimentState; createdAt: string; timeline: Moment[]; report: ExperimentReport | null }
+
 export class ApiError extends Error {
   readonly status: number
   readonly code: string
@@ -171,11 +219,19 @@ export class Halley {
   capacity = (question: CapacityQuestion) => this.#send<SavedCapacity>('/v1/capacity', question)
   savedCapacity = (id: string) => this.#get<SavedCapacity>(`/v1/capacity/${id}`)
   run = (id: string) => this.#get<Run>(`/v1/runs/${id}`)
+  scenarios = async () => (await this.#get<{ scenarios: ScenarioInfo[] }>('/v1/scenarios')).scenarios
+  experiment = (id: string) => this.#get<Experiment>(`/v1/experiments/${id}`)
+  /** The signed files of a finished experiment. */
+  experimentEvidence = (id: string) => this.#get<Record<string, string>>(`/v1/experiments/${id}/evidence`)
+
+  /** Breaks something on purpose, on test contracts made just for this. */
+  async startExperiment(scenario: string, key: string = crypto.randomUUID()): Promise<{ id: string; created: boolean }> {
+    return this.#send('/v1/experiments', { scenario }, { authorization: `Bearer ${await this.#pass()}`, 'idempotency-key': key })
+  }
 
   /** Starts a lap. Repeating it with the same key gives back the same lap. */
   async startLap(amount = '1', key: string = crypto.randomUUID()): Promise<{ id: string; created: boolean }> {
-    this.#token ??= (await this.#send<{ token: string }>('/v1/sessions', {})).token
-    return this.#send('/v1/runs', { route: 'R01', amount }, { authorization: `Bearer ${this.#token}`, 'idempotency-key': key })
+    return this.#send('/v1/runs', { route: 'R01', amount }, { authorization: `Bearer ${await this.#pass()}`, 'idempotency-key': key })
   }
 
   /** The signed receipt. It is made just after a lap's last event, so this waits a few seconds for it. */
@@ -216,6 +272,10 @@ export class Halley {
       }
       await new Promise(done => setTimeout(done, Math.min(5_000, 500 * 2 ** failures)))
     }
+  }
+
+  async #pass() {
+    return (this.#token ??= (await this.#send<{ token: string }>('/v1/sessions', {})).token)
   }
 
   async #get<T>(path: string): Promise<T> {

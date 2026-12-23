@@ -1,0 +1,55 @@
+import { Keypair, Operation, type rpc, xdr } from '@stellar/stellar-sdk'
+import { expect, it } from 'vitest'
+import { Chain, Refused } from '../src/index.ts'
+
+const me = Keypair.random()
+const account = { val: { type: 'account', value: { seqNum: 7n } } }
+const answer = (type: 'txTooLate' | 'txBadSeq') => ({ status: 'ERROR', errorResult: xdr.TransactionResult.fromXDR(`AAAAAAAAAGT////${type === 'txTooLate' ? '9' : '7'}AAAAAA==`, 'base64') })
+/** Turns the first transaction away with `first`, takes the rest, and knows only the transactions that landed. */
+function network(first: ReturnType<typeof answer> | null, firstLanded: boolean, ledger = () => 9) {
+  const sent: string[] = []
+  const landed = new Set<string>()
+  const server = {
+    getLedgerEntries: async () => ({ latestLedger: ledger(), entries: [account] }),
+    sendTransaction: async (tx: { hash(): Uint8Array }) => {
+      const hash = Buffer.from(tx.hash()).toString('hex')
+      sent.push(hash)
+      if (sent.length > 1 || firstLanded) landed.add(hash)
+      return first && sent.length === 1 ? first : { status: 'PENDING' }
+    },
+    getTransaction: async (hash: string) =>
+      landed.has(hash) ? { status: 'SUCCESS', ledger: 5, resultXdr: { feeCharged: 100n } } : { status: 'NOT_FOUND', latestLedgerCloseTime: Math.floor(Date.now() / 1000) + 3_600 },
+  }
+  return { chain: new Chain(server as unknown as rpc.Server), sent }
+}
+let n = 0
+const pay = (chain: Chain) => chain.sendClassic([me], [Operation.manageData({ name: `n${n++}`, value: 'x' })])
+
+it('sends a new transaction only after the late one is proven dead', async () => {
+  const { chain, sent } = network(answer('txTooLate'), false)
+  expect((await pay(chain)).ledger).toBe(5)
+  expect(sent).toHaveLength(2)
+})
+
+it('does not pay again when the late one had landed after all', async () => {
+  const { chain, sent } = network(answer('txTooLate'), true)
+  expect((await pay(chain)).hash).toBe(sent[0])
+  expect(sent).toHaveLength(1)
+})
+
+it('names any other rejection and does not try again', async () => {
+  const { chain, sent } = network(answer('txBadSeq'), false)
+  await expect(pay(chain)).rejects.toThrow(/txBadSeq/)
+  await expect(pay(network(answer('txBadSeq'), false).chain)).rejects.toBeInstanceOf(Refused)
+  expect(sent).toHaveLength(1)
+})
+
+it('never uses an answer from before its own last transaction', async () => {
+  let asked = 0
+  // The second read lands on a machine that is still at ledger 3. Our payment was in ledger 5.
+  const { chain, sent } = network(null, true, () => [9, 3, 3, 6][asked++] ?? 6)
+  await pay(chain)
+  expect(chain.seen).toBe(5)
+  await pay(chain)
+  expect([sent.length, asked]).toEqual([2, 4])
+})

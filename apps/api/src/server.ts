@@ -3,17 +3,18 @@ import swagger from '@fastify/swagger'
 import Fastify, { type FastifyReply } from 'fastify'
 import { Conflict, LimitReached, type RunRow, type Store } from '@orbit/db'
 import { formatUnits, parseUnits } from '@orbit/domain'
+import { SCENARIOS, infoOf } from '@orbit/lab'
 import { type Manifest, R01_STEPS } from '@orbit/routes'
 import { NAMES, type Name, type Replay, type Sealed, load, replay, scenarios } from '@orbit/history'
 import { type Question, NoAnswer } from '@orbit/market'
 import { confirm } from '@orbit/mirror'
-import { type CapacityQuestion, type CapacityReport, FINISHED, type Mirror, type Observation, type Run, type RunEvent, type Status } from '@orbit/sdk'
+import { type CapacityQuestion, type CapacityReport, type Experiment, FINISHED, type Mirror, type Observation, type Run, type RunEvent, type Status } from '@orbit/sdk'
 
 export const PUBLIC_LAP = 'public-lap'
 export type ServerOptions = {
   store: Store
   manifest: Manifest
-  /** Called when there is a new lap to run. */
+  /** Called when there is a new lap or experiment to run. */
   wake: () => void
   readyAccounts: () => number
   everyMinutes: number | null
@@ -25,7 +26,7 @@ export type ServerOptions = {
   /** Set only behind a proxy we control. Otherwise visitors could fake their address. */
   trustProxy?: boolean
 }
-const LIMITS = { lapsPerSession: 5, sessionMinutes: 60, sessionsPerHour: 10, waiting: 20, lapsPerDay: 2_000, questionsPerHour: 60, freshAnswersPerHour: 40, answerSeconds: 60 }
+const LIMITS = { lapsPerSession: 5, sessionMinutes: 60, sessionsPerHour: 20, waiting: 20, lapsPerDay: 2_000, experimentsWaiting: 5, experimentsPerDay: 200, questionsPerHour: 60, freshAnswersPerHour: 40, answerSeconds: 60 }
 const MAX_UNITS = 1_000n * 10_000_000n
 const ID = { type: 'object', required: ['id'], properties: { id: { type: 'string', format: 'uuid' } } } as const
 
@@ -44,6 +45,11 @@ export async function buildServer(o: ServerOptions) {
     return refuse(reply, 500, 'INTERNAL', 'something went wrong on our side')
   })
   app.setNotFoundHandler((_request, reply) => refuse(reply, 404, 'NOT_FOUND', 'there is nothing here'))
+
+  const sessionOf = async (header = '') => {
+    const token = /^Bearer (\S+)$/.exec(header)?.[1]
+    return token ? store.session(token) : null
+  }
 
   // Addresses are only counted in memory for an hour, never saved.
   let visits = new Map<string, number>()
@@ -220,8 +226,7 @@ export async function buildServer(o: ServerOptions) {
       },
     },
     async (request, reply) => {
-      const token = /^Bearer (\S+)$/.exec(request.headers.authorization ?? '')?.[1]
-      const session = token ? await store.session(token) : null
+      const session = await sessionOf(request.headers.authorization)
       if (!session) return refuse(reply, 401, 'NO_SESSION', 'start a session first')
       let atoms: bigint
       try {
@@ -240,6 +245,39 @@ export async function buildServer(o: ServerOptions) {
       return reply.code(made.created ? 202 : 200).send(made)
     },
   )
+
+  app.get('/v1/scenarios', { schema: { summary: 'The things we can break on purpose, and what should happen each time' } }, async () => ({ scenarios: SCENARIOS.map(infoOf) }))
+
+  app.post<{ Body: { scenario: string } }>(
+    '/v1/experiments',
+    {
+      schema: {
+        summary: 'Break something on purpose, on test contracts made just for this. Takes a few minutes. Repeating the same Idempotency-Key gives back the same experiment.',
+        headers: { type: 'object', required: ['idempotency-key'], properties: { 'idempotency-key': { type: 'string', minLength: 8, maxLength: 100 } } },
+        body: { type: 'object', required: ['scenario'], additionalProperties: false, properties: { scenario: { type: 'string', enum: SCENARIOS.map(s => s.id) } } },
+      },
+    },
+    async (request, reply) => {
+      const session = await sessionOf(request.headers.authorization)
+      if (!session) return refuse(reply, 401, 'NO_SESSION', 'start a session first')
+      const { waiting, today } = await store.experimentCounts()
+      if (waiting >= limits.experimentsWaiting || today >= limits.experimentsPerDay) return refuse(reply, 503, 'BUSY', 'too many experiments are waiting, please try again later')
+      const made = await store.createExperiment(randomUUID(), session.id, request.headers['idempotency-key'] as string, request.body.scenario)
+      o.wake()
+      return reply.code(made.created ? 202 : 200).send(made)
+    },
+  )
+
+  app.get<{ Params: { id: string } }>('/v1/experiments/:id', { schema: { summary: 'What has happened so far, and what it showed', params: ID } }, async (request, reply) => {
+    const found = await store.experiment(request.params.id)
+    if (!found) return refuse(reply, 404, 'NO_SUCH_EXPERIMENT', 'there is no such experiment')
+    const { id, scenario, state, created_at, timeline, report } = found
+    return { id, scenario, state, createdAt: created_at.toISOString(), timeline, report } as Experiment
+  })
+
+  app.get<{ Params: { id: string } }>('/v1/experiments/:id/evidence', { schema: { summary: 'The signed files of a finished experiment', params: ID } }, async (request, reply) => {
+    return (await store.experiment(request.params.id))?.bundle ?? refuse(reply, 404, 'NO_EVIDENCE', 'this experiment has no evidence yet')
+  })
 
   app.get<{ Params: { id: string } }>('/v1/runs/:id', { schema: { summary: 'Where one lap is now', params: ID } }, async (request, reply) => {
     const run = await store.run(request.params.id)

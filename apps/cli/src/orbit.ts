@@ -1,13 +1,14 @@
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { parseArgs } from 'node:util'
 import { openStore } from '@orbit/db'
-import { parseUnits } from '@orbit/domain'
+import { formatUnits, parseUnits } from '@orbit/domain'
 import type { Bundle } from '@orbit/evidence'
 import { type Question } from '@orbit/market'
 import { ReadOnlyNetwork, capacity, observe, type Watch } from '@orbit/mirror'
 import { labCapacity, recover, verifyLap, type Manifest } from '@orbit/routes'
 import { type CapacityPoint, type CapacityReport, Halley } from '@orbit/sdk'
 import { connect } from '@orbit/stellar'
+import { runExperiment, checkExperiment } from './experiment.ts'
 import { history, playHistory } from './history.ts'
 
 const { positionals, values } = parseArgs({
@@ -22,8 +23,10 @@ else if (positionals[0] === 'mirror') await mirror()
 else if (positionals[0] === 'capacity') await howMuch()
 else if (positionals[0] === 'replay') await playHistory(values.dataset, values).catch(plainly)
 else if (positionals[0] === 'history') await history(positionals[1], values.dataset, values.sample).catch(plainly)
+else if (positionals[0] === 'experiment' && positionals[1] === 'verify') await checkExperiment(values.bundle, manifest).catch(plainly)
+else if (positionals[0] === 'experiment') await runExperiment(new Halley(values.server), values.scenario).catch(plainly)
 else if (positionals[0] === 'reconcile') await reconcile()
-else console.log('Usage:\n  pnpm orbit run [--amount 1] [--server URL]\n  pnpm orbit verify --bundle evidence/<run>\n  pnpm orbit mirror [--route R02] [--json]   (looks at the real network, sends nothing)\n  pnpm orbit capacity [--from USDC --to EURC] [--amount 2500] [--receive 1000]   (how much can safely go. Real network, sends nothing)\n  pnpm orbit capacity --lab [--from ODUSD --to ODEUR]   (the same for our own test pools)\n  pnpm orbit capacity --scenario depth-v1 [--amounts 1,10000]   (a fixed test case. Needs no network)\n  pnpm orbit replay --dataset february|august [--speed 60]   (real incidents, second by second. Needs no network)\n  pnpm orbit history verify --dataset february   (checks our record against the original ledgers)\n  pnpm orbit reconcile   (only while the server is stopped)')
+else console.log('Usage:\n  pnpm orbit run [--amount 1] [--server URL]\n  pnpm orbit verify --bundle evidence/<run>\n  pnpm orbit mirror [--route R02] [--json]   (looks at the real network, sends nothing)\n  pnpm orbit capacity [--from USDC --to EURC] [--amount 2500] [--receive 1000]   (how much can safely go. Real network, sends nothing)\n  pnpm orbit capacity --lab [--from ODUSD --to ODEUR]   (the same for our own test pools)\n  pnpm orbit capacity --scenario depth-v1 [--amounts 1,10000]   (a fixed test case. Needs no network)\n  pnpm orbit replay --dataset february|august [--speed 60]   (real incidents, second by second. Needs no network)\n  pnpm orbit history verify --dataset february   (checks our record against the original ledgers)\n  pnpm orbit experiment [--scenario poor-execution]   (breaks something on purpose, on test contracts made just for it)\n  pnpm orbit experiment verify --bundle evidence/experiments/<name>\n  pnpm orbit reconcile   (only while the server is stopped)')
 
 /** Does exactly what a visitor's browser does, through the same public API. */
 async function run() {
@@ -46,7 +49,7 @@ async function run() {
   await mkdir(folder, { recursive: true })
   await Promise.all(Object.entries(bundle).map(([name, text]) => writeFile(`${folder}/${name}`, text)))
   const { state, stoppedAt, accounting } = report
-  console.log(`${state}${stoppedAt ? `: stopped at ${stoppedAt.venueName} (${stoppedAt.step}), ${stoppedAt.reason}` : ''}. Returned ${accounting.returned} of ${accounting.deployed}. Receipt: ${folder}`)
+  console.log(`${state}${stoppedAt ? `: stopped at ${stoppedAt.venueName} (${stoppedAt.step}), ${stoppedAt.reason}` : ''}. Returned ${formatUnits(BigInt(accounting.returned), 7)} of ${formatUnits(BigInt(accounting.deployed), 7)}. Receipt: ${folder}`)
 }
 
 async function verify(folder: string) {

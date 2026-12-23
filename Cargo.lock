@@ -323,8 +323,11 @@ checksum = "be95d4a884358a21a199689323c29e9256b4a1b315e22f183d155422041d3a9a"
 name = "contract-tests"
 version = "0.1.0"
 dependencies = [
+ "lab-bridge",
  "lab-feed",
  "lab-pool",
+ "lab-shop",
+ "lab-vault",
  "orbit-consumer",
  "orbit-guard",
  "orbit-policy",
@@ -1150,6 +1153,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "lab-bridge"
+version = "0.1.0"
+dependencies = [
+ "orbit-types",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "lab-feed"
 version = "0.1.0"
 dependencies = [
@@ -1159,6 +1170,22 @@ dependencies = [
 
 [[package]]
 name = "lab-pool"
+version = "0.1.0"
+dependencies = [
+ "orbit-types",
+ "soroban-sdk",
+]
+
+[[package]]
+name = "lab-shop"
+version = "0.1.0"
+dependencies = [
+ "orbit-types",
+ "soroban-sdk",
+]
+
+[[package]]
+name = "lab-vault"
 version = "0.1.0"
 dependencies = [
  "orbit-types",

@@ -1,6 +1,6 @@
 #![no_std]
 //! TEST NETWORK ONLY. A price feed whose value and age the lab can set.
-use orbit_types::{keep_alive, Price};
+use orbit_types::{keep_alive, lab_only, Price};
 use soroban_sdk::{contract, contractimpl, contracttype, Address, Env};
 
 #[contracttype]
@@ -15,6 +15,7 @@ pub struct LabFeed;
 #[contractimpl]
 impl LabFeed {
     pub fn __constructor(env: Env, admin: Address, price: i128) {
+        lab_only(&env);
         env.storage().instance().set(&Key::Admin, &admin);
         env.storage().instance().set(&Key::Price, &Price { price, timestamp: env.ledger().timestamp() });
     }

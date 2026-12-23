@@ -20,6 +20,8 @@ export const TESTNET = {
   name: 'testnet',
   passphrase: Networks.TESTNET,
   rpc: 'https://soroban-testnet.stellar.org',
+  /** Another provider of the same network. It needs no key. */
+  backupRpc: 'https://soroban-rpc.testnet.stellar.gateway.fm',
   horizon: 'https://horizon-testnet.stellar.org',
   friendbot: 'https://friendbot.stellar.org',
 } as const
@@ -39,8 +41,8 @@ export type Signed = { hash: string; validUntil: number; bytes: string }
 export type Settled = { hash: string; ledger: number; value: unknown; feePaid: bigint }
 export type Outcome = ({ status: 'success' } & Settled) | { status: 'failed'; hash: string; ledger: number } | { status: 'expired'; hash: string }
 
-export async function connect() {
-  const server = new rpc.Server(TESTNET.rpc)
+export async function connect(provider: string = TESTNET.rpc) {
+  const server = new rpc.Server(provider)
   const found = (await server.getNetwork()).passphrase
   if (found !== TESTNET.passphrase) throw new Error(`refusing to run: connected to "${found}", not the test network`)
   return new Chain(server)
@@ -50,33 +52,64 @@ export class Chain {
   readonly server: rpc.Server
   /** The last transaction each account is sending, so its sequence numbers never collide. */
   readonly #turns = new Map<string, Promise<unknown>>()
+  /** The newest ledger we know something happened in. */
+  #seen = 0
   constructor(server: rpc.Server) {
     this.server = server
+  }
+
+  get seen() {
+    return this.#seen
+  }
+  /** From now on, no answer older than this ledger is good enough. */
+  notBefore(ledger: number) {
+    this.#seen = Math.max(this.#seen, ledger)
+  }
+
+  /** One provider can be many machines, and some lag behind. An answer from before our own last transaction would be wrong, so ask again. */
+  async #current<T extends { latestLedger: number }>(ask: () => Promise<T>): Promise<T> {
+    for (let tries = 1; ; tries++) {
+      const answer = await retry(ask)
+      if (answer.latestLedger >= this.#seen) return answer
+      if (tries === 60) throw new Error(`the provider is stuck at ledger ${answer.latestLedger}, and we need ${this.#seen}`)
+      await sleep(700)
+    }
+  }
+
+  async #account(id: string): Promise<Account> {
+    const key = xdr.LedgerKey.account(new xdr.LedgerKeyAccount({ accountId: Keypair.fromPublicKey(id).xdrPublicKey() }))
+    return retry(async () => {
+      const entry = (await this.#current(() => this.server.getLedgerEntries(key))).entries[0]?.val
+      if (entry?.type !== 'account') throw new Error(`there is no account ${id}`)
+      return new Account(id, entry.value.seqNum.toString())
+    })
   }
 
   async ledger() {
     return (await retry(() => this.server.getLatestLedger())).sequence
   }
 
-  /** Test XLM from Stellar's own faucet. */
+  /** Test XLM from Stellar's own faucet. It is free, so asking twice does no harm. */
   async fund(address: string) {
-    const answer = await fetch(`${TESTNET.friendbot}?addr=${encodeURIComponent(address)}`)
-    if (!answer.ok && !(await answer.text()).includes('op_already_exists')) throw new Error(`faucet refused: ${answer.status}`)
+    await retry(async () => {
+      const answer = await fetch(`${TESTNET.friendbot}?addr=${encodeURIComponent(address)}`)
+      if (!answer.ok && !/op_already_exists|already funded/.test(await answer.text())) throw new Error(`faucet refused: ${answer.status}`)
+    })
   }
 
   /** Asks the network what a call would do. Sends nothing. */
   async read(contract: string, method: string, ...args: xdr.ScVal[]): Promise<unknown> {
     const nobody = new Account(StrKey.encodeEd25519PublicKey(Buffer.alloc(32)), '0')
     const tx = this.#builder(nobody).addOperation(new Contract(contract).call(method, ...args)).build()
-    const answer = await retry(() => this.server.simulateTransaction(tx))
+    const answer = await this.#current(() => this.server.simulateTransaction(tx))
     if (rpc.Api.isSimulationError(answer)) throw refusal(answer.error)
     return answer.result ? scValToNative(answer.result.retval) : undefined
   }
 
   /** Works out the exact cost and permissions of a call. Signs and sends nothing. */
   async simulate(source: string, operation: xdr.Operation) {
-    const draft = this.#builder(await retry(() => this.server.getAccount(source))).addOperation(operation).build()
-    const answer = await retry(() => this.server.simulateTransaction(draft))
+    const draft = this.#builder(await this.#account(source)).addOperation(operation).build()
+    const answer = await this.#current(() => this.server.simulateTransaction(draft))
     if (rpc.Api.isSimulationError(answer)) throw refusal(answer.error)
     if (rpc.Api.isSimulationRestore(answer)) throw new Refused('some contract data is archived and must be restored first')
     return rpc.assembleTransaction(draft, answer).build()
@@ -97,7 +130,10 @@ export class Chain {
     for (let wait = 1; ; wait *= 2) {
       const sent = await retry(() => this.server.sendTransaction(tx)) // the same bytes, so repeating is safe
       if (sent.status === 'PENDING' || sent.status === 'DUPLICATE') break
-      if (sent.status === 'ERROR') throw new Refused(`the network rejected ${signed.hash}: ${sent.errorResult?.toXDR('base64') ?? 'no detail'}`)
+      // Too late to send, but an earlier try may have got through before its answer was lost. So look it up.
+      const why = sent.errorResult?.result.type
+      if (why === 'txTooLate') break
+      if (sent.status === 'ERROR') throw new Refused(`the network rejected ${signed.hash}: ${why ?? 'no detail'}`)
       if (wait > 8) break
       await sleep(wait * 1000)
     }
@@ -108,6 +144,7 @@ export class Chain {
   async settle(hash: string, validUntil: number): Promise<Outcome> {
     for (;;) {
       const found = await retry(() => this.server.getTransaction(hash))
+      if (found.status !== rpc.Api.GetTransactionStatus.NOT_FOUND) this.notBefore(found.ledger)
       if (found.status === rpc.Api.GetTransactionStatus.SUCCESS) {
         return {
           status: 'success',
@@ -124,19 +161,32 @@ export class Chain {
     }
   }
 
+  /** Why a transaction failed, from the network's own record of running it. Null if this server did not keep it. */
+  async failureCode(hash: string): Promise<number | null> {
+    const found = await this.#current(() => this.server.getTransaction(hash))
+    if (found.status !== rpc.Api.GetTransactionStatus.FAILED) return null
+    for (const event of found.diagnosticEventsXdr ?? []) {
+      const { topics, data } = event.event.body.v0
+      for (const value of [...topics, data]) if (value.type === 'scvError' && value.error.type === 'sceContract') return value.error.contractCode
+    }
+    return null
+  }
+
   /** For setup scripts, where there is no run to record. */
   async send(signer: Keypair, operation: xdr.Operation): Promise<Settled> {
-    return this.#inTurn(signer.publicKey(), async () => this.#finish(this.sign(await this.simulate(signer.publicKey(), operation), signer)))
+    return this.#inTurn(signer.publicKey(), () => this.#finish(async () => this.sign(await this.simulate(signer.publicKey(), operation), signer)))
   }
 
   /** Ordinary Stellar operations, which need no simulation. */
   async sendClassic(signers: [Keypair, ...Keypair[]], operations: xdr.Operation[]): Promise<Settled> {
     const source = signers[0].publicKey()
-    return this.#inTurn(source, async () => {
-      const builder = this.#builder(await retry(() => this.server.getAccount(source)))
-      for (const operation of operations) builder.addOperation(operation)
-      return this.#finish(this.sign(builder.build(), ...signers))
-    })
+    return this.#inTurn(source, () =>
+      this.#finish(async () => {
+        const builder = this.#builder(await this.#account(source))
+        for (const operation of operations) builder.addOperation(operation)
+        return this.sign(builder.build(), ...signers)
+      }),
+    )
   }
 
   /** Pays to keep contracts and their code stored, so that a visitor never has to. */
@@ -146,20 +196,20 @@ export class Chain {
       ...codeHashes.map(h => xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash: Buffer.from(h, 'hex') }))),
     ]
     const now = await this.ledger()
-    const { entries } = await retry(() => this.server.getLedgerEntries(...keys))
+    const { entries } = await this.#current(() => this.server.getLedgerEntries(...keys))
     if (entries.length !== keys.length) throw new Error('some contracts are no longer stored on the network')
     const low = entries.filter(e => (e.liveUntilLedgerSeq ?? 0) - now < minimum).map(e => e.key)
     if (!low.length) return 0
-    await this.#inTurn(payer.publicKey(), async () => {
-      const tx = new TransactionBuilder(await retry(() => this.server.getAccount(payer.publicKey())), { fee: TOP_BID, networkPassphrase: TESTNET.passphrase })
+    await this.#inTurn(payer.publicKey(), () => this.#finish(async () => {
+      const tx = new TransactionBuilder(await this.#account(payer.publicKey()), { fee: TOP_BID, networkPassphrase: TESTNET.passphrase })
         .setTimeout(60)
         .addOperation(Operation.extendFootprintTtl({ extendTo: target }))
         .setSorobanData(new SorobanDataBuilder().setReadOnly(low).build())
         .build()
-      const answer = await retry(() => this.server.simulateTransaction(tx))
+      const answer = await this.#current(() => this.server.simulateTransaction(tx))
       if (rpc.Api.isSimulationError(answer)) throw refusal(answer.error)
-      return this.#finish(this.sign(rpc.assembleTransaction(tx, answer).build(), payer))
-    })
+      return this.sign(rpc.assembleTransaction(tx, answer).build(), payer)
+    }))
     return low.length
   }
 
@@ -169,10 +219,13 @@ export class Chain {
     return mine
   }
 
-  async #finish(signed: Signed): Promise<Settled> {
-    const outcome = await this.submit(signed)
-    if (outcome.status !== 'success') throw new Error(`${outcome.hash} ended as ${outcome.status}`)
-    return outcome
+  /** Makes a new transaction only when the last one is proven dead, so nothing can happen twice. */
+  async #finish(make: () => Promise<Signed>): Promise<Settled> {
+    for (let tries = 1; ; tries++) {
+      const outcome = await this.submit(await make())
+      if (outcome.status === 'success') return outcome
+      if (outcome.status !== 'expired' || tries === 3) throw new Error(`${outcome.hash} ended as ${outcome.status}`)
+    }
   }
 
   async balance(token: string, owner: string): Promise<bigint> {

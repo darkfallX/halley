@@ -1,6 +1,6 @@
 //! End-to-end contract tests. Every contract here is the real one, wired together
 //! the way it is deployed. Amounts use seven decimals.
-use orbit_types::{Decision, Health, Intent, Observation, Policy, Reason, Venue};
+use orbit_types::{Decision, Health, Intent, Observation, Policy, Reason, Venue, TESTNET_ID};
 use soroban_sdk::{
     symbol_short,
     testutils::{Address as _, Events as _, Ledger as _},
@@ -33,6 +33,7 @@ impl Lab {
         env.ledger().with_mut(|l| {
             l.timestamp = 1_800_000_000;
             l.sequence_number = 1_000;
+            l.network_id = TESTNET_ID;
         });
         let (admin, judge) = (Address::generate(&env), Address::generate(&env));
         let token = || env.register_stellar_asset_contract_v2(admin.clone()).address();
@@ -424,4 +425,163 @@ fn old_future_and_overlong_reports_are_rejected() {
     d.publish(&lap);
     let older = Observation { measured_ledger: now - 1, health: Health::Stuck, ..lap };
     assert_eq!(d.registry().try_report(&d.reporters[2], &older), Err(Ok(Reason::StaleObservation)));
+}
+
+// ---- An agent with limited permission ----
+
+#[test]
+fn an_agent_trades_within_its_limits_until_it_is_dismissed() {
+    use orbit_consumer::Mandate;
+    let d = Desk::new();
+    let agent = Address::generate(&d.lab.env);
+    let asks = |units: i128| d.treasury().try_trade_as_agent(&agent, &d.intent(units));
+    d.publish(&d.lap(Health::Returned, 1_000));
+    assert_eq!(asks(10), Err(Ok(Reason::NotAuthorized)));
+
+    let now = d.lab.env.ledger().sequence();
+    let mandate = Mandate { agent: agent.clone(), max_amount: 100 * U, budget_left: 150 * U, expires_ledger: now + 30 };
+    for bad in [Mandate { max_amount: 0, ..mandate.clone() }, Mandate { budget_left: 0, ..mandate.clone() }, Mandate { expires_ledger: now, ..mandate.clone() }] {
+        assert_eq!(d.treasury().try_appoint(&bad), Err(Ok(Reason::InvalidPolicy)));
+    }
+    d.treasury().appoint(&mandate);
+    assert_eq!(asks(101), Err(Ok(Reason::TooLarge)));
+    assert_eq!(asks(-1), Err(Ok(Reason::BadAmount)));
+    assert_eq!(asks(100), Ok(Ok(Decision::Accepted)));
+    assert_eq!(asks(51), Err(Ok(Reason::BudgetExhausted)));
+    assert_eq!(d.treasury().mandate().unwrap().budget_left, 50 * U);
+
+    // A refusal by the treasury's own rule costs the agent nothing.
+    d.later(1);
+    d.publish(&d.lap(Health::Stuck, 1_000));
+    assert_eq!(asks(50), Ok(Ok(Decision::Refused(Reason::RouteUnhealthy as u32))));
+    assert_eq!(d.treasury().mandate().unwrap().budget_left, 50 * U);
+    d.later(1);
+    d.publish(&d.lap(Health::Returned, 1_000));
+
+    let planned = d.intent(50);
+    d.treasury().dismiss();
+    let before = d.lab.balances(&d.treasury);
+    assert_eq!(d.treasury().try_trade_as_agent(&agent, &planned), Err(Ok(Reason::NotAuthorized)));
+    assert_eq!(before, d.lab.balances(&d.treasury));
+    // The owner is not affected.
+    assert_eq!(d.treasury().trade(&planned), Decision::Accepted);
+
+    d.treasury().appoint(&mandate);
+    assert_eq!(d.treasury().try_trade_as_agent(&Address::generate(&d.lab.env), &d.intent(1)), Err(Ok(Reason::NotAuthorized)));
+    d.later(29);
+    assert_eq!(asks(1), Err(Ok(Reason::Expired)));
+}
+
+#[test]
+fn an_agent_cannot_borrow_the_owners_powers() {
+    use orbit_consumer::Mandate;
+    use soroban_sdk::{testutils::{MockAuth, MockAuthInvoke}, IntoVal};
+    let d = Desk::new();
+    let e = &d.lab.env;
+    let agent = Address::generate(e);
+    d.publish(&d.lap(Health::Returned, 1_000));
+    d.treasury().appoint(&Mandate { agent: agent.clone(), max_amount: 100 * U, budget_left: 100 * U, expires_ledger: 2_000 });
+    let intent = d.intent(10);
+    let elsewhere = Intent { recipient: agent.clone(), ..intent.clone() };
+    assert_eq!(d.treasury().try_trade_as_agent(&agent, &elsewhere), Err(Ok(Reason::NotAuthorized)));
+    let signed = |name: &'static str, args: soroban_sdk::Vec<soroban_sdk::Val>| {
+        e.mock_auths(&[MockAuth { address: &agent, invoke: &MockAuthInvoke { contract: &d.treasury, fn_name: name, args, sub_invokes: &[] } }]);
+    };
+    signed("withdraw", (&d.lab.usd, &agent, U).into_val(e));
+    assert!(d.treasury().try_withdraw(&d.lab.usd, &agent, &U).is_err());
+    signed("trade", (&intent,).into_val(e));
+    assert!(d.treasury().try_trade(&intent).is_err());
+    signed("trade_as_agent", (&agent, &intent).into_val(e));
+    assert_eq!(d.treasury().trade_as_agent(&agent, &intent), Decision::Accepted);
+}
+
+// ---- The lab's own contracts ----
+
+#[test]
+fn nothing_with_a_fault_switch_can_exist_off_the_test_network() {
+    use std::panic::{catch_unwind, AssertUnwindSafe};
+    let try_all = |network: [u8; 32]| {
+        let l = Lab::new();
+        let e = &l.env;
+        e.ledger().with_mut(|x| x.network_id = network);
+        let tries: [&dyn Fn() -> Address; 5] = [
+            &|| e.register(lab_pool::LabPool, (&l.admin, &l.usd, &l.eur)),
+            &|| e.register(lab_feed::LabFeed, (&l.admin, U)),
+            &|| e.register(lab_vault::LabVault, (&l.admin, &l.usd)),
+            &|| e.register(lab_bridge::LabBridge, (&l.admin, &l.usd)),
+            &|| e.register(lab_shop::LabShop, (&l.admin, &l.usd, U)),
+        ];
+        tries.map(|t| catch_unwind(AssertUnwindSafe(t)).is_ok())
+    };
+    assert_eq!(try_all(TESTNET_ID), [true; 5]);
+    // The real network's id: SHA-256 of "Public Global Stellar Network ; September 2015".
+    let mut real = [0u8; 32];
+    for (i, byte) in real.iter_mut().enumerate() {
+        *byte = u8::from_str_radix(&"7ac33997544e3175d266bd022439b22cdb16508c01163f26e5cb2a3e1045a979"[2 * i..2 * i + 2], 16).unwrap();
+    }
+    assert_eq!(try_all(real), [false; 5]);
+}
+
+#[test]
+fn a_drained_pool_keeps_its_price_but_not_its_depth() {
+    let l = Lab::new();
+    let pool = l.pool(&l.pool_b);
+    l.guard().execute_exact_in(&l.intent(&l.pool_b, 1_000));
+    let (a, b) = pool.reserves();
+    pool.drain(&9_900);
+    let (left_a, left_b) = pool.reserves();
+    assert_eq!((left_a, left_b), (a - a * 99 / 100, b - b * 99 / 100));
+    assert_eq!(TokenClient::new(&l.env, &l.usd).balance(&l.pool_b), left_a);
+    l.assert_refused(&l.intent(&l.pool_b, 1_000), Reason::BelowFloor);
+    assert_eq!(pool.try_drain(&10_000), Err(Ok(Reason::BadAmount)));
+}
+
+#[test]
+fn a_closed_vault_still_owes_you() {
+    use lab_vault::{LabVault, LabVaultClient, VaultError};
+    let l = Lab::new();
+    let vault = LabVaultClient::new(&l.env, &l.env.register(LabVault, (&l.admin, &l.usd)));
+    let before = l.balances(&l.judge).0;
+    assert_eq!(vault.supply(&l.judge, &(10 * U)), 10 * U);
+    vault.set_open(&false);
+    assert_eq!(vault.try_redeem(&l.judge, &(10 * U)), Err(Ok(VaultError::WithdrawalsClosed)));
+    assert_eq!((vault.claim(&l.judge), l.balances(&l.judge).0), (10 * U, before - 10 * U));
+    vault.set_open(&true);
+    assert_eq!(vault.try_redeem(&l.judge, &(11 * U)), Err(Ok(VaultError::MoreThanClaimed)));
+    assert_eq!(vault.redeem(&l.judge, &(10 * U)), 0);
+    assert_eq!(l.balances(&l.judge).0, before);
+}
+
+#[test]
+fn a_bridge_message_arrives_once() {
+    use lab_bridge::{BridgeError, LabBridge, LabBridgeClient};
+    let l = Lab::new();
+    let id = l.env.register(LabBridge, (&l.admin, &l.usd));
+    let bridge = LabBridgeClient::new(&l.env, &id);
+    StellarAssetClient::new(&l.env, &l.usd).mint(&id, &(100 * U));
+    let far = Address::generate(&l.env);
+    let before = l.balances(&l.judge).0;
+    let n = bridge.send(&l.judge, &far, &(5 * U));
+    assert_eq!(l.balances(&l.judge).0, before - 5 * U);
+    assert_eq!(bridge.try_deliver(&n), Err(Ok(BridgeError::NotApprovedYet)));
+    bridge.approve(&n);
+    bridge.deliver(&n);
+    assert_eq!(bridge.try_deliver(&n), Err(Ok(BridgeError::AlreadyDelivered)));
+    assert_eq!((l.balances(&far).0, bridge.sent()), (5 * U, 1));
+    assert_eq!(bridge.try_deliver(&9), Err(Ok(BridgeError::NoSuchMessage)));
+}
+
+#[test]
+fn paying_twice_for_one_order_costs_once() {
+    use lab_shop::{LabShop, LabShopClient, ShopError};
+    let l = Lab::new();
+    let seller = Address::generate(&l.env);
+    let shop = LabShopClient::new(&l.env, &l.env.register(LabShop, (&seller, &l.usd, U)));
+    let order = |n: u8| BytesN::from_array(&l.env, &[n; 32]);
+    let first = shop.pay(&l.judge, &order(1));
+    assert_eq!(shop.pay(&l.judge, &order(1)), first);
+    assert_eq!(l.balances(&seller).0, U);
+    assert_eq!(shop.try_pay(&l.admin, &order(1)), Err(Ok(ShopError::SomeoneElsesOrder)));
+    shop.pay(&l.judge, &order(2));
+    assert_eq!(l.balances(&seller).0, 2 * U);
 }

@@ -1,0 +1,273 @@
+import { createHash, randomBytes } from 'node:crypto'
+import { formatUnits } from '@orbit/domain'
+import type { Manifest } from '@orbit/routes'
+import type { Arm, Check, Moment, Proof } from '@orbit/sdk'
+import { type Chain, Refused, type Settled, type Signed, address, bytes, call, i128, intent, list, struct, symbol, u32, u64 } from '@orbit/stellar'
+import { Address, Asset, Keypair, Operation, type xdr } from '@stellar/stellar-sdk'
+
+export const UNIT = 10_000_000n
+export const units = (atoms: bigint) => formatUnits(atoms, 7).replace(/\.?0+$/, '')
+export type Kind = 'lab-pool' | 'lab-feed' | 'lab-vault' | 'lab-bridge' | 'lab-shop' | 'orbit-registry' | 'orbit-consumer'
+export type Order = { owner: string; route: string; venue: string; amount: bigint; back?: boolean }
+
+export type BenchOptions = {
+  chain: Chain
+  /** Used only to publish rules, because the public lap uses the same account. Give it the lap's own connection, so the two take turns. */
+  adminChain?: Chain
+  manifest: Manifest
+  /** `admin` publishes the rules. `issuer` makes test coins, which are worth nothing. */
+  keys: { admin: Keypair; issuer: Keypair }
+  seed?: string
+  onMoment?: (m: Moment) => void
+}
+
+/**
+ * Everything one experiment may use. It makes its own contracts with its own throwaway account, and it can only break those:
+ * the network, the contracts themselves, and `break` below each refuse anything else.
+ */
+export class Bench {
+  readonly chain: Chain
+  readonly manifest: Manifest
+  readonly seed: string
+  readonly made: Record<string, string> = {}
+  readonly timeline: Moment[] = []
+  readonly checks: Check[] = []
+  readonly outcome: Partial<Record<Arm, string>> = {}
+  readonly #o: BenchOptions
+  #hand: Promise<Keypair> | null = null
+  #over = false
+  #prices: { feed: string; price: bigint; ageSeconds: number; setAt: number }[] = []
+
+  constructor(o: BenchOptions) {
+    this.#o = o
+    this.chain = o.chain
+    this.manifest = o.manifest
+    this.seed = o.seed ?? randomBytes(8).toString('hex')
+    if (!/^[0-9a-f]{16}$/.test(this.seed)) throw new RangeError('a seed is 16 hexadecimal characters')
+  }
+
+  get usd() {
+    return this.manifest.assets.ODUSD
+  }
+  get eur() {
+    return this.manifest.assets.ODEUR
+  }
+
+  // What happened, and what we checked.
+
+  /** Nothing more may happen after this. */
+  end() {
+    this.#over = true
+  }
+  say(who: Arm | 'lab', what: Moment['what'], text: string, hash?: string) {
+    if (this.#over) throw new Error('this experiment is over')
+    const moment: Moment = { at: new Date().toISOString(), who, what, text, ...(hash ? { hash } : {}) }
+    this.timeline.push(moment)
+    this.#o.onMoment?.(moment)
+  }
+  check(who: Arm | 'lab', what: string, expected: unknown, found: unknown, proof: Proof, hash?: string) {
+    const [a, b] = [String(expected), String(found)]
+    this.checks.push({ who, what, expected: a, found: b, ok: a === b, proof, ...(hash ? { hash } : {}) })
+    return a === b
+  }
+
+  // Things made for this experiment only.
+
+  /** The account that owns this experiment's contracts. Nobody keeps its key. */
+  hand() {
+    return (this.#hand ??= this.account('the lab account', { usd: 5_000_000n * UNIT, eur: 5_000_000n * UNIT }))
+  }
+
+  async account(name: string, holds: { usd?: bigint; eur?: bigint } = {}): Promise<Keypair> {
+    const { issuer } = this.#o.keys
+    const account = Keypair.random()
+    await this.chain.fund(account.publicKey())
+    const assets = [[new Asset('ODUSD', this.manifest.issuer), holds.usd ?? 0n], [new Asset('ODEUR', this.manifest.issuer), holds.eur ?? 0n]] as const
+    // The issuer signs only when it pays. Stellar turns away a signature that nothing needs.
+    const signers: [Keypair, ...Keypair[]] = assets.some(([, atoms]) => atoms) ? [account, issuer] : [account]
+    await this.chain.sendClassic(signers, assets.flatMap(([asset, atoms]) => [
+      Operation.changeTrust({ asset }),
+      ...(atoms ? [Operation.payment({ source: issuer.publicKey(), destination: account.publicKey(), asset, amount: units(atoms) })] : []),
+    ]))
+    this.say('lab', 'setup', `Opened ${name}, holding ${units(holds.usd ?? 0n)} ODUSD and ${units(holds.eur ?? 0n)} ODEUR`)
+    return account
+  }
+
+  async create(kind: Kind, name: string, ...constructorArgs: xdr.ScVal[]): Promise<string> {
+    if (this.made[name]) throw new Error(`there is already a "${name}"`)
+    const hand = await this.hand()
+    const salt = createHash('sha256').update(`${this.seed}/${name}`).digest()
+    const done = await this.chain.send(hand, Operation.createCustomContract({ address: Address.fromString(hand.publicKey()), wasmHash: Buffer.from(this.manifest.code[kind]!, 'hex'), salt, constructorArgs }))
+    this.made[name] = String(done.value)
+    this.say('lab', 'setup', `Made ${name}`, done.hash)
+    return this.made[name]
+  }
+
+  async pool(name: string, depth: bigint) {
+    const id = await this.create('lab-pool', name, address((await this.hand()).publicKey()), address(this.usd), address(this.eur))
+    const done = await this.chain.send(await this.hand(), call(id, 'deposit', i128(depth * UNIT), i128(depth * UNIT)))
+    this.say('lab', 'setup', `Put ${depth} ODUSD and ${depth} ODEUR into ${name}`, done.hash)
+    return id
+  }
+  async feed(name: string) {
+    const id = await this.create('lab-feed', name, address((await this.hand()).publicKey()), i128(UNIT))
+    this.#prices.push({ feed: id, price: UNIT, ageSeconds: 0, setAt: Date.now() })
+    return id
+  }
+
+  /** Rules of its own, checked by the same guard the public lap uses. */
+  async route(name: string, feeds: string[], pools: string[], back = false) {
+    const id = `X${this.seed.slice(0, 10)}_${name}`
+    const rule = struct({
+      token_in: address(back ? this.eur : this.usd),
+      token_out: address(back ? this.usd : this.eur),
+      venues: list(pools.map(p => struct({ address: address(p), code: bytes(this.manifest.code['lab-pool']!) }))),
+      feeds: list(feeds.map(address)),
+      max_amount_in: i128(200_000n * UNIT),
+      window_budget: i128(2_000_000n * UNIT),
+      window_ledgers: u32(720),
+      max_loss_bps: u32(300),
+      max_feed_age_secs: u64(60n),
+      max_feed_gap_bps: u32(150),
+    })
+    const done = await (this.#o.adminChain ?? this.chain).send(this.#o.keys.admin, call(this.manifest.policy, 'publish_policy', symbol(id), rule))
+    this.say('lab', 'setup', `Published the rules: lose at most 3%, with two prices under 60 seconds old that agree within 1.5%`, done.hash)
+    this.chain.notBefore(done.ledger)
+    return id
+  }
+
+  // Faults.
+
+  #ours(contract: string) {
+    const known = Object.values(this.made).includes(contract)
+    const shared = JSON.stringify(this.manifest).includes(contract)
+    if (!known || shared) throw new Error(`refusing to break ${contract}: this experiment did not make it`)
+  }
+  async break(contract: string, method: string, args: xdr.ScVal[], text: string, what: 'fault' | 'restore' | 'setup' = 'fault') {
+    this.#ours(contract)
+    const done = await this.chain.send(await this.hand(), call(contract, method, ...args))
+    this.say('lab', what, text, done.hash)
+    return done
+  }
+  restore(contract: string, method: string, args: xdr.ScVal[], text: string) {
+    return this.break(contract, method, args, text, 'restore')
+  }
+
+  async price(feed: string, price: bigint, ageSeconds: number, text: string, what: 'fault' | 'restore') {
+    const known = this.#prices.find(p => p.feed === feed)
+    if (!known) throw new Error('that is not one of our price feeds')
+    Object.assign(known, { price, ageSeconds, setAt: Date.now() })
+    await this.break(feed, 'set', [i128(price), u64(BigInt(ageSeconds))], text, what)
+  }
+  /** Healthy feeds go stale after a minute, so they are set again to what they already say. A delayed feed stays delayed. */
+  async fresh() {
+    const hand = await this.hand()
+    for (const p of this.#prices) {
+      if (p.ageSeconds || Date.now() - p.setAt < 20_000) continue
+      await this.chain.send(hand, call(p.feed, 'set', i128(p.price), u64(0n)))
+      p.setAt = Date.now()
+    }
+  }
+
+  // Trading.
+
+  async holds(owner: string) {
+    const [usd, eur] = await Promise.all([this.chain.balance(this.usd, owner), this.chain.balance(this.eur, owner)])
+    return { usd, eur }
+  }
+  async reserves(pool: string) {
+    return ((await this.chain.read(pool, 'reserves')) as [bigint, bigint]).join()
+  }
+
+  async order(o: Order) {
+    await this.fresh()
+    const [nonce, ledger, revision] = await Promise.all([
+      this.chain.read(this.manifest.guard, 'next_nonce', address(o.owner)) as Promise<bigint>,
+      this.chain.ledger(),
+      this.chain.read(this.manifest.policy, 'active_policy', symbol(o.route)).then(found => (found as [number, unknown])[0]),
+    ])
+    const [token_in, token_out] = o.back ? [this.eur, this.usd] : [this.usd, this.eur]
+    return intent({ owner: o.owner, recipient: o.owner, route: o.route, revision, venue: o.venue, token_in, token_out, amount_in: o.amount, min_out: 0n, nonce, expires_ledger: ledger + 20 })
+  }
+
+  /** A trade straight with the exchange, protected the usual way: ask for its price, and accept up to 0.5% less. */
+  async careless(who: Keypair, pool: string, amount: bigint) {
+    const me = address(who.publicKey())
+    const quote = (await this.chain.read(pool, 'quote', address(this.usd), i128(amount))) as bigint
+    const atLeast = (quote * 9_950n) / 10_000n
+    return this.chain.send(who, call(pool, 'swap', me, address(this.usd), i128(amount), i128(atLeast), me))
+  }
+
+  /** Runs one trade through the guard and checks what really arrived. */
+  async guarded(arm: Arm, who: Keypair, o: Omit<Order, 'owner'>, expected: bigint, text: string) {
+    const before = await this.holds(who.publicKey())
+    const done = await this.chain.send(who, call(this.manifest.guard, 'execute_exact_in', await this.order({ ...o, owner: who.publicKey() })))
+    const after = await this.holds(who.publicKey())
+    const got = o.back ? after.usd - before.usd : after.eur - before.eur
+    this.say(arm, 'act', `${text}: sent ${units(o.amount)}, received ${units(got)}`, done.hash)
+    this.check(arm, `${text}: amount received`, units(expected), units(got), 'settled', done.hash)
+    return { got, hash: done.hash }
+  }
+
+  /** Asks the guard, and has it write its refusal on Stellar. Nothing may move. */
+  async refused(arm: Arm, who: Keypair, o: Omit<Order, 'owner'>, code: number, text: string) {
+    const state = async () => JSON.stringify([await this.holds(who.publicKey()), await this.reserves(o.venue)], (_, v) => (typeof v === 'bigint' ? `${v}` : v))
+    const order = await this.order({ ...o, owner: who.publicKey() })
+    const before = await state()
+    const done = await this.chain.send(who, call(this.manifest.guard, 'check_and_record', order))
+    this.say(arm, 'act', `${text}: refused with code ${codeOf(done)} (${REASONS[codeOf(done)] ?? 'unknown'})`, done.hash)
+    this.check(arm, `${text}: refused with code`, code, codeOf(done), 'recorded refusal', done.hash)
+    this.check(arm, `${text}: nothing moved`, before, await state(), 'read')
+  }
+
+  /** Signs now, to be sent later. The world may change in between, which is the point. */
+  async signed(who: Keypair, operation: xdr.Operation): Promise<Signed> {
+    return this.chain.sign(await this.chain.simulate(who.publicKey(), operation), who)
+  }
+
+  /** Sends something already signed that must now fail, and proves the network undid all of it. */
+  async undone(arm: Arm, signed: Signed, state: () => Promise<unknown>, text: string, code: number) {
+    const before = plain(await state())
+    const outcome = await this.chain.submit(signed)
+    this.say(arm, 'act', `${text}: the network ran it and undid it`, signed.hash)
+    this.check(arm, `${text}: result on Stellar`, 'failed', outcome.status, 'failed on-chain', signed.hash)
+    const reason = await this.chain.failureCode(signed.hash)
+    this.check(arm, `${text}: the reason on Stellar is code`, code, reason, 'failed on-chain', signed.hash)
+    this.check(arm, `${text}: balances and pools are exactly as before`, before, plain(await state()), 'read')
+  }
+
+  /** The reason the network would give right now. Zero means it would work. */
+  async codeFor(who: Keypair, operation: xdr.Operation): Promise<number> {
+    try {
+      await this.chain.simulate(who.publicKey(), operation)
+      return 0
+    } catch (error) {
+      if (error instanceof Refused && error.code) return error.code
+      throw error
+    }
+  }
+}
+
+export const plain = (value: unknown) => JSON.stringify(value, (_, v) => (typeof v === 'bigint' ? v.toString() : v))
+/** Zero means the guard said yes. */
+export const codeOf = (done: Pick<Settled, 'value'>) => (Array.isArray(done.value) && done.value[0] === 'Refused' ? Number(done.value[1]) : 0)
+
+/** Every refusal an experiment can meet, in plain words. */
+export const REASONS: Record<number, string> = {
+  1: 'the permission has run out',
+  2: 'this order was already used',
+  8: 'more than is allowed at once',
+  9: 'the budget is used up',
+  12: 'not enough fresh prices',
+  13: 'the prices disagree',
+  14: 'it would lose too much',
+  16: 'less arrived than was promised',
+  19: 'not allowed',
+  21: 'no lap has been reported',
+  22: 'the last lap is too old',
+  23: 'the dollar did not come home',
+  24: 'larger than the last lap covered',
+  102: 'withdrawals are closed',
+  203: 'the message is not approved yet',
+  204: 'it was already delivered',
+}

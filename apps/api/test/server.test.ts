@@ -19,10 +19,10 @@ const measure: NonNullable<Parameters<typeof buildServer>[0]['measure']> = async
 beforeAll(async () => void (store = await openStore()), 60_000)
 afterAll(() => store.close())
 beforeEach(async () => {
-  await store.db.exec('truncate runs, steps, attempts, events, outbox, leases, sessions, observations, capacity_reports')
+  await store.db.exec('truncate runs, steps, attempts, events, outbox, leases, sessions, observations, capacity_reports, experiments')
   woken = measured = 0
   const manifest = JSON.parse(await readFile('config/testnet/manifest.json', 'utf8'))
-  app = await buildServer({ store, manifest, wake: () => woken++, readyAccounts: () => 0, everyMinutes: 5, watchSeconds: 60, measure, limits: { questionsPerHour: 12, freshAnswersPerHour: 3, lapsPerSession: 2, sessionsPerHour: 3, waiting: 3 } })
+  app = await buildServer({ store, manifest, wake: () => woken++, readyAccounts: () => 0, everyMinutes: 5, watchSeconds: 60, measure, limits: { questionsPerHour: 12, freshAnswersPerHour: 3, lapsPerSession: 2, sessionsPerHour: 3, waiting: 3, experimentsWaiting: 2 } })
 })
 afterEach(() => app.close())
 
@@ -116,7 +116,7 @@ it('tells home, travelling, stopped and unknown apart', async () => {
 
 it('publishes its own description and hides nothing behind it', async () => {
   const paths = Object.keys((await app.inject('/v1/openapi.json')).json().paths)
-  expect(paths.sort()).toEqual(['/v1/capacity', '/v1/capacity/{id}', '/v1/datasets', '/v1/datasets/{name}', '/v1/mirror', '/v1/replays', '/v1/runs', '/v1/runs/{id}', '/v1/runs/{id}/events', '/v1/runs/{id}/receipt', '/v1/sessions', '/v1/status'])
+  expect(paths.sort()).toEqual(['/v1/capacity', '/v1/capacity/{id}', '/v1/datasets', '/v1/datasets/{name}', '/v1/experiments', '/v1/experiments/{id}', '/v1/experiments/{id}/evidence', '/v1/mirror', '/v1/replays', '/v1/runs', '/v1/runs/{id}', '/v1/runs/{id}/events', '/v1/runs/{id}/receipt', '/v1/scenarios', '/v1/sessions', '/v1/status'])
   expect((await app.inject('/v1/runs/00000000-0000-4000-8000-000000000000/receipt')).statusCode).toBe(404)
   expect((await app.inject('/v1/runs/not-an-id')).statusCode).toBe(400)
 })
@@ -172,4 +172,35 @@ it('replays an incident, and always gives the same answer', async () => {
   expect((await app.inject('/v1/datasets/february')).json().digest).toBe(list[0].digest)
   for (const bad of [{}, { dataset: 'march' }, { dataset: 'february', delay: 7 }, { dataset: '../../.data/keys' }]) expect((await ask(bad)).statusCode).toBe(400)
   expect((await app.inject('/v1/datasets/march')).statusCode).toBe(400)
+})
+
+it('starts an experiment once per key, and only from the list', async () => {
+  const token = await session()
+  const begin = (pass: string, key: string, scenario = 'poor-execution') =>
+    app.inject({ method: 'POST', url: '/v1/experiments', headers: { authorization: `Bearer ${pass}`, 'idempotency-key': key }, payload: { scenario } })
+  expect((await app.inject('/v1/scenarios')).json().scenarios).toHaveLength(12)
+  expect((await begin('nobody', 'key-00000')).statusCode).toBe(401)
+  expect((await begin(token, 'key-00001', 'drain-the-public-pool')).statusCode).toBe(400)
+  const first = await begin(token, 'key-00001')
+  expect([first.statusCode, first.json().created, woken]).toEqual([202, true, 1])
+  const again = await begin(token, 'key-00001')
+  expect([again.statusCode, again.json()]).toEqual([200, { id: first.json().id, created: false }])
+  expect((await begin(token, 'key-00001', 'slow-bridge')).statusCode).toBe(409)
+  const { id } = first.json()
+  expect((await app.inject(`/v1/experiments/${id}`)).json()).toMatchObject({ id, scenario: 'poor-execution', state: 'waiting', timeline: [], report: null })
+  expect((await app.inject(`/v1/experiments/${id}/evidence`)).statusCode).toBe(404)
+
+  // One worker takes it, and nobody else can.
+  expect(await store.claimExperiment()).toEqual({ id, scenario: 'poor-execution' })
+  expect(await store.claimExperiment()).toBeNull()
+  await store.addMoment(id, { text: 'one' })
+  await store.addMoment(id, { text: 'two' })
+  expect((await app.inject(`/v1/experiments/${id}`)).json()).toMatchObject({ state: 'running', timeline: [{ text: 'one' }, { text: 'two' }] })
+
+  expect((await begin(token, 'key-00002')).statusCode).toBe(202)
+  expect((await begin(await session(), 'key-00003')).statusCode).toBe(503)
+  // A restart closes what was running, keeps what was waiting, and claims nothing about either.
+  expect(await store.dropInterruptedExperiments()).toBe(1)
+  expect((await app.inject(`/v1/experiments/${id}`)).json()).toMatchObject({ state: 'could not finish', report: null })
+  expect((await begin(token, 'key-00004')).statusCode).toBe(429)
 })

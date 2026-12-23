@@ -1,6 +1,7 @@
 #![no_std]
 //! A small treasury that will not open a new trade unless the dollar came home.
 //! It shows how someone else's contract can use the registry and the guard.
+//! The owner may let one agent trade within limits, and can take that back at any time.
 use orbit_types::{keep_alive, Decision, GuardClient, Health, Intent, Reason, RegistryClient};
 use soroban_sdk::{
     auth::{ContractContext, InvokerContractAuthEntry, SubContractInvocation},
@@ -15,6 +16,24 @@ enum Key {
     Guard,
     Registry,
     MaxAge,
+    Mandate,
+}
+
+/// What the owner lets an agent do. The agent can trade, and never withdraw.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Mandate {
+    pub agent: Address,
+    pub max_amount: i128,
+    /// How much the agent may still spend in total. It never refills by itself.
+    pub budget_left: i128,
+    pub expires_ledger: u32,
+}
+
+#[contractevent]
+pub struct MandateChanged {
+    /// Empty when the agent was dismissed.
+    pub mandate: Option<Mandate>,
 }
 
 #[contractevent]
@@ -44,6 +63,65 @@ impl OrbitConsumer {
     /// objects, the whole call fails and is undone.
     pub fn trade(env: Env, intent: Intent) -> Result<Decision, Reason> {
         Self::require_owner(&env);
+        Self::go(env, intent)
+    }
+
+    /// Replaces any earlier agent.
+    pub fn appoint(env: Env, mandate: Mandate) -> Result<(), Reason> {
+        Self::require_owner(&env);
+        if mandate.max_amount <= 0 || mandate.budget_left <= 0 || mandate.expires_ledger <= env.ledger().sequence() {
+            return Err(Reason::InvalidPolicy);
+        }
+        env.storage().instance().set(&Key::Mandate, &mandate);
+        MandateChanged { mandate: Some(mandate) }.publish(&env);
+        keep_alive(&env);
+        Ok(())
+    }
+
+    /// Takes effect at once, even on a trade the agent has already planned.
+    pub fn dismiss(env: Env) {
+        Self::require_owner(&env);
+        env.storage().instance().remove(&Key::Mandate);
+        MandateChanged { mandate: None }.publish(&env);
+        keep_alive(&env);
+    }
+
+    pub fn mandate(env: Env) -> Option<Mandate> {
+        env.storage().instance().get(&Key::Mandate)
+    }
+
+    /// The same as `trade`, but signed by the agent and held to its limits.
+    pub fn trade_as_agent(env: Env, agent: Address, intent: Intent) -> Result<Decision, Reason> {
+        agent.require_auth();
+        let mandate = Self::mandate(env.clone()).filter(|m| m.agent == agent).ok_or(Reason::NotAuthorized)?;
+        if env.ledger().sequence() > mandate.expires_ledger {
+            return Err(Reason::Expired);
+        }
+        if intent.amount_in <= 0 {
+            return Err(Reason::BadAmount);
+        }
+        if intent.amount_in > mandate.max_amount {
+            return Err(Reason::TooLarge);
+        }
+        if intent.amount_in > mandate.budget_left {
+            return Err(Reason::BudgetExhausted);
+        }
+        let amount = intent.amount_in;
+        let decision = Self::go(env.clone(), intent)?;
+        if decision == Decision::Accepted {
+            env.storage().instance().set(&Key::Mandate, &Mandate { budget_left: mandate.budget_left - amount, ..mandate });
+        }
+        Ok(decision)
+    }
+
+    /// The owner can always take funds out. No lap, policy or pause can block this.
+    pub fn withdraw(env: Env, token: Address, to: Address, amount: i128) {
+        Self::require_owner(&env);
+        TokenClient::new(&env, &token).transfer(&env.current_contract_address(), &to, &amount);
+        keep_alive(&env);
+    }
+
+    fn go(env: Env, intent: Intent) -> Result<Decision, Reason> {
         let me = env.current_contract_address();
         if intent.owner != me || intent.recipient != me {
             return Err(Reason::NotAuthorized);
@@ -60,13 +138,6 @@ impl OrbitConsumer {
         guard.execute_exact_in(&intent);
         TradeDecision { route: intent.route, amount_in: intent.amount_in, code: 0 }.publish(&env);
         Ok(Decision::Accepted)
-    }
-
-    /// The owner can always take funds out. No lap, policy or pause can block this.
-    pub fn withdraw(env: Env, token: Address, to: Address, amount: i128) {
-        Self::require_owner(&env);
-        TokenClient::new(&env, &token).transfer(&env.current_contract_address(), &to, &amount);
-        keep_alive(&env);
     }
 
     fn lap_allows(env: &Env, intent: &Intent) -> Result<(), Reason> {

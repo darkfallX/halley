@@ -1,7 +1,8 @@
 #![no_std]
-//! TEST NETWORK ONLY. A constant-product exchange with a 0.30% fee and one
-//! deliberate fault: it can quote a fair amount and then deliver less.
-use orbit_types::{keep_alive, math, Reason, BPS};
+//! TEST NETWORK ONLY. A constant-product exchange with a 0.30% fee and two
+//! deliberate faults: it can quote a fair amount and then deliver less, and
+//! most of its liquidity can leave at once.
+use orbit_types::{keep_alive, lab_only, math, Reason, BPS};
 use soroban_sdk::{contract, contractevent, contractimpl, contracttype, token::TokenClient, Address, Env};
 
 #[contracttype]
@@ -29,6 +30,7 @@ pub struct LabPool;
 #[contractimpl]
 impl LabPool {
     pub fn __constructor(env: Env, admin: Address, token_a: Address, token_b: Address) {
+        lab_only(&env);
         let s = env.storage().instance();
         s.set(&Key::Admin, &admin);
         s.set(&Key::TokenA, &token_a);
@@ -62,6 +64,24 @@ impl LabPool {
             return Err(Reason::BadAmount);
         }
         env.storage().instance().set(&Key::ShortBps, &bps);
+        keep_alive(&env);
+        Ok(())
+    }
+
+    /// Fault switch: this share of both tokens leaves the pool. The price stays the same, but the pool gets shallow.
+    pub fn drain(env: Env, bps: u32) -> Result<(), Reason> {
+        let admin = Self::admin(&env);
+        if bps as i128 >= BPS {
+            return Err(Reason::BadAmount);
+        }
+        let s = env.storage().instance();
+        for (token, reserve) in [(Key::TokenA, Key::ReserveA), (Key::TokenB, Key::ReserveB)] {
+            let held: i128 = s.get(&reserve).unwrap();
+            let gone = math::mul_div_floor(held, bps as i128, BPS)?;
+            s.set(&reserve, &(held - gone));
+            let token: Address = s.get(&token).unwrap();
+            TokenClient::new(&env, &token).transfer(&env.current_contract_address(), &admin, &gone);
+        }
         keep_alive(&env);
         Ok(())
     }

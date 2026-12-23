@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { Keypair } from '@stellar/stellar-sdk'
 import type { RunRow, Store } from '@orbit/db'
 import type { loadKeys } from '@orbit/keys'
+import { SCENARIOS, experiment, sealExperiment } from '@orbit/lab'
 import { type Manifest, FeedKeeper, R01_STEPS, abandon, openAccount, payRent, publishLap, rebalance, recover, runLap, sealLap } from '@orbit/routes'
 import type { Chain } from '@orbit/stellar'
 import { PUBLIC_LAP } from './server.ts'
@@ -12,7 +13,7 @@ const ACCOUNT_NEEDS = 1_000n * ONE
 const ACCOUNT_FLOAT = 1_100n * ONE
 const LAPS_AT_ONCE = 3
 
-type Options = { store: Store; chain: Chain; manifest: Manifest; keys: Awaited<ReturnType<typeof loadKeys>>; everyMinutes: number | null; readyTarget: number }
+type Options = { store: Store; chain: Chain; /** Another connection for experiments, so that they do not slow the laps down. */ labChain?: Chain; manifest: Manifest; keys: Awaited<ReturnType<typeof loadKeys>>; everyMinutes: number | null; readyTarget: number }
 
 /** Runs waiting laps, starts the public one on a schedule, and keeps the lab in working order. */
 export class Engine {
@@ -21,6 +22,7 @@ export class Engine {
   readonly #ready: { account: Keypair; held: bigint }[] = []
   readonly #laps = new Set<Promise<void>>()
   #filling: Promise<void> | null = null
+  #breaking: Promise<void> | null = null
   #timers: NodeJS.Timeout[] = []
   #stopping = false
 
@@ -41,6 +43,8 @@ export class Engine {
     const found = await recover(store, chain)
     if (found.length) console.log(`settled ${found.length} payment(s) left by the last worker`)
     await store.deliver()
+    const dropped = await store.dropInterruptedExperiments()
+    if (dropped) console.log(`closed ${dropped} experiment(s) left by the last worker`)
     const upkeep = () => payRent(chain, manifest, keys.admin).then(n => n && console.log(`paid storage rent for ${n} entries`), complain('rent'))
     await upkeep()
     this.#timers.push(setInterval(upkeep, 6 * 3_600_000), setInterval(this.wake, 5_000))
@@ -51,7 +55,7 @@ export class Engine {
     this.wake()
   }
 
-  /** Lets running laps finish, so nothing is left half done. */
+  /** Lets running laps finish, so nothing is left half done. An experiment is let go: everything it touches is thrown away. */
   async stop() {
     this.#stopping = true
     this.#timers.forEach(clearInterval)
@@ -61,6 +65,8 @@ export class Engine {
   wake = () => {
     if (this.#stopping) return
     this.#fill()
+    // One at a time, so that experiments never crowd out the laps.
+    this.#breaking ??= this.#experiments().finally(() => (this.#breaking = null))
     while (this.#laps.size < LAPS_AT_ONCE) {
       const lap: Promise<void> = this.#next().finally(() => this.#laps.delete(lap))
       this.#laps.add(lap)
@@ -99,6 +105,26 @@ export class Engine {
     } catch (error) {
       complain(`lap ${run.id}`)(error)
       await abandon(store, run.id, 'our worker hit a problem')
+    }
+  }
+
+  async #experiments() {
+    const { store, chain, labChain, manifest, keys } = this.#o
+    try {
+      for (let next = await store.claimExperiment(); next; next = this.#stopping ? null : await store.claimExperiment()) {
+        const { id, scenario } = next
+        // Saved one after the other, so the story keeps its order.
+        let saving = Promise.resolve()
+        const report = await experiment(SCENARIOS.find(s => s.id === scenario)!, {
+          id, chain: labChain ?? chain, adminChain: chain, manifest, keys,
+          onMoment: m => void (saving = saving.then(() => store.addMoment(id, m)).catch(complain(`experiment ${id}`))),
+        })
+        await saving
+        await store.finishExperiment(id, report.state, report, sealExperiment(report, keys.evidence))
+        if (report.problem) complain(`experiment ${scenario}`)(report.problem)
+      }
+    } catch (error) {
+      complain('experiments')(error)
     }
   }
 

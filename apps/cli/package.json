@@ -9,6 +9,7 @@
     "@orbit/evidence": "workspace:*",
     "@orbit/history": "workspace:*",
     "@orbit/keys": "workspace:*",
+    "@orbit/lab": "workspace:*",
     "@orbit/market": "workspace:*",
     "@orbit/mirror": "workspace:*",
     "@orbit/routes": "workspace:*",

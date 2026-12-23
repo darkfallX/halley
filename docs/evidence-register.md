@@ -173,6 +173,50 @@ Built from the original ledgers in the public AWS archive. The replay sees only 
 - The normal sellers leaving in February was first published by Script3. The time of the first public statement was not found for either incident.
 - In the test-network version, prices are the recorded ones but the pool's size is our choice.
 
+### Breaking things on purpose, 23 Dec 2026
+
+The Failure Lab breaks one thing at a time, on test contracts made for that experiment alone. **Control** has no fault. **Careless** meets the fault with the protection people normally use. **Halley** meets the same fault with the guard and its own records.
+
+| Experiment | Careless | Halley |
+|---|---|---|
+| `small-versus-large` 10,000 through a small pool | Got 9,066.1, even with a 0.5% slippage limit | Refused with code 14. Used the deep pool and got 9,871.6 |
+| `poor-execution` The pool pays 10% less than it says | Promised 99.6, got 89.6 | The trade failed on Stellar with code 16, and the 100 stayed put |
+| `shrinking-pool` 90% of the pool leaves after the check | Got 906.6 for 1,000 | The signed trade failed on Stellar with code 14. Used the deep pool and got 996.0 |
+| `bad-prices` One price is late, then disagrees | Not run | Refused with codes 12 and 13. Traded once the prices agreed |
+| `locked-savings` The vault closes | Not run | Showed 10 as still owed, not home and not lost. All 10 came back when it opened |
+| `slow-bridge` The message is not approved | Wanted to send 10, sent 20 | Sent 10 once. A second delivery is refused with code 204 |
+| `lost-answer` The shop's reply is lost after payment | Paid 2 for one report | Paid 1 |
+| `killed-worker` The process is killed mid-payment, twice | Paid 2 instead of 1 | Both shops got exactly 1 |
+| `revoked-agent` Permission is taken away after signing | Not run | The trade failed on Stellar with code 19. The owner could still withdraw |
+| `worried-treasury` The dollar is stuck, then no news | Not run | Stopped new trades with codes 21 to 24. Withdrawals kept working |
+| `lost-connection` Our providers go silent, on the real network, read-only | Not run | Switched provider, counted nothing twice, then said "cannot tell". Called nothing broken |
+| `everything-at-once` Late price, drained pool, cut connection | Not run | Blamed each one correctly, in turn. Used the good pool |
+
+| Check | Found | How |
+|---|---|---|
+| All 12 on the final code | 12 of 12 as expected, 109 of 109 checks | `evidence/experiments` |
+| Looked up again on Stellar | 225 of 225 look-ups confirmed: how each transaction ended, amounts moved, and refusal codes | `pnpm orbit experiment verify` |
+| Forged reports | A wrong code, a failed trade called settled, a made-up amount and an invented transaction were all caught, even with a valid signature | Tried by hand |
+| A weakened guard | With the loss limit at 30%, `poor-execution` said "not as expected" and showed the missing money | Broken on purpose, then restored |
+| It can break only its own things | It refuses every shared address, and contracts with a fault switch refuse to exist off the test network | `packages/lab/test`, `contracts/contract-tests` |
+| Tests | 101 of 101, and 27 of 27 for the contracts | `pnpm test`, `pnpm test:contracts` |
+| New deployment | The pools and feeds now refuse to run off the test network, and the treasury can let an agent trade within limits. Everything was deployed again with new addresses. Older receipts still check out | `config/testnet/manifest.json` |
+
+**Bugs found by running it**
+- A transaction that reached Stellar after its deadline was treated as a hard failure, without checking whether an earlier try had landed. It is now looked up, and replaced only when proven dead.
+- The second test-network provider is many machines, and some lag. One said a trade that had just settled had not happened. Answers older than our own last transaction are now thrown away.
+- The deploy script skipped finished steps by name, so changed contract code would have been ignored.
+- The careless trader first accepted any price at all, which flattered us. It now has a 0.5% slippage limit.
+- One check passed for the wrong reason: a second payment was refused by a lock, not because the first might have landed.
+
+**Limits**
+- The vault, bridge and shop are our own stand-ins. Real apps come next.
+- The faults are ones we thought of. An unknown fault may look different.
+- Balances we read, and what our own program did, cannot be looked up later. The checker lists those as "only our word".
+- Stellar's free servers keep refusal codes for about a week. After that only the transactions can be confirmed.
+- In `shrinking-pool`, a trader who signed before the pool shrank would have been saved by an ordinary slippage limit.
+- Each experiment takes 1 to 7 minutes, mostly waiting for free test-network servers.
+
 ## Open prerequisites
 - No hosting is chosen, so nothing can run around the clock yet.
 - Circle's sandbox answered 200, but no bridge transfer has been attempted.

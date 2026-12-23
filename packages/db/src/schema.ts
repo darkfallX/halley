@@ -114,4 +114,20 @@ export const MIGRATIONS = [
   );
   create index capacity_by_question on capacity_reports (question, created_at desc);
   `,
+  `
+  -- Faults made on purpose. Each one is run once, by one worker, on contracts made for it alone.
+  create table experiments (
+    id uuid primary key,
+    actor text not null,
+    idempotency_key text not null,
+    scenario text not null,
+    state text not null default 'waiting',
+    created_at timestamptz not null default now(),
+    timeline jsonb not null default '[]',
+    report jsonb,
+    bundle jsonb,
+    unique (actor, idempotency_key)
+  );
+  create index experiments_by_time on experiments (created_at desc);
+  `,
 ]

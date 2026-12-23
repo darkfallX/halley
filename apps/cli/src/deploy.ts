@@ -1,4 +1,4 @@
-/** Deploys the whole lab to the test network. Safe to rerun: finished steps are skipped. */
+/** Deploys the whole lab to the test network. Safe to rerun: a step is skipped only if it was finished with exactly the same inputs. */
 import { createHash, createPublicKey, randomBytes } from 'node:crypto'
 import { readFile, writeFile } from 'node:fs/promises'
 import { Address, Asset, Operation, type xdr } from '@stellar/stellar-sdk'
@@ -12,21 +12,22 @@ const UNIT = 10_000_000n
 
 const keys = await loadKeys()
 const chain = await connect()
-const done: Record<string, string> = JSON.parse(await readFile(PROGRESS, 'utf8').catch(() => '{}'))
+const done: Record<string, { result: string; inputs: string }> = JSON.parse(await readFile(PROGRESS, 'utf8').catch(() => '{}'))
 
-async function once(name: string, work: () => Promise<string>) {
-  if (!done[name]) {
-    done[name] = await work()
+async function once(name: string, inputs: string, work: () => Promise<string>) {
+  if (done[name]?.inputs !== inputs) {
+    done[name] = { result: await work(), inputs }
     await writeFile(PROGRESS, JSON.stringify(done, null, 2))
-    console.log(`${name}: ${done[name]}`)
+    console.log(`${name}: ${done[name].result}`)
   }
-  return done[name]
+  return done[name].result
 }
+const fingerprint = (...parts: string[]) => createHash('sha256').update(JSON.stringify(parts)).digest('hex').slice(0, 16)
 const { admin, issuer } = keys
 
-await Promise.all(ROLES.map(role => once(`fund ${role}`, async () => (await chain.fund(keys[role].publicKey()), keys[role].publicKey()))))
+await Promise.all(ROLES.map(role => once(`fund ${role}`, keys[role].publicKey(), async () => (await chain.fund(keys[role].publicKey()), keys[role].publicKey()))))
 const assets = { ODUSD: new Asset('ODUSD', issuer.publicKey()), ODEUR: new Asset('ODEUR', issuer.publicKey()) }
-await once('issue test assets', async () => {
+await once('issue test assets', issuer.publicKey(), async () => {
   const all = Object.values(assets)
   const ops = [
     ...all.map(asset => Operation.changeTrust({ asset })),
@@ -35,27 +36,26 @@ await once('issue test assets', async () => {
   return (await chain.sendClassic([admin, issuer], ops)).hash
 })
 const token = async (code: keyof typeof assets) => {
-  await once(`token contract ${code}`, async () => (await chain.send(admin, Operation.createStellarAssetContract({ asset: assets[code] }))).hash)
+  await once(`token contract ${code}`, issuer.publicKey(), async () => (await chain.send(admin, Operation.createStellarAssetContract({ asset: assets[code] }))).hash)
   return assets[code].contractId(TESTNET.passphrase)
 }
 const usd = await token('ODUSD')
 const eur = await token('ODEUR')
 
-const upload = (name: string) =>
-  once(`code ${name}`, async () => {
-    const wasm = await readFile(`target/wasm32v1-none/release/${name.replace('-', '_')}.wasm`)
-    await chain.send(admin, Operation.uploadContractWasm({ wasm }))
-    return createHash('sha256').update(wasm).digest('hex')
-  })
+const upload = async (name: string) => {
+  const wasm = await readFile(`target/wasm32v1-none/release/${name.replace('-', '_')}.wasm`)
+  const hash = createHash('sha256').update(wasm).digest('hex')
+  return once(`code ${name}`, hash, async () => (await chain.send(admin, Operation.uploadContractWasm({ wasm })), hash))
+}
 const create = (name: string, code: string, ...constructorArgs: xdr.ScVal[]) =>
-  once(`contract ${name}`, async () => {
+  once(`contract ${name}`, fingerprint(code, ...constructorArgs.map(a => a.toXDR('base64'))), async () => {
     const operation = Operation.createCustomContract({ address: Address.fromString(admin.publicKey()), wasmHash: Buffer.from(code, 'hex'), salt: randomBytes(32), constructorArgs })
     return String((await chain.send(admin, operation)).value)
   })
-const act = (name: string, contract: string, method: string, ...args: xdr.ScVal[]) => once(name, async () => (await chain.send(admin, call(contract, method, ...args))).hash)
+const act = (name: string, contract: string, method: string, ...args: xdr.ScVal[]) => once(name, fingerprint(contract, method, ...args.map(a => a.toXDR('base64'))), async () => (await chain.send(admin, call(contract, method, ...args))).hash)
 
 const code: Record<string, string> = {}
-for (const name of ['lab-pool', 'lab-feed', 'orbit-policy', 'orbit-guard', 'orbit-registry', 'orbit-consumer']) code[name] = await upload(name)
+for (const name of ['lab-pool', 'lab-feed', 'lab-vault', 'lab-bridge', 'lab-shop', 'orbit-policy', 'orbit-guard', 'orbit-registry', 'orbit-consumer']) code[name] = await upload(name)
 const boss = address(admin.publicKey())
 
 const pools: Record<string, string> = {}
