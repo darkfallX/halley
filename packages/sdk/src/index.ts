@@ -13,7 +13,61 @@ export type Report = {
   stoppedAt: Stop | null
   accounting: { deployed: string; returned: string; principalDelta: string; returnBps: string; leftOver: string; networkFees: string }
 }
-export type Run = { id: string; route: string; state: RunState; amount: string; public: boolean; createdAt: string; steps: { name: string; state: string }[]; report: Report | null }
+export type Run = { id: string; route: string; state: RunState; amount: string; public: boolean; createdAt: string; steps: { name: string; state: string }[]; report: Report | null; /** For a trip through a real app. */ journey: JourneyReport | null }
+
+/** One amount of one coin moving in or out of one account. `coin` is "XLM" or "CODE:ISSUER". Out is negative. */
+export type Move = { who: string; coin: string; atoms: string }
+export type JourneyTx = { network: 'testnet' | 'arc-testnet'; hash: string; ledger: number; ok: boolean; sentBy: string; fee: string | null; moves: Move[] }
+export type JourneyStep = {
+  name: string
+  /** Whose app it was. */
+  app: string
+  what: string
+  result: 'done' | 'refused, as it should be' | 'not possible here' | 'failed' | 'not reached'
+  /** What would have stopped a bad result here: our guard, the network's own rule, or only the app. */
+  protectedBy: string | null
+  facts: Record<string, string>
+  checks: { what: string; expected: string; found: string; ok: boolean; proof: Proof }[]
+  tx: JourneyTx | null
+  why: string | null
+}
+export type JourneyReport = {
+  runId: string
+  route: string
+  name: string
+  state: RunState
+  startedAt: string
+  endedAt: string
+  /** What we could not do here, and why. Never empty when something was left out. */
+  missing: string[]
+  steps: JourneyStep[]
+  limits: string[]
+  problem: string | null
+}
+/** One real coin, seen read-only. Null means that we could not find out. */
+export type CoinLook = {
+  code: string
+  issuer: string
+  company: string
+  kind: 'stablecoin' | 'treasury'
+  /** False means that we have only the issuer's own word for who they are. */
+  confirmed: boolean
+  proof: string
+  from: string
+  holders: number | null
+  supply: string | null
+  mustApproveHolders: boolean | null
+  canFreeze: boolean | null
+  canTakeBack: boolean | null
+  lookalikes: number | null
+  biggestLookalike: { issuer: string; holders: number; supply: string } | null
+  for100Usdc: string | null
+  backToUsdc: string | null
+  why: string | null
+}
+/** Left: it is gone from one side. Approved: Circle has signed for it. Arrived: it is there. */
+export type Crossing = { run: string; direction: string; amount: string; recipient: string; state: 'left' | 'approved' | 'arrived'; left: string; arrived: string | null; at: string }
+export type JourneyInfo = { id: string; name: string; apps: string[]; about: string; steps: { name: string; app: string; what: string }[] }
 export type RunEvent = { seq: number; kind: string; at: string; body: Record<string, unknown> }
 export type Status = {
   network: string
@@ -232,6 +286,13 @@ export class Halley {
   /** Starts a lap. Repeating it with the same key gives back the same lap. */
   async startLap(amount = '1', key: string = crypto.randomUUID()): Promise<{ id: string; created: boolean }> {
     return this.#send('/v1/runs', { route: 'R01', amount }, { authorization: `Bearer ${await this.#pass()}`, 'idempotency-key': key })
+  }
+
+  /** The trips through real apps. */
+  journeys = async () => (await this.#get<{ journeys: JourneyInfo[] }>('/v1/journeys')).journeys
+  crossings = async () => (await this.#get<{ crossings: Crossing[] }>('/v1/crossings')).crossings
+  async startJourney(route: string, key: string = crypto.randomUUID()): Promise<{ id: string; created: boolean }> {
+    return this.#send('/v1/runs', { route }, { authorization: `Bearer ${await this.#pass()}`, 'idempotency-key': key })
   }
 
   /** The signed receipt. It is made just after a lap's last event, so this waits a few seconds for it. */

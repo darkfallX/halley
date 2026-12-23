@@ -1,5 +1,6 @@
 export * from './capacity.ts'
 export type { Manifest } from './manifest.ts'
-export { abandon, openAccount, runLap, recover, R01_STEPS, type LapReport, type LegResult, type Stop } from './lap.ts'
+export { abandon, openAccount, runLap, recover, transact, R01_STEPS, type LapReport, type LegResult, type Stop } from './lap.ts'
+export { REASONS_GUARD } from './reasons.ts'
 export { FeedKeeper, payRent, rebalance } from './upkeep.ts'
 export { publishLap, sealLap, verifyLap } from './receipt.ts'

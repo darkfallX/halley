@@ -1,0 +1,20 @@
+/** Why our contracts say no, in plain words. The numbers are in contracts/orbit-types. */
+export const REASONS_GUARD: Record<number, string> = {
+  1: 'the permission has run out',
+  2: 'this order was already used',
+  5: 'this route is paused',
+  7: 'that is not an amount',
+  8: 'more than is allowed at once',
+  9: 'the budget is used up',
+  10: 'nobody approved this place',
+  11: 'this place runs different code now',
+  12: 'not enough fresh prices',
+  13: 'the prices disagree',
+  14: 'it would lose too much',
+  16: 'less arrived than was promised',
+  19: 'not allowed',
+  21: 'no lap has been reported',
+  22: 'the last lap is too old',
+  23: 'the dollar did not come home',
+  24: 'larger than the last lap covered',
+}

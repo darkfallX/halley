@@ -9,6 +9,9 @@ import { labCapacity, recover, verifyLap, type Manifest } from '@orbit/routes'
 import { type CapacityPoint, type CapacityReport, Halley } from '@orbit/sdk'
 import { connect } from '@orbit/stellar'
 import { runExperiment, checkExperiment } from './experiment.ts'
+import { finishCrossings } from '@orbit/journeys'
+import { loadKeys } from '@orbit/keys'
+import { checkJourney, runTrip } from './journey.ts'
 import { history, playHistory } from './history.ts'
 
 const { positionals, values } = parseArgs({
@@ -25,8 +28,11 @@ else if (positionals[0] === 'replay') await playHistory(values.dataset, values).
 else if (positionals[0] === 'history') await history(positionals[1], values.dataset, values.sample).catch(plainly)
 else if (positionals[0] === 'experiment' && positionals[1] === 'verify') await checkExperiment(values.bundle, manifest).catch(plainly)
 else if (positionals[0] === 'experiment') await runExperiment(new Halley(values.server), values.scenario).catch(plainly)
+else if (positionals[0] === 'journey' && positionals[1] === 'verify') await checkJourney(values.bundle, manifest).catch(plainly)
+else if (positionals[0] === 'journey') await runTrip(new Halley(values.server), values.route).catch(plainly)
+else if (positionals[0] === 'crossings') await crossings().catch(plainly)
 else if (positionals[0] === 'reconcile') await reconcile()
-else console.log('Usage:\n  pnpm orbit run [--amount 1] [--server URL]\n  pnpm orbit verify --bundle evidence/<run>\n  pnpm orbit mirror [--route R02] [--json]   (looks at the real network, sends nothing)\n  pnpm orbit capacity [--from USDC --to EURC] [--amount 2500] [--receive 1000]   (how much can safely go. Real network, sends nothing)\n  pnpm orbit capacity --lab [--from ODUSD --to ODEUR]   (the same for our own test pools)\n  pnpm orbit capacity --scenario depth-v1 [--amounts 1,10000]   (a fixed test case. Needs no network)\n  pnpm orbit replay --dataset february|august [--speed 60]   (real incidents, second by second. Needs no network)\n  pnpm orbit history verify --dataset february   (checks our record against the original ledgers)\n  pnpm orbit experiment [--scenario poor-execution]   (breaks something on purpose, on test contracts made just for it)\n  pnpm orbit experiment verify --bundle evidence/experiments/<name>\n  pnpm orbit reconcile   (only while the server is stopped)')
+else console.log('Usage:\n  pnpm orbit run [--amount 1] [--server URL]\n  pnpm orbit verify --bundle evidence/<run>\n  pnpm orbit mirror [--route R02] [--json]   (looks at the real network, sends nothing)\n  pnpm orbit capacity [--from USDC --to EURC] [--amount 2500] [--receive 1000]   (how much can safely go. Real network, sends nothing)\n  pnpm orbit capacity --lab [--from ODUSD --to ODEUR]   (the same for our own test pools)\n  pnpm orbit capacity --scenario depth-v1 [--amounts 1,10000]   (a fixed test case. Needs no network)\n  pnpm orbit replay --dataset february|august [--speed 60]   (real incidents, second by second. Needs no network)\n  pnpm orbit history verify --dataset february   (checks our record against the original ledgers)\n  pnpm orbit experiment [--scenario poor-execution]   (breaks something on purpose, on test contracts made just for it)\n  pnpm orbit experiment verify --bundle evidence/experiments/<name>\n  pnpm orbit journey [--route R03]   (sends a test dollar through a real app)\n  pnpm orbit journey verify --bundle evidence/journeys/<route>\n  pnpm orbit crossings   (every dollar sent to another network, and whether it arrived)\n  pnpm orbit reconcile   (only while the server is stopped)')
 
 /** Does exactly what a visitor's browser does, through the same public API. */
 async function run() {
@@ -60,11 +66,18 @@ async function verify(folder: string) {
   if (Object.values(verdicts).some(v => v !== 'verified')) process.exitCode = 1
 }
 
+async function crossings() {
+  const all = await new Halley(values.server).crossings()
+  for (const c of all) console.log(`${c.at.slice(0, 16)}  ${c.direction.padEnd(10)} ${c.amount.padStart(12)} USDC  ${c.state.padEnd(8)} left ${c.left.slice(0, 12)}${c.arrived ? `, arrived ${c.arrived.slice(0, 12)}` : ''}`)
+  if (!all.length) console.log('No dollar has crossed yet.')
+}
+
 async function reconcile() {
   const [chain, store] = [await connect(), await openStore('.data/db')]
   try {
     const found = await recover(store, chain)
-    console.log(found.length ? found : 'Nothing was left unfinished.')
+    const crossed = await finishCrossings(store, chain, (await loadKeys()).traveller)
+    console.log(found.length || crossed.length ? [...found, ...crossed] : 'Nothing was left unfinished.')
   } finally {
     await store.close()
   }

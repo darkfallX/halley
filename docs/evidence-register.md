@@ -217,6 +217,50 @@ The Failure Lab breaks one thing at a time, on test contracts made for that expe
 - In `shrinking-pool`, a trader who signed before the pool shrank would have been saved by an ordinary slippage limit.
 - Each experiment takes 1 to 7 minutes, mostly waiting for free test-network servers.
 
+### Trips through real apps, 23 Dec 2026
+
+Each trip ran through our server, as a visitor would run it, on the test network. The apps are real. The money is free test money.
+
+| Trip | What was shown | Checks | Looked up afterwards |
+|---|---|---|---|
+| R02 Stellar's exchange | 1 USDC to XLM and back. A price nobody offers was turned down by the network | 11 of 11 | 15 of 15 |
+| R03 Soroswap | The guard refused Soroswap's price for the way out and wrote that on Stellar. The dollar used Stellar's exchange instead, and came home through Soroswap under the guard | 12 of 12 | 16 of 16 |
+| R04 Blend | Lent 10 XLM, took back 4, then the rest. Borrowing with nothing pledged was refused | 14 of 14 | 11 of 11 |
+| R05 Circle to Arc and back | 1 USDC left, and came home less the delivery fee. A changed message and a second delivery were both refused | 11 of 11 | 19 of 19, on both networks |
+| R06 x402 and MPP | One report and five readings bought. Paying less, paying twice and reusing an old promise all failed. Four readings on a tab took one transaction | 35 of 35 | 17 of 17 |
+| R08 Smart account | Opened with a passkey, never held XLM. An agent paid twice inside its limits. Everything else it tried was refused, and so was the lost phone | 23 of 23 | 28 of 28 |
+| R09 Restricted asset | Only approved holders could receive, a frozen one could not send, and the approved one could get out | 12 of 12 | 17 of 17 |
+| R07 Private transfer | **Not built.** | | |
+
+| Check | Found | How |
+|---|---|---|
+| Killed while a dollar was between networks | The restarted server found it and saw it arrive. Nothing was sent twice | Killed on purpose |
+| Killed with a tab open | Restarted, and the shop closed the abandoned tab by itself: it took 0.03 for three readings, and the other 0.07 went back to the buyer | Killed on purpose |
+| Weakened on purpose, 14 ways | All 14 were noticed by the tests | Each change was undone |
+| Tests | 126 of 126, and 36 of 36 for the contracts | `pnpm test`, `pnpm test:contracts` |
+| Real dollar coins, read-only | The real MGUSD had 26 holders. A copy with the same name, not from that issuer, had 1,215 | R02, looked at on 23 Dec 2026 |
+
+**Bugs found by running it**
+- A slow connection made our own test prices go stale, and the public lap blamed the route: it said "stopped" when nothing was wrong with the exchange. Prices are now aged from when they were set, missing prices count as our fault, and trips use another connection so they cannot slow the lap down.
+- The shop misread which coin a payment was in, so it would have turned honest buyers away.
+- A good Blend withdrawal failed because other people used the pool between our estimate and our turn. Every transaction now has some room to spare.
+- The network silently dropped a transaction. The same signed one is now sent again, which cannot pay twice.
+- A rename left the `killed-worker` experiment unable to start its own job. No test noticed. It was found by reading the change, fixed, and run again: 11 of 11.
+- A second trip had to wait two minutes for the first one's accounts. They are now given back at the end.
+- Stellar's released payment library (0.7.1) cannot read today's ledgers and refuses every promise on a tab. This was already known: it is fixed in its source, but not released. We do that one check ourselves.
+
+**Limits**
+- If the answer to a single MPP payment is lost, the buyer cannot ask for it again. With x402 they can.
+- Test prices are not real prices. One dollar came back as 18 and another as 4. That says nothing about profit.
+- There is no usable euro on the test exchange, so R02 says that part was not done.
+- In R06 we are both the shop and the buyer. It proves that the payments work, not that anyone wants to buy.
+- The passkeys are software, not a phone. Stellar does not check which website a passkey belongs to. The phone and the browser do.
+- Whoever holds the recovery key can let themselves in, and could then spend.
+- The payment channel, the smart account library and our two new contracts have not been audited.
+- Circle approves every crossing, and x402 payments go through a public service. Either one can stop.
+- We never bought or held the real funds in R09. Selling on an exchange is not the same as the fund paying you back.
+- For PYUSD, YLDS and BENJI we have only the issuer's own word for who they are.
+
 ## Open prerequisites
 - No hosting is chosen, so nothing can run around the clock yet.
-- Circle's sandbox answered 200, but no bridge transfer has been attempted.
+- R07, the private transfer, needs a preview library that runs its own setup script when installed. The owner has to allow that first.

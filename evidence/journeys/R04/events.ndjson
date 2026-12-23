@@ -1,0 +1,38 @@
+{"at":"2026-12-23T20:58:30.991Z","body":{"route":"R04"},"kind":"run.requested","seq":0}
+{"at":"2026-12-23T20:58:31.081Z","body":{"from":"REQUESTED","to":"VALIDATING"},"kind":"run.state","seq":1}
+{"at":"2026-12-23T20:58:31.135Z","body":{"from":"VALIDATING","to":"PLANNED"},"kind":"run.state","seq":2}
+{"at":"2026-12-23T20:58:31.150Z","body":{"from":"PLANNED","to":"READY"},"kind":"run.state","seq":3}
+{"at":"2026-12-23T20:58:31.168Z","body":{"from":"READY","to":"RUNNING"},"kind":"run.state","seq":4}
+{"at":"2026-12-23T20:58:36.181Z","body":{"app":"Blend","canBeTakenBackNow":"15175579.32205 XLM","from":"PENDING","lentByEveryone":"188895274.1070669 XLM","pool":"CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF","step":0,"to":"OBSERVED"},"kind":"step.state","seq":5}
+{"at":"2026-12-23T20:58:36.203Z","body":{"from":"OBSERVED","step":0,"to":"CHECKED"},"kind":"step.state","seq":6}
+{"at":"2026-12-23T20:58:36.585Z","body":{"app":"Blend","from":"PENDING","rate":"\"3503590430302\"","step":1,"to":"OBSERVED"},"kind":"step.state","seq":7}
+{"at":"2026-12-23T20:58:36.601Z","body":{"from":"OBSERVED","step":1,"to":"QUOTED"},"kind":"step.state","seq":8}
+{"at":"2026-12-23T20:58:37.657Z","body":{"from":"QUOTED","step":1,"to":"SIMULATED"},"kind":"step.state","seq":9}
+{"at":"2026-12-23T20:58:37.671Z","body":{"from":"SIMULATED","protectedBy":"Blend itself, and our own checks before and after. Our guard is for trades, not loans","step":1,"to":"POLICY_CHECKED"},"kind":"step.state","seq":10}
+{"at":"2026-12-23T20:58:37.987Z","body":{"from":"POLICY_CHECKED","step":1,"to":"RESERVED"},"kind":"step.state","seq":11}
+{"at":"2026-12-23T20:58:38.016Z","body":{"from":"RESERVED","step":1,"to":"AUTHORIZED"},"kind":"step.state","seq":12}
+{"at":"2026-12-23T20:58:38.036Z","body":{"from":"AUTHORIZED","hash":"dda96d50bc3c3c954c7f5bd1676b8999cd1d26eeb2dfa49b0c806a17465d4123","step":1,"to":"SUBMITTED"},"kind":"step.state","seq":13}
+{"at":"2026-12-23T20:58:45.124Z","body":{"from":"SUBMITTED","hash":"dda96d50bc3c3c954c7f5bd1676b8999cd1d26eeb2dfa49b0c806a17465d4123","ledger":6407173,"step":1,"to":"CONFIRMED"},"kind":"step.state","seq":14}
+{"at":"2026-12-23T20:58:45.543Z","body":{"from":"CONFIRMED","moves":[{"atoms":"-100000000","coin":"XLM","who":"GBFLP3Z2LQ2GMFVY7OAVWBUQGSBEUPE5DADRVTZERBRTG7IIR3PG4LQH"}],"step":1,"to":"RECONCILED"},"kind":"step.state","seq":15}
+{"at":"2026-12-23T20:58:47.005Z","body":{"app":"Blend","blendSays":"1205: not enough is pledged for it","from":"PENDING","step":2,"to":"OBSERVED"},"kind":"step.state","seq":16}
+{"at":"2026-12-23T20:58:47.023Z","body":{"from":"OBSERVED","refused":["Blend will not lend to us"],"step":2,"to":"REJECTED_PREFLIGHT"},"kind":"step.state","seq":17}
+{"at":"2026-12-23T20:58:47.534Z","body":{"app":"Blend","from":"PENDING","step":3,"to":"OBSERVED"},"kind":"step.state","seq":18}
+{"at":"2026-12-23T20:58:47.580Z","body":{"from":"OBSERVED","step":3,"to":"QUOTED"},"kind":"step.state","seq":19}
+{"at":"2026-12-23T20:58:48.388Z","body":{"from":"QUOTED","step":3,"to":"SIMULATED"},"kind":"step.state","seq":20}
+{"at":"2026-12-23T20:58:48.411Z","body":{"from":"SIMULATED","protectedBy":"Blend itself, and our own checks before and after. Our guard is for trades, not loans","step":3,"to":"POLICY_CHECKED"},"kind":"step.state","seq":21}
+{"at":"2026-12-23T20:58:48.752Z","body":{"from":"POLICY_CHECKED","step":3,"to":"RESERVED"},"kind":"step.state","seq":22}
+{"at":"2026-12-23T20:58:48.824Z","body":{"from":"RESERVED","step":3,"to":"AUTHORIZED"},"kind":"step.state","seq":23}
+{"at":"2026-12-23T20:58:48.853Z","body":{"from":"AUTHORIZED","hash":"63c2de42df9c5004b24575378b8cf138d318c7419eeefd3e23acaf41e0a52f42","step":3,"to":"SUBMITTED"},"kind":"step.state","seq":24}
+{"at":"2026-12-23T20:58:54.701Z","body":{"from":"SUBMITTED","hash":"63c2de42df9c5004b24575378b8cf138d318c7419eeefd3e23acaf41e0a52f42","ledger":6407175,"step":3,"to":"CONFIRMED"},"kind":"step.state","seq":25}
+{"at":"2026-12-23T20:58:55.072Z","body":{"from":"CONFIRMED","moves":[{"atoms":"40000000","coin":"XLM","who":"GBFLP3Z2LQ2GMFVY7OAVWBUQGSBEUPE5DADRVTZERBRTG7IIR3PG4LQH"}],"step":3,"to":"RECONCILED"},"kind":"step.state","seq":26}
+{"at":"2026-12-23T20:58:56.125Z","body":{"app":"Blend","from":"PENDING","step":4,"to":"OBSERVED"},"kind":"step.state","seq":27}
+{"at":"2026-12-23T20:58:56.138Z","body":{"from":"OBSERVED","step":4,"to":"QUOTED"},"kind":"step.state","seq":28}
+{"at":"2026-12-23T20:58:56.820Z","body":{"from":"QUOTED","step":4,"to":"SIMULATED"},"kind":"step.state","seq":29}
+{"at":"2026-12-23T20:58:56.844Z","body":{"from":"SIMULATED","protectedBy":"Blend itself, and our own checks before and after. Our guard is for trades, not loans","step":4,"to":"POLICY_CHECKED"},"kind":"step.state","seq":30}
+{"at":"2026-12-23T20:58:57.289Z","body":{"from":"POLICY_CHECKED","step":4,"to":"RESERVED"},"kind":"step.state","seq":31}
+{"at":"2026-12-23T20:58:57.324Z","body":{"from":"RESERVED","step":4,"to":"AUTHORIZED"},"kind":"step.state","seq":32}
+{"at":"2026-12-23T20:58:57.344Z","body":{"from":"AUTHORIZED","hash":"0b6c28510905c16caf2b8b0b4aa72fad550192440cd8177cb9033124c90ba178","step":4,"to":"SUBMITTED"},"kind":"step.state","seq":33}
+{"at":"2026-12-23T20:59:07.289Z","body":{"from":"SUBMITTED","hash":"0b6c28510905c16caf2b8b0b4aa72fad550192440cd8177cb9033124c90ba178","ledger":6407177,"step":4,"to":"CONFIRMED"},"kind":"step.state","seq":34}
+{"at":"2026-12-23T20:59:07.686Z","body":{"from":"CONFIRMED","moves":[{"atoms":"60000116","coin":"XLM","who":"GBFLP3Z2LQ2GMFVY7OAVWBUQGSBEUPE5DADRVTZERBRTG7IIR3PG4LQH"}],"step":4,"to":"RECONCILED"},"kind":"step.state","seq":35}
+{"at":"2026-12-23T20:59:08.372Z","body":{"from":"RUNNING","to":"RECONCILING"},"kind":"run.state","seq":36}
+{"at":"2026-12-23T20:59:08.403Z","body":{"from":"RECONCILING","missing":0,"problem":null,"to":"COMPLETED"},"kind":"run.state","seq":37}

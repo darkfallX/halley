@@ -9,7 +9,7 @@ const job = JSON.parse(await text(process.stdin)) as { provider: string; secret:
 const [who, chain, store] = [Keypair.fromSecret(job.secret), await connect(job.provider), await openStore(job.folder)]
 const me = who.publicKey()
 const { id } = await store.createRun(randomUUID(), { network: TESTNET.name, actor: 'killed-worker', idempotencyKey: randomUUID(), route: 'PAY', params: { atoms: job.atoms }, steps: ['pay'] })
-await store.claimRun()
+if (!(await store.claimRun(['PAY']))) throw new Error('its own job was not there')
 for (const state of ['PLANNED', 'READY', 'RUNNING'] as const) await store.moveRun(id, state)
 await store.moveStep(id, 0, 'OBSERVED')
 await store.moveStep(id, 0, 'QUOTED')

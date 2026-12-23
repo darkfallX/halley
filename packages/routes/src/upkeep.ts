@@ -20,8 +20,10 @@ export class FeedKeeper {
   /** Laps running at the same time share one refresh. */
   async fresh() {
     if (Date.now() - this.#freshAt < FRESH_MS) return
+    // Counted from before we asked. On a slow connection the answer can come long after the price was set.
+    const asked = Date.now()
     this.#running ??= this.#work()
-      .then(() => void (this.#freshAt = Date.now()))
+      .then(() => void (this.#freshAt = asked))
       .finally(() => (this.#running = null))
     await this.#running
   }
@@ -41,7 +43,7 @@ export async function rebalance(chain: Chain, m: Manifest, admin: Keypair) {
 export const payRent = (chain: Chain, m: Manifest, payer: Keypair) =>
   chain.payRent(
     payer,
-    [...Object.values(m.pools), ...m.feeds, m.policy, m.guard, m.registry, m.treasury, ...Object.values(m.assets)],
+    [...Object.values(m.pools), ...m.feeds, m.policy, m.guard, m.registry, m.treasury, ...Object.values(m.assets), ...(m.connected ? [m.connected.venue, m.connected.agentLimit, ...m.connected.feeds.out, ...m.connected.feeds.home] : [])],
     Object.values(m.code),
     20 * DAY,
     30 * DAY,

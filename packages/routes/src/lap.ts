@@ -4,6 +4,7 @@ import { BPS, formatUnits, lapResult, mulDivCeil } from '@orbit/domain'
 import { type Chain, type Outcome, Refused, type Signed, TESTNET, address, call, i128, intent, symbol } from '@orbit/stellar'
 import type { Manifest } from './manifest.ts'
 import type { FeedKeeper } from './upkeep.ts'
+import { REASONS_GUARD } from './reasons.ts'
 
 export const R01_STEPS = ['out', 'home', 'refusal']
 /** Section 7.3: this much through the shallow pool must always be refused. */
@@ -15,6 +16,13 @@ export type LegResult = { name: string; hash: string; ledger: number; paid: stri
  * Where a lap ended early. `route` means the exchange or the guard said no.
  * `ours` means our own connection or worker failed, which says nothing about the exchange.
  */
+const NO_PRICES = 12
+/** We keep the price feeds going ourselves. When they fall behind, that is not news about the route. */
+export function blame(error: unknown): Pick<Stop, 'fault' | 'code' | 'reason'> {
+  const code = (error instanceof Refused && error.code) || null
+  return { fault: error instanceof Refused && code !== NO_PRICES ? 'route' : 'ours', code, reason: (code && REASONS_GUARD[code]) || String((error as Error).message).slice(0, 300) }
+}
+
 export type Stop = { step: string; venue: string; venueName: string; fault: 'route' | 'ours'; code: number | null; reason: string }
 export type LapReport = {
   runId: string
@@ -86,7 +94,7 @@ export async function runLap(o: { chain: Chain; store: Store; manifest: Manifest
     ])
     await store.moveStep(id, seq, 'SIMULATED')
     await store.moveStep(id, seq, 'POLICY_CHECKED', { floor: checks.floor_out.toString() })
-    const settled = await transact(o, seq, draft)
+    const settled = await settledBy(o, seq, draft)
     const receipt = settled.value as { debit: bigint; credit: bigint }
     const now = await holdings(chain, m, owner)
     const [usd, eur] = [now.ODUSD - held.ODUSD, now.ODEUR - held.ODEUR]
@@ -103,7 +111,7 @@ export async function runLap(o: { chain: Chain; store: Store; manifest: Manifest
     const draft = await chain.simulate(owner, call(m.guard, 'check_and_record', order(0n)))
     await store.moveStep(id, seq, 'SIMULATED')
     await store.moveStep(id, seq, 'POLICY_CHECKED', { expected: 'refusal' })
-    const settled = await transact(o, seq, draft)
+    const settled = await settledBy(o, seq, draft)
     const [answer, code] = settled.value as [string, number]
     const now = await holdings(chain, m, owner)
     if (answer !== 'Refused' || now.ODUSD !== held.ODUSD || now.ODEUR !== held.ODEUR) throw new Refused('an unsafe trade was not refused')
@@ -120,8 +128,7 @@ export async function runLap(o: { chain: Chain; store: Store; manifest: Manifest
     try {
       await act(seq)
     } catch (error) {
-      const fault = error instanceof Refused ? 'route' : 'ours'
-      stoppedAt = { step: R01_STEPS[seq]!, venue: leg.venue, venueName: leg.venueName, fault, code: (error instanceof Refused && error.code) || null, reason: String((error as Error).message).slice(0, 300) }
+      stoppedAt = { step: R01_STEPS[seq]!, venue: leg.venue, venueName: leg.venueName, ...blame(error) }
       const now = (await store.run(id))!.steps[seq]!.state
       if (['PENDING', 'OBSERVED', 'QUOTED', 'SIMULATED'].includes(now)) await store.moveStep(id, seq, 'REJECTED_PREFLIGHT', { stoppedAt })
       break
@@ -160,7 +167,7 @@ export async function runLap(o: { chain: Chain; store: Store; manifest: Manifest
  */
 export async function recover(store: Store, chain: Chain) {
   const found = []
-  for (const a of await store.openAttempts()) {
+  for (const a of await store.openAttempts(TESTNET.name)) {
     const outcome = await chain.settle(a.tx_hash, Number(a.valid_until))
     await store.settleAttempt(a.run_id, a.seq, a.tx_hash, outcome.status, 'ledger' in outcome ? outcome.ledger : undefined)
     found.push({ run: a.run_id, step: a.seq, hash: a.tx_hash, outcome: outcome.status })
@@ -171,20 +178,27 @@ export async function recover(store: Store, chain: Chain) {
 
 /** Closes a lap we can no longer drive, without claiming anything about the exchange. */
 export async function abandon(store: Store, id: string, reason: string) {
-  const state = (await store.run(id))?.state
+  const run = await store.run(id)
+  const state = run?.state
+  if (!run?.steps.some(s => s.state === 'SUBMITTED' || s.state === 'UNKNOWN_SUBMISSION')) await store.release(id)
   if (state === 'VALIDATING' || state === 'PLANNED' || state === 'READY') return store.moveRun(id, 'BLOCKED', { reason })
   if (state === 'RUNNING') await store.moveRun(id, 'RECONCILING', { reason })
   if (state === 'RUNNING' || state === 'RECONCILING') await store.moveRun(id, 'RECOVERY_REQUIRED', { reason })
 }
 
-async function transact(o: { chain: Chain; store: Store; account: Keypair; id: string }, seq: number, draft: Parameters<Chain['sign']>[0]) {
+/**
+ * The one way any route sends: take the account's turn, sign, save the hash, send, then wait for a definite answer.
+ * `mayFail` is for steps meant to fail on the network. The failure is then the answer, not an error.
+ */
+export async function transact(o: { chain: Chain; store: Store; account: Keypair; id: string; signers?: Keypair[]; mayFail?: boolean; saved?: (hash: string) => Promise<void> }, seq: number, draft: Parameters<Chain['sign']>[0]) {
   const { chain, store, account, id } = o
   const generation = await store.lease(account.publicKey(), id, 120)
   if (generation === null) throw new Error('another worker is using this account')
   await store.moveStep(id, seq, 'RESERVED')
-  const signed = chain.sign(draft, account)
+  const signed = chain.sign(draft, ...new Set([account, ...(o.signers ?? [])]))
   await store.moveStep(id, seq, 'AUTHORIZED')
   await store.recordAttempt(id, seq, { network: TESTNET.name, hash: signed.hash, source: account.publicKey(), generation, validUntil: signed.validUntil })
+  await o.saved?.(signed.hash)
   let outcome
   try {
     outcome = await chain.submit(signed)
@@ -194,8 +208,14 @@ async function transact(o: { chain: Chain; store: Store; account: Keypair; id: s
     outcome = await askUntilKnown(chain, signed)
   }
   await store.settleAttempt(id, seq, signed.hash, outcome.status, 'ledger' in outcome ? outcome.ledger : undefined)
-  if (outcome.status === 'failed') throw new Refused(`transaction ${signed.hash} failed on the network`)
   if (outcome.status === 'expired') throw new Error(`transaction ${signed.hash} was never picked up`)
+  if (outcome.status === 'failed' && !o.mayFail) throw new Refused(`transaction ${signed.hash} failed on the network`)
+  return outcome
+}
+
+async function settledBy(...ask: Parameters<typeof transact>) {
+  const outcome = await transact(...ask)
+  if (outcome.status !== 'success') throw new Error(`transaction ${outcome.hash} failed`)
   return outcome
 }
 

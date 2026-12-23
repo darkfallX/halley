@@ -8,7 +8,7 @@ const request: RunRequest = { network: 'testnet', actor: 'judge', idempotencyKey
 let store: Store
 // Starting PostgreSQL is slow, so the tests share one and empty it each time.
 beforeAll(async () => void (store = await openStore()), 60_000)
-beforeEach(() => store.db.exec('truncate runs, steps, attempts, events, outbox, leases, sessions, observations, chain_events, event_progress, event_gaps'))
+beforeEach(() => store.db.exec('truncate crossings, runs, steps, attempts, events, outbox, leases, sessions, observations, chain_events, event_progress, event_gaps, vouchers, closed_tabs, payment_memory'))
 afterAll(() => store.close())
 
 async function toAuthorized(s: Store, id: string, seq: number) {
@@ -66,7 +66,7 @@ it('remembers an unfinished transaction after a restart', async () => {
     await first.recordAttempt('a', 0, attempt('h1'))
     await first.close()
     const second = await openStore(folder)
-    expect((await second.openAttempts()).map(a => a.tx_hash)).toEqual(['h1'])
+    expect((await second.openAttempts('testnet')).map(a => a.tx_hash)).toEqual(['h1'])
     expect(await second.createRun('z', request)).toEqual({ id: 'a', created: false })
     await second.close()
   } finally {
@@ -77,7 +77,7 @@ it('remembers an unfinished transaction after a restart', async () => {
 it('hands each waiting run to one worker only', async () => {
   await store.createRun('a', request)
   await store.createRun('b', { ...request, idempotencyKey: 'k2' })
-  const claimed = await Promise.all([store.claimRun(), store.claimRun(), store.claimRun()])
+  const claimed = await Promise.all([store.claimRun(['R01']), store.claimRun(['R01']), store.claimRun(['R01'])])
   expect(claimed.map(r => r?.id).sort()).toEqual(['a', 'b', undefined])
   expect((await store.interruptedRuns()).map(r => r.id).sort()).toEqual(['a', 'b'])
 })
@@ -112,6 +112,30 @@ it('can close a payment that was saved but never reached the network', async () 
   await toAuthorized(store, 'a', 0)
   await store.recordAttempt('a', 0, attempt('h1'))
   await store.settleAttempt('a', 0, 'h1', 'expired')
-  expect(await store.openAttempts()).toEqual([])
+  expect(await store.openAttempts('testnet')).toEqual([])
   expect((await store.run('a'))!.steps[0]!.state).toBe('EXPIRED')
+})
+
+it('takes only promises that are larger than the last one', async () => {
+  expect(await store.saveVoucher('C1', 10n, 'a', 's1')).toBe(1)
+  expect(await store.saveVoucher('C1', 20n, 'b', 's2')).toBe(2)
+  for (const total of [20n, 5n]) await expect(store.saveVoucher('C1', total, 'c', 's')).rejects.toThrow('not larger')
+  await store.saveVoucher('C2', 5n, 'a', 's')
+  expect((await store.vouchers('C1')).map(v => [v.n, v.total])).toEqual([[1, '10'], [2, '20']])
+  expect(await store.openTabs(10)).toEqual([])
+  await store.db.exec("update vouchers set created_at = now() - interval '11 minutes' where channel = 'C1'")
+  expect(await store.openTabs(10)).toEqual(['C1'])
+  await store.closedTab('C1')
+  expect(await store.openTabs(10)).toEqual([])
+})
+
+it('gives a payment library a memory that two requests cannot both win', async () => {
+  const shelf = store.shelf()
+  const claim = () => shelf.update('used', now => (now ? { op: 'noop' as const, result: false } : { op: 'set' as const, value: { used: true }, result: true }))
+  expect((await Promise.all([claim(), claim(), claim()])).filter(Boolean)).toHaveLength(1)
+  expect(await shelf.get('used')).toEqual({ used: true })
+  await shelf.put('used', 'text')
+  expect(await shelf.get('used')).toBe('text')
+  await shelf.delete('used')
+  expect(await shelf.get('used')).toBeNull()
 })

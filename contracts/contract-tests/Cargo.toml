@@ -20,3 +20,5 @@ lab-feed = { path = "../lab-feed" }
 lab-vault = { path = "../lab-vault" }
 lab-bridge = { path = "../lab-bridge" }
 lab-shop = { path = "../lab-shop" }
+soroswap-venue = { path = "../soroswap-venue" }
+agent-limit = { path = "../agent-limit" }

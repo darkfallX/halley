@@ -1,0 +1,22 @@
+{
+  "name": "@orbit/journeys",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@orbit/db": "workspace:*",
+    "@orbit/domain": "workspace:*",
+    "@orbit/evidence": "workspace:*",
+    "@orbit/metered": "workspace:*",
+    "@orbit/mirror": "workspace:*",
+    "@orbit/routes": "workspace:*",
+    "@orbit/sdk": "workspace:*",
+    "@orbit/stellar": "workspace:*",
+    "@stellar/stellar-sdk": "17.4.0",
+    "@x402/core": "2.35.0",
+    "@x402/stellar": "2.35.0",
+    "smart-account-kit": "0.11.1",
+    "viem": "2.58.15"
+  }
+}

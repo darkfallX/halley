@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { Keypair } from '@stellar/stellar-sdk'
 import type { RunRow, Store } from '@orbit/db'
+import { type Kit, JOURNEYS, finishCrossings, runJourney, sealJourney } from '@orbit/journeys'
 import type { loadKeys } from '@orbit/keys'
 import { SCENARIOS, experiment, sealExperiment } from '@orbit/lab'
 import { type Manifest, FeedKeeper, R01_STEPS, abandon, openAccount, payRent, publishLap, rebalance, recover, runLap, sealLap } from '@orbit/routes'
@@ -12,8 +13,9 @@ const ONE = 10_000_000n
 const ACCOUNT_NEEDS = 1_000n * ONE
 const ACCOUNT_FLOAT = 1_100n * ONE
 const LAPS_AT_ONCE = 3
+const LANES = { bridge: ['R05'], others: JOURNEYS.map(j => j.id).filter(id => id !== 'R05') }
 
-type Options = { store: Store; chain: Chain; /** Another connection for experiments, so that they do not slow the laps down. */ labChain?: Chain; manifest: Manifest; keys: Awaited<ReturnType<typeof loadKeys>>; everyMinutes: number | null; readyTarget: number }
+type Options = { store: Store; chain: Chain; /** Another connection for experiments and trips, so that they do not slow the laps down. */ labChain?: Chain; manifest: Manifest; keys: Awaited<ReturnType<typeof loadKeys>>; everyMinutes: number | null; readyTarget: number; /** For the trips through real apps. */ kit: Kit }
 
 /** Runs waiting laps, starts the public one on a schedule, and keeps the lab in working order. */
 export class Engine {
@@ -23,12 +25,17 @@ export class Engine {
   readonly #laps = new Set<Promise<void>>()
   #filling: Promise<void> | null = null
   #breaking: Promise<void> | null = null
+  readonly #away = new Map<string, Promise<void>>()
   #timers: NodeJS.Timeout[] = []
   #stopping = false
 
   constructor(o: Options) {
     this.#o = o
     this.#feeds = new FeedKeeper(o.chain, o.manifest, [o.keys.feeder1, o.keys.feeder2])
+  }
+
+  get #trips() {
+    return this.#o.labChain ?? this.#o.chain
   }
 
   get readyAccounts() {
@@ -39,15 +46,24 @@ export class Engine {
   wakeFeeds = () => this.#feeds.fresh()
 
   async start() {
-    const { store, chain, manifest, keys, everyMinutes } = this.#o
+    const { store, chain, manifest, keys, everyMinutes, kit } = this.#o
     const found = await recover(store, chain)
     if (found.length) console.log(`settled ${found.length} payment(s) left by the last worker`)
     await store.deliver()
     const dropped = await store.dropInterruptedExperiments()
     if (dropped) console.log(`closed ${dropped} experiment(s) left by the last worker`)
+    // Money between two networks is finished first, in the bridge's own lane, so that no new crossing starts meanwhile.
+    this.#away.set('bridge', finishCrossings(store, this.#trips, keys.traveller).then(
+      done => done.length ? console.log(`finished ${done.length} crossing(s) left by the last worker`) : undefined, complain('bridge'),
+    ).finally(() => this.#away.delete('bridge')))
     const upkeep = () => payRent(chain, manifest, keys.admin).then(n => n && console.log(`paid storage rent for ${n} entries`), complain('rent'))
     await upkeep()
-    this.#timers.push(setInterval(upkeep, 6 * 3_600_000), setInterval(this.wake, 5_000))
+    const collect = async () => {
+      await kit.reports.catchUp().then(done => done.forEach(o => console.log(`order ${o.order} was left half paid. It is now ${o.state}`)), complain('orders'))
+      await kit.looks.closeIdle().then(n => n && console.log(`closed ${n} tab(s) that nobody was using`), complain('tabs'))
+    }
+    await kit.looks.open().then(collect, complain('shop'))
+    this.#timers.push(setInterval(upkeep, 6 * 3_600_000), setInterval(collect, 300_000), setInterval(this.wake, 5_000))
     if (everyMinutes) {
       this.#timers.push(setInterval(() => void this.#schedule(everyMinutes).catch(complain('schedule')), 5_000))
       await this.#schedule(everyMinutes)
@@ -59,7 +75,7 @@ export class Engine {
   async stop() {
     this.#stopping = true
     this.#timers.forEach(clearInterval)
-    await Promise.allSettled([...this.#laps, this.#filling])
+    await Promise.allSettled([...this.#laps, ...this.#away.values(), this.#filling])
   }
 
   wake = () => {
@@ -67,8 +83,10 @@ export class Engine {
     this.#fill()
     // One at a time, so that experiments never crowd out the laps.
     this.#breaking ??= this.#experiments().finally(() => (this.#breaking = null))
+    // The bridge can wait minutes for the other side, so it never holds up the other trips.
+    for (const [lane, routes] of Object.entries(LANES)) if (!this.#away.has(lane)) this.#away.set(lane, this.#next(routes, run => this.#journey(run)).finally(() => this.#away.delete(lane)))
     while (this.#laps.size < LAPS_AT_ONCE) {
-      const lap: Promise<void> = this.#next().finally(() => this.#laps.delete(lap))
+      const lap: Promise<void> = this.#next(['R01'], run => this.#run(run)).finally(() => this.#laps.delete(lap))
       this.#laps.add(lap)
     }
   }
@@ -80,9 +98,9 @@ export class Engine {
     if (made.created) this.wake()
   }
 
-  async #next() {
+  async #next(routes: string[], work: (run: RunRow) => Promise<void>) {
     try {
-      for (let run = await this.#o.store.claimRun(); run; run = this.#stopping ? null : await this.#o.store.claimRun()) await this.#run(run)
+      for (let run = await this.#o.store.claimRun(routes); run; run = this.#stopping ? null : await this.#o.store.claimRun(routes)) await work(run)
     } catch (error) {
       complain('worker')(error)
     }
@@ -104,6 +122,19 @@ export class Engine {
       if (publicLap && report.stoppedAt?.fault !== 'ours') await publishLap(chain, manifest, report, bundle, [keys.reporter1, keys.reporter2])
     } catch (error) {
       complain(`lap ${run.id}`)(error)
+      await abandon(store, run.id, 'our worker hit a problem')
+    }
+  }
+
+  async #journey(run: RunRow) {
+    const { store, manifest, keys, kit } = this.#o
+    const chain = this.#trips
+    try {
+      const report = await runJourney(JOURNEYS.find(j => j.id === run.route)!, { chain, store, manifest, id: run.id, kit })
+      await store.saveResult(run.id, report, sealJourney(report, await store.events(run.id), keys.evidence))
+      if (report.problem) complain(`trip ${run.route}`)(report.problem)
+    } catch (error) {
+      complain(`trip ${run.id}`)(error)
       await abandon(store, run.id, 'our worker hit a problem')
     }
   }

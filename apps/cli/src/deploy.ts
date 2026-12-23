@@ -5,6 +5,7 @@ import { Address, Asset, Operation, type xdr } from '@stellar/stellar-sdk'
 import type { Manifest } from '@orbit/routes'
 import { TESTNET, address, bytes, call, connect, i128, list, struct, symbol, u32, u64 } from '@orbit/stellar'
 import { ROLES, loadKeys } from '@orbit/keys'
+import { ROUTES, SOROSWAP, USDC, XLM } from '@orbit/journeys'
 
 const OUT = 'config/testnet/manifest.json'
 const PROGRESS = '.data/deploy-progress.json'
@@ -55,7 +56,7 @@ const create = (name: string, code: string, ...constructorArgs: xdr.ScVal[]) =>
 const act = (name: string, contract: string, method: string, ...args: xdr.ScVal[]) => once(name, fingerprint(contract, method, ...args.map(a => a.toXDR('base64'))), async () => (await chain.send(admin, call(contract, method, ...args))).hash)
 
 const code: Record<string, string> = {}
-for (const name of ['lab-pool', 'lab-feed', 'lab-vault', 'lab-bridge', 'lab-shop', 'orbit-policy', 'orbit-guard', 'orbit-registry', 'orbit-consumer']) code[name] = await upload(name)
+for (const name of ['lab-pool', 'lab-feed', 'lab-vault', 'lab-bridge', 'lab-shop', 'orbit-policy', 'orbit-guard', 'orbit-registry', 'orbit-consumer', 'soroswap-venue', 'agent-limit']) code[name] = await upload(name)
 const boss = address(admin.publicKey())
 
 const pools: Record<string, string> = {}
@@ -85,6 +86,20 @@ const rule = (tokenIn: string, tokenOut: string, venues: string[]) =>
 await act('policy OUT', policy, 'publish_policy', symbol('OUT'), rule(usd, eur, [pools.A!, pools.B!]))
 await act('policy HOME', policy, 'publish_policy', symbol('HOME'), rule(eur, usd, [pools.C!]))
 
+// Real apps are reached through these. The pool is the one Soroswap's own factory names, and its code is pinned.
+const pair = String(await chain.read(SOROSWAP.factory, 'get_pair', address(USDC.contract), address(XLM.contract)))
+const venue = await create('soroswap venue', code['soroswap-venue']!, address(pair), bytes((await chain.code(pair))!))
+const agentLimit = await create('agent limit', code['agent-limit']!)
+const priced = async (way: 'out' | 'home', tokenIn: string, tokenOut: string, most: bigint) => {
+  const own: string[] = []
+  for (const role of ['feeder1', 'feeder2'] as const) own.push(await create(`feed ${way} ${role}`, code['lab-feed']!, address(keys[role].publicKey()), i128(UNIT)))
+  const base = { max_loss_bps: u32(300), max_feed_age_secs: u64(60n), max_feed_gap_bps: u32(150), window_ledgers: u32(720), max_amount_in: i128(most), window_budget: i128(most * 10n) }
+  const terms = { token_in: address(tokenIn), token_out: address(tokenOut), venues: list([struct({ address: address(venue), code: bytes(code['soroswap-venue']!) })]), feeds: list(own.map(address)) }
+  await act(`policy ${ROUTES[way]}`, policy, 'publish_policy', symbol(ROUTES[way]), struct({ ...base, ...terms }))
+  return own as [string, string]
+}
+const connected = { venue, agentLimit, feeds: { out: await priced('out', USDC.contract, XLM.contract, 100n * UNIT), home: await priced('home', XLM.contract, USDC.contract, 1_000n * UNIT) } }
+
 const reporters = [keys.reporter1, keys.reporter2, keys.reporter3].map(k => k.publicKey())
 const registry = await create('registry', code['orbit-registry']!, list(reporters.map(address)), u32(2), u32(17_280))
 const treasury = await create('treasury', code['orbit-consumer']!, address(keys.owner.publicKey()), address(guard), address(registry), u32(720))
@@ -103,6 +118,7 @@ const manifest: Manifest = {
   registry,
   treasury,
   reporters,
+  connected,
   code,
   evidenceKey: createPublicKey(keys.evidence).export({ type: 'spki', format: 'der' }).toString('base64'),
 }

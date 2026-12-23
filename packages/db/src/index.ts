@@ -19,6 +19,8 @@ export type RunRow = {
 }
 const RUN_COLUMNS = 'id, actor, route, state, params, created_at, report'
 export type SavedEvent = { id: string; ledger: number; ledgerClosedAt: string; contractId: string; txHash: string; topic: string[]; value: string }
+export type CrossingRow = { run_id: string; seq: number; direction: string; source_tx: string; amount: string; recipient: string; message: string | null; attestation: string | null; delivered_tx: string | null; state: 'left' | 'approved' | 'arrived'; created_at: Date }
+export type OrderRow = { id: string; item: string; price: string; payer: string | null; payment_digest: string | null; state: 'open' | 'paying' | 'paid'; tx_hash: string | null; answer: Record<string, string> | null; /** The last ledger in which the payment could still happen. */ valid_until: number | null }
 export type AttemptInput = { network: string; hash: string; source: string; generation: number; validUntil: number }
 
 /** PostgreSQL running inside this process. Pass a folder to keep the data. */
@@ -85,10 +87,10 @@ export class Store {
     return this.#commit(tx => this.#moveRun(tx, id, to, body))
   }
 
-  /** Takes the oldest waiting run. Two workers can never take the same one. */
-  claimRun(): Promise<RunRow | null> {
+  /** Takes the oldest waiting run on these routes. Two workers can never take the same one. */
+  claimRun(routes: string[]): Promise<RunRow | null> {
     return this.#commit(async tx => {
-      const run = (await tx.query<RunRow>(`select ${RUN_COLUMNS} from runs where state = 'REQUESTED' order by created_at, id limit 1 for update skip locked`)).rows[0]
+      const run = (await tx.query<RunRow>(`select ${RUN_COLUMNS} from runs where state = 'REQUESTED' and route = any($1) order by created_at, id limit 1 for update skip locked`, [routes])).rows[0]
       if (run) await this.#moveRun(tx, run.id, 'VALIDATING', {})
       return run ?? null
     })
@@ -105,12 +107,12 @@ export class Store {
     return (await this.db.query<RunRow>(`select ${RUN_COLUMNS} from runs where actor = $1 order by created_at desc limit $2`, [actor, limit])).rows
   }
 
-  async runsWaiting() {
-    return (await this.db.query<{ n: number }>(`select count(*)::int n from runs where state = 'REQUESTED'`)).rows[0]!.n
+  async runsWaiting(routes: string[]) {
+    return (await this.db.query<{ n: number }>(`select count(*)::int n from runs where state = 'REQUESTED' and route = any($1)`, [routes])).rows[0]!.n
   }
 
-  async runsToday() {
-    return (await this.db.query<{ n: number }>(`select count(*)::int n from runs where created_at > now() - interval '1 day'`)).rows[0]!.n
+  async runsToday(routes: string[]) {
+    return (await this.db.query<{ n: number }>(`select count(*)::int n from runs where created_at > now() - interval '1 day' and route = any($1)`, [routes])).rows[0]!.n
   }
 
   saveResult(id: string, report: object, bundle: Record<string, string>) {
@@ -170,9 +172,10 @@ export class Store {
   }
 
   /** What a restarted worker must look up before it may do anything else. */
-  async openAttempts() {
+  async openAttempts(network: string) {
     return (await this.db.query<{ run_id: string; seq: number; tx_hash: string; valid_until: number }>(
-      `select run_id, seq, tx_hash, valid_until from attempts where outcome = 'pending' order by run_id, seq`,
+      `select run_id, seq, tx_hash, valid_until from attempts where outcome = 'pending' and network = $1 order by run_id, seq`,
+      [network],
     )).rows
   }
 
@@ -188,6 +191,11 @@ export class Store {
       [name, holder, seconds],
     )).rows[0]
     return row?.generation ?? null
+  }
+
+  /** Gives back every account this run was using, for the next one. Only when nothing it sent is still in the air. */
+  async release(holder: string) {
+    await this.db.query('update leases set expires_at = now() where holder = $1', [holder])
   }
 
   async events(id: string, after = -1): Promise<RunEvent[]> {
@@ -234,6 +242,97 @@ export class Store {
     return (await this.db.query<{ id: string; digest: string; body: T }>(
       'select id, digest, body from capacity_reports where question = $1 and created_at > now() - make_interval(secs => $2) order by created_at desc limit 1', [question, seconds],
     )).rows[0] ?? null
+  }
+
+  /** Saved as soon as the money has left, before anyone waits for it. */
+  async saveCrossing(c: { runId: string; seq: number; direction: string; sourceTx: string; amount: string; recipient: string }) {
+    await this.db.query('insert into crossings (run_id, seq, direction, source_tx, amount, recipient) values ($1, $2, $3, $4, $5, $6)', [c.runId, c.seq, c.direction, c.sourceTx, c.amount, c.recipient])
+  }
+  async approveCrossing(sourceTx: string, message: string, attestation: string) {
+    await this.db.query(`update crossings set message = $2, attestation = $3, state = 'approved' where source_tx = $1 and state = 'left'`, [sourceTx, message, attestation])
+  }
+  async finishCrossing(sourceTx: string, deliveredTx: string | null) {
+    await this.db.query(`update crossings set state = 'arrived', delivered_tx = coalesce($2, delivered_tx) where source_tx = $1`, [sourceTx, deliveredTx])
+  }
+  /** Only for one that is proven never to have left. */
+  async dropCrossing(sourceTx: string) {
+    await this.db.query(`delete from crossings where source_tx = $1 and state = 'left'`, [sourceTx])
+  }
+  /** Oldest first. */
+  async crossings(only: 'all' | 'unfinished') {
+    return (await this.db.query<CrossingRow>(`select run_id, seq, direction, source_tx, amount, recipient, message, attestation, delivered_tx, state, created_at from crossings ${only === 'unfinished' ? `where state <> 'arrived'` : ''} order by created_at`)).rows
+  }
+
+  /** The same order number always means the same order. */
+  async openOrder(id: string, item: string, price: string): Promise<OrderRow> {
+    await this.db.query('insert into orders (id, item, price) values ($1, $2, $3) on conflict (id) do nothing', [id, item, price])
+    const order = (await this.order(id))!
+    if (order.item !== item) throw new Conflict('this order number was already used for something else')
+    return order
+  }
+  async order(id: string) {
+    return (await this.db.query<OrderRow>('select id, item, price, payer, payment_digest, state, tx_hash, answer, valid_until from orders where id = $1', [id])).rows[0] ?? null
+  }
+  async ordersBeingPaid() {
+    return (await this.db.query<OrderRow>(`select id, item, price, payer, payment_digest, state, tx_hash, answer, valid_until from orders where state = 'paying' order by created_at`)).rows
+  }
+  /** Takes the order's one chance to charge. False means that someone is already charging, or has. */
+  async startPaying(id: string, paymentDigest: string, validUntil: number) {
+    return (await this.db.query(`update orders set state = 'paying', payment_digest = $2, valid_until = $3 where id = $1 and state = 'open' returning 1`, [id, paymentDigest, validUntil])).rows.length === 1
+  }
+  async orderPaidBy(paymentDigest: string): Promise<string | null> {
+    return (await this.db.query<{ id: string }>('select id from orders where payment_digest = $1', [paymentDigest])).rows[0]?.id ?? null
+  }
+  /** Only for a payment that is known not to have happened. */
+  async stopPaying(id: string) {
+    await this.db.query(`update orders set state = 'open', payment_digest = null, valid_until = null where id = $1 and state = 'paying'`, [id])
+  }
+  async finishOrder(id: string, payer: string, txHash: string, answer: object) {
+    await this.db.query(`update orders set state = 'paid', payer = $2, tx_hash = $3, answer = $4 where id = $1 and state = 'paying'`, [id, payer, txHash, JSON.stringify(answer)])
+  }
+
+  /** Refuses anything that is not a step up from the last promise. */
+  async saveVoucher(channel: string, total: bigint, service: string, signature: string): Promise<number> {
+    return this.db.transaction(async tx => {
+      const last = (await tx.query<{ n: number; total: string }>('select n, total::text from vouchers where channel = $1 order by n desc limit 1', [channel])).rows[0]
+      if (last && total <= BigInt(last.total)) throw new Conflict('that promise is not larger than the last one')
+      const n = (last?.n ?? 0) + 1
+      await tx.query('insert into vouchers (channel, n, total, service, signature) values ($1, $2, $3, $4, $5)', [channel, n, total.toString(), service, signature])
+      return n
+    })
+  }
+  async vouchers(channel: string) {
+    return (await this.db.query<{ n: number; total: string; service: string; signature: string }>('select n, total::text, service, signature from vouchers where channel = $1 order by n', [channel])).rows
+  }
+
+  /** Tabs with promises on them that nobody has added to for this long. */
+  async openTabs(idleMinutes: number) {
+    return (await this.db.query<{ channel: string }>('select channel from vouchers where channel not in (select channel from closed_tabs) group by channel having max(created_at) < now() - make_interval(mins => $1)', [idleMinutes])).rows.map(r => r.channel)
+  }
+  async closedTab(channel: string) {
+    await this.db.query('insert into closed_tabs (channel) values ($1) on conflict do nothing', [channel])
+  }
+  async tabClosed(channel: string) {
+    return (await this.db.query('select 1 from closed_tabs where channel = $1', [channel])).rows.length === 1
+  }
+
+  /** The memory a payment library asks for. `update` reads and writes in one piece, even with several servers. */
+  shelf() {
+    type Row = { value: unknown }
+    const put = (db: Pick<Transaction, 'query'>, key: string, value: unknown) => db.query('insert into payment_memory (key, value) values ($1, $2) on conflict (key) do update set value = excluded.value, at = now()', [key, JSON.stringify(value)])
+    return {
+      get: async (key: string) => (await this.db.query<Row>('select value from payment_memory where key = $1', [key])).rows[0]?.value ?? null,
+      put: async (key: string, value: unknown) => void (await put(this.db, key, value)),
+      delete: async (key: string) => void (await this.db.query('delete from payment_memory where key = $1', [key])),
+      update: <R>(key: string, change: (now: any) => { op: 'noop'; result: R } | { op: 'delete'; result: R } | { op: 'set'; value: unknown; result: R }): Promise<R> =>
+        this.db.transaction(async tx => {
+          await tx.query('select pg_advisory_xact_lock(hashtextextended($1, 0))', [key])
+          const to = change((await tx.query<Row>('select value from payment_memory where key = $1', [key])).rows[0]?.value ?? null)
+          if (to.op === 'set') await put(tx, key, to.value)
+          if (to.op === 'delete') await tx.query('delete from payment_memory where key = $1', [key])
+          return to.result
+        }),
+    }
   }
 
   async watchSummary(network: string) {

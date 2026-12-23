@@ -12,6 +12,14 @@ export type Manifest = {
   registry: string
   treasury: string
   reporters: string[]
+  /** Our small contracts that other people's apps are reached through. */
+  connected?: {
+    /** Lets the guard trade with Soroswap's USDC and XLM pool. */
+    venue: string
+    feeds: { out: [string, string]; home: [string, string] }
+    /** The spending rule for an agent on someone's smart account. */
+    agentLimit: string
+  }
   code: Record<string, string>
   /** Receipts are only trusted if they were signed with this key. */
   evidenceKey: string

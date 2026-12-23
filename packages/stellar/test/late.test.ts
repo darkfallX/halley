@@ -1,5 +1,5 @@
 import { Keypair, Operation, type rpc, xdr } from '@stellar/stellar-sdk'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { Chain, Refused } from '../src/index.ts'
 
 const me = Keypair.random()
@@ -35,6 +35,18 @@ it('does not pay again when the late one had landed after all', async () => {
   const { chain, sent } = network(answer('txTooLate'), true)
   expect((await pay(chain)).hash).toBe(sent[0])
   expect(sent).toHaveLength(1)
+})
+
+it('sends the same transaction again when the network drops it', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true, advanceTimeDelta: 400 })
+  try {
+    const { chain, sent } = network(null, false)
+    await pay(chain)
+    expect(sent).toHaveLength(2)
+    expect(sent[1]).toBe(sent[0])
+  } finally {
+    vi.useRealTimers()
+  }
 })
 
 it('names any other rejection and does not try again', async () => {

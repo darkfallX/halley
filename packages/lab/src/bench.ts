@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { formatUnits } from '@orbit/domain'
-import type { Manifest } from '@orbit/routes'
+import { type Manifest, REASONS_GUARD } from '@orbit/routes'
 import type { Arm, Check, Moment, Proof } from '@orbit/sdk'
 import { type Chain, Refused, type Settled, type Signed, address, bytes, call, i128, intent, list, struct, symbol, u32, u64 } from '@orbit/stellar'
 import { Address, Asset, Keypair, Operation, type xdr } from '@stellar/stellar-sdk'
@@ -254,19 +254,7 @@ export const codeOf = (done: Pick<Settled, 'value'>) => (Array.isArray(done.valu
 
 /** Every refusal an experiment can meet, in plain words. */
 export const REASONS: Record<number, string> = {
-  1: 'the permission has run out',
-  2: 'this order was already used',
-  8: 'more than is allowed at once',
-  9: 'the budget is used up',
-  12: 'not enough fresh prices',
-  13: 'the prices disagree',
-  14: 'it would lose too much',
-  16: 'less arrived than was promised',
-  19: 'not allowed',
-  21: 'no lap has been reported',
-  22: 'the last lap is too old',
-  23: 'the dollar did not come home',
-  24: 'larger than the last lap covered',
+  ...REASONS_GUARD,
   102: 'withdrawals are closed',
   203: 'the message is not approved yet',
   204: 'it was already delivered',

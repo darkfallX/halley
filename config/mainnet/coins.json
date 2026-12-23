@@ -1,0 +1,74 @@
+{
+  "checkedOn": "2026-12-23",
+  "coins": [
+    {
+      "code": "PYUSD",
+      "issuer": "GDQE7IXJ4HUHV6RQHIUPRJSEZE4DRS5WY577O2FY6YQ5LVWZ7JZTU2V5",
+      "kind": "stablecoin",
+      "company": "PayPal and Paxos",
+      "proof": "The issuer account names a paxos.com address. We could not open the matching file there, so this is their claim, not proof.",
+      "confirmed": false,
+      "from": "https://token-metadata.paxos.com/.well-known/stellar.toml"
+    },
+    {
+      "code": "USDT0",
+      "issuer": "GATISXX6BZ6NC7IKQBY37CJD4SOZL3CYZJWXEDG6JVIY4WBS6KXJHN6Q",
+      "kind": "stablecoin",
+      "company": "USDT0",
+      "proof": "Listed in the official USDT0 documentation.",
+      "confirmed": true,
+      "from": "https://docs.usdt0.to/technical-documentation/deployments"
+    },
+    {
+      "code": "MGUSD",
+      "issuer": "GAIUGZZZSL47BKH27SUDZESZELFJDPE2UM52RACOSFJ7BIVBGKUEJSUZ",
+      "kind": "stablecoin",
+      "company": "MoneyGram",
+      "proof": "Read from the token contract listed in the M0 documentation for MGUSD.",
+      "confirmed": true,
+      "from": "https://docs.m0.org/resources/addresses/mgusd-platform"
+    },
+    {
+      "code": "YLDS",
+      "issuer": "GAC7MOPTQLQUM3KC24AW4GHS3RLF72LPEZO54AH7EZ6TSMGRB5SOAVH3",
+      "kind": "stablecoin",
+      "company": "Figure",
+      "proof": "The issuer account names www.ylds.com. We could not open the matching file there, so this is their claim, not proof.",
+      "confirmed": false,
+      "from": "https://www.ylds.com/.well-known/stellar.toml"
+    },
+    {
+      "code": "USDY",
+      "issuer": "GAJMPX5NBOG6TQFPQGRABJEEB2YE7RFRLUKJDZAZGAD5GFX4J7TADAZ6",
+      "kind": "treasury",
+      "company": "Ondo Finance",
+      "proof": "Listed on ondo.finance, and in its documentation.",
+      "confirmed": true,
+      "from": "https://docs.ondo.finance/addresses"
+    },
+    {
+      "code": "USTRY",
+      "issuer": "GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC",
+      "kind": "treasury",
+      "company": "Etherfuse",
+      "proof": "Listed on etherfuse.com.",
+      "confirmed": true,
+      "from": "https://etherfuse.com/.well-known/stellar.toml"
+    },
+    {
+      "code": "BENJI",
+      "issuer": "GBHNGLLIE3KWGKCHIKMHJ5HVZHYIK7WTBE4QF5PLAKL4CJGSEU7HZIW5",
+      "kind": "treasury",
+      "company": "Franklin Templeton",
+      "proof": "The issuer account names www.franklintempleton.com. We could not open the matching file there, so this is their claim, not proof.",
+      "confirmed": false,
+      "from": "https://www.franklintempleton.com/.well-known/stellar.toml"
+    }
+  ],
+  "leftOut": [
+    {
+      "code": "USDe",
+      "why": "We found no official Stellar address for it. The coins that use this name on Stellar are not from Ethena, as far as we can tell."
+    }
+  ]
+}

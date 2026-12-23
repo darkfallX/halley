@@ -1,0 +1,13 @@
+{
+  "name": "@orbit/metered",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@stellar/mpp": "0.7.1",
+    "@stellar/stellar-sdk": "15.1.0",
+    "mppx": "0.6.31",
+    "viem": "2.58.15"
+  }
+}

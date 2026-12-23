@@ -29,6 +29,8 @@ export const TESTNET = {
 /** The most we offer to be included, in stroops. Usually only 100 is charged, and this matters when the network is busy. */
 const TOP_BID = '10000'
 
+const RESEND_MS = 8_000
+
 export class Refused extends Error {
   readonly code: number | undefined
   constructor(message: string, code?: number) {
@@ -39,11 +41,11 @@ export class Refused extends Error {
 
 export type Signed = { hash: string; validUntil: number; bytes: string }
 export type Settled = { hash: string; ledger: number; value: unknown; feePaid: bigint }
-export type Outcome = ({ status: 'success' } & Settled) | { status: 'failed'; hash: string; ledger: number } | { status: 'expired'; hash: string }
+export type Outcome = ({ status: 'success' } & Settled) | { status: 'failed'; hash: string; ledger: number; feePaid: bigint } | { status: 'expired'; hash: string }
 
 export async function connect(provider: string = TESTNET.rpc) {
   const server = new rpc.Server(provider)
-  const found = (await server.getNetwork()).passphrase
+  const found = (await retry(() => server.getNetwork())).passphrase
   if (found !== TESTNET.passphrase) throw new Error(`refusing to run: connected to "${found}", not the test network`)
   return new Chain(server)
 }
@@ -102,7 +104,7 @@ export class Chain {
     const nobody = new Account(StrKey.encodeEd25519PublicKey(Buffer.alloc(32)), '0')
     const tx = this.#builder(nobody).addOperation(new Contract(contract).call(method, ...args)).build()
     const answer = await this.#current(() => this.server.simulateTransaction(tx))
-    if (rpc.Api.isSimulationError(answer)) throw refusal(answer.error)
+    if (rpc.Api.isSimulationError(answer)) throw refusal(answer.error, answer.events)
     return answer.result ? scValToNative(answer.result.retval) : undefined
   }
 
@@ -110,9 +112,16 @@ export class Chain {
   async simulate(source: string, operation: xdr.Operation) {
     const draft = this.#builder(await this.#account(source)).addOperation(operation).build()
     const answer = await this.#current(() => this.server.simulateTransaction(draft))
-    if (rpc.Api.isSimulationError(answer)) throw refusal(answer.error)
+    if (rpc.Api.isSimulationError(answer)) throw refusal(answer.error, answer.events)
     if (rpc.Api.isSimulationRestore(answer)) throw new Refused('some contract data is archived and must be restored first')
-    return rpc.assembleTransaction(draft, answer).build()
+    return rpc.assembleTransaction(draft, { ...answer, transactionData: withRoom(answer.transactionData) }).build()
+  }
+
+  /** Ordinary Stellar operations, not signed yet. They run without a contract, so there is nothing to simulate. */
+  async draft(source: string, operations: xdr.Operation[]) {
+    const builder = this.#builder(await this.#account(source))
+    for (const operation of operations) builder.addOperation(operation)
+    return builder.build()
   }
 
   /**
@@ -137,12 +146,12 @@ export class Chain {
       if (wait > 8) break
       await sleep(wait * 1000)
     }
-    return this.settle(signed.hash, signed.validUntil)
+    return this.settle(signed.hash, signed.validUntil, tx)
   }
 
   /** Waits for a definite answer. Losing contact throws, because silence is not proof of failure. */
-  async settle(hash: string, validUntil: number): Promise<Outcome> {
-    for (;;) {
+  async settle(hash: string, validUntil: number, again?: Parameters<rpc.Server['sendTransaction']>[0]): Promise<Outcome> {
+    for (let sent = Date.now(); ; ) {
       const found = await retry(() => this.server.getTransaction(hash))
       if (found.status !== rpc.Api.GetTransactionStatus.NOT_FOUND) this.notBefore(found.ledger)
       if (found.status === rpc.Api.GetTransactionStatus.SUCCESS) {
@@ -154,9 +163,14 @@ export class Chain {
           feePaid: BigInt(found.resultXdr.feeCharged.toString()),
         }
       }
-      if (found.status === rpc.Api.GetTransactionStatus.FAILED) return { status: 'failed', hash, ledger: found.ledger }
+      if (found.status === rpc.Api.GetTransactionStatus.FAILED) return { status: 'failed', hash, ledger: found.ledger, feePaid: BigInt(found.resultXdr.feeCharged.toString()) }
       // This server has seen ledgers past the deadline and not this hash, so it can no longer land.
       if (Number(found.latestLedgerCloseTime) > validUntil + 10) return { status: 'expired', hash }
+      // The network can drop a transaction without a word. Sending the same bytes again cannot run it twice.
+      if (again && Date.now() - sent > RESEND_MS) {
+        await this.server.sendTransaction(again).catch(() => {})
+        sent = Date.now()
+      }
       await sleep(700)
     }
   }
@@ -165,11 +179,27 @@ export class Chain {
   async failureCode(hash: string): Promise<number | null> {
     const found = await this.#current(() => this.server.getTransaction(hash))
     if (found.status !== rpc.Api.GetTransactionStatus.FAILED) return null
-    for (const event of found.diagnosticEventsXdr ?? []) {
-      const { topics, data } = event.event.body.v0
-      for (const value of [...topics, data]) if (value.type === 'scvError' && value.error.type === 'sceContract') return value.error.contractCode
-    }
-    return null
+    return contractCode(found.diagnosticEventsXdr ?? [])
+  }
+
+  /** The fingerprint of the code a contract runs now. Null if it is not there, or is a built-in token. */
+  async code(contract: string): Promise<string | null> {
+    return (await this.contract(contract))?.code ?? null
+  }
+
+  /** The code a contract runs, and what it keeps in its own storage. */
+  async contract(contract: string): Promise<{ code: string; stored: Record<string, unknown> } | null> {
+    const { entries } = await this.#current(() => this.server.getLedgerEntries(new Contract(contract).getFootprint()))
+    const data = entries[0]?.val
+    const instance = data?.type === 'contractData' && data.contractData.val.type === 'scvContractInstance' ? data.contractData.val.instance : null
+    if (instance?.executable.type !== 'contractExecutableWasm') return null
+    return { code: instance.executable.toXDR('hex').slice(-64), stored: Object.fromEntries((instance.storage ?? []).map(e => [[scValToNative(e.key)].flat().join(' '), scValToNative(e.val)])) }
+  }
+
+  /** What Stellar itself said about each ordinary operation in a failed transaction, such as "opUnderDestMin". */
+  async failureNames(hash: string): Promise<string[]> {
+    const found = await this.#current(() => this.server.getTransaction(hash))
+    return found.status === rpc.Api.GetTransactionStatus.FAILED ? operationNames(found.resultXdr) : []
   }
 
   /** For setup scripts, where there is no run to record. */
@@ -181,11 +211,7 @@ export class Chain {
   async sendClassic(signers: [Keypair, ...Keypair[]], operations: xdr.Operation[]): Promise<Settled> {
     const source = signers[0].publicKey()
     return this.#inTurn(source, () =>
-      this.#finish(async () => {
-        const builder = this.#builder(await this.#account(source))
-        for (const operation of operations) builder.addOperation(operation)
-        return this.sign(builder.build(), ...signers)
-      }),
+      this.#finish(async () => this.sign(await this.draft(source, operations), ...signers)),
     )
   }
 
@@ -207,7 +233,7 @@ export class Chain {
         .setSorobanData(new SorobanDataBuilder().setReadOnly(low).build())
         .build()
       const answer = await this.#current(() => this.server.simulateTransaction(tx))
-      if (rpc.Api.isSimulationError(answer)) throw refusal(answer.error)
+      if (rpc.Api.isSimulationError(answer)) throw refusal(answer.error, answer.events)
       return this.sign(rpc.assembleTransaction(tx, answer).build(), payer)
     }))
     return low.length
@@ -281,6 +307,26 @@ export const intent = (i: Intent) =>
     expires_ledger: u32(i.expires_ledger),
   })
 
+/** The result of each ordinary operation, as Stellar names it. Read from the network's own record. */
+export function operationNames(result: xdr.TransactionResult): string[] {
+  const inner = result.result as { type: string; results?: xdr.OperationResult[] }
+  return (inner.results ?? []).map(r => {
+    if (r.type !== 'opInner') return r.type
+    const { type, ...arm } = r.tr as unknown as { type: string } & Record<string, { type?: string }>
+    return Object.values(arm).find(v => v?.type)?.type ?? type
+  })
+}
+
+/**
+ * Other people use the same contracts between our estimate and our turn, which can make the same call cost slightly more.
+ * Without room for that, a good transaction fails.
+ */
+function withRoom(estimate: SorobanDataBuilder) {
+  const { resources, resourceFee } = estimate.build()
+  const more = (n: number) => Math.ceil(n * 1.15)
+  return new SorobanDataBuilder(estimate.build()).setResources(more(resources.instructions), more(resources.diskReadBytes), more(resources.writeBytes)).setResourceFee((resourceFee * 125n) / 100n)
+}
+
 /** Tries again after a dropped connection. A refusal is an answer, so it is never retried. */
 async function retry<T>(work: () => Promise<T>): Promise<T> {
   for (let tries = 1; ; tries++) {
@@ -295,7 +341,21 @@ async function retry<T>(work: () => Promise<T>): Promise<T> {
 
 const sleep = (ms: number) => new Promise(done => setTimeout(done, ms))
 
-function refusal(text: string) {
-  const code = /Error\(Contract, #(\d+)\)/.exec(text)?.[1]
+/** The first contract that said no. When an account is asked for approval, its reason is only in the events. */
+function contractCode(events: xdr.DiagnosticEvent[]): number | null {
+  const within = (value: xdr.ScVal): number | null => {
+    if (value.type === 'scvError' && value.error.type === 'sceContract') return value.error.contractCode
+    if (value.type === 'scvVec') for (const item of value.vec ?? []) { const code = within(item); if (code !== null) return code }
+    return null
+  }
+  for (const event of events) {
+    const { topics, data } = event.event.body.v0
+    for (const value of [...topics, data]) { const code = within(value); if (code !== null) return code }
+  }
+  return null
+}
+
+function refusal(text: string, events: xdr.DiagnosticEvent[] = []) {
+  const code = /Error\(Contract, #(\d+)\)/.exec(text)?.[1] ?? contractCode(events)
   return new Refused(code ? `the contract refused with code ${code}` : text.slice(0, 400), code ? Number(code) : undefined)
 }

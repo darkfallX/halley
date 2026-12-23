@@ -130,4 +130,57 @@ export const MIGRATIONS = [
   );
   create index experiments_by_time on experiments (created_at desc);
   `,
+  `
+  -- Money between two networks. Once it has left one side it must never be sent again, only delivered.
+  create table crossings (
+    run_id text not null references runs(id),
+    seq int not null,
+    direction text not null,
+    source_tx text not null unique,
+    amount text not null,
+    recipient text not null,
+    message text,
+    attestation text,
+    delivered_tx text,
+    state text not null default 'left' check (state in ('left', 'approved', 'arrived')),
+    created_at timestamptz not null default now(),
+    primary key (run_id, seq)
+  );
+  -- Things bought from us. The order number is the buyer's, so asking twice can never charge twice.
+  create table orders (
+    id text primary key,
+    item text not null,
+    price text not null,
+    payer text,
+    payment_digest text unique,
+    state text not null default 'open' check (state in ('open', 'paying', 'paid')),
+    tx_hash text unique,
+    answer jsonb,
+    created_at timestamptz not null default now()
+  );
+  -- The newest promise a payment channel holds. Each one is for the total so far, so it may only grow.
+  create table vouchers (
+    channel text not null,
+    n int not null,
+    total bigint not null check (total > 0),
+    service text not null,
+    signature text not null,
+    created_at timestamptz not null default now(),
+    primary key (channel, n),
+    unique (channel, total)
+  );
+  `,
+  `
+  alter table orders add column valid_until int;
+  -- What the payment library has already seen. Losing this would let one payment be used twice.
+  create table payment_memory (
+    key text primary key,
+    value jsonb not null,
+    at timestamptz not null default now()
+  );
+  create table closed_tabs (
+    channel text primary key,
+    at timestamptz not null default now()
+  );
+  `,
 ]

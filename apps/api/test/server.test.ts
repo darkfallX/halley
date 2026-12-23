@@ -19,7 +19,7 @@ const measure: NonNullable<Parameters<typeof buildServer>[0]['measure']> = async
 beforeAll(async () => void (store = await openStore()), 60_000)
 afterAll(() => store.close())
 beforeEach(async () => {
-  await store.db.exec('truncate runs, steps, attempts, events, outbox, leases, sessions, observations, capacity_reports, experiments')
+  await store.db.exec('truncate crossings, runs, steps, attempts, events, outbox, leases, sessions, observations, capacity_reports, experiments')
   woken = measured = 0
   const manifest = JSON.parse(await readFile('config/testnet/manifest.json', 'utf8'))
   app = await buildServer({ store, manifest, wake: () => woken++, readyAccounts: () => 0, everyMinutes: 5, watchSeconds: 60, measure, limits: { questionsPerHour: 12, freshAnswersPerHour: 3, lapsPerSession: 2, sessionsPerHour: 3, waiting: 3, experimentsWaiting: 2 } })
@@ -57,7 +57,7 @@ it('refuses strangers, bad input and more laps than allowed', async () => {
   await start(token, 'key-00003')
   await start(token, 'key-00004')
   expect((await start(token, 'key-00005')).json().code).toBe('SESSION_USED_UP')
-  expect(await store.runsWaiting()).toBe(2)
+  expect(await store.runsWaiting(['R01'])).toBe(2)
 })
 
 it('limits sessions per visitor and the length of the queue', async () => {
@@ -116,7 +116,7 @@ it('tells home, travelling, stopped and unknown apart', async () => {
 
 it('publishes its own description and hides nothing behind it', async () => {
   const paths = Object.keys((await app.inject('/v1/openapi.json')).json().paths)
-  expect(paths.sort()).toEqual(['/v1/capacity', '/v1/capacity/{id}', '/v1/datasets', '/v1/datasets/{name}', '/v1/experiments', '/v1/experiments/{id}', '/v1/experiments/{id}/evidence', '/v1/mirror', '/v1/replays', '/v1/runs', '/v1/runs/{id}', '/v1/runs/{id}/events', '/v1/runs/{id}/receipt', '/v1/scenarios', '/v1/sessions', '/v1/status'])
+  expect(paths.sort()).toEqual(['/v1/capacity', '/v1/capacity/{id}', '/v1/crossings', '/v1/datasets', '/v1/datasets/{name}', '/v1/experiments', '/v1/experiments/{id}', '/v1/experiments/{id}/evidence', '/v1/journeys', '/v1/mirror', '/v1/paid', '/v1/paid/looks', '/v1/paid/looks/{channel}', '/v1/paid/reports', '/v1/paid/tabs/{channel}', '/v1/replays', '/v1/runs', '/v1/runs/{id}', '/v1/runs/{id}/events', '/v1/runs/{id}/receipt', '/v1/scenarios', '/v1/sessions', '/v1/status'])
   expect((await app.inject('/v1/runs/00000000-0000-4000-8000-000000000000/receipt')).statusCode).toBe(404)
   expect((await app.inject('/v1/runs/not-an-id')).statusCode).toBe(400)
 })
@@ -203,4 +203,24 @@ it('starts an experiment once per key, and only from the list', async () => {
   expect(await store.dropInterruptedExperiments()).toBe(1)
   expect((await app.inject(`/v1/experiments/${id}`)).json()).toMatchObject({ state: 'could not finish', report: null })
   expect((await begin(token, 'key-00004')).statusCode).toBe(429)
+})
+
+it('starts a trip through a real app, and keeps it apart from the laps', async () => {
+  const token = await session()
+  const { journeys } = (await app.inject('/v1/journeys')).json()
+  expect(journeys.map((j: { id: string }) => j.id)).toContain('R05')
+  const trip = await start(token, 'trip-0001', { route: 'R02' })
+  expect(trip.statusCode).toBe(202)
+  expect((await start(token, 'trip-0002', { route: 'R02', amount: '5' })).json().code).toBe('BAD_AMOUNT')
+  expect(await store.runsWaiting(['R01'])).toBe(0)
+  const seen = (await app.inject(`/v1/runs/${trip.json().id}`)).json()
+  expect(seen).toMatchObject({ route: 'R02', report: null, journey: null })
+})
+
+it('sells nothing, and charges nobody, when the shop is closed', async () => {
+  const channel = `C${'A'.repeat(55)}`
+  for (const url of ['/v1/paid', '/v1/paid/looks', `/v1/paid/looks/${channel}`, `/v1/paid/tabs/${channel}`]) expect((await app.inject(url)).statusCode, url).toBe(503)
+  expect((await app.inject('/v1/paid/looks/nonsense')).statusCode).toBe(400)
+  const id = '00000000-0000-4000-8000-000000000000'
+  expect((await app.inject({ method: 'POST', url: '/v1/paid/reports', payload: { order: id, report: id } })).statusCode).toBe(503)
 })

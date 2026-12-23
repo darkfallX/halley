@@ -145,7 +145,7 @@ export const killedWorker: Scenario = {
 
       const store = await openStore(folder)
       try {
-        const waiting = await store.openAttempts()
+        const waiting = await store.openAttempts('testnet')
         b.check('halley', 'payments whose result it does not know yet', plain([careless, halley, unsent].map(() => 'pending')), plain(waiting.map(() => 'pending')), 'our program')
         const found = await recover(store, b.chain)
         const outcome = (hash: string) => found.find(f => f.hash === hash)
