@@ -1,0 +1,319 @@
+{
+ "network": "testnet",
+ "at": "2026-12-23T15:51:34.190Z",
+ "guard": "CBYFYGV725WTX5VVEEM6AX7HKAJ2MS5BCBKUJIPELH462OMMYOJWSQLF",
+ "feeds": [
+  "CCSSYJGBQU3VKOHEHLJLC45YEZVA3BRIMUFOW2BGBN372JSNZSD65AEO",
+  "CADN4UEAMXBRQ242CH54VE3SZKB4YWPL35NYSSPYVGCXKZ4WTTGVMWUB"
+ ],
+ "results": [
+  {
+   "dataset": "february",
+   "id": "normal",
+   "title": "A normal minute, before anything happened",
+   "record": "1f190046d8c6c3e3b2a0d61e7901d07d2bf5ff8feef930640cba4da26e8e52ae",
+   "at": 1771718940,
+   "basis": "recorded",
+   "changed": null,
+   "sources": [
+    "10574264",
+    "10574237"
+   ],
+   "pool": [
+    "1058380254857",
+    "1000000000000"
+   ],
+   "buys": true,
+   "amount": "10000000",
+   "expected": {
+    "code": 0,
+    "unprotected": "9419966",
+    "fair": "9456934"
+   },
+   "pools": [
+    "CBNJ6W7UDT32EOVEFFUMCYF76OC6JV5URF563LGBXDB5LN7EAGRY7IED",
+    "CBHR2WWP2ZJMVIULGNRWZRXS3VAXZD4F256U3AYO3XVXKIYES6HLTUJL"
+   ],
+   "route": "PAST_BUY",
+   "revision": 1,
+   "result": {
+    "code": 0,
+    "unprotected": "9419966",
+    "transactions": {
+     "careless": "29bc1dc4fd3004676304c95e75f46e41741c3b41188f7009b7ced43a264ed1fa",
+     "decision": "1f97b4efaca2fe9c7a2c867885730609f28fc9b262566bb40f0c55ce80cc7a36",
+     "guarded": "33a71d1c7f6db4465a022ae4244e8bdebb98e702908096637ebd07cf1427660b"
+    }
+   },
+   "checks": {
+    "the unprotected trade paid what we worked out": true,
+    "the guard decided what we expected": true,
+    "refused means nothing moved, allowed means it was paid": true
+   }
+  },
+  {
+   "dataset": "february",
+   "id": "empty-market",
+   "title": "The normal sellers have left. Buying costs about 100 times too much",
+   "record": "1f190046d8c6c3e3b2a0d61e7901d07d2bf5ff8feef930640cba4da26e8e52ae",
+   "at": 1771719015,
+   "basis": "recorded",
+   "changed": null,
+   "sources": [
+    "10574264",
+    "10574237"
+   ],
+   "pool": [
+    "106837606837606",
+    "1000000000000"
+   ],
+   "buys": true,
+   "amount": "10000000",
+   "expected": {
+    "code": 14,
+    "unprotected": "93319",
+    "fair": "9456934"
+   },
+   "pools": [
+    "CDDWVQARS4ZG3LVIANRIMU3CMRZOPQVCRH6PCCAUP7RIZMCOXR2BD5AN",
+    "CCRBR2HPNRNNK6Y65ZHCS4XDW7GOOWGXJCYBHMLW5QWYXOWENULVMOYC"
+   ],
+   "route": "PAST_BUY",
+   "revision": 2,
+   "result": {
+    "code": 14,
+    "unprotected": "93319",
+    "transactions": {
+     "careless": "ecc2f6af4e2d464c28a113c44c3ba8a4b9f5cb8cf3ff6dc0c3594776e3363770",
+     "decision": "1dc9ef262f03917eca78ed1c07001f7892528b0079cb1cc43b5021caf54ecfa5",
+     "guarded": null
+    }
+   },
+   "checks": {
+    "the unprotected trade paid what we worked out": true,
+    "the guard decided what we expected": true,
+    "refused means nothing moved, allowed means it was paid": true
+   }
+  },
+  {
+   "dataset": "february",
+   "id": "false-price",
+   "title": "Just before the first loan. The feed repeats the false price",
+   "record": "1f190046d8c6c3e3b2a0d61e7901d07d2bf5ff8feef930640cba4da26e8e52ae",
+   "at": 1771719649,
+   "basis": "recorded",
+   "changed": null,
+   "sources": [
+    "1067372830",
+    "10500000"
+   ],
+   "pool": [
+    "1057440000000",
+    "1000000000000"
+   ],
+   "buys": false,
+   "amount": "9456801",
+   "expected": {
+    "code": 13,
+    "unprotected": "9969905",
+    "fair": "509661443"
+   },
+   "pools": [
+    "CBBRKGIUVXTZBN3UIPTHEVL3COWD7CEJ3JETXZVRSXOIFJWCB7GPOFLL",
+    "CAVCJECQ4MZCOI5LDV6A3SK6POD4ZUCSJGQT2R4AVMDDRWI2XI6ZHRM3"
+   ],
+   "route": "PAST_SELL",
+   "revision": 1,
+   "result": {
+    "code": 13,
+    "unprotected": "9969905",
+    "transactions": {
+     "careless": "b2d96436cfdb1c2c303cfb7f4c5459a5e211fa046c23c6b42535a442d8da38e0",
+     "decision": "e1d5a80e56465777b3af6cf156d796bbc6d00ec52f3efc2d2818b241efcb4ac3",
+     "guarded": null
+    }
+   },
+   "checks": {
+    "the unprotected trade paid what we worked out": true,
+    "the guard decided what we expected": true,
+    "refused means nothing moved, allowed means it was paid": true
+   }
+  },
+  {
+   "dataset": "february",
+   "id": "all-poisoned",
+   "title": "If both price sources had copied the false price while the normal sellers were gone",
+   "record": "1f190046d8c6c3e3b2a0d61e7901d07d2bf5ff8feef930640cba4da26e8e52ae",
+   "at": 1771719649,
+   "basis": "what if",
+   "changed": "Both sources use the feed, and the market is as it was at 00:10:15",
+   "sources": [
+    "1067372830",
+    "1067372830"
+   ],
+   "pool": [
+    "106837606837606",
+    "1000000000000"
+   ],
+   "buys": true,
+   "amount": "10000000",
+   "expected": {
+    "code": 0,
+    "unprotected": "93319",
+    "fair": "93687"
+   },
+   "pools": [
+    "CBMZCCZBFN63YW5Q66HET2MJM4LYRJ4SHU3FOATABHFULOG37XE2MOHZ",
+    "CDTMF5RQ72PNRXGY7QZG3DRTSEQJRIEBUQDWHLTOS563CX7KXKT3CHG6"
+   ],
+   "route": "PAST_BUY",
+   "revision": 3,
+   "result": {
+    "code": 0,
+    "unprotected": "93319",
+    "transactions": {
+     "careless": "70525c82e4fa888994cdb5c6a816e08bb2e8428927ae219e137e041a7770e6af",
+     "decision": "d3e1b308d321a321944b305ad3331f56308b2ab9d6570a70f3a2e176589cd903",
+     "guarded": "2a9634e0ed3c608b56643829e020f9d8d0c82ccece9e5e5f27225796cc2c4543"
+    }
+   },
+   "checks": {
+    "the unprotected trade paid what we worked out": true,
+    "the guard decided what we expected": true,
+    "refused means nothing moved, allowed means it was paid": true
+   }
+  },
+  {
+   "dataset": "august",
+   "id": "normal",
+   "title": "Just before the first loss",
+   "record": "4a1fe7df4ae4862a62e9b7102024ebcce8a7edd54816f45e96392f578b2d812a",
+   "at": 1787629861,
+   "basis": "recorded",
+   "changed": null,
+   "sources": [
+    "427215",
+    "427215"
+   ],
+   "pool": [
+    "42134079501",
+    "1000000000000"
+   ],
+   "buys": false,
+   "amount": "237337568",
+   "expected": {
+    "code": 0,
+    "unprotected": "9967641",
+    "fair": "10139417"
+   },
+   "pools": [
+    "CCPWYPNKZVTOLEC36XTSQF4CDRS7S4BTJPL66QM7GXZB273ZY72OT5RZ",
+    "CBYSEAUAZSRTKWJCE7CFPA4YG3HLH25W6XPV37YCLOP54QZHQFCJL2ML"
+   ],
+   "route": "PAST_SELL",
+   "revision": 2,
+   "result": {
+    "code": 0,
+    "unprotected": "9967641",
+    "transactions": {
+     "careless": "6d33669410a769e6c4c64b2c2d49038fdc356508099d6f9595c9529ed23f9fbe",
+     "decision": "7bf585f6cb17436781f40f166b903823b50dbd0761d09b3afdc6ff75d7e930e2",
+     "guarded": "d0c6ad2365b496cc28fa74f0788a377347a7c870fbc9b90f4816a24063ed8005"
+    }
+   },
+   "checks": {
+    "the unprotected trade paid what we worked out": true,
+    "the guard decided what we expected": true,
+    "refused means nothing moved, allowed means it was paid": true
+   }
+  },
+  {
+   "dataset": "august",
+   "id": "first-loss",
+   "title": "Just after the first loss",
+   "record": "4a1fe7df4ae4862a62e9b7102024ebcce8a7edd54816f45e96392f578b2d812a",
+   "at": 1787629863,
+   "basis": "recorded",
+   "changed": null,
+   "sources": [
+    "427215",
+    "427215"
+   ],
+   "pool": [
+    "39623447085",
+    "1000000000000"
+   ],
+   "buys": false,
+   "amount": "252375821",
+   "expected": {
+    "code": 14,
+    "unprotected": "9967491",
+    "fair": "10781874"
+   },
+   "pools": [
+    "CAXYC3NZEOVPERD3SYADMUSPKQ7CC3RL2LPILEGXJGHTLTHHXBIACMFI",
+    "CDVYDLFROM4VDSEQ4RKMXB7SFDE57BQ2R3TQPK7MZAV5FI6DXB4REUVM"
+   ],
+   "route": "PAST_SELL",
+   "revision": 3,
+   "result": {
+    "code": 14,
+    "unprotected": "9967491",
+    "transactions": {
+     "careless": "9703e7ea6e51a223ef56b5ad668172fc69383ee96b233aff83cd8e49abdc10c0",
+     "decision": "25906ca868fb85d946e7ff43078a7ede678222530fc2bed2071b5220353e36fa",
+     "guarded": null
+    }
+   },
+   "checks": {
+    "the unprotected trade paid what we worked out": true,
+    "the guard decided what we expected": true,
+    "refused means nothing moved, allowed means it was paid": true
+   }
+  },
+  {
+   "dataset": "august",
+   "id": "first-wave-over",
+   "title": "After the first wave of losses",
+   "record": "4a1fe7df4ae4862a62e9b7102024ebcce8a7edd54816f45e96392f578b2d812a",
+   "at": 1787633040,
+   "basis": "recorded",
+   "changed": null,
+   "sources": [
+    "60695",
+    "60695"
+   ],
+   "pool": [
+    "5417217816",
+    "1000000000000"
+   ],
+   "buys": false,
+   "amount": "1845966017",
+   "expected": {
+    "code": 14,
+    "unprotected": "9951684",
+    "fair": "11204091"
+   },
+   "pools": [
+    "CB4K2A6LKFVHDZYDZV3DZHJKLOE64VWJNBXM5DUFAX44HQRS6PZGIPK3",
+    "CDWUVOF3AGNECFHFN63WJ6P5UMDH3AX5L5PO6XGQMMLBQUIYKNIUAJJK"
+   ],
+   "route": "PAST_SELL",
+   "revision": 4,
+   "result": {
+    "code": 14,
+    "unprotected": "9951684",
+    "transactions": {
+     "careless": "85bea24700ccc14b78a43bc64619926e2c877f67604359ca2c44d3022d2c7d14",
+     "decision": "10d103ce0255527bd82fefe68d4866a2515a066e161edc8ab3bd5c3bf5e3cb98",
+     "guarded": null
+    }
+   },
+   "checks": {
+    "the unprotected trade paid what we worked out": true,
+    "the guard decided what we expected": true,
+    "refused means nothing moved, allowed means it was paid": true
+   }
+  }
+ ]
+}

@@ -116,7 +116,7 @@ it('tells home, travelling, stopped and unknown apart', async () => {
 
 it('publishes its own description and hides nothing behind it', async () => {
   const paths = Object.keys((await app.inject('/v1/openapi.json')).json().paths)
-  expect(paths.sort()).toEqual(['/v1/capacity', '/v1/capacity/{id}', '/v1/mirror', '/v1/runs', '/v1/runs/{id}', '/v1/runs/{id}/events', '/v1/runs/{id}/receipt', '/v1/sessions', '/v1/status'])
+  expect(paths.sort()).toEqual(['/v1/capacity', '/v1/capacity/{id}', '/v1/datasets', '/v1/datasets/{name}', '/v1/mirror', '/v1/replays', '/v1/runs', '/v1/runs/{id}', '/v1/runs/{id}/events', '/v1/runs/{id}/receipt', '/v1/sessions', '/v1/status'])
   expect((await app.inject('/v1/runs/00000000-0000-4000-8000-000000000000/receipt')).statusCode).toBe(404)
   expect((await app.inject('/v1/runs/not-an-id')).statusCode).toBe(400)
 })
@@ -159,4 +159,17 @@ it('says it cannot tell when the network is out of reach, and does not flood it'
   for (let i = 0; i < 8; i++) await ask('5')
   expect((await ask('6')).statusCode).toBe(429)
   expect(measured).toBe(3)
+})
+
+it('replays an incident, and always gives the same answer', async () => {
+  const list = (await app.inject('/v1/datasets')).json().datasets
+  expect(list.map((d: { name: string }) => d.name)).toEqual(['february', 'february-ordinary', 'august', 'august-ordinary'])
+  const ask = (body: object) => app.inject({ method: 'POST', url: '/v1/replays', payload: body })
+  const [a, b] = await Promise.all([ask({ dataset: 'february' }), ask({ dataset: 'february' })])
+  expect(a.json()).toEqual(b.json())
+  expect(a.json().replay).toMatchObject({ dataset: 'february', losses: 3, record: list[0].digest })
+  expect(a.json().scenarios.length).toBeGreaterThan(2)
+  expect((await app.inject('/v1/datasets/february')).json().digest).toBe(list[0].digest)
+  for (const bad of [{}, { dataset: 'march' }, { dataset: 'february', delay: 7 }, { dataset: '../../.data/keys' }]) expect((await ask(bad)).statusCode).toBe(400)
+  expect((await app.inject('/v1/datasets/march')).statusCode).toBe(400)
 })

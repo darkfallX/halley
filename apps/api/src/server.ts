@@ -4,6 +4,7 @@ import Fastify, { type FastifyReply } from 'fastify'
 import { Conflict, LimitReached, type RunRow, type Store } from '@orbit/db'
 import { formatUnits, parseUnits } from '@orbit/domain'
 import { type Manifest, R01_STEPS } from '@orbit/routes'
+import { NAMES, type Name, type Replay, type Sealed, load, replay, scenarios } from '@orbit/history'
 import { type Question, NoAnswer } from '@orbit/market'
 import { confirm } from '@orbit/mirror'
 import { type CapacityQuestion, type CapacityReport, FINISHED, type Mirror, type Observation, type Run, type RunEvent, type Status } from '@orbit/sdk'
@@ -162,6 +163,38 @@ export async function buildServer(o: ServerOptions) {
     const found = await store.capacity<CapacityReport>(request.params.id)
     return found ? { id: found.id, digest: found.digest, report: found.body } : refuse(reply, 404, 'NO_SUCH_ANSWER', 'there is no such answer')
   })
+
+  // The records never change while we run, so each is read once and each question about one is worked out once.
+  const records = new Map<Name, Promise<Sealed>>()
+  const record = (name: Name) => records.get(name) ?? (records.set(name, load(name)), records.get(name)!)
+  const replays = new Map<string, Promise<Replay>>()
+  const DATASET = { type: 'string', enum: NAMES }
+
+  app.get('/v1/datasets', { schema: { summary: 'The recorded incidents, where they came from and what they leave out' } }, async () => ({
+    datasets: await Promise.all(NAMES.map(async name => {
+      const { digest, data } = await record(name)
+      return { name, title: data.title, digest, source: data.source, coverage: data.coverage, notes: data.notes, facts: data.facts.length, losses: data.losses.length, ledgers: { first: data.ledgers[0]![0], last: data.ledgers.at(-1)![0], count: data.ledgers.length } }
+    })),
+  }))
+
+  app.get<{ Params: { name: Name } }>('/v1/datasets/:name', { schema: { summary: 'One whole record, so that you can check it or replay it yourself', params: { type: 'object', required: ['name'], properties: { name: DATASET } } } }, request => record(request.params.name))
+
+  app.post<{ Body: { dataset: Name; delay?: number } }>(
+    '/v1/replays',
+    {
+      schema: {
+        summary: 'Plays an incident back and says what each rule would have said, and when. The same question always gives the same answer.',
+        body: { type: 'object', required: ['dataset'], additionalProperties: false, properties: { dataset: DATASET, delay: { type: 'integer', enum: [0, 5, 30, 60, 300], default: 5 } } },
+      },
+    },
+    async request => {
+      const { dataset, delay = 5 } = request.body
+      const sealed = await record(dataset)
+      const key = `${dataset} ${delay}`
+      if (!replays.has(key)) replays.set(key, replay(sealed, { delay }))
+      return { replay: await replays.get(key), scenarios: scenarios(sealed) }
+    },
+  )
 
   app.post('/v1/sessions', { schema: { summary: 'Get a short-lived pass to start laps. No account or wallet.' } }, async (request, reply) => {
     const seen = (visits.get(request.ip) ?? 0) + 1

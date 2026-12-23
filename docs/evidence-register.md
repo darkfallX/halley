@@ -132,6 +132,47 @@ Record: `evidence/mainnet/2026-12-23-limits.json`. 70 of 70 tests pass. Breaking
 - Network fees are not counted.
 - A limit is not advice, and no answer allows any spending.
 
+### Replaying the 2026 incidents, 23 Dec 2026
+
+Built from the original ledgers in the public AWS archive. The replay sees only what was public at each second, 5 seconds late. Halley did not exist then, so this shows what its rules **would have** said. It is not a record of it saying so.
+
+| Rule | Where it came from | February: before the 3 loans | August: before the 391 losses |
+|---|---|---|---|
+| Trust the newest price | Common practice | Fine, 3 times | Fine 389, cannot tell 2 |
+| Trust a price the feed repeats | What the pool did, with our own guess at the threshold | Fine, 3 times | Not used |
+| Two sources must agree, within 1.5% | Ours, set before we looked | Stop, 3 times | Stop 226, fine 163, cannot tell 2 |
+| Would a dollar come home, within 3% a stop | Ours, set before we looked | Stop, 3 times | Stop 170, fine 219, cannot tell 2 |
+| A share's backing must never fall | **Designed afterwards**, so it proves less | Not used | Stop 387, fine 1, cannot tell 3 |
+
+**February.** The dollar lap would have raised the alarm at 00:10:14 UTC, 10 min 36 s before the first loan. Between 00:10:09 and 00:11:27, a dollar spent on USTRY with no protection would have come home as $0.0099. A lap every hour had a 2% chance of being caught in those 79 seconds, every 5 minutes 26%, every minute 100%.
+
+**August.** Nothing warned before the first loss. The rules spoke 5 seconds after it, when 852,529 of the 898,901 USDC was still to go. Stopping then would have needed somebody able to pause the pool.
+
+| Check | Found | How |
+|---|---|---|
+| Ledgers match Stellar's own | 22 of 22 ledgers checked had the same fingerprint in the archive, in Stellar's API and in our records | `pnpm orbit history verify` |
+| A forged record is caught | Changing the false price, or adding a loss, and sealing the record again made the check fail | Tried by hand |
+| Our contracts, on the test network | 7 recorded moments, each traded with and without the guard. 21 of 21 checks pass | `evidence/incidents/testnet.json` |
+| No early knowledge | Letting the replay learn 60 seconds early made 8 tests fail | Broken on purpose, then restored |
+| Tests | 89 of 89 pass | `pnpm test` |
+
+**Where the rules fail**
+- In February the two-source rule was partly lucky. Its second source was the last trade, and a trade of 0.000008 USTRY had just corrected it. Without that trade the rule would have allowed the first loan. The dollar lap would still have refused all three.
+- If every price source copies the false price, the guard allows a trade that returns about 1% of the money. Shown on the test network.
+- In August the two-source rule missed 163 losses, because other traders soon brought the two prices back together.
+- On ordinary days around February the two-source rule raised one alarm outside the incident in 51 hours. It lasted 12 seconds and the price really had moved. For August we have only 40 quiet minutes, so we cannot say how often the pool rules are wrong.
+
+**Bugs found by running it**
+- After a ledger we do not hold, the replay carried the pool's old balances forward, which made three false losses and flattered our rules by up to 18 losses. It now says "cannot tell".
+- The first check could be fooled by a forger who hid the false trade, because the record itself chose what to check.
+- The test for early knowledge passed when it should have failed. Rewritten.
+
+**Limits**
+- After 04:44 on 25 August we hold only 410 ledgers, those with transactions from the accounts behind the losses.
+- Feed prices and pool balances are not covered by the network's fingerprint, so there we rely on the archive.
+- The normal sellers leaving in February was first published by Script3. The time of the first public statement was not found for either incident.
+- In the test-network version, prices are the recorded ones but the pool's size is our choice.
+
 ## Open prerequisites
 - No hosting is chosen, so nothing can run around the clock yet.
 - Circle's sandbox answered 200, but no bridge transfer has been attempted.

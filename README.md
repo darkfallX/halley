@@ -9,11 +9,12 @@ Halley sends a dollar through exchanges on Stellar and expects it back. Every la
 |---|---|
 | A dollar goes round and comes home, about 23 seconds a lap | Stops at real apps such as Soroswap and Blend |
 | Laps run by themselves on a schedule | A web page and a public link |
-| When we broke a pool in secret, Halley named the right one 13 seconds later | Replaying the 2026 incidents |
-| Another contract reads the result, and refused to trade while the dollar was stuck | Alerts sent to people |
+| When we broke a pool in secret, Halley named the right one 13 seconds later | Alerts sent to people |
+| Another contract reads the result, and refused to trade while the dollar was stuck | |
 | Receipts checked against Stellar's own records | |
 | Watches the real Stellar network and works out what would happen to a real dollar, sending nothing | |
 | Finds how much can safely go each way, and which stop is the limit | |
+| Replays the February and August 2026 incidents from the original ledgers, second by second | |
 
 **What is simulated:** the dollar (ODUSD) and the euro (ODEUR) are our own test tokens, and the exchanges and price feeds are ours too. Nothing here has real value.
 
@@ -24,6 +25,8 @@ Needs Node 22.18 or newer and pnpm 10.
 pnpm install
 pnpm orbit mirror     # what would happen to a real dollar right now. Sends nothing
 pnpm orbit capacity --from USDC --to EURC --amount 2500     # how much could safely go right now. Sends nothing
+pnpm orbit replay --dataset february     # a real incident, and what each safety rule would have said. Needs no network
+pnpm orbit history verify --dataset february     # checks our record of it against Stellar's own ledgers
 pnpm orbit verify --bundle evidence/7ea12679-2ebd-498a-b7b8-29c868fa6699
 ```
 

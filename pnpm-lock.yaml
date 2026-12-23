@@ -32,6 +32,9 @@ importers:
       '@orbit/evidence':
         specifier: workspace:*
         version: link:../../packages/evidence
+      '@orbit/history':
+        specifier: workspace:*
+        version: link:../../packages/history
       '@orbit/keys':
         specifier: workspace:*
         version: link:../../packages/keys
@@ -68,6 +71,9 @@ importers:
       '@orbit/evidence':
         specifier: workspace:*
         version: link:../../packages/evidence
+      '@orbit/history':
+        specifier: workspace:*
+        version: link:../../packages/history
       '@orbit/keys':
         specifier: workspace:*
         version: link:../../packages/keys
@@ -106,6 +112,21 @@ importers:
       '@orbit/domain':
         specifier: workspace:*
         version: link:../domain
+
+  packages/history:
+    dependencies:
+      '@orbit/domain':
+        specifier: workspace:*
+        version: link:../domain
+      '@orbit/market':
+        specifier: workspace:*
+        version: link:../market
+      '@orbit/sdk':
+        specifier: workspace:*
+        version: link:../sdk
+      '@stellar/stellar-sdk':
+        specifier: 17.4.0
+        version: 17.4.0
 
   packages/keys:
     dependencies:

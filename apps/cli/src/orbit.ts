@@ -8,10 +8,11 @@ import { ReadOnlyNetwork, capacity, observe, type Watch } from '@orbit/mirror'
 import { labCapacity, recover, verifyLap, type Manifest } from '@orbit/routes'
 import { type CapacityPoint, type CapacityReport, Halley } from '@orbit/sdk'
 import { connect } from '@orbit/stellar'
+import { history, playHistory } from './history.ts'
 
 const { positionals, values } = parseArgs({
   allowPositionals: true,
-  options: { amount: { type: 'string' }, bundle: { type: 'string' }, server: { type: 'string', default: 'http://127.0.0.1:8787' }, route: { type: 'string' }, 'read-only': { type: 'boolean' }, json: { type: 'boolean' }, from: { type: 'string' }, to: { type: 'string' }, receive: { type: 'string' }, scenario: { type: 'string' }, amounts: { type: 'string' }, lab: { type: 'boolean' } },
+  options: { amount: { type: 'string' }, bundle: { type: 'string' }, server: { type: 'string', default: 'http://127.0.0.1:8787' }, route: { type: 'string' }, 'read-only': { type: 'boolean' }, json: { type: 'boolean' }, from: { type: 'string' }, to: { type: 'string' }, receive: { type: 'string' }, scenario: { type: 'string' }, amounts: { type: 'string' }, lab: { type: 'boolean' }, dataset: { type: 'string' }, speed: { type: 'string' }, delay: { type: 'string' }, sample: { type: 'string' } },
 })
 const manifest: Manifest = JSON.parse(await readFile('config/testnet/manifest.json', 'utf8'))
 
@@ -19,8 +20,10 @@ if (positionals[0] === 'run') await run()
 else if (positionals[0] === 'verify' && values.bundle) await verify(values.bundle)
 else if (positionals[0] === 'mirror') await mirror()
 else if (positionals[0] === 'capacity') await howMuch()
+else if (positionals[0] === 'replay') await playHistory(values.dataset, values).catch(plainly)
+else if (positionals[0] === 'history') await history(positionals[1], values.dataset, values.sample).catch(plainly)
 else if (positionals[0] === 'reconcile') await reconcile()
-else console.log('Usage:\n  pnpm orbit run [--amount 1] [--server URL]\n  pnpm orbit verify --bundle evidence/<run>\n  pnpm orbit mirror [--route R02] [--json]   (looks at the real network, sends nothing)\n  pnpm orbit capacity [--from USDC --to EURC] [--amount 2500] [--receive 1000]   (how much can safely go. Real network, sends nothing)\n  pnpm orbit capacity --lab [--from ODUSD --to ODEUR]   (the same for our own test pools)\n  pnpm orbit capacity --scenario depth-v1 [--amounts 1,10000]   (a fixed test case. Needs no network)\n  pnpm orbit reconcile   (only while the server is stopped)')
+else console.log('Usage:\n  pnpm orbit run [--amount 1] [--server URL]\n  pnpm orbit verify --bundle evidence/<run>\n  pnpm orbit mirror [--route R02] [--json]   (looks at the real network, sends nothing)\n  pnpm orbit capacity [--from USDC --to EURC] [--amount 2500] [--receive 1000]   (how much can safely go. Real network, sends nothing)\n  pnpm orbit capacity --lab [--from ODUSD --to ODEUR]   (the same for our own test pools)\n  pnpm orbit capacity --scenario depth-v1 [--amounts 1,10000]   (a fixed test case. Needs no network)\n  pnpm orbit replay --dataset february|august [--speed 60]   (real incidents, second by second. Needs no network)\n  pnpm orbit history verify --dataset february   (checks our record against the original ledgers)\n  pnpm orbit reconcile   (only while the server is stopped)')
 
 /** Does exactly what a visitor's browser does, through the same public API. */
 async function run() {
@@ -118,4 +121,10 @@ function show(r: CapacityReport, only?: string[]) {
   const winner = r.question.amount ? 'brings back the most for that amount' : r.question.receive ? 'needs the least sent' : 'can carry the most'
   console.log(r.best ? `\n* ${winner}.` : '\nNo way is safe for that.')
   for (const p of r.problems) console.log(`! ${p}`)
+}
+
+/** A wrong option deserves a sentence, not a stack trace. */
+function plainly(error: unknown) {
+  console.error(error instanceof Error ? error.message : error)
+  process.exitCode = 1
 }
