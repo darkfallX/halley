@@ -67,6 +67,37 @@ Facts checked by running something, with the date. Anything not listed here is u
 - How fast a broken stop is named depends on the schedule. At the default of one lap every 5 minutes it could take over 5 minutes.
 - A person broke the pool on purpose. No real outage has been caught.
 
+### Watching the real network, 23 Dec 2026
+
+Read-only. No real money moved, and there are no keys for the real network anywhere in this project.
+
+| Item | Found | How |
+|---|---|---|
+| A real dollar, on paper | $100 would come home on all three routes. $1,000 would lose about 11.4% in Soroswap's direct USDC/EURC pool, matching the pool's own reserves exactly | `evidence/mainnet/2026-12-23-first-look.json` |
+| Fair prices | At least 2 sources must agree. Reflector, RedStone, Kraken, Bitstamp and Coinbase were used. Chainlink was read and left out, because its prices were 1 to 19 hours old | `pnpm orbit mirror` |
+| Blend's fixed pool | Takes deposits and pays out, but borrowing is switched off (status 3) | Read from the pool. Meaning taken from Blend's source |
+| Coin issuers | Circle can freeze USDC and EURC, but cannot take them back | Issuer account settings |
+| It cannot send | The watcher has a fixed list of 5 questions, and sending is not one. Its code never loads a key or the sending code | `packages/mirror/test`. Adding "send" to the list made a test fail |
+| A dead provider | It switched to a backup, and all amounts matched the main provider's | Live, with an address that does not exist |
+| Saved records | A saved look matches its fingerprint, and a changed one does not | Live |
+| Tests | 46 of 46 pass. Breaking 3 safety rules on purpose failed the right tests each time | `pnpm test` |
+
+**Bugs found by running it**
+- The first version said $1,000 would lose 22% on the Stellar DEX. That was our rule, not the market: it banned coming back through a market. Fixed, and the real loss is under 1%.
+- A payment that was saved but never reached the network stopped the server from ever starting again. Found by killing the server. It had also happened once by itself in an hour. Fixed, and the stuck database recovered.
+
+**Unattended test-network laps:** 49 of 52 public laps came home between 12:12 and 13:04 UTC, about one a minute. Of the other three, one was our break drill, one was cut off when we killed the server, and one was a payment the network never picked up. Halley blamed itself for that one, not the pool.
+
+**Limits**
+- These are quotes at one moment, not trades. Network fees are not counted.
+- "Different sources" means different companies. They may watch some of the same exchanges.
+- Only one Soroswap pool is checked. Soroswap's own app may find a better way round.
+- For Blend, the result is worked out from the pool's numbers, not simulated.
+- RedStone and Chainlink only post when a price moves, so an old price is not always wrong. We leave out anything older than an hour.
+- Pyth is not used, because it needs an account and a key.
+- The loss limits (3% a stop, 5% a trip) are our own choice and have not been tuned.
+- Alerts are only shown in the API. Nothing is sent to anyone yet.
+
 ## Open prerequisites
 - No hosting is chosen, so nothing can run around the clock yet.
 - Circle's sandbox answered 200, but no bridge transfer has been attempted.

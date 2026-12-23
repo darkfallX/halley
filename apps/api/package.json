@@ -3,13 +3,17 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "exports": { "./server": "./src/server.ts", "./engine": "./src/engine.ts" },
+  "exports": {
+    "./server": "./src/server.ts",
+    "./engine": "./src/engine.ts"
+  },
   "dependencies": {
     "@fastify/swagger": "9.10.0",
     "@orbit/db": "workspace:*",
     "@orbit/domain": "workspace:*",
     "@orbit/evidence": "workspace:*",
     "@orbit/keys": "workspace:*",
+    "@orbit/mirror": "workspace:*",
     "@orbit/routes": "workspace:*",
     "@orbit/sdk": "workspace:*",
     "@orbit/stellar": "workspace:*",

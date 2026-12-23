@@ -1,7 +1,6 @@
 import {
   Account,
   Address,
-  BASE_FEE,
   Contract,
   Keypair,
   Networks,
@@ -24,6 +23,9 @@ export const TESTNET = {
   horizon: 'https://horizon-testnet.stellar.org',
   friendbot: 'https://friendbot.stellar.org',
 } as const
+
+/** The most we offer to be included, in stroops. Usually only 100 is charged, and this matters when the network is busy. */
+const TOP_BID = '10000'
 
 export class Refused extends Error {
   readonly code: number | undefined
@@ -149,7 +151,7 @@ export class Chain {
     const low = entries.filter(e => (e.liveUntilLedgerSeq ?? 0) - now < minimum).map(e => e.key)
     if (!low.length) return 0
     await this.#inTurn(payer.publicKey(), async () => {
-      const tx = new TransactionBuilder(await retry(() => this.server.getAccount(payer.publicKey())), { fee: BASE_FEE, networkPassphrase: TESTNET.passphrase })
+      const tx = new TransactionBuilder(await retry(() => this.server.getAccount(payer.publicKey())), { fee: TOP_BID, networkPassphrase: TESTNET.passphrase })
         .setTimeout(60)
         .addOperation(Operation.extendFootprintTtl({ extendTo: target }))
         .setSorobanData(new SorobanDataBuilder().setReadOnly(low).build())
@@ -178,7 +180,7 @@ export class Chain {
   }
 
   #builder(account: Account) {
-    return new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: TESTNET.passphrase }).setTimeout(60)
+    return new TransactionBuilder(account, { fee: TOP_BID, networkPassphrase: TESTNET.passphrase }).setTimeout(60)
   }
 }
 

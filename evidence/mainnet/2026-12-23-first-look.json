@@ -1,0 +1,939 @@
+{
+ "digest": "02d3f02b51540f147d4cca3c58d99d9bab89a8f6ce7cc5fe1649a903cac61220",
+ "observation": {
+  "at": "2026-12-23T13:14:15.638Z",
+  "kind": "read-only",
+  "laps": [
+   {
+    "why": null,
+    "name": "Three currencies on the Stellar DEX",
+    "route": "R02",
+    "state": "healthy",
+    "stops": [
+     {
+      "to": "EURC",
+      "via": [],
+      "why": null,
+      "fair": "9362795",
+      "from": "USDC",
+      "paid": "10000000",
+      "basis": "quoted",
+      "fault": null,
+      "state": "healthy",
+      "venue": "Stellar DEX",
+      "lossBps": -27,
+      "received": "9388613"
+     },
+     {
+      "to": "XLM",
+      "via": [
+       "USDC"
+      ],
+      "why": null,
+      "fair": "87590087",
+      "from": "EURC",
+      "paid": "9388613",
+      "basis": "quoted",
+      "fault": null,
+      "state": "healthy",
+      "venue": "Stellar DEX",
+      "lossBps": 33,
+      "received": "87303304"
+     },
+     {
+      "to": "USDC",
+      "via": [
+       "SHX"
+      ],
+      "why": null,
+      "fair": "9994742",
+      "from": "XLM",
+      "paid": "87303304",
+      "basis": "quoted",
+      "fault": null,
+      "state": "healthy",
+      "venue": "Stellar DEX",
+      "lossBps": 7,
+      "received": "9988365"
+     }
+    ],
+    "amount": "10000000",
+    "lossBps": 12,
+    "returned": "9988365",
+    "stoppedAt": null
+   },
+   {
+    "why": null,
+    "name": "Three currencies on the Stellar DEX",
+    "route": "R02",
+    "state": "healthy",
+    "stops": [
+     {
+      "to": "EURC",
+      "via": [],
+      "why": null,
+      "fair": "93627956",
+      "from": "USDC",
+      "paid": "100000000",
+      "basis": "quoted",
+      "fault": null,
+      "state": "healthy",
+      "venue": "Stellar DEX",
+      "lossBps": -27,
+      "received": "93886135"
+     },
+     {
+      "to": "XLM",
+      "via": [
+       "USDC"
+      ],
+      "why": null,
+      "fair": "875900921",
+      "from": "EURC",
+      "paid": "93886135",
+      "basis": "quoted",
+      "fault": null,
+      "state": "healthy",
+      "venue": "Stellar DEX",
+      "lossBps": 35,
+      "received": "872862153"
+     },
+     {
+      "to": "USDC",
+      "via": [],
+      "why": null,
+      "fair": "99927861",
+      "from": "XLM",
+      "paid": "872862153",
+      "basis": "quoted",
+      "fault": null,
+      "state": "healthy",
+      "venue": "Stellar DEX",
+      "lossBps": 8,
+      "received": "99848498"
+     }
+    ],
+    "amount": "100000000",
+    "lossBps": 16,
+    "returned": "99848498",
+    "stoppedAt": null
+   },
+   {
+    "why": null,
+    "name": "Three currencies on the Stellar DEX",
+    "route": "R02",
+    "state": "healthy",
+    "stops": [
+     {
+      "to": "EURC",
+      "via": [],
+      "why": null,
+      "fair": "936279568",
+      "from": "USDC",
+      "paid": "1000000000",
+      "basis": "quoted",
+      "fault": null,
+      "state": "healthy",
+      "venue": "Stellar DEX",
+      "lossBps": -27,
+      "received": "938861353"
+     },
+     {
+      "to": "XLM",
+      "via": [
+       "USDC"
+      ],
+      "why": null,
+      "fair": "8759009242",
+      "from": "EURC",
+      "paid": "938861353",
+      "basis": "quoted",
+      "fault": null,
+      "state": "healthy",
+      "venue": "Stellar DEX",
+      "lossBps": 36,
+      "received": "8727753336"
+     },
+     {
+      "to": "USDC",
+      "via": [],
+      "why": null,
+      "fair": "999179223",
+      "from": "XLM",
+      "paid": "8727753336",
+      "basis": "quoted",
+      "fault": null,
+      "state": "healthy",
+      "venue": "Stellar DEX",
+      "lossBps": 9,
+      "received": "998288536"
+     }
+    ],
+    "amount": "1000000000",
+    "lossBps": 18,
+    "returned": "998288536",
+    "stoppedAt": null
+   },
+   {
+    "why": null,
+    "name": "Three currencies on the Stellar DEX",
+    "route": "R02",
+    "state": "healthy",
+    "stops": [
+     {
+      "to": "EURC",
+      "via": [],
+      "why": null,
+      "fair": "9362795687",
+      "from": "USDC",
+      "paid": "10000000000",
+      "basis": "quoted",
+      "fault": null,
+      "state": "healthy",
+      "venue": "Stellar DEX",
+      "lossBps": -26,
+      "received": "9387357649"
+     },
+     {
+      "to": "XLM",
+      "via": [
+       "USDC"
+      ],
+      "why": null,
+      "fair": "87578375812",
+      "from": "EURC",
+      "paid": "9387357649",
+      "basis": "quoted",
+      "fault": null,
+      "state": "healthy",
+      "venue": "Stellar DEX",
+      "lossBps": 39,
+      "received": "87245235576"
+     },
+     {
+      "to": "USDC",
+      "via": [],
+      "why": null,
+      "fair": "9988094688",
+      "from": "XLM",
+      "paid": "87245235576",
+      "basis": "quoted",
+      "fault": null,
+      "state": "healthy",
+      "venue": "Stellar DEX",
+      "lossBps": 11,
+      "received": "9977487580"
+     }
+    ],
+    "amount": "10000000000",
+    "lossBps": 23,
+    "returned": "9977487580",
+    "stoppedAt": null
+   },
+   {
+    "why": null,
+    "name": "Three currencies on the Stellar DEX",
+    "route": "R02",
+    "state": "healthy",
+    "stops": [
+     {
+      "to": "EURC",
+      "via": [],
+      "why": null,
+      "fair": "93627956875",
+      "from": "USDC",
+      "paid": "100000000000",
+      "basis": "quoted",
+      "fault": null,
+      "state": "healthy",
+      "venue": "Stellar DEX",
+      "lossBps": -15,
+      "received": "93772843682"
+     },
+     {
+      "to": "XLM",
+      "via": [
+       "USDC"
+      ],
+      "why": null,
+      "fair": "874843981880",
+      "from": "EURC",
+      "paid": "93772843682",
+      "basis": "quoted",
+      "fault": null,
+      "state": "healthy",
+      "venue": "Stellar DEX",
+      "lossBps": 65,
+      "received": "869162672871"
+     },
+     {
+      "to": "USDC",
+      "via": [],
+      "why": null,
+      "fair": "99504334181",
+      "from": "XLM",
+      "paid": "869162672871",
+      "basis": "quoted",
+      "fault": null,
+      "state": "healthy",
+      "venue": "Stellar DEX",
+      "lossBps": 18,
+      "received": "99329127689"
+     }
+    ],
+    "amount": "100000000000",
+    "lossBps": 68,
+    "returned": "99329127689",
+    "stoppedAt": null
+   },
+   {
+    "why": null,
+    "name": "Out through a Soroswap pool, home on the Stellar DEX",
+    "route": "R03",
+    "state": "healthy",
+    "stops": [
+     {
+      "to": "EURC",
+      "via": [],
+      "why": null,
+      "fair": "9362795",
+      "from": "USDC",
+      "paid": "10000000",
+      "basis": "quoted",
+      "fault": null,
+      "state": "healthy",
+      "venue": "Soroswap USDC/EURC pool",
+      "lossBps": 27,
+      "received": "9338114"
+     },
+     {
+      "to": "USDC",
+      "via": [],
+      "why": null,
+      "fair": "9973638",
+      "from": "EURC",
+      "paid": "9338114",
+      "basis": "quoted",
+      "fault": null,
+      "state": "healthy",
+      "venue": "Stellar DEX",
+      "lossBps": 32,
+      "received": "9941827"
+     }
+    ],
+    "amount": "10000000",
+    "lossBps": 59,
+    "returned": "9941827",
+    "stoppedAt": null
+   },
+   {
+    "why": null,
+    "name": "Out through a Soroswap pool, home on the Stellar DEX",
+    "route": "R03",
+    "state": "healthy",
+    "stops": [
+     {
+      "to": "EURC",
+      "via": [],
+      "why": null,
+      "fair": "93627956",
+      "from": "USDC",
+      "paid": "100000000",
+      "basis": "quoted",
+      "fault": null,
+      "state": "healthy",
+      "venue": "Soroswap USDC/EURC pool",
+      "lossBps": 38,
+      "received": "93275851"
+     },
+     {
+      "to": "USDC",
+      "via": [],
+      "why": null,
+      "fair": "99623930",
+      "from": "EURC",
+      "paid": "93275851",
+      "basis": "quoted",
+      "fault": null,
+      "state": "healthy",
+      "venue": "Stellar DEX",
+      "lossBps": 32,
+      "received": "99306172"
+     }
+    ],
+    "amount": "100000000",
+    "lossBps": 70,
+    "returned": "99306172",
+    "stoppedAt": null
+   },
+   {
+    "why": null,
+    "name": "Out through a Soroswap pool, home on the Stellar DEX",
+    "route": "R03",
+    "state": "healthy",
+    "stops": [
+     {
+      "to": "EURC",
+      "via": [],
+      "why": null,
+      "fair": "936279568",
+      "from": "USDC",
+      "paid": "1000000000",
+      "basis": "quoted",
+      "fault": null,
+      "state": "healthy",
+      "venue": "Soroswap USDC/EURC pool",
+      "lossBps": 149,
+      "received": "922358527"
+     },
+     {
+      "to": "USDC",
+      "via": [],
+      "why": null,
+      "fair": "985131533",
+      "from": "EURC",
+      "paid": "922358527",
+      "basis": "quoted",
+      "fault": null,
+      "state": "healthy",
+      "venue": "Stellar DEX",
+      "lossBps": 32,
+      "received": "981989375"
+     }
+    ],
+    "amount": "1000000000",
+    "lossBps": 181,
+    "returned": "981989375",
+    "stoppedAt": null
+   },
+   {
+    "why": "it would lose 11.37%",
+    "name": "Out through a Soroswap pool, home on the Stellar DEX",
+    "route": "R03",
+    "state": "unsafe_under_policy",
+    "stops": [
+     {
+      "to": "EURC",
+      "via": [],
+      "why": "it would lose 11.37%",
+      "fair": "9362795687",
+      "from": "USDC",
+      "paid": "10000000000",
+      "basis": "quoted",
+      "fault": "market",
+      "state": "unsafe_under_policy",
+      "venue": "Soroswap USDC/EURC pool",
+      "lossBps": 1137,
+      "received": "8298344287"
+     }
+    ],
+    "amount": "10000000000",
+    "lossBps": null,
+    "returned": null,
+    "stoppedAt": "Soroswap USDC/EURC pool"
+   },
+   {
+    "why": "it would lose 55.76%",
+    "name": "Out through a Soroswap pool, home on the Stellar DEX",
+    "route": "R03",
+    "state": "unsafe_under_policy",
+    "stops": [
+     {
+      "to": "EURC",
+      "via": [],
+      "why": "it would lose 55.76%",
+      "fair": "93627956875",
+      "from": "USDC",
+      "paid": "100000000000",
+      "basis": "quoted",
+      "fault": "market",
+      "state": "unsafe_under_policy",
+      "venue": "Soroswap USDC/EURC pool",
+      "lossBps": 5576,
+      "received": "41426989792"
+     }
+    ],
+    "amount": "100000000000",
+    "lossBps": null,
+    "returned": null,
+    "stoppedAt": "Soroswap USDC/EURC pool"
+   },
+   {
+    "why": "borrowing is switched off, but deposits and withdrawals work",
+    "name": "Into Blend and back",
+    "route": "R04",
+    "state": "degraded",
+    "stops": [
+     {
+      "to": "USDC",
+      "via": [],
+      "why": "borrowing is switched off, but deposits and withdrawals work",
+      "fair": "10000000",
+      "from": "USDC",
+      "paid": "10000000",
+      "basis": "calculated",
+      "fault": "market",
+      "state": "degraded",
+      "venue": "Blend",
+      "lossBps": 1,
+      "received": "9999998"
+     }
+    ],
+    "amount": "10000000",
+    "lossBps": 1,
+    "returned": "9999998",
+    "stoppedAt": null
+   },
+   {
+    "why": "borrowing is switched off, but deposits and withdrawals work",
+    "name": "Into Blend and back",
+    "route": "R04",
+    "state": "degraded",
+    "stops": [
+     {
+      "to": "USDC",
+      "via": [],
+      "why": "borrowing is switched off, but deposits and withdrawals work",
+      "fair": "100000000",
+      "from": "USDC",
+      "paid": "100000000",
+      "basis": "calculated",
+      "fault": "market",
+      "state": "degraded",
+      "venue": "Blend",
+      "lossBps": 1,
+      "received": "99999998"
+     }
+    ],
+    "amount": "100000000",
+    "lossBps": 1,
+    "returned": "99999998",
+    "stoppedAt": null
+   },
+   {
+    "why": "borrowing is switched off, but deposits and withdrawals work",
+    "name": "Into Blend and back",
+    "route": "R04",
+    "state": "degraded",
+    "stops": [
+     {
+      "to": "USDC",
+      "via": [],
+      "why": "borrowing is switched off, but deposits and withdrawals work",
+      "fair": "1000000000",
+      "from": "USDC",
+      "paid": "1000000000",
+      "basis": "calculated",
+      "fault": "market",
+      "state": "degraded",
+      "venue": "Blend",
+      "lossBps": 1,
+      "received": "999999999"
+     }
+    ],
+    "amount": "1000000000",
+    "lossBps": 1,
+    "returned": "999999999",
+    "stoppedAt": null
+   },
+   {
+    "why": "borrowing is switched off, but deposits and withdrawals work",
+    "name": "Into Blend and back",
+    "route": "R04",
+    "state": "degraded",
+    "stops": [
+     {
+      "to": "USDC",
+      "via": [],
+      "why": "borrowing is switched off, but deposits and withdrawals work",
+      "fair": "10000000000",
+      "from": "USDC",
+      "paid": "10000000000",
+      "basis": "calculated",
+      "fault": "market",
+      "state": "degraded",
+      "venue": "Blend",
+      "lossBps": 1,
+      "received": "9999999999"
+     }
+    ],
+    "amount": "10000000000",
+    "lossBps": 1,
+    "returned": "9999999999",
+    "stoppedAt": null
+   },
+   {
+    "why": "borrowing is switched off, but deposits and withdrawals work",
+    "name": "Into Blend and back",
+    "route": "R04",
+    "state": "degraded",
+    "stops": [
+     {
+      "to": "USDC",
+      "via": [],
+      "why": "borrowing is switched off, but deposits and withdrawals work",
+      "fair": "100000000000",
+      "from": "USDC",
+      "paid": "100000000000",
+      "basis": "calculated",
+      "fault": "market",
+      "state": "degraded",
+      "venue": "Blend",
+      "lossBps": 1,
+      "received": "99999999999"
+     }
+    ],
+    "amount": "100000000000",
+    "lossBps": 1,
+    "returned": "99999999999",
+    "stoppedAt": null
+   }
+  ],
+  "inputs": [
+   {
+    "from": "mainnet.sorobanrpc.com getLedgerEntries",
+    "sha256": "07ace05fcc6d3f7ab411350cd7e8b589bd99a034e657c18b9de1f37ed0307d52"
+   },
+   {
+    "from": "api.kraken.com/0/public/Ticker",
+    "sha256": "558c1eece31431a6944e24d358870b0d5e2ee4574439ec2f720faaf00d6f85fd"
+   },
+   {
+    "from": "api.kraken.com/0/public/Ticker",
+    "sha256": "4436d91399e3ac182dec0b596b3b5b7bcd7d90383ede006d8adb5e5158b25307"
+   },
+   {
+    "from": "api.exchange.coinbase.com/products/XLM-USD/ticker",
+    "sha256": "6d2506fd8ef5718402f5ab312777c079d15b13c4ef40276866a303239ead1db1"
+   },
+   {
+    "from": "www.bitstamp.net/api/v2/ticker/usdcusd/",
+    "sha256": "0e6315414b584485709720c2b54ba021dc21ecb44cc6d79774adbde16754bec3"
+   },
+   {
+    "from": "www.bitstamp.net/api/v2/ticker/xlmusd/",
+    "sha256": "017fea73521278cb206e5d85547541e61d3ddda37089471239fea6e4d5421213"
+   },
+   {
+    "from": "api.kraken.com/0/public/Ticker",
+    "sha256": "f500ad21be435f1281ede592a8344ea8ff055a89754dc1d1ac695d575df86ad9"
+   },
+   {
+    "from": "mainnet.sorobanrpc.com simulateTransaction",
+    "sha256": "c865b8536fd8c80533041e443409bf53e11b2f884d2b758f9dcb8af9d77c1043"
+   },
+   {
+    "from": "mainnet.sorobanrpc.com simulateTransaction",
+    "sha256": "8f855beb33fd0b88b9af9a1d78f94cfd7bb49b45a81fa5bd006b16f3a2377fa0"
+   },
+   {
+    "from": "mainnet.sorobanrpc.com simulateTransaction",
+    "sha256": "d6a4772683ea7263c14e2d14a5207af96669f359f4081e29fbc8810e843b2a01"
+   },
+   {
+    "from": "mainnet.sorobanrpc.com simulateTransaction",
+    "sha256": "feaa2bcc61b452177ddb51d63d2214f6d62d45b48715c0b3a31a82b251151759"
+   },
+   {
+    "from": "mainnet.sorobanrpc.com simulateTransaction",
+    "sha256": "68dba28893aac6b9dd79693a322b618574a571e246f579e1c0cd2e23cbb300b7"
+   },
+   {
+    "from": "mainnet.sorobanrpc.com simulateTransaction",
+    "sha256": "af85ca7dcca8eed9ee3c813c6968eeddcf617e35f3f291090d3a102fab2605ec"
+   },
+   {
+    "from": "mainnet.sorobanrpc.com simulateTransaction",
+    "sha256": "85d349d21a3cac163f55019db133ecc9d89a88322c19c9210e6cabdd6a3cf4b3"
+   },
+   {
+    "from": "mainnet.sorobanrpc.com simulateTransaction",
+    "sha256": "f22cb89853e6054d82bf8feb6d5daa7c5b132a01ec3066e45383f007b5c89fd5"
+   },
+   {
+    "from": "horizon.stellar.org/",
+    "sha256": "89e72aa2464f4e0cead81517572f6573f055535b70f1e51ac2c752dd72c34411"
+   },
+   {
+    "from": "mainnet.sorobanrpc.com simulateTransaction",
+    "sha256": "02f5b60b967126ddf437c8bb95ff601a87eabe7609464302a7dfde9eb8798f5a"
+   },
+   {
+    "from": "horizon.stellar.org/accounts/GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2",
+    "sha256": "73157bebf07be8c87876de94dbf18017bf6e513dd5070c679cb1d0370083297e"
+   },
+   {
+    "from": "horizon.stellar.org/accounts/GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+    "sha256": "07d0cf79d9d725de777b457aa46740a6b7243055bbfa5f0078a7b0616aeff322"
+   },
+   {
+    "from": "horizon.stellar.org/paths/strict-send",
+    "sha256": "ed32f930e3af381cef207f8ae5824da595d662bf7c0d6e9b57d7d7d620703d0d"
+   },
+   {
+    "from": "horizon.stellar.org/paths/strict-send",
+    "sha256": "f8e79fda34da42462448892c13861b893cd2465ccb4bbd3952b65b748851e51a"
+   },
+   {
+    "from": "horizon.stellar.org/paths/strict-send",
+    "sha256": "079bc6ad1dc92d5b8c206ad047efde4211a6aeecef675113585ac21cd8740d2a"
+   },
+   {
+    "from": "mainnet.sorobanrpc.com simulateTransaction",
+    "sha256": "0491d38bf666b540576f36512015597dd4796cc0b6d8b5b8b6f01fa578192b07"
+   },
+   {
+    "from": "mainnet.sorobanrpc.com simulateTransaction",
+    "sha256": "5baffa9950df9e9eeb9557f89468e1dfa877bfbae7e149b8ec45234ae15d2e3f"
+   },
+   {
+    "from": "mainnet.sorobanrpc.com simulateTransaction",
+    "sha256": "02a2c62f8529893906eb46544e7f74a3612aa866df4413e54edc178b9522d38b"
+   },
+   {
+    "from": "mainnet.sorobanrpc.com simulateTransaction",
+    "sha256": "190c37b7e6b7c2f92197a0dcb3948b794437e68d2c944b1cc0cc88524d56b934"
+   },
+   {
+    "from": "mainnet.sorobanrpc.com simulateTransaction",
+    "sha256": "0491d38bf666b540576f36512015597dd4796cc0b6d8b5b8b6f01fa578192b07"
+   },
+   {
+    "from": "mainnet.sorobanrpc.com simulateTransaction",
+    "sha256": "9c94ad1d32aa9e72dd7e77c992533f9cb760ba80185236a724676018834f4b7b"
+   },
+   {
+    "from": "mainnet.sorobanrpc.com simulateTransaction",
+    "sha256": "f9fb111f52697c8edc6117db339ffe5411049f3fa3f43adca385180e70ca0ff7"
+   },
+   {
+    "from": "mainnet.sorobanrpc.com simulateTransaction",
+    "sha256": "8ac02fb406414e922803f861e0a5c7412e4f8b875b9fc4d412d8b45a07f14b85"
+   },
+   {
+    "from": "mainnet.sorobanrpc.com simulateTransaction",
+    "sha256": "8ac02fb406414e922803f861e0a5c7412e4f8b875b9fc4d412d8b45a07f14b85"
+   },
+   {
+    "from": "horizon.stellar.org/paths/strict-send",
+    "sha256": "b15c30536e486cba112b4f6115c7ba9a1a222c1eb0bae4543f1c50101493cad5"
+   },
+   {
+    "from": "horizon.stellar.org/paths/strict-send",
+    "sha256": "3afcaca21b454dfe42feaac32a7db3dbba87763ac7ba9c85f22913fe6466dde4"
+   },
+   {
+    "from": "horizon.stellar.org/paths/strict-send",
+    "sha256": "8f29d41d130c411af3e576028bc66501cf612825e02ad53da83a22ebdc637535"
+   },
+   {
+    "from": "mainnet.sorobanrpc.com simulateTransaction",
+    "sha256": "95fa0691e83351ac5ff5c4a4a9b67c510e731274e3132142e5ca83dfa9e0a1b8"
+   },
+   {
+    "from": "mainnet.sorobanrpc.com simulateTransaction",
+    "sha256": "87a0371b90c855b840206a0e0c5c703c1c4f11c4829f8b5b12fe4bc78454df30"
+   },
+   {
+    "from": "mainnet.sorobanrpc.com simulateTransaction",
+    "sha256": "87a0371b90c855b840206a0e0c5c703c1c4f11c4829f8b5b12fe4bc78454df30"
+   },
+   {
+    "from": "mainnet.sorobanrpc.com simulateTransaction",
+    "sha256": "0491d38bf666b540576f36512015597dd4796cc0b6d8b5b8b6f01fa578192b07"
+   },
+   {
+    "from": "mainnet.sorobanrpc.com simulateTransaction",
+    "sha256": "87a0371b90c855b840206a0e0c5c703c1c4f11c4829f8b5b12fe4bc78454df30"
+   },
+   {
+    "from": "mainnet.sorobanrpc.com simulateTransaction",
+    "sha256": "0491d38bf666b540576f36512015597dd4796cc0b6d8b5b8b6f01fa578192b07"
+   },
+   {
+    "from": "mainnet.sorobanrpc.com simulateTransaction",
+    "sha256": "0491d38bf666b540576f36512015597dd4796cc0b6d8b5b8b6f01fa578192b07"
+   },
+   {
+    "from": "mainnet.sorobanrpc.com simulateTransaction",
+    "sha256": "9fd5a210e8f1b98bccb2394f5aba84604de2e30dc12624f7ecf260bac118f9ac"
+   },
+   {
+    "from": "mainnet.sorobanrpc.com simulateTransaction",
+    "sha256": "87a0371b90c855b840206a0e0c5c703c1c4f11c4829f8b5b12fe4bc78454df30"
+   },
+   {
+    "from": "horizon.stellar.org/paths/strict-send",
+    "sha256": "6d314fd7e345655ca1093a233798bcc44434047aeb75353527a593b5b9a20b04"
+   },
+   {
+    "from": "mainnet.sorobanrpc.com simulateTransaction",
+    "sha256": "9fd5a210e8f1b98bccb2394f5aba84604de2e30dc12624f7ecf260bac118f9ac"
+   },
+   {
+    "from": "mainnet.sorobanrpc.com simulateTransaction",
+    "sha256": "9fd5a210e8f1b98bccb2394f5aba84604de2e30dc12624f7ecf260bac118f9ac"
+   },
+   {
+    "from": "horizon.stellar.org/paths/strict-send",
+    "sha256": "2ae7044c8f986261ab88604c618c1cd6dea665bc7346207b5d9faf72dab184dc"
+   },
+   {
+    "from": "horizon.stellar.org/paths/strict-send",
+    "sha256": "2a71955e818d1211efa3e3f99eecf09661bd76fd3609e111d295cab010c89471"
+   },
+   {
+    "from": "horizon.stellar.org/paths/strict-send",
+    "sha256": "708b08522136a7ec7a92a4ba6351896eab639a983f29653c58c121b65358929e"
+   },
+   {
+    "from": "horizon.stellar.org/paths/strict-send",
+    "sha256": "5845170c41cb52ea5c72fdf0bbffd75bc58e6abcfeb4bb880622b5d5971a5755"
+   },
+   {
+    "from": "horizon.stellar.org/paths/strict-send",
+    "sha256": "f386591a4cc7ed8f46ebe7f29877c5525c4ab6cd534947e1f2a8fbe1c0cee37c"
+   },
+   {
+    "from": "horizon.stellar.org/paths/strict-send",
+    "sha256": "a348e4092dcd88a456e27aa550b35a47b978a07b74ef3830cbcb580df85183f9"
+   },
+   {
+    "from": "horizon.stellar.org/paths/strict-send",
+    "sha256": "efed81b6f9ad5a4539a53b91f05234f9343eb0bbe888805ea349d97d6025304c"
+   },
+   {
+    "from": "horizon.stellar.org/paths/strict-send",
+    "sha256": "5a6e821b2acd565bf1b49330b163708bc464587ed552095f15486743a56684db"
+   },
+   {
+    "from": "horizon.stellar.org/paths/strict-send",
+    "sha256": "bf21fb9074f2c344004f094d6dd22006bd18b2c4bbf293b8f6dd841ef14e2dc6"
+   },
+   {
+    "from": "horizon.stellar.org/paths/strict-send",
+    "sha256": "02a12dbe94a8babc197ed1be643b2f314e60b5261594f0e4b594b08a8e555d11"
+   },
+   {
+    "from": "horizon.stellar.org/paths/strict-send",
+    "sha256": "004fa7997078aecd85bd2488df96471596acae91951ec4d1db25613c897d4f6a"
+   }
+  ],
+  "prices": {
+   "XLM": {
+    "usd": "11445650000000",
+    "used": [
+     {
+      "at": 1798031400,
+      "usd": "11442815295809",
+      "source": "Reflector"
+     },
+     {
+      "at": 1798031662,
+      "usd": "11444650000000",
+      "source": "Kraken"
+     },
+     {
+      "at": 1798031658,
+      "usd": "11445650000000",
+      "source": "Coinbase"
+     },
+     {
+      "at": 1798031180,
+      "usd": "11445811000000",
+      "source": "RedStone"
+     },
+     {
+      "at": 1798031662,
+      "usd": "11447250000000",
+      "source": "Bitstamp"
+     }
+    ],
+    "rejected": [
+     {
+      "why": "too old (170 min)",
+      "source": "Chainlink"
+     }
+    ]
+   },
+   "EURC": {
+    "usd": "106781000000000",
+    "used": [
+     {
+      "at": 1798029130,
+      "usd": "106752980000000",
+      "source": "RedStone"
+     },
+     {
+      "at": 1798031662,
+      "usd": "106781000000000",
+      "source": "Kraken"
+     },
+     {
+      "at": 1798031400,
+      "usd": "106802749230379",
+      "source": "Reflector"
+     }
+    ],
+    "rejected": [
+     {
+      "why": "too old (96 min)",
+      "source": "Chainlink"
+     }
+    ]
+   },
+   "USDC": {
+    "usd": "99976868631255",
+    "used": [
+     {
+      "at": 1798031662,
+      "usd": "99975000000000",
+      "source": "Kraken"
+     },
+     {
+      "at": 1798031400,
+      "usd": "99975340262510",
+      "source": "Reflector"
+     },
+     {
+      "at": 1798031376,
+      "usd": "99978397000000",
+      "source": "RedStone"
+     },
+     {
+      "at": 1798031662,
+      "usd": "99979500000000",
+      "source": "Bitstamp"
+     }
+    ],
+    "rejected": [
+     {
+      "why": "too old (1154 min)",
+      "source": "Chainlink"
+     }
+    ]
+   }
+  },
+  "issuers": {
+   "EURC": {
+    "canFreeze": true,
+    "canTakeBack": false,
+    "mustApproveHolders": false
+   },
+   "USDC": {
+    "canFreeze": true,
+    "canTakeBack": false,
+    "mustApproveHolders": false
+   }
+  },
+  "ledgers": {
+   "to": 66148050,
+   "from": 66148049
+  },
+  "network": "mainnet",
+  "problems": [],
+  "provider": "mainnet.sorobanrpc.com",
+  "changedCode": [],
+  "skippedProviders": []
+ }
+}

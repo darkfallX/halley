@@ -73,4 +73,34 @@ export const MIGRATIONS = [
   create index runs_by_state on runs (state, created_at);
   create index outbox_waiting on outbox (id) where delivered_at is null;
   `,
+  `
+  -- What the read-only watcher saw on the real network. Rows are only ever added.
+  create table observations (
+    id bigint generated always as identity primary key,
+    network text not null,
+    observed_at timestamptz not null,
+    digest text not null,
+    body jsonb not null
+  );
+  create index observations_by_time on observations (network, observed_at desc);
+  create table chain_events (
+    network text not null,
+    id text not null,
+    ledger bigint not null,
+    at timestamptz not null,
+    contract text not null,
+    tx_hash text not null,
+    topic jsonb not null,
+    value text not null,
+    primary key (network, id)
+  );
+  create index chain_events_by_ledger on chain_events (network, contract, ledger);
+  create table event_progress (network text primary key, next_ledger bigint not null);
+  create table event_gaps (
+    network text not null,
+    from_ledger bigint not null,
+    to_ledger bigint not null,
+    primary key (network, from_ledger)
+  );
+  `,
 ]

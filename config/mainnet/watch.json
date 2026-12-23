@@ -1,0 +1,28 @@
+{
+  "network": "mainnet",
+  "passphrase": "Public Global Stellar Network ; September 2015",
+  "rpc": ["https://mainnet.sorobanrpc.com", "https://rpc.lightsail.network", "https://soroban-rpc.mainnet.stellar.gateway.fm"],
+  "horizon": "https://horizon.stellar.org",
+  "assets": {
+    "USDC": { "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN", "contract": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75" },
+    "EURC": { "issuer": "GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2", "contract": "CDTKPWPLOURQA2SGTKTUQOWRCBZEORB4BWBOMJ3D3ZTQQSGE5F6JBQLV" },
+    "XLM": { "issuer": null, "contract": "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA" }
+  },
+  "contracts": {
+    "soroswapRouter": { "id": "CAG5LRYQ5JVEUI5TEID72EYOVX44TTUJT5BQR2J6J77FH65PCCFAJDDH", "code": "4c3db3ebd2d6a2ab23de1f622eaabb39501539b4611b68622ec4e47f76c4ba07", "from": "https://github.com/soroswap/core/blob/main/public/mainnet.contracts.json" },
+    "soroswapPool": { "id": "CC7CDFY2VGDODJ7WPO3JIK2MXLOAXL4LRQCC43UJDBAIJ4SVFO3HNPOC", "code": "18051456816b66f12e773a56f77c5794fac1b1fb7ab6e22d4fad5a412770f73e", "from": "USDC/EURC pool, as named by the Soroswap factory" },
+    "blendPool": { "id": "CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD", "code": "a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e", "from": "https://github.com/blend-capital/blend-utils/blob/main/mainnet.contracts.json" },
+    "reflector": { "id": "CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN", "code": "25fc306065cbb9b05461db78ec259802cb916053ba5b3ab911b0a72dd1a81439", "from": "https://developers.stellar.org/docs/data/oracles/oracle-providers" },
+    "redstone": { "id": "CBMGLKUQZVSAIL5CPDDAWSUY7MAKXISHMOZEVLMBUWBMFGHRJSR4WYRF", "code": "5700be217a7b5d91324bdc529fd1e8047c275647c9c576aaa5a2ca46f64fd04a", "from": "https://developers.stellar.org/docs/data/oracles/oracle-providers" },
+    "redstoneAdapter": { "id": "CA526Y2NQWGWVVQ7RFFPGAZMU66PSYJ3UC2MTVAV4ZU7OM5BOPHDXUSG", "code": "f0ccdffc29931abed6d77eef359450b183584103a3665be1f080f5f712b1542e", "from": "https://developers.stellar.org/docs/data/oracles/oracle-providers" },
+    "chainlink": { "id": "CDQBHEUGLDHMSUHG4IH33RJBUTMNCZOT4JIAQR4WZFRDZW6DR6S32ZLZ", "code": "b64a1ccb7b8e7be002a13b698aecfc7632870c9aa888ddefb400ed9f900f4daa", "from": "https://developers.stellar.org/docs/data/oracles/oracle-providers" }
+  },
+  "chainlinkFeeds": {
+    "USDC": "01a80ff216000332000000000000000000000000000000000000000000000000",
+    "EURC": "01962615c3000332000000000000000000000000000000000000000000000000",
+    "XLM": "017be2f55a000332000000000000000000000000000000000000000000000000"
+  },
+  "follow": ["soroswapPool", "blendPool", "reflector", "redstoneAdapter", "chainlink"],
+  "amounts": ["1", "10", "100", "1000", "10000"],
+  "limits": { "priceSpreadBps": 150, "stopLossBps": 300, "lapLossBps": 500, "ledgerAgeSeconds": 60, "ledgerSkew": 5 }
+}

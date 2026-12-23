@@ -1,0 +1,81 @@
+import { parseUnits } from '@orbit/domain'
+import type { Observation, PaperState, Price } from '@orbit/sdk'
+import { ROUTES, paperLap } from './lap.ts'
+import { Look, NoAnswer, type ReadOnlyNetwork } from './network.ts'
+import { fairPrice, type FairPrice } from './prices.ts'
+import type { Coin } from './watch.ts'
+
+const COINS: Coin[] = ['USDC', 'EURC', 'XLM']
+
+/** Looks at everything once. It always gives back a record, even when we could see nothing. */
+export async function observe(network: ReadOnlyNetwork, routes: string[] = ROUTES.map(r => r.id), now = Date.now()): Promise<Observation> {
+  const { watch } = network
+  const blank: Observation = { network: 'mainnet', kind: 'read-only', at: new Date(now).toISOString(), provider: null, skippedProviders: [], ledgers: null, prices: {}, issuers: {}, laps: [], changedCode: [], problems: [], inputs: [] }
+  let look: Look
+  try {
+    const { provider, skipped } = await network.provider(now)
+    look = network.look(provider)
+    Object.assign(blank, { provider: new URL(provider.url).host, skippedProviders: skipped })
+  } catch (error) {
+    return { ...blank, problems: [(error as Error).message] }
+  }
+  const problems: string[] = []
+  const noted = async <T>(what: string, work: Promise<T>, otherwise: T) => work.catch(error => (problems.push(`${what}: ${(error as Error).message}`), otherwise))
+  const contracts = Object.entries(watch.contracts)
+  const issued = COINS.flatMap(coin => (watch.assets[coin].issuer ? [{ coin, issuer: watch.assets[coin].issuer }] : []))
+  const [code, horizon, issuers, ...found] = await Promise.all([
+    noted('contract code', look.code(contracts.map(([, c]) => c.id)), {} as Record<string, string | null>),
+    noted('Horizon', look.get(`${watch.horizon}/`).then(r => (r.json as { network_passphrase: string; history_latest_ledger: number })), null),
+    Promise.all(issued.map(async i => [i.coin, await noted(`${i.coin} issuer`, look.get(`${watch.horizon}/accounts/${i.issuer}`).then(r => powers(r.json)), null)] as const)),
+    ...COINS.map(coin => fairPrice(look, coin, Math.floor(now / 1000))),
+  ])
+  const prices = Object.fromEntries(COINS.map((c, i) => [c, found[i]!])) as Record<Coin, FairPrice>
+  if (horizon) {
+    if (horizon.network_passphrase !== watch.passphrase) return { ...blank, problems: ['Horizon is on a different network'] }
+    look.ledgers.push(horizon.history_latest_ledger)
+  }
+  const wanted = ROUTES.filter(r => routes.includes(r.id)).flatMap(route => watch.amounts.map(amount => ({ route, amount: parseUnits(amount, 7) })))
+  let laps = await Promise.all(wanted.map(w => paperLap(look, w.route, w.amount, prices)))
+
+  const ledgers = { from: Math.min(...look.ledgers), to: Math.max(...look.ledgers) }
+  if (ledgers.to - ledgers.from > watch.limits.ledgerSkew) {
+    // Answers from different moments cannot be added up into one trip.
+    problems.push(`our answers are ${ledgers.to - ledgers.from} ledgers apart`)
+    laps = laps.map(l => ({ ...l, state: 'stale' satisfies PaperState, returned: null, lossBps: null, stoppedAt: null, why: 'our data did not line up' }))
+  }
+  return {
+    ...blank,
+    ledgers,
+    prices: Object.fromEntries(COINS.map(c => [c, plain(prices[c])])),
+    issuers: Object.fromEntries(issuers),
+    laps,
+    changedCode: contracts.filter(([, c]) => c.id in code && code[c.id] !== c.code).map(([name]) => name),
+    problems,
+    inputs: look.inputs,
+  }
+}
+
+function powers(account: unknown) {
+  const flags = (account as { flags?: Record<string, unknown> }).flags
+  const [approve, freeze, clawback] = [flags?.auth_required, flags?.auth_revocable, flags?.auth_clawback_enabled]
+  if (typeof approve !== 'boolean' || typeof freeze !== 'boolean' || typeof clawback !== 'boolean') throw new NoAnswer('Horizon did not say')
+  return { mustApproveHolders: approve, canFreeze: freeze, canTakeBack: clawback }
+}
+
+const plain = (p: FairPrice): Price => ({ usd: p.usd?.toString() ?? null, used: p.used.map(u => ({ ...u, usd: u.usd.toString() })), rejected: p.rejected })
+
+/**
+ * Steadies the public answer: 2 bad looks in a row turn it bad, and 3 good ones turn it good.
+ * A look that found nothing out counts as neither. Oldest first.
+ */
+export function confirm(states: PaperState[]): 'good' | 'bad' | 'unknown' {
+  let answer: 'good' | 'bad' | 'unknown' = 'unknown'
+  let [kind, streak]: [string, number] = ['', 0]
+  for (const state of states) {
+    const now = state === 'healthy' || state === 'degraded' ? 'good' : state === 'unknown' || state === 'stale' ? 'unknown' : 'bad'
+    streak = now === kind ? streak + 1 : 1
+    kind = now
+    if (streak >= (now === 'bad' ? 2 : 3)) answer = now
+  }
+  return answer
+}

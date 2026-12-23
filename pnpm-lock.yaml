@@ -35,6 +35,9 @@ importers:
       '@orbit/keys':
         specifier: workspace:*
         version: link:../../packages/keys
+      '@orbit/mirror':
+        specifier: workspace:*
+        version: link:../../packages/mirror
       '@orbit/routes':
         specifier: workspace:*
         version: link:../../packages/routes
@@ -65,6 +68,9 @@ importers:
       '@orbit/keys':
         specifier: workspace:*
         version: link:../../packages/keys
+      '@orbit/mirror':
+        specifier: workspace:*
+        version: link:../../packages/mirror
       '@orbit/routes':
         specifier: workspace:*
         version: link:../../packages/routes
@@ -97,6 +103,18 @@ importers:
 
   packages/keys:
     dependencies:
+      '@stellar/stellar-sdk':
+        specifier: 17.4.0
+        version: 17.4.0
+
+  packages/mirror:
+    dependencies:
+      '@orbit/domain':
+        specifier: workspace:*
+        version: link:../domain
+      '@orbit/sdk':
+        specifier: workspace:*
+        version: link:../sdk
       '@stellar/stellar-sdk':
         specifier: 17.4.0
         version: 17.4.0

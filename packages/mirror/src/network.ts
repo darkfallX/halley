@@ -1,0 +1,144 @@
+import { Account, Contract, StrKey, TransactionBuilder, scValToNative, xdr } from '@stellar/stellar-sdk'
+import { sha256 } from '@orbit/domain'
+import type { Watch } from './watch.ts'
+
+/**
+ * The only door to the real network. It holds no keys, and it can only ask these questions.
+ * Sending a transaction is not on the list, so nothing built on this can move money.
+ */
+const QUESTIONS = ['getHealth', 'getNetwork', 'getLedgerEntries', 'simulateTransaction', 'getEvents'] as const
+type Question = (typeof QUESTIONS)[number]
+const PRICE_HOSTS = ['api.kraken.com', 'www.bitstamp.net', 'api.exchange.coinbase.com']
+
+/** The network or the market answered, and the answer was no. */
+export class SaidNo extends Error {}
+/** We could not get an answer. That says nothing about the market. */
+export class NoAnswer extends Error {}
+
+/** A fingerprint of one raw answer, so a saved observation can be matched to what was really received. */
+export type Input = { from: string; sha256: string }
+export type Provider = { url: string; ledger: number; ledgerAge: number; oldest: number }
+type Rpc = Record<Question, unknown> & {
+  getHealth: { latestLedger: number; oldestLedger: number; latestLedgerCloseTime: string }
+  getNetwork: { passphrase: string }
+  getLedgerEntries: { entries: { key: string; xdr: string }[] }
+  simulateTransaction: { latestLedger: number; error?: string; results?: { xdr: string }[]; restorePreamble?: unknown }
+  getEvents: { events: ChainEvent[]; cursor: string; latestLedger: number; oldestLedger: number }
+}
+export type ChainEvent = { id: string; ledger: number; ledgerClosedAt: string; contractId: string; txHash: string; topic: string[]; value: string }
+
+export class ReadOnlyNetwork {
+  readonly watch: Watch
+  readonly #fetch: typeof fetch
+  readonly #known = new Set<string>()
+  constructor(watch: Watch, fetcher: typeof fetch = fetch) {
+    this.watch = watch
+    this.#fetch = fetcher
+  }
+
+  /** The first provider that is really on this network and up to date. The others are backups. */
+  async provider(now = Date.now()): Promise<{ provider: Provider; skipped: string[] }> {
+    const skipped: string[] = []
+    for (const url of this.watch.rpc) {
+      try {
+        if (!this.#known.has(url)) {
+          const { passphrase } = await this.ask(url, 'getNetwork')
+          if (passphrase !== this.watch.passphrase) throw new NoAnswer('it is on a different network')
+          this.#known.add(url)
+        }
+        const health = await this.ask(url, 'getHealth')
+        const ledgerAge = Math.round(now / 1000 - Number(health.latestLedgerCloseTime))
+        if (!(Math.abs(ledgerAge) <= this.watch.limits.ledgerAgeSeconds)) throw new NoAnswer(`it is ${ledgerAge}s behind`)
+        return { provider: { url, ledger: health.latestLedger, ledgerAge, oldest: health.oldestLedger }, skipped }
+      } catch (error) {
+        skipped.push(`${new URL(url).host}: ${(error as Error).message}`)
+      }
+    }
+    throw new NoAnswer(`no provider is usable (${skipped.join('; ')})`)
+  }
+
+  async ask<Q extends Question>(url: string, question: Q, params?: object, inputs?: Input[]): Promise<Rpc[Q]> {
+    if (!QUESTIONS.includes(question)) throw new Error(`"${question}" is not a read-only question`)
+    if (!this.watch.rpc.includes(url)) throw new Error(`${url} is not an approved provider`)
+    const { json, sha256 } = await this.#request(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: question, params }) })
+    inputs?.push({ from: `${new URL(url).host} ${question}`, sha256 })
+    const answer = json as { result?: Rpc[Q]; error?: { message?: string } }
+    if (!answer.result) throw new NoAnswer(`${question} failed: ${answer.error?.message ?? 'empty answer'}`)
+    return answer.result
+  }
+
+  /** A plain web read, from Horizon or an exchange's public prices. */
+  get(url: string) {
+    const { host, protocol } = new URL(url)
+    if (protocol !== 'https:' || (host !== new URL(this.watch.horizon).host && !PRICE_HOSTS.includes(host))) throw new Error(`${host} is not an approved source`)
+    return this.#request(url, { method: 'GET' })
+  }
+
+  /** One consistent-enough look at the network, through one provider. */
+  look(provider: Provider) {
+    return new Look(this, provider)
+  }
+
+  async #request(url: string, init: RequestInit) {
+    let answer: Response, text: string
+    try {
+      answer = await this.#fetch(url, { ...init, redirect: 'error', signal: AbortSignal.timeout(12_000) })
+      text = await answer.text()
+    } catch (error) {
+      throw new NoAnswer(`${new URL(url).host} did not answer: ${(error as Error).message}`)
+    }
+    if (!answer.ok) throw new NoAnswer(`${new URL(url).host} answered ${answer.status}`)
+    try {
+      return { json: JSON.parse(text) as unknown, sha256: sha256(text), at: Date.parse(answer.headers.get('date') ?? '') || Date.now() }
+    } catch {
+      throw new NoAnswer(`${new URL(url).host} sent something unreadable`)
+    }
+  }
+}
+
+export class Look {
+  readonly provider: Provider
+  readonly network: ReadOnlyNetwork
+  /** Every ledger an answer came from. */
+  readonly ledgers: number[]
+  readonly inputs: Input[] = []
+  constructor(network: ReadOnlyNetwork, provider: Provider) {
+    this.network = network
+    this.provider = provider
+    this.ledgers = [provider.ledger]
+  }
+
+  async get(url: string) {
+    const answer = await this.network.get(url)
+    this.inputs.push({ from: new URL(url).host + new URL(url).pathname, sha256: answer.sha256 })
+    return answer
+  }
+
+  /** Asks what a contract would answer. The request has no owner and no signature, so it could not be sent. */
+  async read(contract: string, method: string, ...args: xdr.ScVal[]): Promise<unknown> {
+    const nobody = new Account(StrKey.encodeEd25519PublicKey(Buffer.alloc(32)), '0')
+    const tx = new TransactionBuilder(nobody, { fee: '100', networkPassphrase: this.network.watch.passphrase }).addOperation(new Contract(contract).call(method, ...args)).setTimeout(60).build()
+    const answer = await this.network.ask(this.provider.url, 'simulateTransaction', { transaction: tx.toXDR() }, this.inputs)
+    this.ledgers.push(answer.latestLedger)
+    if (answer.error) throw new SaidNo(/Error\([^)]*\)/.exec(answer.error)?.[0] ?? answer.error.slice(0, 120))
+    if (answer.restorePreamble) throw new SaidNo('its data is archived')
+    const value = answer.results?.[0]?.xdr
+    if (!value) throw new NoAnswer(`${method} gave no result`)
+    return scValToNative(xdr.ScVal.fromXDR(value, 'base64'))
+  }
+
+  /** The fingerprint of the code each contract runs now. */
+  async code(contracts: string[]): Promise<Record<string, string | null>> {
+    const keys = contracts.map(c => new Contract(c).getFootprint().toXDR('base64'))
+    const { entries } = await this.network.ask(this.provider.url, 'getLedgerEntries', { keys }, this.inputs)
+    return Object.fromEntries(
+      contracts.map((contract, i) => {
+        const entry = entries.find(e => e.key === keys[i])
+        const data = entry && xdr.LedgerEntryData.fromXDR(entry.xdr, 'base64')
+        const instance = data?.type === 'contractData' && data.contractData.val.type === 'scvContractInstance' ? data.contractData.val.instance : null
+        // The last 32 bytes are the code's hash. A built-in token contract has none.
+        return [contract, instance?.executable.type === 'contractExecutableWasm' ? instance.executable.toXDR('hex').slice(-64) : null]
+      }),
+    )
+  }
+}

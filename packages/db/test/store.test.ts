@@ -8,7 +8,7 @@ const request: RunRequest = { network: 'testnet', actor: 'judge', idempotencyKey
 let store: Store
 // Starting PostgreSQL is slow, so the tests share one and empty it each time.
 beforeAll(async () => void (store = await openStore()), 60_000)
-beforeEach(() => store.db.exec('truncate runs, steps, attempts, events, outbox, leases, sessions'))
+beforeEach(() => store.db.exec('truncate runs, steps, attempts, events, outbox, leases, sessions, observations, chain_events, event_progress, event_gaps'))
 afterAll(() => store.close())
 
 async function toAuthorized(s: Store, id: string, seq: number) {
@@ -90,4 +90,28 @@ it('announces events a crash left unannounced', async () => {
   await store.deliver()
   await store.deliver()
   expect(heard).toEqual(['a'])
+})
+
+it('keeps what the watcher saw, without repeats and with its gaps', async () => {
+  const event = { id: 'e1', ledger: 10, ledgerClosedAt: '2026-12-23T13:00:00Z', contractId: 'C', txHash: 't', topic: ['a'], value: 'v' }
+  expect(await store.nextLedger('mainnet')).toBeNull()
+  await store.saveEvents('mainnet', [event], 12, null)
+  await store.saveEvents('mainnet', [event, { ...event, id: 'e2' }], 11, { from: 3, to: 9 })
+  expect(await store.nextLedger('mainnet')).toBe(12) // never goes backwards
+  const first = await store.saveObservation('mainnet', '2026-12-23T13:00:00Z', { n: 1 })
+  await store.saveObservation('mainnet', '2026-12-23T13:01:00Z', { n: 2 })
+  expect(await store.watchSummary('mainnet')).toMatchObject({ looks: 2, events: 2, gaps: [{ from: 3, to: 9 }] })
+  const seen = await store.observations<{ n: number }>('mainnet', 5)
+  expect(seen.map(o => o.body.n)).toEqual([2, 1])
+  expect(seen[1]!.digest).toBe(first)
+})
+
+it('can close a payment that was saved but never reached the network', async () => {
+  await store.createRun('a', request)
+  await store.lease('GSOURCE', 'worker-1', 60)
+  await toAuthorized(store, 'a', 0)
+  await store.recordAttempt('a', 0, attempt('h1'))
+  await store.settleAttempt('a', 0, 'h1', 'expired')
+  expect(await store.openAttempts()).toEqual([])
+  expect((await store.run('a'))!.steps[0]!.state).toBe('EXPIRED')
 })

@@ -30,6 +30,70 @@ export type Status = {
   readyAccounts: number
 }
 
+/**
+ * - `healthy`: it would work, inside our limits
+ * - `degraded`: it would work, but part of the place is switched off
+ * - `unsafe_under_policy`: it would lose more than we allow
+ * - `unavailable`: the place said no
+ * - `stale`: our data was too old or did not line up
+ * - `unknown`: we could not find out, which says nothing about the place
+ */
+export type PaperState = 'healthy' | 'degraded' | 'unsafe_under_policy' | 'unavailable' | 'stale' | 'unknown'
+/** Amounts are whole base units with 7 decimals. A loss below zero is a gain. */
+export type PaperStop = {
+  venue: string
+  from: string
+  to: string
+  /** `quoted` by the contract or exchange itself, or worked out from the contract's own numbers. */
+  basis: 'quoted' | 'calculated'
+  paid: string
+  received: string | null
+  fair: string | null
+  lossBps: number | null
+  via: string[]
+  state: PaperState
+  /** Whose problem it is, when there is one. */
+  fault: 'market' | 'prices' | 'ours' | null
+  why: string | null
+}
+export type PaperLap = { route: string; name: string; amount: string; state: PaperState; returned: string | null; lossBps: number | null; stoppedAt: string | null; why: string | null; stops: PaperStop[] }
+export type Price = { usd: string | null; used: { source: string; usd: string; at: number }[]; rejected: { source: string; why: string }[] }
+/** One read-only look at the real network. Nothing was sent, and no real money moved. */
+export type Observation = {
+  network: 'mainnet'
+  kind: 'read-only'
+  at: string
+  provider: string | null
+  skippedProviders: string[]
+  ledgers: { from: number; to: number } | null
+  prices: Record<string, Price>
+  /** What the company behind each coin can do to someone who holds it. Null if we could not find out. */
+  issuers: Record<string, { mustApproveHolders: boolean; canFreeze: boolean; canTakeBack: boolean } | null>
+  laps: PaperLap[]
+  /** Contracts whose code is no longer the code we looked at. */
+  changedCode: string[]
+  problems: string[]
+  inputs: { from: string; sha256: string }[]
+}
+export type RouteWatch = {
+  route: string
+  name: string
+  amount: string
+  now: PaperState
+  /** Changes only after 2 bad looks in a row, or 3 good ones. */
+  confirmed: 'good' | 'bad' | 'unknown'
+}
+export type Mirror = {
+  latest: Observation | null
+  digest: string | null
+  /** False when the last look is too old to rely on. */
+  current: boolean
+  routes: RouteWatch[]
+  looks: number
+  since: string | null
+  events: { saved: number; lastLedger: number | null; gaps: { from: number; to: number }[] }
+}
+
 export class ApiError extends Error {
   readonly status: number
   readonly code: string
@@ -48,6 +112,8 @@ export class Halley {
   }
 
   status = () => this.#get<Status>('/v1/status')
+  /** The latest read-only look at the real network. */
+  mirror = () => this.#get<Mirror>('/v1/mirror')
   run = (id: string) => this.#get<Run>(`/v1/runs/${id}`)
 
   /** Starts a lap. Repeating it with the same key gives back the same lap. */

@@ -11,10 +11,10 @@ let woken = 0
 beforeAll(async () => void (store = await openStore()), 60_000)
 afterAll(() => store.close())
 beforeEach(async () => {
-  await store.db.exec('truncate runs, steps, attempts, events, outbox, leases, sessions')
+  await store.db.exec('truncate runs, steps, attempts, events, outbox, leases, sessions, observations')
   woken = 0
   const manifest = JSON.parse(await readFile('config/testnet/manifest.json', 'utf8'))
-  app = await buildServer({ store, manifest, wake: () => woken++, readyAccounts: () => 0, everyMinutes: 5, limits: { lapsPerSession: 2, sessionsPerHour: 3, waiting: 3 } })
+  app = await buildServer({ store, manifest, wake: () => woken++, readyAccounts: () => 0, everyMinutes: 5, watchSeconds: 60, limits: { lapsPerSession: 2, sessionsPerHour: 3, waiting: 3 } })
 })
 afterEach(() => app.close())
 
@@ -108,7 +108,24 @@ it('tells home, travelling, stopped and unknown apart', async () => {
 
 it('publishes its own description and hides nothing behind it', async () => {
   const paths = Object.keys((await app.inject('/v1/openapi.json')).json().paths)
-  expect(paths.sort()).toEqual(['/v1/runs', '/v1/runs/{id}', '/v1/runs/{id}/events', '/v1/runs/{id}/receipt', '/v1/sessions', '/v1/status'])
+  expect(paths.sort()).toEqual(['/v1/mirror', '/v1/runs', '/v1/runs/{id}', '/v1/runs/{id}/events', '/v1/runs/{id}/receipt', '/v1/sessions', '/v1/status'])
   expect((await app.inject('/v1/runs/00000000-0000-4000-8000-000000000000/receipt')).statusCode).toBe(404)
   expect((await app.inject('/v1/runs/not-an-id')).statusCode).toBe(400)
+})
+
+it('shows what the watcher saw, and stops vouching for it once it is old', async () => {
+  const mirror = async () => (await app.inject('/v1/mirror')).json()
+  expect(await mirror()).toMatchObject({ latest: null, current: false, routes: [], looks: 0 })
+  const look = (secondsAgo: number, states: string[]) => {
+    const at = new Date(Date.now() - secondsAgo * 1_000).toISOString()
+    return store.saveObservation('mainnet', at, { at, laps: states.map((state, i) => ({ route: `R0${i + 2}`, name: 'x', amount: '10000000', state })) })
+  }
+  for (const [ago, state] of [[240, 'healthy'], [180, 'healthy'], [120, 'healthy'], [60, 'unavailable']] as const) await look(ago, [state, 'healthy'])
+  expect((await mirror()).routes).toMatchObject([{ route: 'R02', now: 'unavailable', confirmed: 'good' }, { route: 'R03', now: 'healthy', confirmed: 'good' }])
+  await look(1, ['unavailable', 'healthy'])
+  expect((await mirror()).routes[0]).toMatchObject({ now: 'unavailable', confirmed: 'bad' })
+  await look(0, []) // one look saw nothing at all
+  expect((await mirror()).routes[1]).toMatchObject({ now: 'unknown', confirmed: 'good' })
+  await store.db.exec(`update observations set observed_at = observed_at - interval '10 minutes'`)
+  expect(await mirror()).toMatchObject({ current: false, routes: [{ now: 'stale', confirmed: 'unknown' }, { now: 'stale', confirmed: 'unknown' }] })
 })

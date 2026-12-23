@@ -18,6 +18,7 @@ export type RunRow = {
   report: Record<string, unknown> | null
 }
 const RUN_COLUMNS = 'id, actor, route, state, params, created_at, report'
+export type SavedEvent = { id: string; ledger: number; ledgerClosedAt: string; contractId: string; txHash: string; topic: string[]; value: string }
 export type AttemptInput = { network: string; hash: string; source: string; generation: number; validUntil: number }
 
 /** PostgreSQL running inside this process. Pass a folder to keep the data. */
@@ -191,6 +192,41 @@ export class Store {
 
   async events(id: string, after = -1): Promise<RunEvent[]> {
     return (await this.db.query<RunEvent>(`select seq, kind, to_char(created_at at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') at, body from events where run_id = $1 and seq > $2 order by seq`, [id, after])).rows
+  }
+
+  async saveObservation(network: string, at: string, body: object): Promise<string> {
+    const hash = digest('observation', body)
+    await this.db.query('insert into observations (network, observed_at, digest, body) values ($1, $2, $3, $4)', [network, at, hash, JSON.stringify(body)])
+    return hash
+  }
+
+  /** Newest first. */
+  async observations<T>(network: string, limit: number) {
+    return (await this.db.query<{ digest: string; observed_at: Date; body: T }>('select digest, observed_at, body from observations where network = $1 order by observed_at desc, id desc limit $2', [network, limit])).rows
+  }
+
+  /** The events and how far we have read are saved together, so a crash can never skip any. */
+  saveEvents(network: string, events: SavedEvent[], nextLedger: number, gap: { from: number; to: number } | null) {
+    return this.db.transaction(async tx => {
+      for (const e of events) {
+        await tx.query('insert into chain_events values ($1, $2, $3, $4, $5, $6, $7, $8) on conflict do nothing', [network, e.id, e.ledger, e.ledgerClosedAt, e.contractId, e.txHash, JSON.stringify(e.topic), e.value])
+      }
+      if (gap) await tx.query('insert into event_gaps values ($1, $2, $3) on conflict do nothing', [network, gap.from, gap.to])
+      await tx.query('insert into event_progress values ($1, $2) on conflict (network) do update set next_ledger = greatest(event_progress.next_ledger, excluded.next_ledger)', [network, nextLedger])
+    })
+  }
+
+  async nextLedger(network: string) {
+    return (await this.db.query<{ n: number }>('select next_ledger n from event_progress where network = $1', [network])).rows[0]?.n ?? null
+  }
+
+  async watchSummary(network: string) {
+    const [looks, events, gaps] = await Promise.all([
+      this.db.query<{ n: number; since: Date | null }>('select count(*)::int n, min(observed_at) since from observations where network = $1', [network]),
+      this.db.query<{ n: number }>('select count(*)::int n from chain_events where network = $1', [network]),
+      this.db.query<{ from: number; to: number }>('select from_ledger "from", to_ledger "to" from event_gaps where network = $1 order by 1', [network]),
+    ])
+    return { looks: looks.rows[0]!.n, since: looks.rows[0]!.since, events: events.rows[0]!.n, gaps: gaps.rows }
   }
 
   async #commit<T>(work: (tx: Transaction) => Promise<T>): Promise<T> {

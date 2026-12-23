@@ -4,7 +4,8 @@ import Fastify, { type FastifyReply } from 'fastify'
 import { Conflict, LimitReached, type RunRow, type Store } from '@orbit/db'
 import { formatUnits, parseUnits } from '@orbit/domain'
 import { type Manifest, R01_STEPS } from '@orbit/routes'
-import { FINISHED, type Run, type RunEvent, type Status } from '@orbit/sdk'
+import { confirm } from '@orbit/mirror'
+import { FINISHED, type Mirror, type Observation, type Run, type RunEvent, type Status } from '@orbit/sdk'
 
 export const PUBLIC_LAP = 'public-lap'
 export type ServerOptions = {
@@ -14,6 +15,8 @@ export type ServerOptions = {
   wake: () => void
   readyAccounts: () => number
   everyMinutes: number | null
+  /** How often the watcher looks at the real network. */
+  watchSeconds?: number | null
   limits?: Partial<typeof LIMITS>
   /** Set only behind a proxy we control. Otherwise visitors could fake their address. */
   trustProxy?: boolean
@@ -65,6 +68,29 @@ export async function buildServer(o: ServerOptions) {
       everyMinutes: o.everyMinutes,
       waiting: await store.runsWaiting(),
       readyAccounts: o.readyAccounts(),
+    }
+  })
+
+  app.get('/v1/mirror', { schema: { summary: 'What would happen to a real dollar right now? Read-only: nothing is ever sent.' } }, async (): Promise<Mirror> => {
+    // Enough looks to see a change through. Older ones cannot affect the answer.
+    const seen = await store.observations<Observation>('mainnet', 10)
+    const { looks, since, events, gaps } = await store.watchSummary('mainnet')
+    const newest = seen[0]
+    const current = !!newest && !!o.watchSeconds && Date.now() - newest.observed_at.getTime() < Math.max(3 * o.watchSeconds, 60) * 1_000
+    const key = (l: { route: string; amount: string }) => `${l.route}/${l.amount}`
+    // A look that saw nothing has no laps, so the list of routes comes from the last look that did.
+    const known = seen.find(s => s.body.laps.length)?.body.laps ?? []
+    return {
+      latest: newest?.body ?? null,
+      digest: newest?.digest ?? null,
+      current,
+      routes: known.map(lap => {
+        const states = seen.toReversed().map(s => s.body.laps.find(l => key(l) === key(lap))?.state ?? 'unknown')
+        return { route: lap.route, name: lap.name, amount: lap.amount, now: current ? states.at(-1)! : 'stale', confirmed: current ? confirm(states) : 'unknown' }
+      }),
+      looks,
+      since: since?.toISOString() ?? null,
+      events: { saved: events, lastLedger: await store.nextLedger('mainnet'), gaps },
     }
   })
 
