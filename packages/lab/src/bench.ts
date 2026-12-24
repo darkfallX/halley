@@ -8,7 +8,7 @@ import { Address, Asset, Keypair, Operation, type xdr } from '@stellar/stellar-s
 export const UNIT = 10_000_000n
 export const units = (atoms: bigint) => formatUnits(atoms, 7).replace(/\.?0+$/, '')
 export type Kind = 'lab-pool' | 'lab-feed' | 'lab-vault' | 'lab-bridge' | 'lab-shop' | 'orbit-registry' | 'orbit-consumer'
-export type Order = { owner: string; route: string; venue: string; amount: bigint; back?: boolean }
+export type Order = { owner: string; route: string; venue: string; amount: bigint; back?: boolean; atLeast?: bigint }
 
 export type BenchOptions = {
   chain: Chain
@@ -104,14 +104,17 @@ export class Bench {
   }
 
   async pool(name: string, depth: bigint) {
+    return this.poolOf(name, depth * UNIT, depth * UNIT)
+  }
+  async poolOf(name: string, usd: bigint, eur: bigint) {
     const id = await this.create('lab-pool', name, address((await this.hand()).publicKey()), address(this.usd), address(this.eur))
-    const done = await this.chain.send(await this.hand(), call(id, 'deposit', i128(depth * UNIT), i128(depth * UNIT)))
-    this.say('lab', 'setup', `Put ${depth} ODUSD and ${depth} ODEUR into ${name}`, done.hash)
+    const done = await this.chain.send(await this.hand(), call(id, 'deposit', i128(usd), i128(eur)))
+    this.say('lab', 'setup', `Put ${units(usd)} ODUSD and ${units(eur)} ODEUR into ${name}`, done.hash)
     return id
   }
-  async feed(name: string) {
-    const id = await this.create('lab-feed', name, address((await this.hand()).publicKey()), i128(UNIT))
-    this.#prices.push({ feed: id, price: UNIT, ageSeconds: 0, setAt: Date.now() })
+  async feed(name: string, price = UNIT) {
+    const id = await this.create('lab-feed', name, address((await this.hand()).publicKey()), i128(price))
+    this.#prices.push({ feed: id, price, ageSeconds: 0, setAt: Date.now() })
     return id
   }
 
@@ -187,7 +190,7 @@ export class Bench {
       this.chain.read(this.manifest.policy, 'active_policy', symbol(o.route)).then(found => (found as [number, unknown])[0]),
     ])
     const [token_in, token_out] = o.back ? [this.eur, this.usd] : [this.usd, this.eur]
-    return intent({ owner: o.owner, recipient: o.owner, route: o.route, revision, venue: o.venue, token_in, token_out, amount_in: o.amount, min_out: 0n, nonce, expires_ledger: ledger + 20 })
+    return intent({ owner: o.owner, recipient: o.owner, route: o.route, revision, venue: o.venue, token_in, token_out, amount_in: o.amount, min_out: o.atLeast ?? 0n, nonce, expires_ledger: ledger + 20 })
   }
 
   /** A trade straight with the exchange, protected the usual way: ask for its price, and accept up to 0.5% less. */
@@ -210,13 +213,18 @@ export class Bench {
   }
 
   /** Asks the guard, and has it write its refusal on Stellar. Nothing may move. */
-  async refused(arm: Arm, who: Keypair, o: Omit<Order, 'owner'>, code: number, text: string) {
+  refused(arm: Arm, who: Keypair, o: Omit<Order, 'owner'>, code: number, text: string) {
+    return this.answered(arm, who, o, code, text)
+  }
+  /** The same, when the answer may also be yes. That is code 0, and asking still moves nothing. */
+  async answered(arm: Arm, who: Keypair, o: Omit<Order, 'owner'>, code: number, text: string) {
     const state = async () => JSON.stringify([await this.holds(who.publicKey()), await this.reserves(o.venue)], (_, v) => (typeof v === 'bigint' ? `${v}` : v))
     const order = await this.order({ ...o, owner: who.publicKey() })
     const before = await state()
     const done = await this.chain.send(who, call(this.manifest.guard, 'check_and_record', order))
-    this.say(arm, 'act', `${text}: refused with code ${codeOf(done)} (${REASONS[codeOf(done)] ?? 'unknown'})`, done.hash)
-    this.check(arm, `${text}: refused with code`, code, codeOf(done), 'recorded refusal', done.hash)
+    const said = codeOf(done)
+    this.say(arm, 'act', `${text}: ${said ? `refused with code ${said} (${REASONS[said] ?? 'unknown'})` : 'allowed'}`, done.hash)
+    this.check(arm, `${text}: ${code ? 'refused with code' : 'allowed (code 0)'}`, code, said, code ? 'recorded refusal' : 'settled', done.hash)
     this.check(arm, `${text}: nothing moved`, before, await state(), 'read')
   }
 
