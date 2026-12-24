@@ -1,0 +1,62 @@
+# What works, piece by piece
+
+Every row says how far it was tested, where the code is, and how to see it yourself. `pnpm release:check` fails if a file or a command named here does not exist.
+
+| Word | Means |
+|---|---|
+| **test network** | It ran on Stellar's test network, and strangers can look the transactions up |
+| **real network, watched** | It reads the real network. It sends nothing |
+| **real network, worked out** | A calculation from real data. No trade was made |
+| **this computer** | It ran here, without a network |
+| **not done** | It has not been shown. The row says why |
+
+## The six parts
+| Part | How far | Code | See it | Record |
+|---|---|---|---|---|
+| The live dollar: laps by themselves, and yours | test network | `apps/api/src/engine.ts` | `pnpm orbit run` | `evidence/d67c879c-2e86-4de1-b15b-bd35b0b40532` |
+| The real network beside it | real network, watched | `packages/mirror` | `pnpm orbit mirror` | `evidence/mainnet/2026-12-23-first-look.json` |
+| How much can go, on our pools | test network | `packages/market` | `pnpm orbit capacity --lab` | `evidence/capacity/depth-v1.json` |
+| How much can go, for real dollars | real network, worked out | `packages/market` | `pnpm orbit capacity --from USDC --to EURC` | `evidence/mainnet/2026-12-23-limits.json` |
+| Replay of February and August 2026 | this computer | `packages/history` | `pnpm orbit replay --dataset february` | `datasets/february.json` |
+| The moments of both incidents, in front of our contracts | test network | `apps/cli/src/incident-drill.ts` | `pnpm orbit replay --dataset august` | `evidence/incidents/testnet.json` |
+| The Failure Lab, twelve faults | test network | `packages/lab` | `pnpm orbit experiment --scenario poor-execution` | `evidence/experiments/poor-execution` |
+| The guard, the rules and the treasury that asks first | test network | `contracts/orbit-guard` | `pnpm test:contracts` | `config/testnet/manifest.json` |
+
+## The trips
+| Trip | How far | Code | See it | Record |
+|---|---|---|---|---|
+| R01 our own lap, two pools | test network | `packages/routes` | `pnpm orbit run` | `evidence/7ea12679-2ebd-498a-b7b8-29c868fa6699` |
+| R02 change money. No usable euro there, so that part is not done | test network | `packages/journeys/src` | `pnpm orbit journey --route R02` | `evidence/journeys/R02` |
+| R03 Soroswap against Stellar's exchange | test network | `packages/journeys/src` | `pnpm orbit journey --route R03` | `evidence/journeys/R03` |
+| R04 lend on Blend, and take it back | test network | `packages/journeys/src` | `pnpm orbit journey --route R04` | `evidence/journeys/R04` |
+| R05 to Arc and home, over Circle's bridge | test network | `packages/journeys/src` | `pnpm orbit journey --route R05` | `evidence/journeys/R05` |
+| R06 programs that pay: x402, MPP and a tab | test network | `packages/metered` | `pnpm orbit journey --route R06` | `evidence/journeys/R06` |
+| R07 a private payment, and one chosen reader | test network | `packages/private` | `pnpm orbit journey --route R07` | `evidence/journeys/R07` |
+| R08 a smart account, an agent's limits, a lost phone. Passkeys are software | test network | `contracts/agent-limit` | `pnpm orbit journey --route R08` | `evidence/journeys/R08` |
+| R09 a restricted asset. The real funds are only read | test network | `packages/journeys/src` | `pnpm orbit journey --route R09` | `evidence/journeys/R09` |
+| R10 the Full Orbit: one dollar through four apps, eight trials beside it | test network | `packages/full-orbit` | `pnpm orbit full` | `evidence/orbits/84cb8513-02fb-4ffa-9d6f-6151034ec746` |
+
+## Who we depend on
+| Who | How far | Code | See it | Record |
+|---|---|---|---|---|
+| Stellar's test servers, and a second provider | test network | `packages/stellar` | `pnpm run doctor` | `docs/trouble.json` |
+| Three providers of the real network | real network, watched | `packages/mirror` | `pnpm orbit mirror` | `config/mainnet/watch.json` |
+| Soroswap | test network | `contracts/soroswap-venue` | `pnpm orbit journey --route R03` | `evidence/journeys/R03` |
+| Blend | test network | `packages/journeys/src` | `pnpm orbit journey --route R04` | `evidence/journeys/R04` |
+| Circle's bridge, and Arc | test network | `packages/journeys/src` | `pnpm orbit crossings` | `evidence/journeys/R05` |
+| x402's public service | test network | `packages/journeys/src` | `pnpm orbit journey --route R06` | `evidence/journeys/R06` |
+| OpenZeppelin's private token, a preview | test network | `packages/private` | `pnpm orbit journey --route R07` | `evidence/journeys/R07` |
+| Prices from Reflector, RedStone, Kraken, Bitstamp and Coinbase | real network, watched | `packages/mirror/src/prices.ts` | `pnpm orbit mirror` | `evidence/mainnet/2026-12-23-first-look.json` |
+| Chainlink. Read, and left out when its price is over an hour old | real network, watched | `packages/mirror/src/prices.ts` | `pnpm orbit mirror` | `evidence/mainnet/2026-12-23-first-look.json` |
+| Pyth. It needs an account and a key, so we do not ask it | not done | `packages/mirror/src/prices.ts` | `pnpm orbit mirror` | `docs/evidence-register.md` |
+| Stellar's archive of old ledgers | this computer | `packages/history/src/archive.ts` | `pnpm orbit history verify --dataset february` | `datasets/february.json` |
+
+## Where it runs
+| Where | How far | Code | See it | Record |
+|---|---|---|---|---|
+| Your computer, with the test network | test network | `apps/api` | `pnpm demo` | `docs/visits.json` |
+| Without internet | this computer | `apps/cli/src/offline.ts` | `pnpm demo:offline` | `docs/checks.md` |
+| A real dollar's lap, up to the signature | real network, worked out | `packages/canary` | `pnpm orbit mainnet rehearse --no-broadcast` | `evidence/real-money/2026-12-24-rehearsal.json` |
+| The same code, flown with test money | test network | `packages/canary` | `pnpm orbit mainnet rehearse --testnet` | `evidence/real-money/2026-12-24-testnet.json` |
+| A real dollar, sent. This version cannot, on purpose | not done | `config/mainnet/real-money.json` | `pnpm orbit mainnet status` | `docs/real-money.md` |
+| A public server. Everything for it is here, but none is running | not done | `Dockerfile` | `pnpm start` | `docs/running-halley.md` |
