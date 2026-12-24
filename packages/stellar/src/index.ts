@@ -45,8 +45,9 @@ export type Signed = { hash: string; validUntil: number; bytes: string }
 export type Settled = { hash: string; ledger: number; value: unknown; feePaid: bigint }
 export type Outcome = ({ status: 'success' } & Settled) | { status: 'failed'; hash: string; ledger: number; feePaid: bigint } | { status: 'expired'; hash: string }
 
-export async function connect(provider: string = TESTNET.rpc) {
-  const server = new rpc.Server(provider)
+/** A question that gets no answer within `limitMs` is asked again. Without that, one silent server can hold a dollar up for minutes. */
+export async function connect(provider: string = TESTNET.rpc, limitMs = 15_000) {
+  const server = new rpc.Server(provider, { timeout: limitMs, allowHttp: provider.startsWith('http://127.0.0.1:') })
   const found = (await retry(() => server.getNetwork())).passphrase
   if (found !== TESTNET.passphrase) throw new Error(`refusing to run: connected to "${found}", not the test network`)
   return new Chain(server)
@@ -96,7 +97,7 @@ export class Chain {
   /** Test XLM from Stellar's own faucet. It is free, so asking twice does no harm. */
   async fund(address: string) {
     await retry(async () => {
-      const answer = await fetch(`${TESTNET.friendbot}?addr=${encodeURIComponent(address)}`)
+      const answer = await fetch(`${TESTNET.friendbot}?addr=${encodeURIComponent(address)}`, { signal: AbortSignal.timeout(30_000) })
       if (!answer.ok && !/op_already_exists|already funded/.test(await answer.text())) throw new Error(`faucet refused: ${answer.status}`)
     })
   }
