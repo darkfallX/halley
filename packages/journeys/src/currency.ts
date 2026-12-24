@@ -1,6 +1,6 @@
 import { lookAtCoins } from '@orbit/mirror'
 import type { Journey } from './journey.ts'
-import { EURC, ONE, USDC, XLM, bestWay, buyExactly, newAccount, readiness, sellExactly, strictSend, units } from './money.ts'
+import { EURC, ONE, USDC, XLM, bestWay, readiness, sellExactly, strictSend, takeDollar, units } from './money.ts'
 import { AppFault } from './fault.ts'
 
 /** R02. One dollar through Stellar's own exchange, and home again. */
@@ -18,20 +18,19 @@ export const currency: Journey = {
     { name: 'coins', app: 'The real network, read-only', what: 'Check which real dollar coins are what they say, and whether you could get out of them' },
   ],
   async run(trip, { real, coins }) {
-    const who = await newAccount(trip.chain, USDC, EURC)
+    const { who, atoms } = await takeDollar(trip, EURC)
     const me = who.publicKey()
-    await trip.step('dollar', step => buyExactly(step, who, USDC, ONE))
 
     // A market that does not exist is a result, not something to work around.
     const euros = await trip.step('euro', async step => {
-      const { way, raw } = await bestWay(USDC, EURC, { send: ONE })
+      const { way, raw } = await bestWay(USDC, EURC, { send: atoms })
       const { way: xlm } = await bestWay(XLM, EURC, { send: 10n * ONE })
       await step.see({ offered: raw, tenXlmWouldBuy: xlm ? `${units(xlm.receive)} EURC` : 'nothing' })
       if (!way) return void (await step.notHere(`nobody on the test exchange gives euros for a dollar today${xlm ? `, and 10 XLM would buy only ${units(xlm.receive)} EURC` : ''}. The real network has this market, and we watch it there`))
-      return sellExactly(step, who, USDC, EURC, ONE, way)
+      return sellExactly(step, who, USDC, EURC, atoms, way)
     })
 
-    const [from, held] = euros ? [EURC, euros] : [USDC, ONE]
+    const [from, held] = euros ? [EURC, euros] : [USDC, atoms]
     const xlm = await trip.step('out', async step => {
       const { way, raw } = await bestWay(from, XLM, { send: held })
       if (!way) throw new AppFault(`there is no way from ${from.code} to XLM`)
@@ -47,6 +46,8 @@ export const currency: Journey = {
       step.check('it has no offers it could trade against by mistake', 0, ready.ownOffers, 'read')
       return sellExactly(step, who, XLM, USDC, xlm, way)
     })
+
+    trip.handOn(back)
 
     await trip.step('floor', async step => {
       const { way } = await bestWay(USDC, XLM, { send: ONE / 10n })
