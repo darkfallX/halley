@@ -1,4 +1,4 @@
-import { type JourneyInfo, type LegInfo, type OrbitLeg, type Run } from '@orbit/sdk'
+import { type JourneyInfo, type LegInfo, OUR_SIDE, type OrbitLeg, type Run, isOurs } from '@orbit/sdk'
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { halley, isLost, plainly, sentence, useLoad, useNow, useStatus } from '../lib/api.ts'
@@ -205,14 +205,14 @@ function Ended({ run, p, seconds }: { run: Run; p: Progress; seconds: number }) 
     )
   }
   const stop = report?.stoppedAt
-  const failed = journey?.steps.find(s => s.result === 'failed')
-  const leg = orbit?.legs.find(l => l.result === 'stopped')
-  const where = stop?.fault === 'route' ? stop.venueName : failed?.app ?? leg?.name
-  if (!where) return <Dropped run={run} p={p} />
+  const failed = isOurs(journey?.problem) ? undefined : journey?.steps.find(s => s.result === 'failed')
+  const leg = orbit?.legs.find(l => l.result === 'stopped' && !isOurs(l.why))
+  const where = stop?.fault === 'route' ? stop.venueName : failed?.app
+  if (!where && !leg) return <Dropped run={run} p={p} />
   return (
     <>
-      <h1 className="alarm">Stopped at {where}.</h1>
-      <p className="fact">{sentence(stop?.reason ?? failed?.why ?? leg?.why ?? 'it did not go through')}</p>
+      <h1 className="alarm">{where ? `Stopped at ${where}.` : 'One part stopped.'}</h1>
+      <p className="fact">{leg ? `${leg.name}: ${leg.why}.` : sentence(stop?.reason ?? failed?.why ?? 'it did not go through')}</p>
       {report && <p>{coins(report.accounting.returned)} came home, and {coins(report.accounting.leftOver)} is still in the other coin.</p>}
     </>
   )
@@ -220,7 +220,7 @@ function Ended({ run, p, seconds }: { run: Run; p: Progress; seconds: number }) 
 
 /** It ended because of us. Red is only for a dollar that something out there stopped. */
 function Dropped({ run: { report, journey, orbit, route }, p }: { run: Run; p: Progress }) {
-  const why = report?.stoppedAt?.reason ?? journey?.problem ?? orbit?.legs.find(l => l.why)?.why ?? p.reason
+  const why = (report?.stoppedAt?.reason ?? journey?.problem ?? orbit?.legs.find(l => l.why)?.why ?? p.reason)?.replace(OUR_SIDE, '')
   const passed = p.steps.filter(isOver).length
   return (
     <>
@@ -252,7 +252,7 @@ function Legs({ run, progress }: { run: Run; progress: Progress }) {
         {legs.map(l => (
           <li key={l.id}>
             <div><b>{l.name}</b>{l.carries && <span className="tag gold">carries the dollar</span>}</div>
-            <span>{l.result ?? l.child?.state}{l.why ? `: ${l.why}` : ''}</span>
+            <span>{isOurs(l.why) ? 'dropped by us' : l.result ?? l.child?.state}{l.why ? `: ${l.why.replace(OUR_SIDE, '')}` : ''}</span>
             {l.child && run.orbit && <Link className="tx" to={`/receipt/${l.child.id}`}>Receipt</Link>}
           </li>
         ))}
