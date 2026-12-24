@@ -24,7 +24,6 @@ export async function siteRoutes(app: FastifyInstance, folder: string) {
   }
   await app.register(files, {
     root,
-    wildcard: false,
     cacheControl: false,
     setHeaders(reply, path) {
       const named = path.replaceAll('\\', '/')
