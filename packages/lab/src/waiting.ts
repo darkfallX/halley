@@ -142,7 +142,7 @@ export const lostAnswer: Scenario = {
   expect: 'The careless buyer orders again and pays twice. Halley asks for the same order and pays once',
   touches: 'A new test shop, and a small web service that runs only during this experiment',
   seconds: 70,
-  limits: ['The shop is our own stand-in. The payment services in the plan (x402 and MPP) come with the real apps.'],
+  limits: ['The shop is our own stand-in. The real payment services, x402 and MPP, are in trip R06.'],
   async run(b) {
     const seller = await b.account('the shop')
     const shop = await b.create('lab-shop', 'shop', address(seller.publicKey()), address(b.usd), i128(UNIT))
