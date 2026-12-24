@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vite
 import { openStore, type Store } from '@orbit/db'
 import type { JourneyReport } from '@orbit/sdk'
 import type { Chain } from '@orbit/stellar'
-import { JOURNEYS, finishCrossings, sealJourney, verifyJourney } from '../src/index.ts'
+import { JOURNEYS, finishCrossings, sealJourney, stepsOf, verifyJourney } from '../src/index.ts'
 import { canCross, forwardTo } from '../src/crossing.ts'
 import { Passkey, compact } from '../src/passkey.ts'
 import { Trip } from '../src/trip.ts'
@@ -148,4 +148,22 @@ it('checks a trip against public records, and catches every kind of lie', async 
   const files = sealJourney(report([xlm, usdc]), [], privateKey)
   const edited = { ...files, 'journey.json': files['journey.json']!.replace('20000000', '30000000') }
   expect((await verifyJourney(edited, { evidenceKey })).filter(r => r.verdict === 'mismatch').map(r => r.what)).toEqual(['journey.json'])
+})
+
+it('hands on at most one dollar, and admits it when the dollar never came back', async () => {
+  const trip = await run()
+  expect(() => trip.handOn(1n)).toThrow('no dollar arrived')
+  trip.arrived(me, 10_000_000n)
+  for (const name of ['one', 'two']) await trip.step(name, async () => {})
+  trip.handOn(181_024_181n) // test prices turned one dollar into eighteen
+  expect((await trip.finish(null)).dollar).toEqual({ account: me, arrived: '10000000', left: '10000000', setAside: '171024181' })
+})
+it('leaves the dollar unaccounted for when a trip stops half way', async () => {
+  const trip = await run()
+  trip.arrived(me, 9_000_000n)
+  expect((await trip.finish(new Error('x'))).dollar).toEqual({ account: me, arrived: '9000000', left: null, setAside: '0' })
+})
+it('gives a borrowed dollar back, and only then', () => {
+  const bridge = JOURNEYS.find(j => j.id === 'R05')!
+  expect([stepsOf(bridge, false).at(-1)!.name, stepsOf(bridge, true).at(-1)!.name]).toEqual(['twice', 'give-back'])
 })
