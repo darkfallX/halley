@@ -1,6 +1,14 @@
 import { readFile, readdir } from 'node:fs/promises'
 import { Keypair, StrKey } from '@stellar/stellar-sdk'
-import { type TransferEvent, addressToField, buildTransferWitness, generateKeys, hexToBytes, pointFromBytes, pointToBytes } from 'stellar-confidential-token-sdk'
+import {
+  type TransferEvent,
+  addressToField,
+  buildTransferWitness,
+  generateKeys,
+  hexToBytes,
+  pointFromBytes,
+  pointToBytes,
+} from 'stellar-confidential-token-sdk'
 import { expect, it, vi } from 'vitest'
 import { CHECKING_KEYS, PrivateToken, PrivateWallet, Reader, newAuditor, patiently } from '../src/index.ts'
 
@@ -52,15 +60,40 @@ it('asks a new question every time', () => {
 
 it('waits for a provider that lags, and gives up on one that is broken', async () => {
   let ledger = 0
-  expect(await patiently(async () => ++ledger, n => n >= 4, 0)).toBe(4)
+  expect(
+    await patiently(
+      async () => ++ledger,
+      n => n >= 4,
+      0,
+    ),
+  ).toBe(4)
   let tries = 0
-  await expect(patiently(async () => { tries++; throw new Error('down') }, () => true, 0)).rejects.toThrow('down')
+  await expect(
+    patiently(
+      async () => {
+        tries++
+        throw new Error('down')
+      },
+      () => true,
+      0,
+    ),
+  ).rejects.toThrow('down')
   expect(tries).toBe(5)
-  await expect(patiently(async () => 1, () => false, 0)).rejects.toThrow('stuck')
+  await expect(
+    patiently(
+      async () => 1,
+      () => false,
+      0,
+    ),
+  ).rejects.toThrow('stuck')
 })
 
 it('uses the same three rules that OpenZeppelin published', () => {
-  expect(CHECKING_KEYS.map(k => `${k.number} ${k.name} ${k.sha256.slice(0, 12)}`)).toEqual(['0 Register f994f89b761f', '1 Withdraw 9af904154ad8', '2 Transfer cd77164631a3'])
+  expect(CHECKING_KEYS.map(k => `${k.number} ${k.name} ${k.sha256.slice(0, 12)}`)).toEqual([
+    '0 Register f994f89b761f',
+    '1 Withdraw 9af904154ad8',
+    '2 Transfer cd77164631a3',
+  ])
 })
 
 it('stays apart: only the private trip may use it', async () => {
@@ -68,6 +101,7 @@ it('stays apart: only the private trip may use it', async () => {
   for (const root of ['packages', 'apps'])
     for (const name of await readdir(root))
       for (const file of await readdir(`${root}/${name}/src`))
-        if (file.endsWith('.ts') && /@orbit\/private|confidential-token-sdk/.test(await readFile(`${root}/${name}/src/${file}`, 'utf8'))) users.push(`${name}/src/${file}`)
+        if (file.endsWith('.ts') && /@orbit\/private|confidential-token-sdk/.test(await readFile(`${root}/${name}/src/${file}`, 'utf8')))
+          users.push(`${name}/src/${file}`)
   expect(users.sort()).toEqual(['journeys/src/privacy.ts', 'private/src/index.ts'])
 })

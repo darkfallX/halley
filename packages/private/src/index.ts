@@ -76,7 +76,8 @@ function withProver<T>(make: () => CircuitProver, work: (prover: CircuitProver) 
     const prover = make()
     try {
       const answer = await work(prover)
-      if (sha256(readFileSync(`${NUMBERS}/bn254_g2.dat`)) !== NUMBERS_ARE) throw new Error(`${NUMBERS} holds different numbers from the ones Aztec published. Delete that folder and try again`)
+      if (sha256(readFileSync(`${NUMBERS}/bn254_g2.dat`)) !== NUMBERS_ARE)
+        throw new Error(`${NUMBERS} holds different numbers from the ones Aztec published. Delete that folder and try again`)
       return answer
     } finally {
       await prover.destroy()
@@ -85,11 +86,19 @@ function withProver<T>(make: () => CircuitProver, work: (prover: CircuitProver) 
   line = mine.catch(() => {})
   return mine
 }
-const proofOf = (circuit: CircuitName, inputs: Record<string, string>) => withProver(() => new CircuitProver(loadCircuit(circuit)), async p => (await p.prove(inputs)).proof)
+const proofOf = (circuit: CircuitName, inputs: Record<string, string>) =>
+  withProver(
+    () => new CircuitProver(loadCircuit(circuit)),
+    async p => (await p.prove(inputs)).proof,
+  )
 const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex')
 
 /** The keys the checking contract must hold, or it would be checking something other than what this library proves. */
-export const CHECKING_KEYS = (['Register', 'Withdraw', 'Transfer'] as const).map((name, number) => ({ name, number, sha256: sha256(readFileSync(inLibrary(`vks/${name.toLowerCase()}.vk.bin`))) }))
+export const CHECKING_KEYS = (['Register', 'Withdraw', 'Transfer'] as const).map((name, number) => ({
+  name,
+  number,
+  sha256: sha256(readFileSync(inLibrary(`vks/${name.toLowerCase()}.vk.bin`))),
+}))
 export { sha256 }
 const point = (hex: string): Point => pointFromBytes(hexToBytes(hex))
 
@@ -131,7 +140,16 @@ export class Reader {
   async read(token: PrivateToken, shown: DisclosureBundle): Promise<{ amount: bigint } | { refused: string }> {
     const pinned = JSON.parse(readFileSync(inLibrary('disclosure/disclose_recipient.vk.json'), 'utf8')) as { vkBase64: string }
     try {
-      const { amount } = await withProver(disclosing, prover => verifyDisclosure({ client: token.client, bundle: shown, request: this.request, keys: this.#keys, prover, pinnedVk: Buffer.from(pinned.vkBase64, 'base64') }))
+      const { amount } = await withProver(disclosing, prover =>
+        verifyDisclosure({
+          client: token.client,
+          bundle: shown,
+          request: this.request,
+          keys: this.#keys,
+          prover,
+          pinnedVk: Buffer.from(pinned.vkBase64, 'base64'),
+        }),
+      )
       return { amount }
     } catch (error) {
       if (error instanceof DisclosureVerifyError) return { refused: error.stage }
@@ -148,7 +166,7 @@ export class PrivateToken {
   readonly from: number
   /** The newest ledger we know something happened in. An answer from before it would be wrong. */
   readonly seen: () => number
-  constructor(o: { id: string; rpc: string; passphrase: string; /** The ledger it was made in. */ since: number; seen: () => number }) {
+  constructor(o: { id: string; rpc: string; passphrase: string /** The ledger it was made in. */; since: number; seen: () => number }) {
     this.id = o.id
     this.seen = o.seen
     this.from = o.since
@@ -156,7 +174,10 @@ export class PrivateToken {
   }
   /** What anyone can see of one transfer. */
   async transfer(hash: string): Promise<TransferEvent> {
-    const { events } = await patiently(() => fetchEvents(this.client, { startLedger: this.from }), got => got.latestLedger >= this.seen())
+    const { events } = await patiently(
+      () => fetchEvents(this.client, { startLedger: this.from }),
+      got => got.latestLedger >= this.seen(),
+    )
     const found = events.find(e => e.txHash === hash && e.type === 'transfer')
     if (!found) throw new Error(`no private transfer in ${hash}`)
     return found as TransferEvent
@@ -195,10 +216,24 @@ export class PrivateWallet {
 
   /** `invent` is for a test: it claims to own that much more than is true, and makes a real proof of the lie. */
   async pay(to: string, atoms: bigint, auditorKey: string, invent = 0n): Promise<{ call: Call; changed: Call }> {
-    const [{ v, r }, { account: other }] = await Promise.all([this.#mine(), patiently(() => this.#token.client.confidentialBalanceAt(to), got => got.latestLedger >= this.#token.seen())])
+    const [{ v, r }, { account: other }] = await Promise.all([
+      this.#mine(),
+      patiently(
+        () => this.#token.client.confidentialBalanceAt(to),
+        got => got.latestLedger >= this.#token.seen(),
+      ),
+    ])
     if (!other) throw new Error(`${to} has not opened a private balance`)
     const auditor = point(auditorKey)
-    const w = buildTransferWitness({ keys: this.#keys, v: v + invent, r, amount: atoms, pvkB: other.viewingPublicKey, kAudR: auditor, kAudS: auditor })
+    const w = buildTransferWitness({
+      keys: this.#keys,
+      v: v + invent,
+      r,
+      amount: atoms,
+      pvkB: other.viewingPublicKey,
+      kAudR: auditor,
+      kAudS: auditor,
+    })
     const proof = await proofOf('transfer', w.inputs)
     const lie = { ...w, payload: { ...w.payload, cTransfer: commit(atoms + 1n, w.recipientView.rTransfer) } }
     const as = (said: typeof w) => this.#call((c, s) => submitTransfer(c, s, this.address, to, said, proof))
@@ -219,10 +254,17 @@ export class PrivateWallet {
   /** Everything that must never leave this wallet. Used only to search our own reports for it. */
   secrets = () => [this.#keys.sk, this.#keys.vk]
 
-  #sync = () => patiently(() => this.#book.sync(), state => state.syncedLedger >= this.#token.seen())
+  #sync = () =>
+    patiently(
+      () => this.#book.sync(),
+      state => state.syncedLedger >= this.#token.seen(),
+    )
   async #mine() {
     await this.#sync()
-    return patiently(() => this.#book.spendableForProof(), () => true)
+    return patiently(
+      () => this.#book.spendableForProof(),
+      () => true,
+    )
   }
   async #call(submit: (client: ChainClient, signer: Signer) => Promise<InvokeResult>): Promise<Call> {
     let call: Call | null = null
