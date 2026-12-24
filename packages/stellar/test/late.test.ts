@@ -4,7 +4,8 @@ import { Chain, Refused } from '../src/index.ts'
 
 const me = Keypair.random()
 const account = { val: { type: 'account', value: { seqNum: 7n } } }
-const answer = (type: 'txTooLate' | 'txBadSeq') => ({ status: 'ERROR', errorResult: xdr.TransactionResult.fromXDR(`AAAAAAAAAGT////${type === 'txTooLate' ? '9' : '7'}AAAAAA==`, 'base64') })
+const CODES = { txTooLate: '9', txBadSeq: '7', txBadAuth: '6', txNoAccount: '4' }
+const answer = (type: keyof typeof CODES) => ({ status: 'ERROR', errorResult: xdr.TransactionResult.fromXDR(`AAAAAAAAAGT////${CODES[type]}AAAAAA==`, 'base64') })
 /** Turns the first transaction away with `first`, takes the rest, and knows only the transactions that landed. */
 function network(first: ReturnType<typeof answer> | null, firstLanded: boolean, ledger = () => 9) {
   const sent: string[] = []
@@ -49,10 +50,23 @@ it('sends the same transaction again when the network drops it', async () => {
   }
 })
 
+it('sends the same transaction again when a machine that lags behind does not know the account yet', async () => {
+  const { chain, sent } = network(answer('txNoAccount'), false)
+  expect((await pay(chain)).ledger).toBe(5)
+  expect(sent).toHaveLength(2)
+  expect(sent[1]).toBe(sent[0])
+})
+
+it('does not call a payment refused when its number was used up by its own first try', async () => {
+  const { chain, sent } = network(answer('txBadSeq'), true)
+  expect((await pay(chain)).hash).toBe(sent[0])
+  expect(new Set(sent).size).toBe(1)
+})
+
 it('names any other rejection and does not try again', async () => {
-  const { chain, sent } = network(answer('txBadSeq'), false)
-  await expect(pay(chain)).rejects.toThrow(/txBadSeq/)
-  await expect(pay(network(answer('txBadSeq'), false).chain)).rejects.toBeInstanceOf(Refused)
+  const { chain, sent } = network(answer('txBadAuth'), false)
+  await expect(pay(chain)).rejects.toThrow(/txBadAuth/)
+  await expect(pay(network(answer('txBadAuth'), false).chain)).rejects.toBeInstanceOf(Refused)
   expect(sent).toHaveLength(1)
 })
 

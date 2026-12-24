@@ -150,7 +150,10 @@ export class Chain {
       // Too late to send, but an earlier try may have got through before its answer was lost. So look it up.
       const why = sent.errorResult?.result.type
       if (why === 'txTooLate') break
-      if (sent.status === 'ERROR') throw new Refused(`the network rejected ${signed.hash}: ${why ?? 'no detail'}`)
+      // This machine may lag behind and not know a new account yet, or an earlier try landed and used up the number.
+      // Neither proves that the payment failed, so send the same bytes again and then look it up.
+      const unsure = why === 'txNoAccount' || why === 'txBadSeq'
+      if (sent.status === 'ERROR' && !unsure) throw new Refused(`the network rejected ${signed.hash}: ${why ?? 'no detail'}`)
       if (wait > 8) break
       await sleep(wait * 1000)
     }
