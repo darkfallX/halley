@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
-import { Keypair } from '@stellar/stellar-sdk'
+import { Keypair, TransactionBuilder } from '@stellar/stellar-sdk'
 import {
   Books, type Campaign, type Denial, type Evidence, type Holdings, type HorizonAccount, NOBODY, type Plan, ROUTES, Signer, campaignDigest, deny, evidenceDigest, floorOf, holdingsOf, isOpen, planDigest, readCampaign,
   review, totals, write,
@@ -24,7 +24,7 @@ export async function realMoney(what: string | undefined, o: Options) {
   if (what === 'rehearse') throw new Error('say that you know nothing will be sent: pnpm orbit mainnet rehearse --no-broadcast')
   if (what === 'status') return status()
   if (what === 'stop') return stop()
-  if (what === 'verify') return (await import('./practice.ts')).checkPractice(o.bundle)
+  if (what === 'verify') return verify(o.bundle)
   throw new Error('nothing here can send real money. There is: mainnet status, mainnet stop, mainnet rehearse --no-broadcast, mainnet rehearse --testnet, mainnet verify --bundle <file>')
 }
 
@@ -153,6 +153,27 @@ async function rehearse(o: Options) {
   console.log(`\nThe full report for whoever has to approve it: ${file}`)
   // A rehearsal passes when every way to send was stopped. The market itself may say no on a bad day.
   if (differences.length || !asShipped.length || !asProposed.length || attempts.some(a => !a.stopped)) process.exitCode = 1
+}
+
+/** Works everything out again from the file, and asks the real network whether it ever saw the payment. */
+async function verify(file?: string) {
+  if (!file) throw new Error('give the file with --bundle')
+  const r = (await json(file)) as { laps?: unknown; plan?: Plan; campaign?: Campaign; unsignedPayment?: string; fingerprints?: { plan: string; campaign: string }; evidence?: Evidence & { network: Observation } }
+  if (r.laps) return (await import('./practice.ts')).checkPractice(file)
+  if (!r.plan || !r.campaign || !r.unsignedPayment || !r.evidence || !r.fingerprints) throw new Error('this file is not a rehearsal')
+  const { network: seen, ...evidence } = r.evidence
+  const checks: [string, boolean][] = [
+    ['The payment has no signature and is exactly what the plan says', !review(r.unsignedPayment, r.plan).length],
+    ['The plan and the rules have the fingerprints in the report', planDigest(r.plan) === r.fingerprints.plan && campaignDigest(r.campaign) === r.fingerprints.campaign && r.plan.campaign === r.fingerprints.campaign],
+    ['The plan was made from the look at the market in the report', evidenceDigest(evidence) === r.plan.evidence && digest('canary/record', JSON.stringify(seen)) === evidence.record],
+  ]
+  const { watch } = await load()
+  const hash = Buffer.from(TransactionBuilder.fromXDR(r.unsignedPayment, watch.passphrase).hash()).toString('hex')
+  const answer = await new ReadOnlyNetwork(watch).get(`${watch.horizon}/transactions/${hash}`).then(() => 'found', (e: Error) => e.message)
+  if (answer !== 'found' && !answer.endsWith('answered 404')) throw new Error(`we could not find out whether it was ever sent: ${answer}`)
+  checks.push(['The real network has never seen this payment', answer !== 'found'])
+  for (const [what, ok] of checks) console.log(`${ok ? 'ok    ' : 'WRONG '}  ${what}`)
+  if (checks.some(([, ok]) => !ok)) process.exitCode = 1
 }
 
 async function holdingsNow(network: ReadOnlyNetwork, watch: Watch, account: string): Promise<Holdings> {
