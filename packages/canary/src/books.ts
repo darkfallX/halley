@@ -21,7 +21,16 @@ const NEXT: Record<State, State[]> = {
 }
 export type Entry =
   | { type: 'lap'; lap: string; plan: Plan; kind: 'one lap' | 'repeating' }
-  | { type: 'moved'; lap: string; to: Exclude<State, 'reserved'>; hash?: string; bytes?: string; ledger?: number; feePaid?: string; returned?: string }
+  | {
+      type: 'moved'
+      lap: string
+      to: Exclude<State, 'reserved'>
+      hash?: string
+      bytes?: string
+      ledger?: number
+      feePaid?: string
+      returned?: string
+    }
   | { type: 'stopped'; why: string }
   | { type: 'released'; by: string }
 type Line = { n: number; at: number; before: string; entry: Entry }
@@ -73,13 +82,16 @@ export class Books {
     if (text && !text.endsWith('\n')) throw new Error('the books end in the middle of a line')
     let last = ''
     const marks = new Set(['new'])
-    const lines = text.split('\n').slice(0, -1).map((raw, i) => {
-      const line = JSON.parse(raw) as Line
-      if (line.n !== i || line.before !== last) throw new Error(`the books have been changed at line ${i + 1}`)
-      last = digest('canary/books', line)
-      marks.add(last)
-      return line
-    })
+    const lines = text
+      .split('\n')
+      .slice(0, -1)
+      .map((raw, i) => {
+        const line = JSON.parse(raw) as Line
+        if (line.n !== i || line.before !== last) throw new Error(`the books have been changed at line ${i + 1}`)
+        last = digest('canary/books', line)
+        marks.add(last)
+        return line
+      })
     return { lines, last, marks }
   }
 
@@ -92,8 +104,21 @@ export class Books {
       if (entry.type === 'stopped') stopped ??= entry.why
       else if (entry.type === 'released') stopped = null
       else if (entry.type === 'lap') {
-        if (laps.has(entry.lap) || planDigest(entry.plan) !== entry.lap) throw new Error('the books hold a lap that does not match its plan')
-        laps.set(entry.lap, { id: entry.lap, plan: entry.plan, kind: entry.kind, state: 'reserved', at, changedAt: at, hash: null, bytes: null, ledger: null, feePaid: 0n, returned: null })
+        if (laps.has(entry.lap) || planDigest(entry.plan) !== entry.lap)
+          throw new Error('the books hold a lap that does not match its plan')
+        laps.set(entry.lap, {
+          id: entry.lap,
+          plan: entry.plan,
+          kind: entry.kind,
+          state: 'reserved',
+          at,
+          changedAt: at,
+          hash: null,
+          bytes: null,
+          ledger: null,
+          feePaid: 0n,
+          returned: null,
+        })
       } else {
         const lap = laps.get(entry.lap)
         if (!lap || !NEXT[lap.state].includes(entry.to)) throw new Error(`a lap cannot go from ${lap?.state ?? 'nothing'} to ${entry.to}`)
@@ -134,7 +159,12 @@ export class Books {
     }
   }
 
-  move(now: number, lap: string, to: Exclude<State, 'reserved'>, more: Omit<Extract<Entry, { type: 'moved' }>, 'type' | 'lap' | 'to'> = {}) {
+  move(
+    now: number,
+    lap: string,
+    to: Exclude<State, 'reserved'>,
+    more: Omit<Extract<Entry, { type: 'moved' }>, 'type' | 'lap' | 'to'> = {},
+  ) {
     this.write(now, () => ({ type: 'moved', lap, to, ...more }))
   }
   /** Ends all new laps until a person has looked. Laps that are already out are still followed home. */

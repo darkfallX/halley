@@ -47,10 +47,27 @@ export type Grant = { to: 'campaign' | 'lap'; digest: string; by: string; expire
 
 const AMOUNTS = ['principal', 'openExposure', 'dailyTurnover', 'dailyLoss', 'totalLoss', 'feePerLap', 'dailyFees'] as const
 const COUNTS = ['lapLossBps', 'lapsAtOnce', 'laps', 'minutesApart', 'evidenceAgeSeconds', 'secondsToLand'] as const
-const FIELDS = ['enabled', 'id', 'network', 'kind', 'account', 'destination', 'manifest', 'routes', 'startsFrom', 'limits', 'startsAt', 'expiresAt', 'topUps', 'borrowing', 'otherPeoplesMoney']
+const FIELDS = [
+  'enabled',
+  'id',
+  'network',
+  'kind',
+  'account',
+  'destination',
+  'manifest',
+  'routes',
+  'startsFrom',
+  'limits',
+  'startsAt',
+  'expiresAt',
+  'topUps',
+  'borrowing',
+  'otherPeoplesMoney',
+]
 
 const isAddress = (v: unknown) => typeof v === 'string' && StrKey.isValidEd25519PublicKey(v)
-const isTime = (v: unknown) => typeof v === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{3})?Z$/.test(v) && !Number.isNaN(Date.parse(v))
+const isTime = (v: unknown) =>
+  typeof v === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{3})?Z$/.test(v) && !Number.isNaN(Date.parse(v))
 const orNull = (check: (v: unknown) => boolean) => (v: unknown) => v === null || check(v)
 
 /** Reads the file. A missing field, an unknown one or a strange value is an error, never a guess. */
@@ -71,8 +88,14 @@ export function readCampaign(file: unknown): { trust: Trust; campaign: Campaign 
   for (const who of ['account', 'destination']) must(orNull(isAddress)(campaign[who]), `${who} must be a Stellar address or null`)
   must(orNull(v => typeof v === 'string' && /^[0-9a-f]{64}$/.test(v))(campaign.manifest), 'manifest must be a fingerprint or null')
   must(Array.isArray(campaign.routes) && campaign.routes.every(r => typeof r === 'string'), 'routes must be a list of names')
-  must(orNull(v => typeof v === 'string' && /^(new|[0-9a-f]{64})$/.test(v))(from.books), 'startsFrom.books must be a fingerprint, "new" or null')
-  must(orNull(v => typeof v === 'string' && /^\d{1,19}$/.test(v))(from.sequence), 'startsFrom.sequence must be a whole number, as text, or null')
+  must(
+    orNull(v => typeof v === 'string' && /^(new|[0-9a-f]{64})$/.test(v))(from.books),
+    'startsFrom.books must be a fingerprint, "new" or null',
+  )
+  must(
+    orNull(v => typeof v === 'string' && /^\d{1,19}$/.test(v))(from.sequence),
+    'startsFrom.sequence must be a whole number, as text, or null',
+  )
   for (const when of ['startsAt', 'expiresAt']) must(orNull(isTime)(campaign[when]), `${when} must be a UTC time or null`)
   for (const never of ['topUps', 'borrowing', 'otherPeoplesMoney']) must(campaign[never] === false, `${never} can only be false`)
   for (const name of AMOUNTS) {
@@ -84,7 +107,8 @@ export function readCampaign(file: unknown): { trust: Trust; campaign: Campaign 
 }
 
 function object(value: unknown, fields: readonly string[], what: string): Record<string, unknown> {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) throw new Error(`the real-money file is not valid: ${what} is missing`)
+  if (typeof value !== 'object' || value === null || Array.isArray(value))
+    throw new Error(`the real-money file is not valid: ${what} is missing`)
   const wrong = [...fields.filter(f => !(f in value)), ...Object.keys(value).filter(k => !fields.includes(k))]
   if (wrong.length) throw new Error(`the real-money file is not valid: ${what} has missing or unknown fields: ${wrong.join(', ')}`)
   return value as Record<string, unknown>
@@ -92,7 +116,8 @@ function object(value: unknown, fields: readonly string[], what: string): Record
 
 export const campaignDigest = (c: Campaign) => digest('canary/campaign', c)
 /** The exact bytes that a yes is a signature of. */
-export const grantBytes = (g: Omit<Grant, 'signature'>) => Buffer.from(digest('canary/grant', { to: g.to, digest: g.digest, by: g.by, expiresAt: g.expiresAt }), 'hex')
+export const grantBytes = (g: Omit<Grant, 'signature'>) =>
+  Buffer.from(digest('canary/grant', { to: g.to, digest: g.digest, by: g.by, expiresAt: g.expiresAt }), 'hex')
 
 /** Is there a yes from this person, for exactly this, that still counts? */
 export const granted = (grants: Grant[], to: Grant['to'], what: string, by: string, now: number) =>

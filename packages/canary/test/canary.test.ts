@@ -5,8 +5,32 @@ import { join } from 'node:path'
 import { Account, Asset, Keypair, Memo, Operation, TransactionBuilder } from '@stellar/stellar-sdk'
 import { beforeEach, expect, it } from 'vitest'
 import {
-  evidenceDigest, Books, type Campaign, Denied, type Evidence, type Found, type Grant, type Holdings, type Limits, type Network, PASSPHRASE, type Plan, type Rail, Signer, campaignDigest, deny, floorOf, fly, follow,
-  grantBytes, planDigest, readCampaign, recover, review, totals, write,
+  evidenceDigest,
+  Books,
+  type Campaign,
+  Denied,
+  type Evidence,
+  type Found,
+  type Grant,
+  type Holdings,
+  type Limits,
+  type Network,
+  PASSPHRASE,
+  type Plan,
+  type Rail,
+  Signer,
+  campaignDigest,
+  deny,
+  floorOf,
+  fly,
+  follow,
+  grantBytes,
+  planDigest,
+  readCampaign,
+  recover,
+  review,
+  totals,
+  write,
 } from '../src/index.ts'
 
 const [account, approver, operator, thief] = [Keypair.random(), Keypair.random(), Keypair.random(), Keypair.random()]
@@ -17,12 +41,37 @@ const trust = { approver: approver.publicKey(), operator: operator.publicKey() }
 const DOLLAR = 10_000_000n
 
 const limits: Limits = {
-  principal: '10000000', openExposure: '10000000', dailyTurnover: '30000000', dailyLoss: '900000', totalLoss: '1200000', feePerLap: '1000', dailyFees: '3000',
-  lapLossBps: 300, lapsAtOnce: 1, laps: 5, minutesApart: 10, evidenceAgeSeconds: 30, secondsToLand: 60,
+  principal: '10000000',
+  openExposure: '10000000',
+  dailyTurnover: '30000000',
+  dailyLoss: '900000',
+  totalLoss: '1200000',
+  feePerLap: '1000',
+  dailyFees: '3000',
+  lapLossBps: 300,
+  lapsAtOnce: 1,
+  laps: 5,
+  minutesApart: 10,
+  evidenceAgeSeconds: 30,
+  secondsToLand: 60,
 }
 const rules = (more: Partial<Campaign> = {}, tighter: Partial<Limits> = {}): Campaign => ({
-  enabled: true, id: 'test-one', network: 'testnet', kind: 'one lap', account: account.publicKey(), destination: account.publicKey(), manifest, routes: ['C01'], startsFrom: { books: 'new', sequence: '100' }, limits: { ...limits, ...tighter },
-  startsAt: '2026-12-24T00:00:00Z', expiresAt: '2026-12-26T00:00:00Z', topUps: false, borrowing: false, otherPeoplesMoney: false, ...more,
+  enabled: true,
+  id: 'test-one',
+  network: 'testnet',
+  kind: 'one lap',
+  account: account.publicKey(),
+  destination: account.publicKey(),
+  manifest,
+  routes: ['C01'],
+  startsFrom: { books: 'new', sequence: '100' },
+  limits: { ...limits, ...tighter },
+  startsAt: '2026-12-24T00:00:00Z',
+  expiresAt: '2026-12-26T00:00:00Z',
+  topUps: false,
+  borrowing: false,
+  otherPeoplesMoney: false,
+  ...more,
 })
 const yes = (to: Grant['to'], what: string, key: Keypair, expiresAt = '2026-12-26T00:00:00Z'): Grant => {
   const g = { to, digest: what, by: key.publicKey(), expiresAt }
@@ -31,23 +80,61 @@ const yes = (to: Grant['to'], what: string, key: Keypair, expiresAt = '2026-12-2
 
 let books: Books
 let now: number
-let net: { usdc: bigint; xlm: bigint; sequence: bigint; market: bigint; sent: string[]; landed: Map<string, Found>; closed: number; oldest: number; onSend: () => void; lie: Partial<Holdings> }
+let net: {
+  usdc: bigint
+  xlm: bigint
+  sequence: bigint
+  market: bigint
+  sent: string[]
+  landed: Map<string, Found>
+  closed: number
+  oldest: number
+  onSend: () => void
+  lie: Partial<Holdings>
+}
 beforeEach(() => {
   books = new Books(join(mkdtempSync(join(tmpdir(), 'halley-canary-')), 'books.jsonl'))
   now = START
-  net = { usdc: 5n * DOLLAR, xlm: 20n * DOLLAR, sequence: 100n, market: 9_960_000n, sent: [], landed: new Map(), closed: 0, oldest: START / 1_000 - 86_400, onSend: () => {}, lie: {} }
+  net = {
+    usdc: 5n * DOLLAR,
+    xlm: 20n * DOLLAR,
+    sequence: 100n,
+    market: 9_960_000n,
+    sent: [],
+    landed: new Map(),
+    closed: 0,
+    oldest: START / 1_000 - 86_400,
+    onSend: () => {},
+    lie: {},
+  }
 })
 
 /** Behaves like Stellar: runs a payment once, and only in time, in order, and if enough comes home. */
 const rail = (network: Network = 'testnet'): Rail => ({
   network,
-  holdings: async who => ({ at: now, theirClock: now, account: who, usdc: String(net.usdc), spendableXlm: String(net.xlm), sequence: String(net.sequence), frozen: false, othersCanSign: false, ...net.lie }),
+  holdings: async who => ({
+    at: now,
+    theirClock: now,
+    account: who,
+    usdc: String(net.usdc),
+    spendableXlm: String(net.xlm),
+    sequence: String(net.sequence),
+    frozen: false,
+    othersCanSign: false,
+    ...net.lie,
+  }),
   async send(bytes) {
     net.sent.push(bytes)
     net.onSend()
     const tx = TransactionBuilder.fromXDR(bytes, PASSPHRASE[network])
     const hash = Buffer.from(tx.hash()).toString('hex')
-    if (!('sequence' in tx) || net.landed.has(hash) || BigInt(tx.sequence) !== net.sequence + 1n || now / 1_000 > Number(tx.timeBounds!.maxTime)) return
+    if (
+      !('sequence' in tx) ||
+      net.landed.has(hash) ||
+      BigInt(tx.sequence) !== net.sequence + 1n ||
+      now / 1_000 > Number(tx.timeBounds!.maxTime)
+    )
+      return
     const step = tx.operations[0] as Operation.PathPaymentStrictSend
     const [amount, least] = [step.sendAmount, step.destMin].map(t => BigInt(t.replace('.', '')))
     net.sequence++
@@ -61,22 +148,62 @@ const rail = (network: Network = 'testnet'): Rail => ({
 const wait = async (ms: number) => (now += ms)
 
 const saw = (more: Partial<Evidence> = {}): Evidence => {
-  return { at: now, route: 'C01', amount: String(DOLLAR), safe: true, why: null, returned: '9960000', changed: [], problems: [], record: 'dd'.repeat(32), ...more }
+  return {
+    at: now,
+    route: 'C01',
+    amount: String(DOLLAR),
+    safe: true,
+    why: null,
+    returned: '9960000',
+    changed: [],
+    problems: [],
+    record: 'dd'.repeat(32),
+    ...more,
+  }
 }
 const planFor = (campaign: Campaign, evidence: Evidence, more: Partial<Plan> = {}): Plan => ({
-  network: campaign.network, campaign: campaignDigest(campaign), route: 'C01', account: account.publicKey(), destination: account.publicKey(), issuers,
-  amount: String(DOLLAR), floor: String(floorOf(DOLLAR, 300)), maxFee: '1000', sequence: String(net.sequence + 1n), notAfter: Math.floor(now / 1_000) + 60, evidence: evidenceDigest(evidence), ...more,
+  network: campaign.network,
+  campaign: campaignDigest(campaign),
+  route: 'C01',
+  account: account.publicKey(),
+  destination: account.publicKey(),
+  issuers,
+  amount: String(DOLLAR),
+  floor: String(floorOf(DOLLAR, 300)),
+  maxFee: '1000',
+  sequence: String(net.sequence + 1n),
+  notAfter: Math.floor(now / 1_000) + 60,
+  evidence: evidenceDigest(evidence),
+  ...more,
 })
-function flight(campaign = rules(), o: { plan?: Partial<Plan>; evidence?: Partial<Evidence>; grants?: (p: Plan) => Grant[]; key?: Keypair } = {}) {
+function flight(
+  campaign = rules(),
+  o: { plan?: Partial<Plan>; evidence?: Partial<Evidence>; grants?: (p: Plan) => Grant[]; key?: Keypair } = {},
+) {
   const evidence = saw(o.evidence)
   const plan = planFor(campaign, evidence, o.plan)
   const grants = o.grants?.(plan) ?? [yes('campaign', campaignDigest(campaign), approver), yes('lap', planDigest(plan), operator)]
-  return { rail: rail(), signer: new Signer({ network: 'testnet', key: o.key ?? account, trust, books }), books, campaign, trust, grants, manifest, evidence, plan, clock: () => now, wait }
+  return {
+    rail: rail(),
+    signer: new Signer({ network: 'testnet', key: o.key ?? account, trust, books }),
+    books,
+    campaign,
+    trust,
+    grants,
+    manifest,
+    evidence,
+    plan,
+    clock: () => now,
+    wait,
+  }
 }
 /** Which rules said no. Nothing may have been signed, sent or set aside. */
 async function refused(f: ReturnType<typeof flight>) {
   const before = books.read().laps.length
-  const error = await fly(f).then(() => null, (e: Error) => e)
+  const error = await fly(f).then(
+    () => null,
+    (e: Error) => e,
+  )
   expect(error).toBeInstanceOf(Denied)
   expect(net.sent).toEqual([])
   expect(books.read().laps.length).toBe(before)
@@ -101,18 +228,67 @@ async function ourCode() {
 it('ships switched off: no owner, no account, no route, and every limit at zero', async () => {
   const { trust: people, campaign } = readCampaign(JSON.parse(await readFile('config/mainnet/real-money.json', 'utf8')))
   expect(people).toEqual({ approver: null, operator: null })
-  expect(campaign).toMatchObject({ enabled: false, network: 'mainnet', account: null, destination: null, manifest: null, routes: [], startsAt: null, expiresAt: null })
+  expect(campaign).toMatchObject({
+    enabled: false,
+    network: 'mainnet',
+    account: null,
+    destination: null,
+    manifest: null,
+    routes: [],
+    startsAt: null,
+    expiresAt: null,
+  })
   expect(Object.values(campaign.limits).map(Number)).toEqual(Array(13).fill(0))
   const evidence = saw()
-  const no = deny({ campaign, trust: people, grants: [], manifest, plan: planFor(campaign, evidence), evidence, holdings: await rail().holdings(account.publicKey()), books: books.read(), now })
-  expect([...new Set(no.map(r => r.rule))].sort()).toEqual(['account', 'amount', 'approval', 'at once', 'books', 'campaign', 'dates', 'deadline', 'evidence', 'exposure', 'fee', 'floor', 'loss', 'manifest', 'people', 'receiver', 'route', 'switch', 'turnover'])
+  const no = deny({
+    campaign,
+    trust: people,
+    grants: [],
+    manifest,
+    plan: planFor(campaign, evidence),
+    evidence,
+    holdings: await rail().holdings(account.publicKey()),
+    books: books.read(),
+    now,
+  })
+  expect([...new Set(no.map(r => r.rule))].sort()).toEqual([
+    'account',
+    'amount',
+    'approval',
+    'at once',
+    'books',
+    'campaign',
+    'dates',
+    'deadline',
+    'evidence',
+    'exposure',
+    'fee',
+    'floor',
+    'loss',
+    'manifest',
+    'people',
+    'receiver',
+    'route',
+    'switch',
+    'turnover',
+  ])
 })
 
 it('stays off when only the switch is turned on', async () => {
   const { trust: people, campaign: off } = readCampaign(JSON.parse(await readFile('config/mainnet/real-money.json', 'utf8')))
   const campaign = { ...off, enabled: true }
   const evidence = saw()
-  const no = deny({ campaign, trust: people, grants: [], manifest, plan: planFor(campaign, evidence), evidence, holdings: null, books: books.read(), now })
+  const no = deny({
+    campaign,
+    trust: people,
+    grants: [],
+    manifest,
+    plan: planFor(campaign, evidence),
+    evidence,
+    holdings: null,
+    books: books.read(),
+    now,
+  })
   expect(no.length).toBeGreaterThan(15)
 })
 
@@ -136,13 +312,28 @@ it('will not use rules for one network on a plan for another', async () => {
   const evidence = saw()
   const plan = planFor(campaign, evidence, { network: 'testnet' })
   const grants = [yes('campaign', campaignDigest(campaign), approver), yes('lap', planDigest(plan), operator)]
-  const no = deny({ campaign, trust, grants, manifest, plan, evidence, holdings: await rail().holdings(account.publicKey()), books: books.read(), now })
+  const no = deny({
+    campaign,
+    trust,
+    grants,
+    manifest,
+    plan,
+    evidence,
+    holdings: await rail().holdings(account.publicKey()),
+    books: books.read(),
+    now,
+  })
   expect(no.map(r => r.rule)).toEqual(['network'])
 })
 
 it('is a sealed package: no network, no key store, and nothing but the command line uses it', async () => {
   const text = (await Promise.all((await readdir('packages/canary/src')).map(f => readFile(`packages/canary/src/${f}`, 'utf8')))).join('\n')
-  expect([...new Set([...text.matchAll(/from '([^.'][^']*)'/g)].map(m => m[1]))].sort()).toEqual(['@orbit/domain', '@stellar/stellar-sdk', 'node:fs', 'node:path'])
+  expect([...new Set([...text.matchAll(/from '([^.'][^']*)'/g)].map(m => m[1]))].sort()).toEqual([
+    '@orbit/domain',
+    '@stellar/stellar-sdk',
+    'node:fs',
+    'node:path',
+  ])
   expect(text).not.toMatch(/fetch\(|https?:|import\(|require\(|process\.env|fromSecret|Keypair\.random|rpc\./)
   const users = (await ourCode()).filter(f => f.text.includes('@orbit/canary')).map(f => f.path.split('/', 2).join('/'))
   expect([...new Set(users)]).toEqual(['apps/cli'])
@@ -155,7 +346,12 @@ it('no file in this project can both name the real network and send', async () =
     if (/\.(sendTransaction|submitTransaction|submitAsyncTransaction)\(/.test(text)) sends.push(path)
   }
   // A new file on either list is a decision somebody has to make on purpose, here.
-  expect(sends.sort()).toEqual(['apps/cli/src/crash-drill.ts', 'apps/cli/src/practice.ts', 'packages/lab/src/doomed-worker.ts', 'packages/stellar/src/index.ts'])
+  expect(sends.sort()).toEqual([
+    'apps/cli/src/crash-drill.ts',
+    'apps/cli/src/practice.ts',
+    'packages/lab/src/doomed-worker.ts',
+    'packages/stellar/src/index.ts',
+  ])
   expect(names).toContain('packages/canary/src/campaign.ts')
   expect(names.filter(n => sends.includes(n))).toEqual([])
   // The commands about real money load no keys and nothing that sends, except for the practice flight on the test network.
@@ -174,7 +370,8 @@ it('refuses a file with a missing, unknown or strange value', async () => {
   expect(bad(f => delete f.campaign.expiresAt)).toThrow('expiresAt')
   expect(bad(f => (f.campaign.maxLoss = '1'))).toThrow('maxLoss')
   expect(bad(f => (f.campaign.limits.principal = 1))).toThrow('principal')
-  for (const text of ['-1', '1.5', '1e9', '']) expect(bad(f => (f.campaign.limits.principal = text))).toThrow('not a whole base-unit amount')
+  for (const text of ['-1', '1.5', '1e9', ''])
+    expect(bad(f => (f.campaign.limits.principal = text))).toThrow('not a whole base-unit amount')
   expect(bad(f => (f.campaign.limits.laps = 1.5))).toThrow('laps')
   expect(bad(f => (f.campaign.topUps = true))).toThrow('can only be false')
   expect(bad(f => (f.campaign.borrowing = true))).toThrow('can only be false')
@@ -190,7 +387,14 @@ it('flies one approved lap home and accounts for every coin', async () => {
   const lap = await fly(flight())
   expect(lap).toMatchObject({ state: 'reconciled', returned: 9_960_000n, feePaid: 100n, ledger: 7 })
   expect(states).toEqual(['submitted']) // it was in the books before it was sent
-  expect(totals(books.read().laps, 'testnet', now)).toEqual({ open: 0, exposure: 0n, dayTurnover: DOLLAR, dayLoss: 40_000n, totalLoss: 40_000n, dayFees: 100n })
+  expect(totals(books.read().laps, 'testnet', now)).toEqual({
+    open: 0,
+    exposure: 0n,
+    dayTurnover: DOLLAR,
+    dayLoss: 40_000n,
+    totalLoss: 40_000n,
+    dayFees: 100n,
+  })
 })
 
 it('a campaign for one lap is used up by one lap', async () => {
@@ -217,7 +421,11 @@ const cases: [string, () => ReturnType<typeof flight>, string[]][] = [
   ['a zero limit', () => flight(rules({}, { principal: '0' })), ['amount']],
   ['a zero loss limit', () => flight(rules({}, { dailyLoss: '0' })), ['loss']],
   ['a zero fee limit', () => flight(rules({}, { feePerLap: '0' })), ['fee']],
-  ['too much money', () => flight(rules(), { plan: { amount: '10000001', floor: '9700001' }, evidence: { amount: '10000001' } }), ['amount', 'exposure']],
+  [
+    'too much money',
+    () => flight(rules(), { plan: { amount: '10000001', floor: '9700001' }, evidence: { amount: '10000001' } }),
+    ['amount', 'exposure'],
+  ],
   ['an amount of nothing', () => flight(rules(), { plan: { amount: '0', floor: '0' }, evidence: { amount: '0' } }), ['amount']],
   ['a bigger loss than allowed', () => flight(rules(), { plan: { floor: '9699999' } }), ['floor']],
   ['a bigger fee than allowed', () => flight(rules(), { plan: { maxFee: '1001' } }), ['fee']],
@@ -225,29 +433,72 @@ const cases: [string, () => ReturnType<typeof flight>, string[]][] = [
   ['another account', () => flight(rules(), { plan: { account: thief.publicKey() } }), ['account']],
   ['a route nobody approved', () => flight(rules(), { plan: { route: 'C02' }, evidence: { route: 'C02' } }), ['route']],
   ['a payment that stays good too long', () => flight(rules(), { plan: { notAfter: START / 1_000 + 61 } }), ['deadline']],
-  ['a longer deadline than any campaign may give', () => flight(rules({}, { secondsToLand: 9_999 }), { plan: { notAfter: START / 1_000 + 121 } }), ['deadline']],
+  [
+    'a longer deadline than any campaign may give',
+    () => flight(rules({}, { secondsToLand: 9_999 }), { plan: { notAfter: START / 1_000 + 121 } }),
+    ['deadline'],
+  ],
   ['an old look at the market', () => flight(rules(), { evidence: { at: START - 31_000 } }), ['evidence']],
   ['a look from the future', () => flight(rules(), { evidence: { at: START + 1_000 } }), ['evidence']],
   ['a payment with the wrong number', () => flight(rules(), { plan: { sequence: '105' } }), ['balance']],
   ['an unsafe market', () => flight(rules(), { evidence: { safe: false, why: 'it would lose 4%' } }), ['market']],
-  ['a market nobody could read', () => flight(rules(), { evidence: { safe: false, returned: null, problems: ['Horizon: no answer'] } }), ['evidence', 'market']],
+  [
+    'a market nobody could read',
+    () => flight(rules(), { evidence: { safe: false, returned: null, problems: ['Horizon: no answer'] } }),
+    ['evidence', 'market'],
+  ],
   ['a market that would pay less than the payment allows', () => flight(rules(), { evidence: { returned: '9699999' } }), ['market']],
   ['changed code', () => flight(rules(), { evidence: { changed: ['reflector'] } }), ['code']],
   ['a changed list of coins', () => flight(rules({ manifest: 'bb'.repeat(32) })), ['manifest']],
   ['other rules than the plan was made for', () => flight(rules(), { plan: { campaign: 'cc'.repeat(32) } }), ['campaign']],
   ['no approval of the rules', () => flight(rules(), { grants: p => [yes('lap', planDigest(p), operator)] }), ['approval']],
   ['no approval of this lap', () => flight(rules(), { grants: p => [yes('campaign', p.campaign, approver)] }), ['approval']],
-  ['approvals by strangers', () => flight(rules(), { grants: p => [yes('campaign', p.campaign, thief), yes('lap', planDigest(p), thief)] }), ['approval']],
-  ['the operator approving their own rules', () => flight(rules(), { grants: p => [yes('campaign', p.campaign, operator), yes('lap', planDigest(p), operator)] }), ['approval']],
-  ['approvals that ran out', () => flight(rules(), { grants: p => [yes('campaign', p.campaign, approver, '2026-12-24T17:00:00Z'), yes('lap', planDigest(p), operator, '2026-12-24T17:00:00Z')] }), ['approval']],
-  ['an approval with a later end written over it', () => flight(rules(), { grants: p => [{ ...yes('campaign', p.campaign, approver, '2026-12-24T17:00:00Z'), expiresAt: '2026-12-26T00:00:00Z' }, yes('lap', planDigest(p), operator)] }), ['approval']],
+  [
+    'approvals by strangers',
+    () => flight(rules(), { grants: p => [yes('campaign', p.campaign, thief), yes('lap', planDigest(p), thief)] }),
+    ['approval'],
+  ],
+  [
+    'the operator approving their own rules',
+    () => flight(rules(), { grants: p => [yes('campaign', p.campaign, operator), yes('lap', planDigest(p), operator)] }),
+    ['approval'],
+  ],
+  [
+    'approvals that ran out',
+    () =>
+      flight(rules(), {
+        grants: p => [
+          yes('campaign', p.campaign, approver, '2026-12-24T17:00:00Z'),
+          yes('lap', planDigest(p), operator, '2026-12-24T17:00:00Z'),
+        ],
+      }),
+    ['approval'],
+  ],
+  [
+    'an approval with a later end written over it',
+    () =>
+      flight(rules(), {
+        grants: p => [
+          { ...yes('campaign', p.campaign, approver, '2026-12-24T17:00:00Z'), expiresAt: '2026-12-26T00:00:00Z' },
+          yes('lap', planDigest(p), operator),
+        ],
+      }),
+    ['approval'],
+  ],
 ]
 it.each(cases)('says no to %s', async (_, make, rule) => {
   expect((await refused(make())).sort()).toEqual(rule)
 })
 
 it('says no when the account is not as planned', async () => {
-  for (const lie of [{ frozen: true }, { othersCanSign: true }, { usdc: '9999999' }, { spendableXlm: '999' }, { account: thief.publicKey() }, { at: START - 61_000, theirClock: START - 61_000 }]) {
+  for (const lie of [
+    { frozen: true },
+    { othersCanSign: true },
+    { usdc: '9999999' },
+    { spendableXlm: '999' },
+    { account: thief.publicKey() },
+    { at: START - 61_000, theirClock: START - 61_000 },
+  ]) {
     net.lie = lie
     expect([lie, await refused(flight())]).toEqual([lie, ['balance']])
   }
@@ -273,7 +524,10 @@ it('needs three different people: approver, operator and paying account', async 
 
 it('one rule that says no is enough for the signer too, whoever asks it', () => {
   const f = flight()
-  const ask = (change: Partial<Parameters<Signer['sign']>[0]> = {}) => () => f.signer.sign({ bytes: write(f.plan), plan: f.plan, campaign: f.campaign, grants: f.grants, now, ...change })
+  const ask =
+    (change: Partial<Parameters<Signer['sign']>[0]> = {}) =>
+    () =>
+      f.signer.sign({ bytes: write(f.plan), plan: f.plan, campaign: f.campaign, grants: f.grants, now, ...change })
   expect(ask()).toThrow('no money has been set aside')
   books.write(now, () => ({ type: 'lap', lap: planDigest(f.plan), plan: f.plan, kind: 'one lap' }))
   expect(ask({ grants: [f.grants[1]!] })).toThrow('the approver has not signed these rules')
@@ -281,7 +535,15 @@ it('one rule that says no is enough for the signer too, whoever asks it', () => 
   expect(ask({ campaign: { ...f.campaign, enabled: false } })).toThrow('switched off')
   expect(ask({ now: now + 61_000 })).toThrow('out of date')
   expect(ask({ bytes: write({ ...f.plan, destination: thief.publicKey() }) })).toThrow('the receiver is')
-  expect(() => new Signer({ network: 'testnet', key: thief, trust, books }).sign({ bytes: write(f.plan), plan: f.plan, campaign: f.campaign, grants: f.grants, now })).toThrow('does not hold that account')
+  expect(() =>
+    new Signer({ network: 'testnet', key: thief, trust, books }).sign({
+      bytes: write(f.plan),
+      plan: f.plan,
+      campaign: f.campaign,
+      grants: f.grants,
+      now,
+    }),
+  ).toThrow('does not hold that account')
   writeFileSync(books.stopFile, '')
   expect(ask()).toThrow('a stop is in force')
   rmSync(books.stopFile)
@@ -305,25 +567,49 @@ it('notices every change to the finished payment', () => {
     [{ issuers: { ...issuers, USDC: thief.publicKey() } }, ['the coin sent', 'the coin received']],
   ]
   // The note holds the plan's fingerprint, so it changes with anything else.
-  for (const [change, what] of changes) expect(review(write({ ...plan, ...change }), plan).map(w => w.split(' is ')[0])).toEqual([...['the account', 'the sequence number', 'the highest fee', 'the last moment it can land'].filter(w => what.includes(w)), 'the note', ...what.filter(w => !['the account', 'the sequence number', 'the highest fee', 'the last moment it can land'].includes(w))])
+  for (const [change, what] of changes)
+    expect(review(write({ ...plan, ...change }), plan).map(w => w.split(' is ')[0])).toEqual([
+      ...['the account', 'the sequence number', 'the highest fee', 'the last moment it can land'].filter(w => what.includes(w)),
+      'the note',
+      ...what.filter(w => !['the account', 'the sequence number', 'the highest fee', 'the last moment it can land'].includes(w)),
+    ])
 
   const usdc = new Asset('USDC', issuers.USDC)
   const build = (more: (b: TransactionBuilder) => TransactionBuilder, op: object = {}) =>
     more(
-      new TransactionBuilder(new Account(plan.account, (BigInt(plan.sequence) - 1n).toString()), { fee: plan.maxFee, networkPassphrase: PASSPHRASE.testnet, timebounds: { minTime: 0, maxTime: plan.notAfter }, memo: Memo.hash(planDigest(plan)) }).addOperation(
-        Operation.pathPaymentStrictSend({ sendAsset: usdc, sendAmount: '1', destination: plan.destination, destAsset: usdc, destMin: '0.97', path: [Asset.native()], ...op }),
+      new TransactionBuilder(new Account(plan.account, (BigInt(plan.sequence) - 1n).toString()), {
+        fee: plan.maxFee,
+        networkPassphrase: PASSPHRASE.testnet,
+        timebounds: { minTime: 0, maxTime: plan.notAfter },
+        memo: Memo.hash(planDigest(plan)),
+      }).addOperation(
+        Operation.pathPaymentStrictSend({
+          sendAsset: usdc,
+          sendAmount: '1',
+          destination: plan.destination,
+          destAsset: usdc,
+          destMin: '0.97',
+          path: [Asset.native()],
+          ...op,
+        }),
       ),
     ).build()
   expect(review(build(b => b).toXDR(), plan)).toEqual([])
-  expect(review(build(b => b.addOperation(Operation.accountMerge({ destination: thief.publicKey() }))).toXDR(), plan)).toContain('the number of steps is 2, and the plan says 1')
+  expect(review(build(b => b.addOperation(Operation.accountMerge({ destination: thief.publicKey() }))).toXDR(), plan)).toContain(
+    'the number of steps is 2, and the plan says 1',
+  )
   expect(review(build(b => b, { source: thief.publicKey() }).toXDR(), plan)[0]).toContain("the step's own account")
-  expect(review(build(b => Object.assign(b, { timebounds: { minTime: 1, maxTime: plan.notAfter } })).toXDR(), plan)).toEqual(['the first moment it can land is 1, and the plan says 0'])
+  expect(review(build(b => Object.assign(b, { timebounds: { minTime: 1, maxTime: plan.notAfter } })).toXDR(), plan)).toEqual([
+    'the first moment it can land is 1, and the plan says 0',
+  ])
   expect(review(build(b => b.setLedgerbounds(1, 9)).toXDR(), plan)).toEqual(['it carries something that the plan does not'])
   expect(review(build(b => b.setExtraSigners([thief.publicKey()])).toXDR(), plan)).toEqual(['it carries something that the plan does not'])
   const signed = build(b => b)
   signed.sign(thief)
   expect(review(signed.toXDR(), plan)).toEqual(['somebody has already signed it'])
-  expect(review(TransactionBuilder.buildFeeBumpTransaction(thief, '2000', signed, PASSPHRASE.testnet).toXDR(), plan)).toEqual(['it is wrapped inside another payment'])
+  expect(review(TransactionBuilder.buildFeeBumpTransaction(thief, '2000', signed, PASSPHRASE.testnet).toXDR(), plan)).toEqual([
+    'it is wrapped inside another payment',
+  ])
   expect(review('AAAA', plan)).toEqual(['it cannot be read'])
 })
 
@@ -370,7 +656,10 @@ it('counts the fees of a day, also of laps that lost nothing else', async () => 
 it('two programs cannot both take the last of the money', async () => {
   const [a, b] = [flight(rules({ id: 'lap-a' })), flight(rules({ id: 'lap-b' }))]
   const other = new Books(books.file)
-  const results = await Promise.allSettled([fly(a), fly({ ...b, books: other, signer: new Signer({ network: 'testnet', key: account, trust, books: other }) })])
+  const results = await Promise.allSettled([
+    fly(a),
+    fly({ ...b, books: other, signer: new Signer({ network: 'testnet', key: account, trust, books: other }) }),
+  ])
   expect(results.map(r => r.status).sort()).toEqual(['fulfilled', 'rejected'])
   expect(new Set(net.sent).size).toBe(1)
   writeFileSync(`${books.file}.lock`, '1')
@@ -400,7 +689,9 @@ it('notices when the books were deleted, or when somebody else used the key', as
   expect(await fly({ ...flight(campaign), books: blank }).catch((e: Denied) => e.reasons.map(r => r.rule))).toEqual(['books'])
   // Rules approved on top of the old books do not work with blank ones either.
   const later = rules({ id: 'later', startsFrom: { books: books.read().last, sequence: String(net.sequence) } })
-  expect(await fly({ ...flight(later), books: blank }).catch((e: Denied) => e.reasons.map(r => r.why))).toEqual(['the books are not the ones that the approver saw'])
+  expect(await fly({ ...flight(later), books: blank }).catch((e: Denied) => e.reasons.map(r => r.why))).toEqual([
+    'the books are not the ones that the approver saw',
+  ])
   net.sequence++
   expect(await refused(flight(rules({ id: 'next' })))).toEqual(['books'])
   expect(net.sent).toEqual([])
@@ -504,7 +795,10 @@ it('a stop keeps a signed payment from being sent, and its deadline ends it', as
 it('stops everything when a single unit is unexplained, until a person lifts it', async () => {
   const f = flight()
   const first = await f.rail.holdings(account.publicKey())
-  const leaky: Rail = { ...f.rail, holdings: async who => (net.landed.size ? { ...(await f.rail.holdings(who)), usdc: String(net.usdc - 1n) } : first) }
+  const leaky: Rail = {
+    ...f.rail,
+    holdings: async who => (net.landed.size ? { ...(await f.rail.holdings(who)), usdc: String(net.usdc - 1n) } : first),
+  }
   expect(await fly({ ...f, rail: leaky })).toMatchObject({ state: 'confirmed' })
   expect(books.read().stopped).toContain("the account's dollars changed by -40001, and the lap explains -40000")
   net.sent = []

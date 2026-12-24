@@ -35,14 +35,30 @@ export class Signer {
     const { approver, operator } = this.#trust
     must(plan.network === this.network, 'network', `this signer is for ${this.network}, and the plan is for ${plan.network}`)
     must(plan.account === this.#key.publicKey(), 'account', 'this signer does not hold that account')
-    must(campaign.enabled && plan.campaign === campaignDigest(campaign), 'campaign', 'the rules are switched off, or are not the ones the plan was made for')
-    must(approver !== null && granted(grants, 'campaign', plan.campaign, approver, now), 'approval', 'the approver has not signed these rules')
-    must(operator !== null && granted(grants, 'lap', planDigest(plan), operator, now), 'approval', 'the operator has not signed this exact lap')
+    must(
+      campaign.enabled && plan.campaign === campaignDigest(campaign),
+      'campaign',
+      'the rules are switched off, or are not the ones the plan was made for',
+    )
+    must(
+      approver !== null && granted(grants, 'campaign', plan.campaign, approver, now),
+      'approval',
+      'the approver has not signed these rules',
+    )
+    must(
+      operator !== null && granted(grants, 'lap', planDigest(plan), operator, now),
+      'approval',
+      'the operator has not signed this exact lap',
+    )
     must(plan.notAfter * 1_000 > now, 'deadline', 'the payment is out of date')
     for (const why of review(bytes, plan)) no.push({ rule: 'payment', why })
     const { laps, stopped } = this.#books.read()
     must(stopped === null, 'stopped', `a stop is in force: ${stopped}`)
-    must(laps.find(l => l.id === planDigest(plan))?.state === 'reserved', 'books', 'no money has been set aside for this lap, or it was signed before')
+    must(
+      laps.find(l => l.id === planDigest(plan))?.state === 'reserved',
+      'books',
+      'no money has been set aside for this lap, or it was signed before',
+    )
     if (no.length) throw new Denied(no)
     const tx = TransactionBuilder.fromXDR(bytes, PASSPHRASE[this.network])
     tx.sign(this.#key)
