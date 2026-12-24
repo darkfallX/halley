@@ -96,7 +96,7 @@ Read-only. No real money moved, and there are no keys for the real network anywh
 - RedStone and Chainlink only post when a price moves, so an old price is not always wrong. We leave out anything older than an hour.
 - Pyth is not used, because it needs an account and a key.
 - The loss limits (3% a stop, 5% a trip) are our own choice and have not been tuned.
-- Alerts are only shown in the API. Nothing is sent to anyone yet.
+- Alerts were only shown in the API that day. Sending them came on 24 December, below.
 
 ### How much can safely go, 23 Dec 2026
 
