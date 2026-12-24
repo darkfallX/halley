@@ -41,6 +41,11 @@ export type JourneyReport = {
   /** What we could not do here, and why. Never empty when something was left out. */
   missing: string[]
   steps: JourneyStep[]
+  /**
+   * The dollar this trip carried. `left` is null when it did not get to the end. Test prices can turn one dollar into
+   * many, so whatever is above one is set aside and never carried on. Older reports do not have this.
+   */
+  dollar?: { account: string; arrived: string; left: string | null; setAside: string } | null
   limits: string[]
   problem: string | null
 }
