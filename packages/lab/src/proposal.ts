@@ -61,7 +61,7 @@ export function fromCapacity({ id, digest, report }: SavedCapacity, first?: stri
     basis: { kind: 'capacity', report: id, digest, network, at, from, to },
     sells: 'ODUSD', amount: text(amount), prices: [price, price], places,
     first: pick(places, first ?? report.best ?? places[0]!.id),
-    notes: [`ODUSD stands for ${from} and ODEUR for ${to}. Only the offers for this one amount are copied, not the whole market behind them.`, 'Both of our price feeds carry the one fair price from that answer.', ...missing],
+    notes: [`${from === 'ODUSD' ? '' : `ODUSD stands for ${from} and ODEUR for ${to}. `}Only the offers for this one amount are copied, not the whole market behind them.`, 'Both of our price feeds carry the one fair price from that answer.', ...missing],
   }
 }
 
