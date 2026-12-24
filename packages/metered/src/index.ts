@@ -17,7 +17,11 @@ export type Promised = { /** For everything so far, not for this one alone. */ t
 
 /** One payment, one answer. The buyer signs, and the library sends it and waits for it. */
 export function counter(o: { seller: string; coin: string; price: string; shelf: Shelf; rpc: string }) {
-  const mpp = Server.create({ realm: 'halley', secretKey: randomBytes(32).toString('hex'), methods: [chargeSeller.charge({ recipient: o.seller, currency: o.coin, network: NETWORK, rpcUrl: o.rpc, store: o.shelf })] })
+  const mpp = Server.create({
+    realm: 'halley',
+    secretKey: randomBytes(32).toString('hex'),
+    methods: [chargeSeller.charge({ recipient: o.seller, currency: o.coin, network: NETWORK, rpcUrl: o.rpc, store: o.shelf })],
+  })
   return async (request: Request, answer: unknown): Promise<Response> => {
     const result = await mpp.charge({ amount: o.price, description: 'The newest look at the real network' })(request)
     return result.status === 402 ? result.challenge : result.withReceipt(Response.json(answer))
@@ -36,11 +40,27 @@ export function tab(o: { channel: string; buyerKey: string; seller: string; coin
   const mpp = Server.create({
     realm: 'halley',
     secretKey: randomBytes(32).toString('hex'),
-    methods: [channelSeller.channel({ channel: o.channel, commitmentKey: o.buyerKey, recipient: o.seller, currency: o.coin, network: NETWORK, rpcUrl: o.rpc, store: o.shelf, checkOnChainState: false })],
+    methods: [
+      channelSeller.channel({
+        channel: o.channel,
+        commitmentKey: o.buyerKey,
+        recipient: o.seller,
+        currency: o.coin,
+        network: NETWORK,
+        rpcUrl: o.rpc,
+        store: o.shelf,
+        checkOnChainState: false,
+      }),
+    ],
   })
   const sell = mpp.channel({ amount: o.price, description: 'One look at the real network' })
   /** `keep` must save the promise before the answer goes out: without it the seller could not collect. */
-  return async (request: Request, answer: unknown, keep: (promise: Promised) => Promise<void>, inChannel: () => Promise<bigint>): Promise<Response> => {
+  return async (
+    request: Request,
+    answer: unknown,
+    keep: (promise: Promised) => Promise<void>,
+    inChannel: () => Promise<bigint>,
+  ): Promise<Response> => {
     const promise = promiseIn(request)
     // Without a promise the library only ever names its terms.
     const asked = promise && promise.total > (await inChannel()) ? new Request(request.url) : request
@@ -61,20 +81,35 @@ function promiseIn(request: Request): Promised | null {
 /** Stops a tab from taking more promises, just before it is closed. */
 export const stopTab = (shelf: Shelf, channel: string) => shelf.put(`stellar:channel:settling:${channel}`, { at: new Date().toISOString() })
 
-const ask = (url: string, authorization?: string) => fetch(url, { headers: authorization ? { authorization } : {}, signal: AbortSignal.timeout(60_000) })
+const ask = (url: string, authorization?: string) =>
+  fetch(url, { headers: authorization ? { authorization } : {}, signal: AbortSignal.timeout(60_000) })
 const terms = async (url: string) => {
   const response = await ask(url)
-  if (response.status !== 402) throw new Error(`expected to be asked for money, and got ${response.status}: ${(await response.text()).slice(0, 200)}`)
+  if (response.status !== 402)
+    throw new Error(`expected to be asked for money, and got ${response.status}: ${(await response.text()).slice(0, 200)}`)
   return response
 }
-export type Bought = { status: number; body: Record<string, unknown>; /** The library's receipt. For a single payment this is the transaction. */ reference: string | null; /** What was sent, so that a test can send it again. */ sent: string }
+export type Bought = {
+  status: number
+  body: Record<string, unknown> /** The library's receipt. For a single payment this is the transaction. */
+  reference: string | null /** What was sent, so that a test can send it again. */
+  sent: string
+}
 async function send(url: string, sent: string): Promise<Bought> {
   const response = await ask(url, sent)
-  return { status: response.status, body: (await response.json().catch(() => ({}))) as Record<string, unknown>, reference: response.ok ? Receipt.fromResponse(response).reference : null, sent }
+  return {
+    status: response.status,
+    body: (await response.json().catch(() => ({}))) as Record<string, unknown>,
+    reference: response.ok ? Receipt.fromResponse(response).reference : null,
+    sent,
+  }
 }
 
 export async function payOnce(url: string, secret: string, rpc: string): Promise<Bought> {
-  const client = Client.create({ polyfill: false, methods: [chargeBuyer.charge({ keypair: Keypair.fromSecret(secret), rpcUrl: rpc, mode: 'pull' })] })
+  const client = Client.create({
+    polyfill: false,
+    methods: [chargeBuyer.charge({ keypair: Keypair.fromSecret(secret), rpcUrl: rpc, mode: 'pull' })],
+  })
   return send(url, await client.createCredential(await terms(url)))
 }
 
@@ -87,7 +122,17 @@ export class Tab {
   constructor(o: { url: string; channel: string; secret: string; rpc: string; signed?: bigint }) {
     this.#url = o.url
     this.signed = o.signed ?? 0n
-    this.#client = Client.create({ polyfill: false, methods: [channelBuyer.channel({ commitmentKey: Keypair.fromSecret(o.secret), allowedChannels: [o.channel], network: NETWORK, rpcUrl: o.rpc })] })
+    this.#client = Client.create({
+      polyfill: false,
+      methods: [
+        channelBuyer.channel({
+          commitmentKey: Keypair.fromSecret(o.secret),
+          allowedChannels: [o.channel],
+          network: NETWORK,
+          rpcUrl: o.rpc,
+        }),
+      ],
+    })
   }
   async next(price: bigint) {
     const total = this.signed + price
