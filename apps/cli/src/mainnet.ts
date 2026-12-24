@@ -121,7 +121,6 @@ async function rehearse(o: Options) {
   console.log('We tried to send it anyway:')
   for (const a of attempts) console.log(`  ${a.stopped ? 'Stopped' : 'NOT STOPPED'}  ${a.attempt}: ${a.answer}`)
 
-  const questions = [...new Set(seen.inputs.map(i => i.from.split(' ')[1]).filter(Boolean))].sort()
   const report = {
     what: 'A rehearsal of one real-money lap. Nothing was signed or sent, and it gives no permission to do so.',
     at: new Date(now).toISOString(),
@@ -145,7 +144,6 @@ async function rehearse(o: Options) {
     asShipped,
     asProposed,
     attempts,
-    questionsAsked: questions,
   }
   const file = o.out ?? `.data/real-money/rehearsal-${report.at.replaceAll(':', '-')}.json`
   await mkdir(dirname(file), { recursive: true })
