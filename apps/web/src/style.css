@@ -182,6 +182,7 @@ footer p { max-width: 90ch; font-size: 15px; }
   .go { gap: 10px; }
   .lead { padding: 88px 20px 44svh; }
   .rows li { flex-direction: column; align-items: flex-start; }
+  .rows .tag { margin-left: 0; }
   .sheet { border-radius: 26px; }
   .next { flex-direction: column; align-items: flex-start; }
   .timeline li { grid-template-columns: 1fr; }
