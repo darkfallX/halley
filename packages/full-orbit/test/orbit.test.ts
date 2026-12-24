@@ -62,6 +62,7 @@ it('says exactly where the dollar stopped, and what never set off', () => {
 it('is blocked, not finished, when the public dollar had stopped', () => {
   const r = buildReport([], { ...about, halted: 'the public dollar is not home' })
   expect([r.state, r.counts.attempted, r.legs[0]!.why, r.dollar]).toEqual(['BLOCKED', 0, 'the public dollar is not home', null])
+  expect(r.legs[1]!.why).toBe('it comes after "Change the dollar and change it back", which never set off')
 })
 
 it('can be checked by someone else from the files alone', async () => {

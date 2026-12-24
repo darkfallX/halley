@@ -64,7 +64,8 @@ function describe(leg: LegInfo, by: Map<string, Known>, halted: string | null): 
   const part = by.get(leg.id)
   if (!part) {
     const before = leg.after.find(id => leftBy(by.get(id)) === null)
-    const why = before ? `the dollar did not come back from "${LEGS.find(l => l.id === before)!.name}"` : (halted ?? 'it was never started')
+    const name = LEGS.find(l => l.id === before)?.name
+    const why = !before ? (halted ?? 'it was never started') : by.has(before) ? `the dollar did not come back from "${name}"` : `it comes after "${name}", which never set off`
     return { ...leg, result: 'not started', why, child: null, brought: null, left: null, transactions: 0 }
   }
   const { report } = part
