@@ -3,6 +3,13 @@
 ## Commands
 | Command | What it does |
 |---|---|
+| `pnpm demo` | Checks this computer, starts Halley and opens it in your browser |
+| `pnpm demo:offline` | What can be seen without internet. It blocks its own internet, so nothing can slip through |
+| `pnpm run doctor` | Can this computer run Halley? Changes nothing. (`pnpm doctor` alone is a command of pnpm's own) |
+| `pnpm testnet:verify [--built]` | Is the code on Stellar the code in this repository? `--built` compares a fresh build instead |
+| `pnpm release:check` | Do the guides match the program? Every link, path and command in them, and that real money is off |
+| `pnpm lint`, `pnpm lint:contracts`, `pnpm format` | Style and common mistakes, for the program and for the contracts. `format` fixes the style |
+| `node apps/cli/src/fresh.ts` | Tries a copy that was never started: its first start, two visitors, a receipt, a broken pool, a real app and every page |
 | `pnpm check [--out docs/checks.md] [--quick]` | Everything we claim, checked by one command: types, tests, contract tests, secrets, library flaws and every receipt. Needs no server or key. Without Rust the contract tests are left out, and it says so |
 | `pnpm check:access [--only /fly] [--sabotage]` | Every page, both colours, phone and desktop, in a real browser: accessibility rules, the Tab key, contrast over the sky, 320 wide. `--sabotage` puts faults in, to show that it finds them. Needs a running server and Chrome or Edge |
 | `pnpm check:visits [--visits 20] [--out file.json]` | Strangers with an empty browser, from the first look to the receipt of a dollar of their own, timed. Needs a running server and Chrome or Edge |
@@ -14,7 +21,7 @@
 | `pnpm test:contracts` | Contract tests |
 | `pnpm contracts:build` | Builds the deployable contracts |
 | `pnpm testnet:deploy` | Puts newly built contracts on the test network. Safe to rerun: it redoes only what changed |
-| `pnpm start` | Builds the website, then runs it with the API and the worker on port 8787, with a public lap every 5 minutes. A new copy first makes its own test pools and writes their addresses to `.data/lab.json`. Settings: `PORT`, `HOST`, `LAP_EVERY_MINUTES` (0 turns it off), `READY_ACCOUNTS`, `TRUST_PROXY`, `WATCH_EVERY_SECONDS` (0 turns the watcher off), `BACKUP_EVERY_HOURS` (6, 0 turns it off), `LOCAL_ALERTS` (1 lets alerts go to this same computer. Never set it on a public server) |
+| `pnpm start` | Builds the website, then runs it with the API and the worker on port 8787, with a public lap every 5 minutes. A new copy first makes its own test pools and writes their addresses to `.data/lab.json`. Settings: see `.env.example` |
 | `pnpm orbit run` | One lap through the running server, as a visitor would do it |
 | `pnpm orbit verify --bundle evidence/<run>` | Checks a receipt against Horizon |
 | `pnpm orbit mirror [--route R02] [--json]` | One look at the real network. Needs no server or key, and sends nothing |
@@ -51,7 +58,7 @@
 
 For an outside watchdog, `GET /v1/ready` answers 200, or 503 with the reasons.
 
-Needs Node 22.18 or newer and pnpm 10. Changing the contracts also needs Rust 1.99.1 and Stellar CLI 30 or newer: the SDK refuses to build without it. No database or Docker is needed.
+Needs Node 22.18 or newer and pnpm 10. Changing the contracts also needs Rust 1.99.1 and Stellar CLI 30 or newer: the SDK refuses to build without it. No database or Docker is needed: the database is inside the program, and updates itself when it starts.
 
 ## Layout
 | Folder | Holds |
