@@ -80,6 +80,11 @@ export class Store {
     })
   }
 
+  /** Adds something worth keeping to a run's story. */
+  note(id: string, kind: string, body: Record<string, unknown>) {
+    return this.#commit(tx => this.#emit(tx, id, kind, body))
+  }
+
   async runState(id: string): Promise<RunState> {
     const row = (await this.db.query<{ state: RunState }>('select state from runs where id = $1', [id])).rows[0]
     if (!row) throw new Error(`no such run: ${id}`)
