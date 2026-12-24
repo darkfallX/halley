@@ -14,7 +14,10 @@ it('verifies a sealed bundle after a round trip through JSON', () => {
 })
 
 it('names exactly what is wrong', () => {
-  expect(verifyBundle({ ...sealed, 'accounting.json': '{"returned":"10000000"}' }, pin(ours))).toMatchObject({ 'accounting.json': 'mismatch', 'route.json': 'verified' })
+  expect(verifyBundle({ ...sealed, 'accounting.json': '{"returned":"10000000"}' }, pin(ours))).toMatchObject({
+    'accounting.json': 'mismatch',
+    'route.json': 'verified',
+  })
   const { 'route.json': _, ...missing } = sealed
   expect(verifyBundle(missing, pin(ours))['route.json']).toBe('missing')
   expect(verifyBundle({ ...sealed, 'extra.json': '{}' }, pin(ours))['extra.json']).toBe('unsupported')
