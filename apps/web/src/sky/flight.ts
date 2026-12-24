@@ -268,7 +268,8 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
       const text = controls.names[r.stop]?.[nth] ?? ''
       if (r.label.textContent !== text) r.label.textContent = text
       r.label.classList.toggle('bad', bad)
-      place(r, shown > 0.75 && text !== '')
+      // On the working pages, sheets slide over the sky, and a name showing between them would confuse.
+      place(r, shown > 0.75 && text !== '' && (name === 'story' || scrollY < 140))
     }
     orbit.uniforms.cut.value.y = 0.0125 * cut
   }
