@@ -20,6 +20,10 @@
 | `pnpm orbit mirror [--route R02] [--json]` | One look at the real network. Needs no server or key, and sends nothing |
 | `pnpm orbit capacity --from USDC --to EURC [--amount 2500] [--receive 1000]` | How much can safely go on the real network. Sends nothing. `--lab` asks our test pools, `--scenario depth-v1` needs no network |
 | `node apps/cli/src/depth-drill.ts` | Proves our fixed test numbers with test trades on fresh pools. Stop the server first |
+| `pnpm orbit mainnet rehearse --no-broadcast [--route C01] [--account G...] [--out file.json]` | One real dollar's lap at real prices, up to the moment of signing. Writes a report for whoever has to approve it. Sends nothing, and needs no key |
+| `pnpm orbit mainnet rehearse --testnet [--out file.json]` | The same code flies for real with test money, and is attacked on the way. Makes its own throwaway accounts |
+| `pnpm orbit mainnet verify --bundle <file>` | Checks either report against public records |
+| `pnpm orbit mainnet status`, `pnpm orbit mainnet stop` | Whether real money is off, and a stop that needs a person to lift it |
 | `pnpm orbit replay --dataset february [--speed 60] [--delay 5] [--json]` | Plays an incident back and says what each rule would have said. Needs no network |
 | `pnpm orbit history verify --dataset february [--sample 4]` | Checks a record against the original ledgers and Stellar's own API |
 | `pnpm orbit history fetch --dataset february` | Builds a record again from the original ledgers. About 70 to 170 MB each |
@@ -61,6 +65,8 @@ Needs Node 22.18 or newer and pnpm 10. Changing the contracts also needs Rust 1.
 | `packages/db` | Runs, events and the double-payment guard |
 | `packages/stellar` | Simulate, sign, send and settle |
 | `packages/mirror` | Read-only watching of the real network: prices, paper laps, contract events |
+| `packages/canary` | The real-money lap: rules, gate, books and a signer that refuses the real network. No network of its own. See [Real money](real-money.md) |
+| `config/mainnet/real-money.json` | The rules for real money. Off, with every limit at zero |
 | `config/mainnet/watch.json` | What is watched, code fingerprints and limits |
 | `packages/market` | Follows an amount through a trip and searches for where it stops being safe. No network, no keys |
 | `packages/history` | Reads old ledgers, replays them on their own clock and judges the rules. No keys |
