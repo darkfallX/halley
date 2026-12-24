@@ -10,12 +10,24 @@ const manifest: Manifest = JSON.parse(await readFile('config/testnet/manifest.js
 const BIG = 200_000n * UNIT
 /** Pretend contracts that behave like ours, with a few ways to misbehave. */
 const world = { pools: structuredClone(DEPTH_V1.pools), tradeAfter: Infinity, lie: 0n, asleep: false, homeBudget: BIG, reads: 0 }
-beforeEach(() => void Object.assign(world, { pools: structuredClone(DEPTH_V1.pools), tradeAfter: Infinity, lie: 0n, asleep: false, homeBudget: BIG, reads: 0 }))
+beforeEach(
+  () =>
+    void Object.assign(world, {
+      pools: structuredClone(DEPTH_V1.pools),
+      tradeAfter: Infinity,
+      lie: 0n,
+      asleep: false,
+      homeBudget: BIG,
+      reads: 0,
+    }),
+)
 
 function quote(pool: string, token: string, amount: bigint) {
   const name = (['A', 'B', 'C'] as const).find(p => manifest.pools[p] === pool)!
   const [usd, eur] = world.pools[name]
-  return token === manifest.assets.ODUSD ? constantProductOut(amount, usd, eur) - world.lie : constantProductOut(amount, eur, usd) - world.lie
+  return token === manifest.assets.ODUSD
+    ? constantProductOut(amount, usd, eur) - world.lie
+    : constantProductOut(amount, eur, usd) - world.lie
 }
 const chain = {
   ledger: async () => 100,
@@ -42,7 +54,10 @@ const live = { chain, manifest }
 it('is exact when the contracts agree', async () => {
   const report = await labCapacity('ODUSD', 'ODEUR', { amount: 5_000n * UNIT }, { live })
   expect(report.problems).toEqual([])
-  expect(report.candidates.map(c => [c.id, c.certainty, c.largestPassing, c.checks.length, c.checks.every(k => k.match)])).toEqual([['B', 'exact', '279188079701', 6, true], ['A', 'exact', '27918807968', 6, true]])
+  expect(report.candidates.map(c => [c.id, c.certainty, c.largestPassing, c.checks.length, c.checks.every(k => k.match)])).toEqual([
+    ['B', 'exact', '279188079701', 6, true],
+    ['A', 'exact', '27918807968', 6, true],
+  ])
 })
 
 it('looks again when somebody trades in the middle, and is then exact', async () => {

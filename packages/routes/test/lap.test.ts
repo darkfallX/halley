@@ -33,7 +33,11 @@ function pretend(owner: string, thief = 0n) {
     sign: () => ({ hash: `${owner}-${sent}`, validUntil: 1, bytes: '' }),
     submit: async ({ hash }: { hash: string }) => {
       const settled = { status: 'success', hash, ledger: 101, feePaid: 100n }
-      const [debit, credit] = [[10_000_000n, 9_930_000n], [9_930_000n, 9_900_000n]][sent] ?? []
+      const [debit, credit] =
+        [
+          [10_000_000n, 9_930_000n],
+          [9_930_000n, 9_900_000n],
+        ][sent] ?? []
       if (sent === 0) [held.ODUSD, held.ODEUR] = [held.ODUSD - debit!, credit!]
       if (sent === 1) [held.ODUSD, held.ODEUR] = [held.ODUSD + credit! - thief, 0n]
       return { ...settled, value: sent++ === 2 ? ['Refused', 14] : { debit, credit } }
@@ -50,7 +54,11 @@ async function lap(id: string, thief = 0n) {
 }
 
 it('goes out, comes home, and is refused the trade that is too large', async () => {
-  expect(await lap('one')).toMatchObject({ state: 'COMPLETED', refusal: { code: 14 }, accounting: { returned: '9900000', principalDelta: '-100000', networkFees: '300' } })
+  expect(await lap('one')).toMatchObject({
+    state: 'COMPLETED',
+    refusal: { code: 14 },
+    accounting: { returned: '9900000', principalDelta: '-100000', networkFees: '300' },
+  })
 })
 
 it('lets the next lap use the same account at once', async () => {
@@ -66,9 +74,16 @@ it('takes new laps while it still waits to hear about an old payment, and closes
   const state = async (id: string) => (await store.run(id))?.state
   await begin('paying')
   for (const to of ['PLANNED', 'READY', 'RUNNING'] as const) await store.moveRun('paying', to)
-  for (const to of ['OBSERVED', 'QUOTED', 'SIMULATED', 'POLICY_CHECKED', 'RESERVED', 'AUTHORIZED'] as const) await store.moveStep('paying', 0, to)
+  for (const to of ['OBSERVED', 'QUOTED', 'SIMULATED', 'POLICY_CHECKED', 'RESERVED', 'AUTHORIZED'] as const)
+    await store.moveStep('paying', 0, to)
   const generation = (await store.lease('an old account', 'paying', 120))!
-  await store.recordAttempt('paying', 0, { network: 'testnet', hash: 'sent just before the end', source: 'an old account', generation, validUntil: 0 })
+  await store.recordAttempt('paying', 0, {
+    network: 'testnet',
+    hash: 'sent just before the end',
+    source: 'an old account',
+    generation,
+    validUntil: 0,
+  })
   await begin('early')
 
   // The provider is silent at first, and then remembers.

@@ -20,7 +20,11 @@ const NO_PRICES = 12
 /** We keep the price feeds going ourselves. When they fall behind, that is not news about the route. */
 export function blame(error: unknown): Pick<Stop, 'fault' | 'code' | 'reason'> {
   const code = (error instanceof Refused && error.code) || null
-  return { fault: error instanceof Refused && code !== NO_PRICES ? 'route' : 'ours', code, reason: (code && REASONS_GUARD[code]) || String((error as Error).message).slice(0, 300) }
+  return {
+    fault: error instanceof Refused && code !== NO_PRICES ? 'route' : 'ours',
+    code,
+    reason: (code && REASONS_GUARD[code]) || String((error as Error).message).slice(0, 300),
+  }
 }
 
 export type Stop = { step: string; venue: string; venueName: string; fault: 'route' | 'ours'; code: number | null; reason: string }
@@ -52,19 +56,49 @@ export async function openAccount(chain: Chain, m: Manifest, sponsor: Keypair, a
 }
 
 /** R01, for a run that has already been claimed: out through one pool, home through another, then one trade that must be refused. */
-export async function runLap(o: { chain: Chain; store: Store; manifest: Manifest; feeds: FeedKeeper; account: Keypair; id: string; atoms: bigint }): Promise<LapReport> {
+export async function runLap(o: {
+  chain: Chain
+  store: Store
+  manifest: Manifest
+  feeds: FeedKeeper
+  account: Keypair
+  id: string
+  atoms: bigint
+}): Promise<LapReport> {
   const { chain, store, manifest: m, id, atoms } = o
   const owner = o.account.publicKey()
   const revision = async (route: string) => ((await chain.read(m.policy, 'active_policy', symbol(route))) as [number, unknown])[0]
-  const [start, startedLedger, outRevision, homeRevision] = await Promise.all([holdings(chain, m, owner), chain.ledger(), revision('OUT'), revision('HOME'), o.feeds.fresh()])
+  const [start, startedLedger, outRevision, homeRevision] = await Promise.all([
+    holdings(chain, m, owner),
+    chain.ledger(),
+    revision('OUT'),
+    revision('HOME'),
+    o.feeds.fresh(),
+  ])
   if (start.ODUSD < atoms || start.ODEUR !== 0n) {
     await store.moveRun(id, 'BLOCKED', { reason: 'INSUFFICIENT_BALANCE' })
     throw new Error('the account is not ready for this lap')
   }
   for (const state of ['PLANNED', 'READY', 'RUNNING'] as const) await store.moveRun(id, state)
 
-  const out: Leg = { name: 'out', route: 'OUT', venue: m.pools.A, venueName: 'Pool A', tokenIn: m.assets.ODUSD, tokenOut: m.assets.ODEUR, revision: outRevision }
-  const home: Leg = { name: 'home', route: 'HOME', venue: m.pools.C, venueName: 'Pool C', tokenIn: m.assets.ODEUR, tokenOut: m.assets.ODUSD, revision: homeRevision }
+  const out: Leg = {
+    name: 'out',
+    route: 'OUT',
+    venue: m.pools.A,
+    venueName: 'Pool A',
+    tokenIn: m.assets.ODUSD,
+    tokenOut: m.assets.ODEUR,
+    revision: outRevision,
+  }
+  const home: Leg = {
+    name: 'home',
+    route: 'HOME',
+    venue: m.pools.C,
+    venueName: 'Pool C',
+    tokenIn: m.assets.ODEUR,
+    tokenOut: m.assets.ODUSD,
+    revision: homeRevision,
+  }
   const legs: LegResult[] = []
   let refusal: LapReport['refusal'] = null
   let stoppedAt: Stop | null = null
@@ -81,7 +115,12 @@ export async function runLap(o: { chain: Chain; store: Store; manifest: Manifest
 
   const quoteStep = async (seq: number, leg: Leg, amount: bigint) => {
     await o.feeds.fresh()
-    await store.moveStep(id, seq, 'OBSERVED', { venue: leg.venueName, amount: amount.toString(), ODUSD: held.ODUSD.toString(), ODEUR: held.ODEUR.toString() })
+    await store.moveStep(id, seq, 'OBSERVED', {
+      venue: leg.venueName,
+      amount: amount.toString(),
+      ODUSD: held.ODUSD.toString(),
+      ODEUR: held.ODEUR.toString(),
+    })
     const [quote, nonce, ledger] = (await Promise.all([
       chain.read(leg.venue, 'quote', address(leg.tokenIn), i128(amount)),
       chain.read(m.guard, 'next_nonce', address(owner)),
@@ -89,7 +128,19 @@ export async function runLap(o: { chain: Chain; store: Store; manifest: Manifest
     ])) as [bigint, bigint, number]
     await store.moveStep(id, seq, 'QUOTED', { quote: quote.toString() })
     const order = (minOut: bigint) =>
-      intent({ owner, recipient: owner, route: leg.route, revision: leg.revision, venue: leg.venue, token_in: leg.tokenIn, token_out: leg.tokenOut, amount_in: amount, min_out: minOut, nonce, expires_ledger: ledger + 20 })
+      intent({
+        owner,
+        recipient: owner,
+        route: leg.route,
+        revision: leg.revision,
+        venue: leg.venue,
+        token_in: leg.tokenIn,
+        token_out: leg.tokenOut,
+        amount_in: amount,
+        min_out: minOut,
+        nonce,
+        expires_ledger: ledger + 20,
+      })
     return { quote, order }
   }
 
@@ -107,10 +158,19 @@ export async function runLap(o: { chain: Chain; store: Store; manifest: Manifest
     const now = await holdings(chain, m, owner)
     const [usd, eur] = [now.ODUSD - held.ODUSD, now.ODEUR - held.ODEUR]
     const [paid, received] = leg === out ? [-usd, eur] : [-eur, usd]
-    if (paid !== carrying || paid !== receipt.debit || received !== receipt.credit) await holdRoute(`the balances after "${leg.name}" do not match its receipt`)
+    if (paid !== carrying || paid !== receipt.debit || received !== receipt.credit)
+      await holdRoute(`the balances after "${leg.name}" do not match its receipt`)
     held = now
     carrying = received
-    legs.push({ name: leg.name, hash: settled.hash, ledger: settled.ledger, paid: paid.toString(), received: received.toString(), floor: checks.floor_out.toString(), networkFee: settled.feePaid.toString() })
+    legs.push({
+      name: leg.name,
+      hash: settled.hash,
+      ledger: settled.ledger,
+      paid: paid.toString(),
+      received: received.toString(),
+      floor: checks.floor_out.toString(),
+      networkFee: settled.feePaid.toString(),
+    })
     await store.moveStep(id, seq, 'RECONCILED', { venue: leg.venueName, paid: paid.toString(), received: received.toString() })
   }
 
@@ -147,7 +207,8 @@ export async function runLap(o: { chain: Chain; store: Store; manifest: Manifest
 
   await store.moveRun(id, 'RECONCILING')
   const end = await holdings(chain, m, owner)
-  if (sure && (end.ODUSD !== held.ODUSD || end.ODEUR !== held.ODEUR)) await store.hold('R01', id, 'the balances at the end do not match the last receipt')
+  if (sure && (end.ODUSD !== held.ODUSD || end.ODEUR !== held.ODEUR))
+    await store.hold('R01', id, 'the balances at the end do not match the last receipt')
   const returned = end.ODUSD - (start.ODUSD - atoms)
   const state = !stoppedAt && end.ODEUR === 0n ? 'COMPLETED' : legs.length ? 'PARTIAL' : 'FAILED'
   const { principalDelta, returnBps } = lapResult(atoms, returned)
@@ -165,7 +226,9 @@ export async function runLap(o: { chain: Chain; store: Store; manifest: Manifest
       principalDelta: principalDelta.toString(),
       returnBps: returnBps.toString(),
       leftOver: end.ODEUR.toString(),
-      networkFees: [...legs, ...(refusal ? [refusal as { networkFee: string }] : [])].reduce((sum, t) => sum + BigInt(t.networkFee), 0n).toString(),
+      networkFees: [...legs, ...(refusal ? [refusal as { networkFee: string }] : [])]
+        .reduce((sum, t) => sum + BigInt(t.networkFee), 0n)
+        .toString(),
     },
   }
   await store.moveRun(id, state, { returned: report.accounting.returned, stoppedAt })
@@ -217,14 +280,32 @@ export async function abandon(store: Store, id: string, reason: string) {
  * The one way any route sends: take the account's turn, sign, save the hash, send, then wait for a definite answer.
  * `mayFail` is for steps meant to fail on the network. The failure is then the answer, not an error.
  */
-export async function transact(o: { chain: Chain; store: Store; account: Keypair; id: string; signers?: Keypair[]; mayFail?: boolean; saved?: (hash: string) => Promise<void> }, seq: number, draft: Parameters<Chain['sign']>[0]) {
+export async function transact(
+  o: {
+    chain: Chain
+    store: Store
+    account: Keypair
+    id: string
+    signers?: Keypair[]
+    mayFail?: boolean
+    saved?: (hash: string) => Promise<void>
+  },
+  seq: number,
+  draft: Parameters<Chain['sign']>[0],
+) {
   const { chain, store, account, id } = o
   const generation = await store.lease(account.publicKey(), id, 120)
   if (generation === null) throw new Error('another worker is using this account')
   await store.moveStep(id, seq, 'RESERVED')
   const signed = chain.sign(draft, ...new Set([account, ...(o.signers ?? [])]))
   await store.moveStep(id, seq, 'AUTHORIZED')
-  await store.recordAttempt(id, seq, { network: TESTNET.name, hash: signed.hash, source: account.publicKey(), generation, validUntil: signed.validUntil })
+  await store.recordAttempt(id, seq, {
+    network: TESTNET.name,
+    hash: signed.hash,
+    source: account.publicKey(),
+    generation,
+    validUntil: signed.validUntil,
+  })
   await o.saved?.(signed.hash)
   let outcome
   try {

@@ -43,7 +43,16 @@ export async function rebalance(chain: Chain, m: Manifest, admin: Keypair) {
 export const payRent = (chain: Chain, m: Manifest, payer: Keypair) =>
   chain.payRent(
     payer,
-    [...Object.values(m.pools), ...m.feeds, m.policy, m.guard, m.registry, m.treasury, ...Object.values(m.assets), ...(m.connected ? [m.connected.venue, m.connected.agentLimit, ...m.connected.feeds.out, ...m.connected.feeds.home] : [])],
+    [
+      ...Object.values(m.pools),
+      ...m.feeds,
+      m.policy,
+      m.guard,
+      m.registry,
+      m.treasury,
+      ...Object.values(m.assets),
+      ...(m.connected ? [m.connected.venue, m.connected.agentLimit, ...m.connected.feeds.out, ...m.connected.feeds.home] : []),
+    ],
     Object.values(m.code),
     20 * DAY,
     30 * DAY,

@@ -59,7 +59,11 @@ export async function verifyLap(bundle: Bundle, m: Manifest): Promise<Record<str
     const moves = await transfers(leg.hash)
     const sent = moves?.filter(t => t.from === report.owner).map(t => t.atoms)
     const got = moves?.filter(t => t.to === report.owner).map(t => t.atoms)
-    verdicts[`${leg.name} ${leg.hash.slice(0, 8)}`] = !moves ? 'missing' : `${sent}` === leg.paid && `${got}` === leg.received ? 'verified' : 'mismatch'
+    verdicts[`${leg.name} ${leg.hash.slice(0, 8)}`] = !moves
+      ? 'missing'
+      : `${sent}` === leg.paid && `${got}` === leg.received
+        ? 'verified'
+        : 'mismatch'
   }
   if (report.refusal) {
     const moves = await transfers(report.refusal.hash)
@@ -67,7 +71,10 @@ export async function verifyLap(bundle: Bundle, m: Manifest): Promise<Record<str
   }
   const [out, home] = report.legs
   const adds = out
-    ? out.paid === report.accounting.deployed && (home ? out.received === home.paid && home.received === report.accounting.returned : report.accounting.returned === '0' && out.received === report.accounting.leftOver)
+    ? out.paid === report.accounting.deployed &&
+      (home
+        ? out.received === home.paid && home.received === report.accounting.returned
+        : report.accounting.returned === '0' && out.received === report.accounting.leftOver)
     : report.accounting?.returned === report.accounting?.deployed && report.accounting !== undefined
   verdicts['sums add up'] = adds ? 'verified' : 'mismatch'
   return verdicts
@@ -78,8 +85,12 @@ async function transfers(hash: string) {
   const answer = await fetch(`${TESTNET.horizon}/transactions/${hash}/operations`, { signal: AbortSignal.timeout(20_000) })
   if (answer.status === 404) return null
   if (!answer.ok) throw new Error(`Horizon answered ${answer.status}`)
-  type Page = { _embedded: { records: { transaction_successful: boolean; asset_balance_changes?: { from: string; to: string; amount: string }[] }[] } }
+  type Page = {
+    _embedded: { records: { transaction_successful: boolean; asset_balance_changes?: { from: string; to: string; amount: string }[] }[] }
+  }
   const { records } = ((await answer.json()) as Page)._embedded
   if (!records.length || !records.every(r => r.transaction_successful)) return null
-  return records.flatMap(r => r.asset_balance_changes ?? []).map(c => ({ from: c.from, to: c.to, atoms: parseUnits(c.amount, 7).toString() }))
+  return records
+    .flatMap(r => r.asset_balance_changes ?? [])
+    .map(c => ({ from: c.from, to: c.to, atoms: parseUnits(c.amount, 7).toString() }))
 }
