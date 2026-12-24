@@ -7,7 +7,11 @@ function neverLeft(why: Failure | undefined): boolean {
   return why.code === 'UND_ERR_CONNECT_TIMEOUT' || why.syscall === 'connect' || why.syscall === 'getaddrinfo'
 }
 
-type Patience = { /** How long to keep trying, in milliseconds. */ forMs?: number; waitMs?: number; /** Hosts where asking twice is always harmless, whatever we ask. */ harmless?: string[] }
+type Patience = {
+  /** How long to keep trying, in milliseconds. */ forMs?: number
+  waitMs?: number /** Hosts where asking twice is always harmless, whatever we ask. */
+  harmless?: string[]
+}
 
 /**
  * Wraps `fetch` so that a short loss of internet does not end a lap half way. It only repeats what is safe to repeat:

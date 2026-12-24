@@ -43,7 +43,10 @@ export class Refused extends Error {
 
 export type Signed = { hash: string; validUntil: number; bytes: string }
 export type Settled = { hash: string; ledger: number; value: unknown; feePaid: bigint }
-export type Outcome = ({ status: 'success' } & Settled) | { status: 'failed'; hash: string; ledger: number; feePaid: bigint } | { status: 'expired'; hash: string }
+export type Outcome =
+  | ({ status: 'success' } & Settled)
+  | { status: 'failed'; hash: string; ledger: number; feePaid: bigint }
+  | { status: 'expired'; hash: string }
 
 /** A question that gets no answer within `limitMs` is asked again. Without that, one silent server can hold a dollar up for minutes. */
 export async function connect(provider: string = TESTNET.rpc, limitMs = 15_000) {
@@ -105,7 +108,9 @@ export class Chain {
   /** Asks the network what a call would do. Sends nothing. */
   async read(contract: string, method: string, ...args: xdr.ScVal[]): Promise<unknown> {
     const nobody = new Account(StrKey.encodeEd25519PublicKey(Buffer.alloc(32)), '0')
-    const tx = this.#builder(nobody).addOperation(new Contract(contract).call(method, ...args)).build()
+    const tx = this.#builder(nobody)
+      .addOperation(new Contract(contract).call(method, ...args))
+      .build()
     const answer = await this.#current(() => this.server.simulateTransaction(tx))
     if (rpc.Api.isSimulationError(answer)) throw refusal(answer.error, answer.events)
     return answer.result ? scValToNative(answer.result.retval) : undefined
@@ -113,7 +118,9 @@ export class Chain {
 
   /** Works out the exact cost and permissions of a call. Signs and sends nothing. */
   async simulate(source: string, operation: xdr.Operation) {
-    const draft = this.#builder(await this.#account(source)).addOperation(operation).build()
+    const draft = this.#builder(await this.#account(source))
+      .addOperation(operation)
+      .build()
     const answer = await this.#current(() => this.server.simulateTransaction(draft))
     if (rpc.Api.isSimulationError(answer)) throw refusal(answer.error, answer.events)
     if (rpc.Api.isSimulationRestore(answer)) throw new Refused('some contract data is archived and must be restored first')
@@ -177,11 +184,13 @@ export class Chain {
           feePaid: BigInt(found.resultXdr.feeCharged.toString()),
         }
       }
-      if (found.status === rpc.Api.GetTransactionStatus.FAILED) return { status: 'failed', hash, ledger: found.ledger, feePaid: BigInt(found.resultXdr.feeCharged.toString()) }
+      if (found.status === rpc.Api.GetTransactionStatus.FAILED)
+        return { status: 'failed', hash, ledger: found.ledger, feePaid: BigInt(found.resultXdr.feeCharged.toString()) }
       // This server has seen ledgers past the deadline and not this hash, so it can no longer land.
       if (Number(found.latestLedgerCloseTime) > validUntil + 10) {
         // A server forgets old transactions. If its memory starts after ours could have landed, not knowing it proves nothing.
-        if (Number(found.oldestLedgerCloseTime) >= validUntil - 60) throw new Error(`this server no longer remembers as far back as ${hash}`)
+        if (Number(found.oldestLedgerCloseTime) >= validUntil - 60)
+          throw new Error(`this server no longer remembers as far back as ${hash}`)
         return { status: 'expired', hash }
       }
       // The network can drop a transaction without a word. Sending the same bytes again cannot run it twice.
@@ -215,9 +224,13 @@ export class Chain {
   async contract(contract: string): Promise<{ code: string; stored: Record<string, unknown> } | null> {
     const { entries } = await this.#current(() => this.server.getLedgerEntries(new Contract(contract).getFootprint()))
     const data = entries[0]?.val
-    const instance = data?.type === 'contractData' && data.contractData.val.type === 'scvContractInstance' ? data.contractData.val.instance : null
+    const instance =
+      data?.type === 'contractData' && data.contractData.val.type === 'scvContractInstance' ? data.contractData.val.instance : null
     if (instance?.executable.type !== 'contractExecutableWasm') return null
-    return { code: instance.executable.toXDR('hex').slice(-64), stored: Object.fromEntries((instance.storage ?? []).map(e => [[scValToNative(e.key)].flat().join(' '), scValToNative(e.val)])) }
+    return {
+      code: instance.executable.toXDR('hex').slice(-64),
+      stored: Object.fromEntries((instance.storage ?? []).map(e => [[scValToNative(e.key)].flat().join(' '), scValToNative(e.val)])),
+    }
   }
 
   /** What Stellar itself said about each ordinary operation in a failed transaction, such as "opUnderDestMin". */
@@ -228,15 +241,15 @@ export class Chain {
 
   /** For setup scripts, where there is no run to record. */
   async send(signer: Keypair, operation: xdr.Operation): Promise<Settled> {
-    return this.#inTurn(signer.publicKey(), () => this.#finish(async () => this.sign(await this.simulate(signer.publicKey(), operation), signer)))
+    return this.#inTurn(signer.publicKey(), () =>
+      this.#finish(async () => this.sign(await this.simulate(signer.publicKey(), operation), signer)),
+    )
   }
 
   /** Ordinary Stellar operations, which need no simulation. */
   async sendClassic(signers: [Keypair, ...Keypair[]], operations: xdr.Operation[]): Promise<Settled> {
     const source = signers[0].publicKey()
-    return this.#inTurn(source, () =>
-      this.#finish(async () => this.sign(await this.draft(source, operations), ...signers)),
-    )
+    return this.#inTurn(source, () => this.#finish(async () => this.sign(await this.draft(source, operations), ...signers)))
   }
 
   /** Pays to keep contracts and their code stored, so that a visitor never has to. */
@@ -250,16 +263,18 @@ export class Chain {
     if (entries.length !== keys.length) throw new Error('some contracts are no longer stored on the network')
     const low = entries.filter(e => (e.liveUntilLedgerSeq ?? 0) - now < minimum).map(e => e.key)
     if (!low.length) return 0
-    await this.#inTurn(payer.publicKey(), () => this.#finish(async () => {
-      const tx = new TransactionBuilder(await this.#account(payer.publicKey()), { fee: TOP_BID, networkPassphrase: TESTNET.passphrase })
-        .setTimeout(60)
-        .addOperation(Operation.extendFootprintTtl({ extendTo: target }))
-        .setSorobanData(new SorobanDataBuilder().setReadOnly(low).build())
-        .build()
-      const answer = await this.#current(() => this.server.simulateTransaction(tx))
-      if (rpc.Api.isSimulationError(answer)) throw refusal(answer.error, answer.events)
-      return this.sign(rpc.assembleTransaction(tx, answer).build(), payer)
-    }))
+    await this.#inTurn(payer.publicKey(), () =>
+      this.#finish(async () => {
+        const tx = new TransactionBuilder(await this.#account(payer.publicKey()), { fee: TOP_BID, networkPassphrase: TESTNET.passphrase })
+          .setTimeout(60)
+          .addOperation(Operation.extendFootprintTtl({ extendTo: target }))
+          .setSorobanData(new SorobanDataBuilder().setReadOnly(low).build())
+          .build()
+        const answer = await this.#current(() => this.server.simulateTransaction(tx))
+        if (rpc.Api.isSimulationError(answer)) throw refusal(answer.error, answer.events)
+        return this.sign(rpc.assembleTransaction(tx, answer).build(), payer)
+      }),
+    )
     return low.length
   }
 
@@ -348,7 +363,9 @@ export function operationNames(result: xdr.TransactionResult): string[] {
 function withRoom(estimate: SorobanDataBuilder) {
   const { resources, resourceFee } = estimate.build()
   const more = (n: number) => Math.ceil(n * 1.15)
-  return new SorobanDataBuilder(estimate.build()).setResources(more(resources.instructions), more(resources.diskReadBytes), more(resources.writeBytes)).setResourceFee((resourceFee * 125n) / 100n)
+  return new SorobanDataBuilder(estimate.build())
+    .setResources(more(resources.instructions), more(resources.diskReadBytes), more(resources.writeBytes))
+    .setResourceFee((resourceFee * 125n) / 100n)
 }
 
 /** Tries again after a dropped connection. A refusal is an answer, so it is never retried. */
@@ -369,12 +386,19 @@ const sleep = (ms: number) => new Promise(done => setTimeout(done, ms))
 function contractCode(events: xdr.DiagnosticEvent[]): number | null {
   const within = (value: xdr.ScVal): number | null => {
     if (value.type === 'scvError' && value.error.type === 'sceContract') return value.error.contractCode
-    if (value.type === 'scvVec') for (const item of value.vec ?? []) { const code = within(item); if (code !== null) return code }
+    if (value.type === 'scvVec')
+      for (const item of value.vec ?? []) {
+        const code = within(item)
+        if (code !== null) return code
+      }
     return null
   }
   for (const event of events) {
     const { topics, data } = event.event.body.v0
-    for (const value of [...topics, data]) { const code = within(value); if (code !== null) return code }
+    for (const value of [...topics, data]) {
+      const code = within(value)
+      if (code !== null) return code
+    }
   }
   return null
 }

@@ -5,7 +5,10 @@ import { Chain, Refused } from '../src/index.ts'
 const me = Keypair.random()
 const account = { val: { type: 'account', value: { seqNum: 7n } } }
 const CODES = { txTooLate: '9', txBadSeq: '7', txBadAuth: '6', txNoAccount: '4' }
-const answer = (type: keyof typeof CODES) => ({ status: 'ERROR', errorResult: xdr.TransactionResult.fromXDR(`AAAAAAAAAGT////${CODES[type]}AAAAAA==`, 'base64') })
+const answer = (type: keyof typeof CODES) => ({
+  status: 'ERROR',
+  errorResult: xdr.TransactionResult.fromXDR(`AAAAAAAAAGT////${CODES[type]}AAAAAA==`, 'base64'),
+})
 /** Turns the first transaction away with `first`, takes the rest, and knows only the transactions that landed. */
 function network(first: ReturnType<typeof answer> | null, firstLanded: boolean, ledger = () => 9) {
   const sent: string[] = []
@@ -19,7 +22,9 @@ function network(first: ReturnType<typeof answer> | null, firstLanded: boolean, 
       return first && sent.length === 1 ? first : { status: 'PENDING' }
     },
     getTransaction: async (hash: string) =>
-      landed.has(hash) ? { status: 'SUCCESS', ledger: 5, resultXdr: { feeCharged: 100n } } : { status: 'NOT_FOUND', latestLedgerCloseTime: Math.floor(Date.now() / 1000) + 3_600 },
+      landed.has(hash)
+        ? { status: 'SUCCESS', ledger: 5, resultXdr: { feeCharged: 100n } }
+        : { status: 'NOT_FOUND', latestLedgerCloseTime: Math.floor(Date.now() / 1000) + 3_600 },
   }
   return { chain: new Chain(server as unknown as rpc.Server), sent }
 }

@@ -12,7 +12,9 @@ it('asks again when a server takes the question and never answers', async () => 
     request.on('end', () => {
       if (++asked === 1) return // says nothing, and keeps the line open
       reply.setHeader('content-type', 'application/json')
-      reply.end(JSON.stringify({ jsonrpc: '2.0', id: JSON.parse(body).id, result: { passphrase: TESTNET.passphrase, protocolVersion: '1' } }))
+      reply.end(
+        JSON.stringify({ jsonrpc: '2.0', id: JSON.parse(body).id, result: { passphrase: TESTNET.passphrase, protocolVersion: '1' } }),
+      )
     })
   }).listen(0, '127.0.0.1')
   await once(server, 'listening')
