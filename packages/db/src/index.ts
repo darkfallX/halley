@@ -1,15 +1,17 @@
-import { claim } from './lock.ts'
 import { EventEmitter } from 'node:events'
 import { PGlite, type Transaction } from '@electric-sql/pglite'
 import { RUN_NEXT, canMoveRun, canMoveStep, digest, sha256, type RunState, type StepState } from '@orbit/domain'
 import { Alerts } from './alerts.ts'
+import { type Left, backUp, writeDown } from './backup.ts'
 import { Conflict, takeTurn } from './common.ts'
+import { claim } from './lock.ts'
 import { Plans } from './plans.ts'
 import { MIGRATIONS } from './schema.ts'
 
 export { Conflict, LimitReached } from './common.ts'
 export { type AlertRow, type Delivery, type DeliveryRow, shown as shownAlert } from './alerts.ts'
 export type { PlanRow } from './plans.ts'
+export { backups, restore } from './backup.ts'
 
 export type RunRequest = { network: string; actor: string; idempotencyKey: string; route: string; params: Record<string, unknown>; steps: string[]; /** The run this one is a part of. */ parent?: string }
 export type RunEvent = { seq: number; kind: string; at: string; body: Record<string, unknown> }
@@ -43,7 +45,7 @@ export async function openStore(folder?: string) {
       await tx.query('insert into migrations values ($1)', [n])
     })
   }
-  return new Store(db, letGo)
+  return new Store(db, letGo, folder)
 }
 
 export class Store {
@@ -53,9 +55,11 @@ export class Store {
   readonly plans: Plans
   readonly alerts: Alerts
   readonly #letGo: () => void
-  constructor(db: PGlite, letGo = () => {}) {
+  readonly #folder: string | undefined
+  constructor(db: PGlite, letGo = () => {}, folder?: string) {
     this.db = db
     this.#letGo = letGo
+    this.#folder = folder
     this.plans = new Plans(db)
     this.alerts = new Alerts(db)
   }
@@ -296,8 +300,14 @@ export class Store {
     )).rows[0] ?? null
   }
 
-  /** Saved as soon as the money has left, before anyone waits for it. */
-  async saveCrossing(c: { runId: string; seq: number; direction: string; sourceTx: string; amount: string; recipient: string }) {
+  /** A whole copy of the database, made while it keeps working. */
+  backUp(into: string, keep: number) {
+    return backUp(this.db, into, keep)
+  }
+
+  /** Saved before the money leaves, so that it can never be lost sight of. */
+  async saveCrossing(c: Left) {
+    if (this.#folder) await writeDown(this.#folder, c)
     await this.db.query('insert into crossings (run_id, seq, direction, source_tx, amount, recipient) values ($1, $2, $3, $4, $5, $6)', [c.runId, c.seq, c.direction, c.sourceTx, c.amount, c.recipient])
   }
   async approveCrossing(sourceTx: string, message: string, attestation: string) {
