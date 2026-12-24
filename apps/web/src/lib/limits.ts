@@ -1,0 +1,39 @@
+import type { CapacityCandidate, CapacityReport } from '@orbit/sdk'
+
+export type Fit = {
+  /** `fits`: it was tried, or a single formula covers it. `between`: two tries around it agree, but nobody tried this amount. */
+  answer: 'fits' | 'does not fit' | 'between' | 'cannot tell'
+  through: CapacityCandidate | null
+}
+
+/** What an answer we already hold says about another amount, without asking again. */
+export function fit(report: CapacityReport, atoms: bigint): Fit {
+  let maybe: CapacityCandidate | null = null
+  let unsure = report.candidates.length === 0
+  for (const c of report.candidates) {
+    const point = c.points.find(p => BigInt(p.amount) === atoms)
+    if (point?.verdict === 'pass') return { answer: 'fits', through: c }
+    const inside = c.passing.some(p => atoms >= BigInt(p.from) && atoms <= BigInt(p.to))
+    if (inside && c.certainty === 'exact') return { answer: 'fits', through: c }
+    if (inside) maybe ??= c
+    // Above everything we tried, or beside answers that never came, we know nothing.
+    const tried = c.points.map(p => BigInt(p.amount))
+    const top = tried.reduce((a, b) => (a > b ? a : b), 0n)
+    const failed = c.firstFailing !== null && atoms >= BigInt(c.firstFailing)
+    if (point?.verdict === 'unknown' || (!inside && !failed && point?.verdict !== 'fail' && (atoms > top || c.certainty === 'incomplete'))) unsure = true
+  }
+  if (maybe) return { answer: 'between', through: maybe }
+  return { answer: unsure ? 'cannot tell' : 'does not fit', through: null }
+}
+
+/** The place that takes the most. */
+export function roomiest(report: CapacityReport): CapacityCandidate | null {
+  return report.candidates.reduce<CapacityCandidate | null>((best, c) => (c.largestPassing && (!best || BigInt(c.largestPassing) > BigInt(best.largestPassing!)) ? c : best), null)
+}
+
+/** How big to draw the coin: it just touches the ring at the limit, and grows slowly, as an amount spans six zeros. */
+export function coinSize(atoms: bigint, limit: bigint | null): number {
+  const amount = Math.max(1, Number(atoms))
+  const share = limit ? amount / Number(limit) : amount / 1e13
+  return share <= 1 ? Math.max(0.35, 1.62 * share ** 0.17) : Math.min(2.4, 1.95 + 0.25 * Math.log10(share))
+}
