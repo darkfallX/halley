@@ -366,6 +366,24 @@ export type Comparison = {
 }
 export type Experiment = { id: string; scenario: string; state: ExperimentState; createdAt: string; timeline: Moment[]; report: ExperimentReport | null }
 
+/** Times are in seconds. A rule says one thing for a stretch, and `why` is what started it. */
+export type RuleReplay = {
+  id: string
+  name: string
+  /** `ours` was set before we looked at the incident. `afterwards` was designed knowing what happened, so it proves less. */
+  origin: 'common practice' | 'what the pool did' | 'ours' | 'afterwards'
+  stretches: { from: number; to: number; state: 'ok' | 'alarm' | 'cannot tell'; why: string }[]
+  firstAlarm: { at: number; why: string; beforeFirstLoss: number | null } | null
+  /** What the rule said just before each loss. */
+  atLosses: { refused: number; allowed: number; unsure: number }
+}
+/** A recorded incident, played back. `delay` is how many seconds the news took to reach us. */
+export type Replay = { dataset: string; record: string; from: number; to: number; delay: number; losses: number; firstLoss: number | null; rules: RuleReplay[]; digest: string }
+/** A moment that can be traded through on test pools. */
+export type ReplayMoment = { id: string; title: string; at: number; basis: string; changed: string | null }
+export type Loss = { at: number; what: string; usdc: string; xlm: string }
+export type DatasetInfo = { name: string; title: string; digest: string; source: { archive: string; other: string[]; network: string }; notes: string[]; facts: number; losses: number; ledgers: { first: number; last: number; count: number } }
+
 export class ApiError extends Error {
   readonly status: number
   readonly code: string
@@ -412,6 +430,9 @@ export class Halley {
   async executePlan(id: string): Promise<{ id: string }> {
     return this.#send(`/v1/plans/${id}/execute`, {}, { authorization: `Bearer ${await this.#pass()}` })
   }
+  /** The recorded incidents, where they came from and what they leave out. */
+  datasets = async () => (await this.#get<{ datasets: DatasetInfo[] }>('/v1/datasets')).datasets
+  replay = (dataset: string, delay = 5) => this.#send<{ replay: Replay; scenarios: ReplayMoment[]; losses: Loss[] }>('/v1/replays', { dataset, delay })
   /** How every route has done lately. */
   routes = async () => (await this.#get<{ routes: RouteHistory[] }>('/v1/routes')).routes
   comparisons = async () => (await this.#get<{ comparisons: Comparison[] }>('/v1/comparisons')).comparisons
@@ -472,8 +493,10 @@ export class Halley {
         const answer = await fetch(`${this.base}/v1/runs/${id}/events`, { headers: { 'last-event-id': String(after) } })
         if (!answer.ok || !answer.body) throw await problem(answer)
         let text = ''
-        for await (const chunk of answer.body.pipeThrough(new TextDecoderStream())) {
-          text += chunk
+        // Not every browser can loop over a stream, so it is read by hand.
+        const reader = answer.body.pipeThrough(new TextDecoderStream()).getReader()
+        for (let part = await reader.read(); !part.done; part = await reader.read()) {
+          text += part.value
           for (let end = text.indexOf('\n\n'); end >= 0; end = text.indexOf('\n\n')) {
             const data = /^data: (.*)$/m.exec(text.slice(0, end))?.[1]
             text = text.slice(end + 2)
