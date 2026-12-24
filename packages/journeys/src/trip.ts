@@ -7,6 +7,10 @@ import { AppFault } from './fault.ts'
 import { type Coin, coinId } from './money.ts'
 
 export type Watch = [owner: string, coin: Coin]
+/** One dollar that several trips carry in turn. `atoms` is 0 until the first of them buys it. */
+export type Dollar = { account: Keypair; atoms: bigint }
+/** Test prices are nonsense, and can turn one dollar into many. Never more than one is carried on. */
+const ONE_DOLLAR = 10_000_000n
 type Draft = Parameters<Chain['sign']>[0]
 type Send = {
   from: Keypair
@@ -35,11 +39,15 @@ export class Trip {
   readonly #info: JourneyInfo
   readonly #startedAt = new Date().toISOString()
   readonly #secrets: string[] = []
+  /** Set when another trip handed its dollar to this one, or will be handed ours. */
+  readonly dollar: Dollar | null
+  #carried: JourneyReport['dollar'] = null
   /** How often something secret was about to be written down. */
   leaks = 0
 
-  constructor(o: { chain: Chain; store: Store; manifest: Manifest; id: string; info: JourneyInfo }) {
+  constructor(o: { chain: Chain; store: Store; manifest: Manifest; id: string; info: JourneyInfo; dollar?: Dollar | null }) {
     ;({ chain: this.chain, store: this.store, manifest: this.manifest, id: this.id } = o)
+    this.dollar = o.dollar ?? null
     this.#info = o.info
     this.steps = o.info.steps.map(s => ({ ...s, result: 'not reached', protectedBy: null, facts: {}, checks: [], tx: null, why: null }))
   }
@@ -57,6 +65,16 @@ export class Trip {
       written = written.replaceAll(secret, '[secret]')
     }
     return JSON.parse(written) as T
+  }
+
+  arrived(account: string, atoms: bigint) {
+    this.#carried = { account, arrived: atoms.toString(), left: null, setAside: '0' }
+  }
+  /** What came back at the end. Until this is called, the dollar has not come home. */
+  handOn(atoms: bigint) {
+    if (!this.#carried) throw new Error('no dollar arrived on this trip')
+    const left = atoms < ONE_DOLLAR ? atoms : ONE_DOLLAR
+    Object.assign(this.#carried, { left: left.toString(), setAside: (atoms - left).toString() })
   }
 
   /** Runs the next step. Steps must be taken in order, and by name, so that a report cannot be mislabelled. */
@@ -92,6 +110,7 @@ export class Trip {
       endedAt: new Date().toISOString(),
       missing: this.steps.filter(s => s.result === 'not possible here').map(s => `${s.what}: ${s.why}`),
       steps: this.steps,
+      dollar: this.#carried ?? null,
       limits: this.limits,
       problem: problem ? `${problem instanceof AppFault || problem instanceof Refused ? '' : 'On our side: '}${this.clean(plainError(problem))}` : null,
     }
