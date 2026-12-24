@@ -4,7 +4,16 @@
 
 Halley sends a dollar through exchanges on Stellar and expects it back. Every lap leaves receipts anyone can check. A guard contract refuses unsafe trades, and other contracts can refuse to trade when the dollar did not come home.
 
-## Status: early build. Laps use test money only
+![The dollar's path around the Earth, with its last lap home](docs/pictures/home.png)
+
+## Why
+On 22 February 2026, for 79 seconds, a nearly empty market on Stellar set a false price. A dollar spent there would have come home as one cent. The usual price check still said "fine", and three loans were paid out against that price. We [replayed the original ledgers](docs/evidence-register.md#replaying-the-2026-incidents-23-dec-2026): a dollar sent round every minute would have said "stop" 10 minutes and 36 seconds before the first loan. In August it would have been no help before the first loss, because nothing gave a warning.
+
+A price tells you what a dollar should be worth. Only a round trip tells you whether you can get it back. It is for programs that move other people's money: wallets, treasuries and payout services. Before they send, they ask one question. [Here is one that does](examples/payout/ask.ts).
+
+![Two traders meet the same broken pool. The one with Halley keeps its money](docs/pictures/break.png)
+
+## Status: test money only
 | Works today | Not built yet |
 |---|---|
 | A dollar goes round and comes home, usually in 20 to 55 seconds | A public link. For now you run it on your own computer |
