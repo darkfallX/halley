@@ -1,0 +1,98 @@
+import { useRef, useState } from 'react'
+import { connected, evidenceKey, guard, policy, registry, treasury } from '../../../../config/testnet/manifest.json'
+import { halley, useLoad } from '../lib/api.ts'
+import { explorer, short } from '../lib/format.ts'
+import { Trouble, Tx, Waiting } from '../parts/States.tsx'
+import { useSky } from '../sky/Sky.tsx'
+
+const CONTRACT = `let lap = RegistryClient::new(&env, &registry)
+    .latest(&symbol_short!("OUT"))
+    .ok_or(Reason::NoObservation)?;
+
+if env.ledger().sequence() > lap.expires_ledger {
+    return Err(Reason::StaleObservation); // nobody has looked lately
+}
+if lap.health != Health::Returned {
+    return Err(Reason::RouteUnhealthy); // the dollar did not come home
+}`
+const CLIENT = `import { Halley } from '@orbit/sdk'
+
+const halley = new Halley(location.origin)
+const { dollar, lastLap } = await halley.status()
+
+if (dollar === 'stopped') {
+  console.log(lastLap.report.stoppedAt.venueName)
+}`
+const ALERT = `await halley.subscribe('https://your.app/halley', 'mainnet')
+
+// Every message is signed. Check it before you trust it.
+const { message } = await readAlert(request.headers, body, KEY)`
+const CONTRACTS = [['The record of laps', registry], ['The rules', policy], ['The guard', guard], ['The treasury that refuses', treasury], ['An agent\'s spending limit', connected.agentLimit]] as const
+
+type Spec = { paths: Record<string, Record<string, { summary?: string }>> }
+const spec = async () => {
+  const answer = await fetch('/v1/openapi.json')
+  if (!answer.ok) throw new Error('no answer')
+  return Object.entries(((await answer.json()) as Spec).paths).flatMap(([path, ways]) => Object.entries(ways).map(([way, { summary }]) => ({ path, way: way.toUpperCase(), summary: summary ?? '' })))
+}
+
+export default function Build() {
+  const lead = useRef<HTMLDivElement>(null)
+  useSky({ route: 'calm', words: () => lead.current })
+  const { data, error, again } = useLoad(spec)
+  return (
+    <main className="page">
+      <section className="lead">
+        <div ref={lead}>
+          <h1>Let your app ask first.</h1>
+          <p>Before it moves money, your contract asks one question on Stellar: did the dollar come home?</p>
+          <div className="go"><a className="b" href="#contract">Ask from a contract</a><a className="b two" href="#app">Ask from an app</a></div>
+        </div>
+      </section>
+      <div className="sheets">
+        <section className="sheet" id="contract">
+          <h2>From a contract</h2>
+          <p>This is what our own treasury does. When the dollar was stuck, it stopped opening trades by itself, and withdrawals kept working.</p>
+          <Code text={CONTRACT} name="Rust" />
+          <ul className="ledger">{CONTRACTS.map(([name, id]) => <li key={id}><span>{name}</span><Tx href={explorer.contract(id)}>{short(id)}</Tx></li>)}</ul>
+          <p className="hint">All on Stellar's test network. The money here is test money, and nobody outside has audited this code.</p>
+        </section>
+        <section className="sheet" id="app">
+          <h2>From an app</h2>
+          <p>No key and no account. Reading is free.</p>
+          <Code text={CLIENT} name="TypeScript" />
+          <h3>Hear about it</h3>
+          <p>Give us an address, and we send it a word to repeat. After that it hears when something stops, and when it is over.</p>
+          <Code text={ALERT} name="TypeScript" />
+          <p className="hint">Our public key: <span className="long">{evidenceKey}</span></p>
+        </section>
+        <section className="sheet">
+          <h2>Everything it answers</h2>
+          <p>Programs can also pay for a signed report with x402, or keep a running tab with MPP, in test USDC. Look at <a className="tx" href="/v1/paid">/v1/paid</a> for prices.</p>
+          {error && <Trouble again={again}>We could not get the list just now.</Trouble>}
+          {!data && !error && <Waiting>Getting the list</Waiting>}
+          <dl className="calls">{data?.map(c => <div key={c.way + c.path}><dt><b>{c.way}</b> {c.path}</dt><dd>{c.summary}</dd></div>)}</dl>
+        </section>
+      </div>
+    </main>
+  )
+}
+
+function Code({ text, name }: { text: string; name: string }) {
+  const [copied, setCopied] = useState(false)
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2_000)
+    } catch {
+      // Without permission to copy, the words can still be selected.
+    }
+  }
+  return (
+    <figure className="code">
+      <figcaption>{name}<button className="b two small" onClick={copy}>{copied ? 'Copied' : 'Copy'}</button></figcaption>
+      <pre className="scrolls" tabIndex={0}><code>{text}</code></pre>
+    </figure>
+  )
+}
