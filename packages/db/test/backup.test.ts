@@ -3,7 +3,9 @@ import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
 import { appendFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, expect, it } from 'vitest'
+import type { PGlite } from '@electric-sql/pglite'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { backUp, writeDown } from '../src/backup.ts'
 import { backups, openStore, restore } from '../src/index.ts'
 
 let home: string
@@ -18,9 +20,9 @@ afterEach(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
 const lap = (id: string, route = 'R01') => ({ network: 'testnet', actor: 'someone', idempotencyKey: id, route, params: {}, steps: ['out'] })
 const crossing = (runId: string, sourceTx: string) => ({ runId, seq: 0, direction: 'to-arc', sourceTx, amount: '10000000', recipient: '0xabc' })
 
-it('goes back to a backup, keeps what was there, and does not forget money that left after it', async () => {
+it('goes back to a backup, and remembers money that left after it, past a line that a crash cut short', async () => {
   const store = await openStore(folder)
-  const [before, after] = [randomUUID(), randomUUID()]
+  const [before, after, last] = [randomUUID(), randomUUID(), randomUUID()]
   await store.createRun(before, lap(before, 'R05'))
   await store.saveCrossing(crossing(before, 'left-before'))
   // Made while the database is busy.
@@ -28,37 +30,30 @@ it('goes back to a backup, keeps what was there, and does not forget money that 
   await store.createRun(after, lap(after, 'R05'))
   await store.saveCrossing(crossing(after, 'left-after'))
   await store.close()
+  await appendFile(`${folder}.left.jsonl`, '\n{"runId":"half')
+  await writeDown(folder, crossing(last, 'left-last'))
 
   const { movedTo, addedBack } = await restore(file, folder)
   expect(existsSync(movedTo!)).toBe(true)
-  expect(addedBack).toEqual(['left-after'])
+  expect(addedBack).toEqual(['left-after', 'left-last'])
   const again = await openStore(folder)
-  expect((await again.crossings('unfinished')).map(c => c.source_tx)).toEqual(['left-before', 'left-after'])
+  expect((await again.crossings('unfinished')).map(c => c.source_tx)).toEqual(['left-before', 'left-after', 'left-last'])
   expect((await again.run(after))!.state).toBe('RECOVERY_REQUIRED') // known, but never started again
   expect(await again.claimRun(['R05'])).toMatchObject({ id: before })
   await again.close()
-}, 120_000)
-
-it('reads past a line that a crash cut short', async () => {
-  const store = await openStore(folder)
-  const file = await store.backUp(copies, 3)
-  await store.close()
-  await appendFile(`${folder}.left.jsonl`, '\n{"runId":"half')
-  const again = await openStore(folder)
-  const id = randomUUID()
-  await again.createRun(id, lap(id, 'R05'))
-  await again.saveCrossing(crossing(id, 'whole'))
-  await again.close()
-  expect((await restore(file, folder)).addedBack).toEqual(['whole'])
-}, 120_000)
+}, 300_000)
 
 it('keeps only the newest copies', async () => {
-  const store = await openStore(folder)
-  for (let i = 0; i < 3; i++) {
-    await store.backUp(copies, 2)
-    await new Promise(wait => setTimeout(wait, 1_000)) // names go by the second
+  const db = { dumpDataDir: async () => new Blob(['a copy']) } as unknown as PGlite
+  vi.useFakeTimers({ toFake: ['Date'] })
+  try {
+    for (const second of ['01', '02', '03']) {
+      vi.setSystemTime(`2026-12-24T10:00:${second}Z`)
+      await backUp(db, copies, 2)
+    }
+  } finally {
+    vi.useRealTimers()
   }
-  await store.close()
-  expect(await backups(copies)).toHaveLength(2)
+  expect(await backups(copies)).toEqual(['2026-12-24T10-00-03.tar.gz', '2026-12-24T10-00-02.tar.gz'])
   expect(readdirSync(copies)).toHaveLength(2)
 })
