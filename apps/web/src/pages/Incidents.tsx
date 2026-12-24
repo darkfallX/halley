@@ -3,7 +3,7 @@ import { memo, useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { halley, plainly, sentence, useLoad, useNow } from '../lib/api.ts'
 import { ago, clock, coins, howLong } from '../lib/format.ts'
-import { lostBy, sayingAt } from '../lib/playback.ts'
+import { homeAs, lostBy, sayingAt } from '../lib/playback.ts'
 import { Trouble, Waiting } from '../parts/States.tsx'
 import { useSky } from '../sky/Sky.tsx'
 
@@ -54,7 +54,10 @@ export default function Incidents() {
     if (replay && time >= replay.to) setAt(replay.from)
     setPlaying(!playing)
   }
-  const dollar = /come home as \$([\d.]+)/.exec(says?.why ?? '')?.[1]
+  const dollar = homeAs(says?.why ?? '')
+  const calm = says?.state === 'ok' ? 'A dollar would come home.' : 'Nobody could tell yet.'
+  // More than a dollar for a dollar is a warning too.
+  const stop = dollar && Number(dollar) < 1 ? `A dollar comes home as $${dollar}.` : 'Too good to be true.'
   return (
     <main className="page">
       <section className="lead">
@@ -62,7 +65,7 @@ export default function Incidents() {
           <div className="switch" role="group" aria-label="Which incident">{PAST.map(p => <button key={p.name} aria-pressed={p === past} onClick={() => change(p.name)}>{p.tab}</button>)}</div>
           {error && !data ? <><h1>What went wrong.</h1><Trouble again={again}>{error}</Trouble></> : !replay ? <><h1>What went wrong.</h1><Waiting>Playing back {past.day} from Stellar's own records</Waiting></> : (
             <>
-              <h1 className={says?.state === 'alarm' ? 'alarm' : ''}>{says?.state === 'alarm' ? (dollar ? `A dollar comes home as $${dollar}.` : 'Stop.') : says?.state === 'ok' ? 'A dollar would come home.' : 'Nobody could tell yet.'}</h1>
+              <h1 className={says?.state === 'alarm' ? 'alarm' : ''}>{says?.state === 'alarm' ? stop : calm}</h1>
               <p className="fact clock">{clock(time * 1000)} UTC, {past.day}</p>
               <Lost losses={data.losses} at={time} />
               <Player replay={replay} losses={data.losses} time={time} seek={t => (setPlaying(false), setAt(t))} lap={lap} />
