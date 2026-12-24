@@ -3,6 +3,10 @@
 ## Commands
 | Command | What it does |
 |---|---|
+| `pnpm check [--out docs/checks.md] [--quick]` | Everything we claim, checked by one command: types, tests, contract tests, secrets, library flaws and every receipt. Needs no server or key. Without Rust the contract tests are left out, and it says so |
+| `pnpm check:access [--only /fly] [--sabotage]` | Every page, both colours, phone and desktop, in a real browser: accessibility rules, the Tab key, contrast over the sky, 320 wide. `--sabotage` puts faults in, to show that it finds them. Needs a running server and Chrome or Edge |
+| `pnpm check:visits [--visits 20] [--out file.json]` | Strangers with an empty browser, from the first look to the receipt of a dollar of their own, timed. Needs a running server and Chrome or Edge |
+| `pnpm check:secrets` | Looks for keys and passwords in every version of every file ever committed |
 | `pnpm test` | Money, records and receipt tests |
 | `pnpm typecheck` | Strict type check |
 | `pnpm build` | Builds the website only. A running server shows it at once |
@@ -10,7 +14,7 @@
 | `pnpm test:contracts` | Contract tests |
 | `pnpm contracts:build` | Builds the deployable contracts |
 | `pnpm testnet:deploy` | Puts newly built contracts on the test network. Safe to rerun: it redoes only what changed |
-| `pnpm start` | Builds the website, then runs it with the API and the worker on port 8787, with a public lap every 5 minutes. A new copy first makes its own test pools and writes their addresses to `.data/lab.json`. Settings: `PORT`, `HOST`, `LAP_EVERY_MINUTES` (0 turns it off), `READY_ACCOUNTS`, `TRUST_PROXY`, `WATCH_EVERY_SECONDS` (0 turns the watcher off), `LOCAL_ALERTS` (1 lets alerts go to this same computer. Never set it on a public server) |
+| `pnpm start` | Builds the website, then runs it with the API and the worker on port 8787, with a public lap every 5 minutes. A new copy first makes its own test pools and writes their addresses to `.data/lab.json`. Settings: `PORT`, `HOST`, `LAP_EVERY_MINUTES` (0 turns it off), `READY_ACCOUNTS`, `TRUST_PROXY`, `WATCH_EVERY_SECONDS` (0 turns the watcher off), `BACKUP_EVERY_HOURS` (6, 0 turns it off), `LOCAL_ALERTS` (1 lets alerts go to this same computer. Never set it on a public server) |
 | `pnpm orbit run` | One lap through the running server, as a visitor would do it |
 | `pnpm orbit verify --bundle evidence/<run>` | Checks a receipt against Horizon |
 | `pnpm orbit mirror [--route R02] [--json]` | One look at the real network. Needs no server or key, and sends nothing |
@@ -32,8 +36,16 @@
 | `pnpm orbit listen [testnet]` | Hears signed alerts on this computer. Start the server with `LOCAL_ALERTS=1` |
 | `pnpm orbit routes` | How every route has done lately |
 | `pnpm orbit crossings` | Every dollar that crossed to Arc, and whether it arrived |
+| `pnpm orbit operations [--hours 24] [--since <time>] [--out file.md]` | How the laps have been running: due, home, failed and why, times, costs, alerts. Failures are never left out. Needs a running server |
+| `pnpm orbit backup` | Copies the database. The server does this by itself every 6 hours, into `.data/backups`. Stop the server first |
+| `pnpm orbit restore [--file .data/backups/<name>]` | Goes back to a copy. What was there is kept, and dollars that left for another network since then are put back in. Stop the server first, and run `reconcile` after |
 | `pnpm orbit reconcile` | Looks up anything a crash left unfinished, and delivers any dollar still between networks. Starts nothing new. Stop the server first |
+| `pnpm orbit resume` | Lets laps leave again after money did not add up. Find out why first, and stop the server |
+| `node apps/cli/src/trouble-drill.ts [--kills 6] [--cuts 20,90]` | Kills the server at random moments and cuts its internet while dollars travel. Then holds our books against Stellar's. It starts its own server, so run it in a copy of this folder |
+| `node apps/cli/src/load-drill.ts --server http://127.0.0.1:8799 [--viewers 200] [--laps 30]` | Many visitors at once, on a server on this computer only |
 | `node apps/cli/src/break-drill.ts` | Breaks a pool, checks Halley names it, then repairs it. Needs a running server |
+
+For an outside watchdog, `GET /v1/ready` answers 200, or 503 with the reasons.
 
 Needs Node 22.18 or newer and pnpm 10. Changing the contracts also needs Rust 1.99.1 and Stellar CLI 30 or newer: the SDK refuses to build without it. No database or Docker is needed.
 
@@ -71,3 +83,5 @@ Needs Node 22.18 or newer and pnpm 10. Changing the contracts also needs Rust 1.
 | `apps/web/src/sky` | The flight: the Earth, the Moon, the coin and the camera |
 | `apps/api` | The web API and the worker, in one process |
 | `apps/cli` | The commands above |
+| `apps/web/check` | The checks that use a real browser |
+| `config/testnet/code` | The exact contract code that is on the test network, for a new copy to put back after Stellar wipes it |
