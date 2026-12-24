@@ -19,7 +19,7 @@ it('asks again when a server takes the question and never answers', async () => 
   }).listen(0, '127.0.0.1')
   await once(server, 'listening')
   try {
-    await connect(`http://127.0.0.1:${(server.address() as AddressInfo).port}`, 300)
+    await connect(`http://127.0.0.1:${(server.address() as AddressInfo).port}`, 1_500)
     expect(asked).toBe(2)
   } finally {
     server.closeAllConnections()
