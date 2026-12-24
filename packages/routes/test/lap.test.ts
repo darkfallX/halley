@@ -16,7 +16,7 @@ beforeAll(async () => {
 afterAll(() => store.close())
 
 /** A network that does what the contracts do: 0.7% lost on the way out, 0.3% on the way home, and no to anything huge. */
-function pretend(owner: string) {
+function pretend(owner: string, thief = 0n) {
   const held = { ODUSD: 1_000_0000000n, ODEUR: 0n }
   const name = (token: string) => (token === manifest.assets.ODUSD ? 'ODUSD' : 'ODEUR') as keyof typeof held
   let sent = 0
@@ -35,7 +35,7 @@ function pretend(owner: string) {
       const settled = { status: 'success', hash, ledger: 101, feePaid: 100n }
       const [debit, credit] = [[10_000_000n, 9_930_000n], [9_930_000n, 9_900_000n]][sent] ?? []
       if (sent === 0) [held.ODUSD, held.ODEUR] = [held.ODUSD - debit!, credit!]
-      if (sent === 1) [held.ODUSD, held.ODEUR] = [held.ODUSD + credit!, 0n]
+      if (sent === 1) [held.ODUSD, held.ODEUR] = [held.ODUSD + credit! - thief, 0n]
       return { ...settled, value: sent++ === 2 ? ['Refused', 14] : { debit, credit } }
     },
   }
@@ -43,10 +43,10 @@ function pretend(owner: string) {
 }
 const account = Keypair.random()
 const feeds = { fresh: async () => {} } as unknown as FeedKeeper
-async function lap(id: string) {
+async function lap(id: string, thief = 0n) {
   await store.createRun(id, { network: 'testnet', actor: 'someone', idempotencyKey: id, route: 'R01', params: {}, steps: R01_STEPS })
   await store.claimRun(['R01'])
-  return runLap({ chain: pretend(id), store, manifest, feeds, account, id, atoms: 10_000_000n })
+  return runLap({ chain: pretend(id, thief), store, manifest, feeds, account, id, atoms: 10_000_000n })
 }
 
 it('goes out, comes home, and is refused the trade that is too large', async () => {
@@ -81,4 +81,13 @@ it('takes new laps while it still waits to hear about an old payment, and closes
   answer({ status: 'success', hash: 'sent just before the end', ledger: 7 })
   expect(await finished).toEqual([{ run: 'paying', step: 0, hash: 'sent just before the end', outcome: 'success' }])
   expect([await state('paying'), await state('new')]).toEqual(['RECOVERY_REQUIRED', 'COMPLETED'])
+})
+
+it('holds every lap when one single unit is missing, until a person has looked', async () => {
+  expect(await store.held('R01')).toBeNull()
+  // The receipt says that all of it arrived, and the balance says that one unit did not.
+  const report = await lap('robbed', 1n)
+  expect(report).toMatchObject({ state: 'PARTIAL', stoppedAt: { fault: 'ours', venueName: 'Pool C' } })
+  expect(await store.held('R01')).toMatchObject({ run: 'robbed', why: 'the balances after "home" do not match its receipt' })
+  expect([await store.resume('R01'), await store.held('R01')]).toEqual([true, null])
 })

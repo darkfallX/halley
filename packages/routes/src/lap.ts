@@ -68,8 +68,16 @@ export async function runLap(o: { chain: Chain; store: Store; manifest: Manifest
   const legs: LegResult[] = []
   let refusal: LapReport['refusal'] = null
   let stoppedAt: Stop | null = null
+  /** False once a step was sent and we did not see what it left behind. Then a difference proves nothing. */
+  let sure = true
   let held = start
   let carrying = atoms
+
+  /** Money moved in a way that we cannot explain. No other lap may leave until a person has looked. */
+  const holdRoute = async (why: string): Promise<never> => {
+    await store.hold('R01', id, why)
+    throw new Error(why)
+  }
 
   const quoteStep = async (seq: number, leg: Leg, amount: bigint) => {
     await o.feeds.fresh()
@@ -99,7 +107,7 @@ export async function runLap(o: { chain: Chain; store: Store; manifest: Manifest
     const now = await holdings(chain, m, owner)
     const [usd, eur] = [now.ODUSD - held.ODUSD, now.ODEUR - held.ODEUR]
     const [paid, received] = leg === out ? [-usd, eur] : [-eur, usd]
-    if (paid !== carrying || paid !== receipt.debit || received !== receipt.credit) throw new Error(`balances after "${leg.name}" do not match its receipt`)
+    if (paid !== carrying || paid !== receipt.debit || received !== receipt.credit) await holdRoute(`the balances after "${leg.name}" do not match its receipt`)
     held = now
     carrying = received
     legs.push({ name: leg.name, hash: settled.hash, ledger: settled.ledger, paid: paid.toString(), received: received.toString(), floor: checks.floor_out.toString(), networkFee: settled.feePaid.toString() })
@@ -114,7 +122,8 @@ export async function runLap(o: { chain: Chain; store: Store; manifest: Manifest
     const settled = await settledBy(o, seq, draft)
     const [answer, code] = settled.value as [string, number]
     const now = await holdings(chain, m, owner)
-    if (answer !== 'Refused' || now.ODUSD !== held.ODUSD || now.ODEUR !== held.ODEUR) throw new Refused('an unsafe trade was not refused')
+    if (now.ODUSD !== held.ODUSD || now.ODEUR !== held.ODEUR) await holdRoute('money moved in a trade that was meant to be refused')
+    if (answer !== 'Refused') throw new Refused('an unsafe trade was not refused')
     refusal = { hash: settled.hash, ledger: settled.ledger, code, amount: TOO_MUCH.toString(), networkFee: settled.feePaid.toString() }
     await store.moveStep(id, seq, 'RECONCILED', { refusedWith: code })
   }
@@ -131,12 +140,14 @@ export async function runLap(o: { chain: Chain; store: Store; manifest: Manifest
       stoppedAt = { step: R01_STEPS[seq]!, venue: leg.venue, venueName: leg.venueName, ...blame(error) }
       const now = (await store.run(id))!.steps[seq]!.state
       if (['PENDING', 'OBSERVED', 'QUOTED', 'SIMULATED'].includes(now)) await store.moveStep(id, seq, 'REJECTED_PREFLIGHT', { stoppedAt })
+      else sure = false
       break
     }
   }
 
   await store.moveRun(id, 'RECONCILING')
   const end = await holdings(chain, m, owner)
+  if (sure && (end.ODUSD !== held.ODUSD || end.ODEUR !== held.ODEUR)) await store.hold('R01', id, 'the balances at the end do not match the last receipt')
   const returned = end.ODUSD - (start.ODUSD - atoms)
   const state = !stoppedAt && end.ODEUR === 0n ? 'COMPLETED' : legs.length ? 'PARTIAL' : 'FAILED'
   const { principalDelta, returnBps } = lapResult(atoms, returned)
