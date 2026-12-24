@@ -8,7 +8,7 @@ import { Halley, type RunEvent, readAlert } from '@orbit/sdk'
 import { sendDue } from '@orbit/alerts'
 import { NoAnswer } from '@orbit/market'
 import { type Manifest, labCapacity } from '@orbit/routes'
-import { PUBLIC_LAP, buildServer } from '../src/server.ts'
+import { PUBLIC_LAP, buildServer, visitorOf } from '../src/server.ts'
 
 const evidence = generateKeyPairSync('ed25519')
 let store: Store
@@ -27,7 +27,7 @@ beforeEach(async () => {
   await store.db.exec('truncate deliveries, seen_alerts, subscriptions, alerts, crossings, runs, steps, attempts, events, outbox, leases, sessions, observations, capacity_reports, experiments')
   woken = measured = 0
   lab = JSON.parse(await readFile('config/testnet/manifest.json', 'utf8'))
-  app = await buildServer({ store, addresses: () => lab, settingUp: () => (lab ? null : { done: 3, of: 38, problem: null }), wake: () => woken++, readyAccounts: () => 0, everyMinutes: 5, watchSeconds: 60, measure, alerts: { key: evidence.privateKey, allow: { local: true } }, limits: { subscriptionsPerHour: 6, questionsPerHour: 12, freshAnswersPerHour: 3, lapsPerSession: 2, sessionsPerHour: 3, waiting: 3, experimentsWaiting: 2, plansWaiting: 2 } })
+  app = await buildServer({ store, addresses: () => lab, settingUp: () => (lab ? null : { done: 3, of: 38, problem: null }), wake: () => woken++, readyAccounts: () => 0, everyMinutes: 5, watchSeconds: 60, measure, alerts: { key: evidence.privateKey, allow: { local: true } }, limits: { subscriptionsPerHour: 6, questionsPerHour: 12, freshAnswersPerHour: 3, lapsPerSession: 2, sessionsPerHour: 3, waiting: 3, experimentsWaiting: 2, plansWaiting: 2, streamsPerVisitor: 2 } })
 })
 afterEach(() => app.close())
 
@@ -97,6 +97,51 @@ it('streams live events in order, and continues after a reconnect without gaps o
   await expect(halley.watch('00000000-0000-4000-8000-000000000000').next()).rejects.toMatchObject({ status: 404 })
 })
 
+it('keeps only so many live pages open for one visitor, and frees the place when one closes', async () => {
+  const base = await app.listen({ port: 0, host: '127.0.0.1' })
+  const { id } = (await start(await session(), 'key-00001')).json()
+  const [one, two, three] = [new AbortController(), new AbortController(), new AbortController()]
+  const open = (by: AbortController) => fetch(`${base}/v1/runs/${id}/events`, { signal: by.signal })
+  expect([(await open(one)).status, (await open(two)).status]).toEqual([200, 200])
+  expect(await (await open(three)).json()).toMatchObject({ code: 'TOO_MANY_STREAMS' })
+  one.abort()
+  await expect.poll(async () => (await open(three)).status).toBe(200)
+  two.abort()
+  three.abort()
+})
+
+it('tells browsers not to guess, on every kind of answer', async () => {
+  for (const url of ['/v1/status', '/v1/nothing-here', '/v1/runs/not-an-id']) expect((await app.inject(url)).headers).toMatchObject({ 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' })
+})
+
+it('counts one household as one visitor', () => {
+  expect(visitorOf('2001:db8:1:2:aaaa::1')).toBe(visitorOf('2001:db8:1:2:bbbb:1:2:3'))
+  expect(visitorOf('2001:db8:1:3::1')).not.toBe(visitorOf('2001:db8:1:2::1'))
+  expect(visitorOf('203.0.113.7')).toBe('203.0.113.7')
+  expect(visitorOf('::ffff:203.0.113.7')).not.toBe(visitorOf('::ffff:203.0.113.8'))
+})
+
+it('tells an outside watchdog the truth, and reports how the laps have been running', async () => {
+  // Nothing has run yet, but this copy has only just started, so that is no fault.
+  expect((await app.inject('/v1/ready')).json()).toMatchObject({ ready: true, problems: [] })
+  await publicLap('late', 'slot-1')
+  await finish('late', 'COMPLETED', { stoppedAt: null, accounting: { networkFees: '450000', principalDelta: '-100000' } })
+  const report = (await app.inject('/v1/operations?hours=1')).json()
+  expect(report).toMatchObject({ laps: { started: 1, home: 1, failures: [] }, cost: { feesPerLap: '450000', lostPerLap: '100000' }, funds: null, readyAccounts: 0 })
+  for (const bad of ['hours=0', 'hours=169', 'hours=all', 'from=yesterday', `from=${new Date(Date.now() - 1_000).toISOString()}`]) expect((await app.inject(`/v1/operations?${bad}`)).statusCode, bad).toBe(400)
+})
+
+it('says that it is not ready when a transaction never gets an answer', async () => {
+  await publicLap('stuck', 'slot-1')
+  for (const s of ['OBSERVED', 'QUOTED', 'SIMULATED', 'POLICY_CHECKED', 'RESERVED', 'AUTHORIZED'] as const) await store.moveStep('stuck', 0, s)
+  await store.recordAttempt('stuck', 0, { network: 'testnet', hash: 'aa', source: 'acc', generation: (await store.lease('acc', 'stuck', 60))!, validUntil: 1 })
+  expect((await app.inject('/v1/ready')).statusCode).toBe(200)
+  await store.db.exec(`update events set created_at = now() - interval '6 minutes'`)
+  const answer = await app.inject('/v1/ready')
+  expect(answer.statusCode).toBe(503)
+  expect(answer.json().problems).toEqual(['a transaction has had no answer for too long'])
+})
+
 it('tells home, travelling, stopped and unknown apart', async () => {
   const dollar = async () => (await app.inject('/v1/status')).json().dollar
   const id = (n: number) => `00000000-0000-4000-8000-00000000000${n}`
@@ -134,7 +179,7 @@ it('says so while a new copy is still making its own test pools', async () => {
 
 it('publishes its own description and hides nothing behind it', async () => {
   const paths = Object.keys((await app.inject('/v1/openapi.json')).json().paths)
-  expect(paths.sort()).toEqual(['/v1/addresses', '/v1/capacity', '/v1/capacity/{id}', '/v1/comparisons', '/v1/crossings', '/v1/datasets', '/v1/datasets/{name}', '/v1/evidence', '/v1/evidence/{id}', '/v1/evidence/{id}/bundle', '/v1/experiments', '/v1/experiments/{id}', '/v1/experiments/{id}/evidence', '/v1/incidents', '/v1/journeys', '/v1/mirror', '/v1/paid', '/v1/paid/looks', '/v1/paid/looks/{channel}', '/v1/paid/reports', '/v1/paid/tabs/{channel}', '/v1/plans', '/v1/plans/{id}', '/v1/plans/{id}/approve', '/v1/plans/{id}/execute', '/v1/replays', '/v1/replays/{name}/fork', '/v1/routes', '/v1/runs', '/v1/runs/{id}', '/v1/runs/{id}/cancel', '/v1/runs/{id}/events', '/v1/runs/{id}/receipt', '/v1/scenarios', '/v1/sessions', '/v1/status', '/v1/subscriptions', '/v1/subscriptions/{id}', '/v1/subscriptions/{id}/seen'])
+  expect(paths.sort()).toEqual(['/v1/addresses', '/v1/capacity', '/v1/capacity/{id}', '/v1/comparisons', '/v1/crossings', '/v1/datasets', '/v1/datasets/{name}', '/v1/evidence', '/v1/evidence/{id}', '/v1/evidence/{id}/bundle', '/v1/experiments', '/v1/experiments/{id}', '/v1/experiments/{id}/evidence', '/v1/incidents', '/v1/journeys', '/v1/mirror', '/v1/operations', '/v1/paid', '/v1/paid/looks', '/v1/paid/looks/{channel}', '/v1/paid/reports', '/v1/paid/tabs/{channel}', '/v1/plans', '/v1/plans/{id}', '/v1/plans/{id}/approve', '/v1/plans/{id}/execute', '/v1/ready', '/v1/replays', '/v1/replays/{name}/fork', '/v1/routes', '/v1/runs', '/v1/runs/{id}', '/v1/runs/{id}/cancel', '/v1/runs/{id}/events', '/v1/runs/{id}/receipt', '/v1/scenarios', '/v1/sessions', '/v1/status', '/v1/subscriptions', '/v1/subscriptions/{id}', '/v1/subscriptions/{id}/seen'])
   expect((await app.inject('/v1/runs/00000000-0000-4000-8000-000000000000/receipt')).statusCode).toBe(404)
   expect((await app.inject('/v1/runs/not-an-id')).statusCode).toBe(400)
 })
