@@ -16,7 +16,7 @@ export type LabState = {
   maxAmount: Record<'ODUSD' | 'ODEUR', bigint>
 }
 
-/** The fixed starting point from section 7.3 of the specification. */
+/** The fixed starting point that every test case uses. */
 export const DEPTH_V1: LabState = {
   pools: { A: [100_000n * UNIT, 100_000n * UNIT], B: [1_000_000n * UNIT, 1_000_000n * UNIT], C: [1_000_000n * UNIT, 1_000_000n * UNIT] },
   feeBps: 30n,

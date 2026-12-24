@@ -1,5 +1,5 @@
 /**
- * Proves section 7.3 with real test trades. Every trial gets brand-new pools holding exactly the same amounts,
+ * Proves the fixed test case with real test trades. Every trial gets brand-new pools holding exactly the same amounts,
  * so nothing that happened before can affect it. Stop the server first: both use the same admin account.
  */
 import { randomBytes } from 'node:crypto'

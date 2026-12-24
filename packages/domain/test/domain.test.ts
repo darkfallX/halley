@@ -4,7 +4,7 @@ import { canMoveRun, canMoveStep, canonical, constantProductOut, digest, formatU
 const u = (n: string) => parseUnits(n, 7)
 
 describe('amounts', () => {
-  it('matches every golden value in section 7.3', () => {
+  it('matches every value in the fixed test case', () => {
     const rows: [string, string, string][] = [
       ['1', '0.9969900', '0.9969990'],
       ['100', '99.6006981', '99.6900609'],

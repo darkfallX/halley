@@ -6,7 +6,7 @@ import { DEPTH_V1, type Judge, NoAnswer, SaidNo, UNIT, type Verdict, findLimit, 
 const u = (n: string) => parseUnits(n, 7)
 const lab = async (from = 'ODUSD', to = 'ODEUR', question = {}, state = DEPTH_V1) => Promise.all(labCandidates(state, from, to).map(c => measure(c, labJudge(state), question)))
 
-describe('the fixed test case in section 7.3', () => {
+describe('the fixed test case', () => {
   it('matches all 12 single trades to the last digit, with the right verdicts', async () => {
     const rows: [string, string, string, Verdict, Verdict][] = [
       ['1', '0.9969900', '0.9969990', 'pass', 'pass'],

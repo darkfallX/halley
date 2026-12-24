@@ -12,7 +12,7 @@ type Known = { state: LabState; revisions: Record<Leg, number>; nonce: bigint; l
 const ROUTE = { ODUSD: 'OUT', ODEUR: 'HOME' } as const
 const POOLS = { ODUSD: ['A', 'B'], ODEUR: ['C'] } as const
 
-/** What our own pools can carry. With no chain, it uses the fixed test case from section 7.3 and needs no network at all. */
+/** What our own pools can carry. With no chain, it uses the fixed test case and needs no network at all. */
 export async function labCapacity(from: string, to: string, question: Question = {}, o: { live?: Live; maxLossBps?: number | undefined } = {}, triesLeft = 2): Promise<CapacityReport> {
   const began = Date.now()
   // A round trip trades both coins. A single trade only depends on the coin it starts with.
