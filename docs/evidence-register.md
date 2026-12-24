@@ -336,3 +336,40 @@ The website shows what the API says. It holds no figures of its own.
 - The phone sizes were tried in a desktop browser, not on a real phone.
 - The website is not hosted yet, so there is no public link.
 - A copy's receipt is signed by that copy. It proves nothing about who runs it, but its transactions are on the public record.
+
+### Trying to break Halley itself, 24 Dec 2026
+
+All of this ran on one laptop, against the test network. The drills had a copy of their own, so that the public lap was left alone.
+
+| Check | Found | How |
+|---|---|---|
+| Killed at random, 6 times, with dollars on their way. Then no internet for 20 and for 90 seconds | 26 dollars sent. 42 transactions in our books and 42 on Stellar. Nothing was paid twice, and none was unknown. Every dollar that travelled without internet still came home | `docs/trouble.json`, made by `trouble-drill.ts` |
+| Ready again after a kill | 13 to 24 seconds five times, 100 seconds once | Same file |
+| A dollar killed between Stellar and Arc, then the database put back to a copy from before it left | It was found, and delivered to Arc in 16 seconds. A second try had nothing left to do | `backup`, `restore`, `reconcile` |
+| Stellar wipes its test network, acted out with new keys and records from "the future" | The old records were set aside, and everything was made again. First dollar home after 3 minutes 27 seconds | Started on a prepared copy |
+| The same, with none of our contract code on the network and no Soroswap | The code was put back from this repository. First dollar home after 3 minutes 28 seconds | Same |
+| One of the three reporters' keys is lost | The third stepped in, and the lap was still reported on Stellar | The key was replaced by one that nobody knows |
+| One single unit goes missing from a lap | No other lap leaves, the page and the alerts say why, and only a person can let them go on | Tests |
+| 200 people watching and 30 sending at once | For 95 of 100, the page answered within 0.44 s and "Send it" within 0.09 s. 28 dollars came home and none failed | `load-drill.ts` |
+| Attacks: huge or broken requests, made-up addresses, other visitors' trips, database text, paths to our keys | All refused | `apps/api/test/attacks.test.ts` |
+| Amounts chosen at random, thousands of times, with three different seeds | No trade ever took value out of a pool, and no limit was wrong by even one unit | `packages/market/test/random.test.ts` |
+| Keys and passwords in everything ever committed | None. A planted one was found | `pnpm check:secrets` |
+| Every page, light and dark, phone and desktop, by the keyboard and by a rule checker | 2,176 checks, no problem left. Lowest contrast of words over the sky is 7.7 to 1 | `pnpm check:access`. Faults planted on purpose were all found |
+| Strangers with an empty browser, sending a dollar of their own | 20 of 20 saw it come home and had its receipt checked. Half saw live news within 1.8 s, 95 of 100 within 3.3 s. "Send it" was answered within 0.9 s for 95 of 100. Half were home within 34 s, and one took 4 and a half minutes, for the reason below | `docs/visits.json`, made by `pnpm check:visits` |
+
+**Bugs found by running it**
+- After a crash, new laps waited 2 to 3 minutes for the old ones to be looked up. They now start at once, and the looking up goes on beside them.
+- We held three reporters' keys but only ever used two, so losing one of those would have ended the reports. Any two now do.
+- On the front page, the Tab key led to buttons that were below the edge of the screen, because the words move while the page glides. The page now goes to them.
+- Building the sky froze the page for 3.7 seconds, before the visitor could read where the dollar is. That now comes first, after about 1.6 seconds, and the longest freeze is under 0.6.
+- The report once said that 115% of the due laps got home. It had counted laps that nobody had asked for.
+- One visitor's dollar took 4 and a half minutes. Our question to the test network's server got no answer, and nothing told us to ask again. We now ask again after 15 seconds. The visits were not repeated after that fix.
+- 48 known flaws in libraries we use, all in code that others wrote. Fixed by moving to newer versions.
+
+**Limits**
+- Kills are followed by "could not finish" for the dollars on their way. They are looked up and never sent again, but they do not fly on.
+- The loads came from the same computer as the server, so they say nothing about a real internet line.
+- All three reporters are ours. A lost key cannot be replaced in the same registry: that takes a new one.
+- The visits used Chrome in phone and desktop sizes, not real phones. Slow lines were imitated.
+- A rule checker finds only part of what can trouble people who use a screen reader. No such person has tried it yet.
+- Nobody outside has checked our contracts.
