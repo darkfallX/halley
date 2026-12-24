@@ -14,10 +14,11 @@ export const ORIGINAL = 'config/testnet/manifest.json'
 export const OWN = '.data/lab.json'
 
 const read = async (file: string): Promise<Manifest> => JSON.parse(await readFile(file, 'utf8'))
-const own = (file = OWN) => read(file).catch(error => {
-  if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null
-  throw error
-})
+const own = (file = OWN) =>
+  read(file).catch(error => {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null
+    throw error
+  })
 
 export const readManifest = async () => (await own()) ?? (await read(ORIGINAL))
 /** True if these addresses were made with these keys, so that we can really use them. */
@@ -27,7 +28,8 @@ export const isOurs = (m: Manifest, keys: { evidence: KeyObject }) => m.evidence
  * Stellar wipes its test network a few times a year, and starts counting ledgers from the beginning. So if the newest
  * one is far behind a payment of ours that has settled, everything we made there is gone.
  */
-export const wasWiped = async (chain: Chain, lastSettled: number | null) => lastSettled !== null && (await chain.ledger()) < lastSettled - 1_000
+export const wasWiped = async (chain: Chain, lastSettled: number | null) =>
+  lastSettled !== null && (await chain.ledger()) < lastSettled - 1_000
 
 /** Puts everything about the old network aside, so that a new start can be made. Nothing is deleted, and the keys stay in use. */
 export async function setAside(folder = '.data'): Promise<string[]> {

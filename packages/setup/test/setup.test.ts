@@ -9,7 +9,12 @@ import { ROLES, type loadKeys, publicKeyOf } from '@orbit/keys'
 import type { Chain } from '@orbit/stellar'
 import { ORIGINAL, STEPS, isOurs, setAside, setUp, signerOf, wasWiped } from '../src/index.ts'
 
-const newKeys = () => ({ ...Object.fromEntries(ROLES.map(r => [r, Keypair.random()])), evidence: generateKeyPairSync('ed25519').privateKey, arc: '0x' }) as unknown as Awaited<ReturnType<typeof loadKeys>>
+const newKeys = () =>
+  ({
+    ...Object.fromEntries(ROLES.map(r => [r, Keypair.random()])),
+    evidence: generateKeyPairSync('ed25519').privateKey,
+    arc: '0x',
+  }) as unknown as Awaited<ReturnType<typeof loadKeys>>
 const original = JSON.parse(await readFile(ORIGINAL, 'utf8'))
 const sealed = (key: KeyObject) => sealBundle({ runId: 'one', network: 'testnet' }, { 'report.json': '{}' }, key)
 let folder: string
@@ -25,7 +30,14 @@ function network(failAt = Infinity, has = { code: true, soroswap: true }) {
     return { hash: `hash ${sent}`, value: StrKey.encodeContract(Buffer.alloc(32, ++made)) }
   }
   const pair = StrKey.encodeContract(Buffer.alloc(32, 200))
-  const chain = { fund: async () => {}, send, sendClassic: send, read: async () => pair, code: async () => (has.soroswap ? 'ab'.repeat(32) : null), hasCode: async () => has.code } as unknown as Chain
+  const chain = {
+    fund: async () => {},
+    send,
+    sendClassic: send,
+    read: async () => pair,
+    code: async () => (has.soroswap ? 'ab'.repeat(32) : null),
+    hasCode: async () => has.code,
+  } as unknown as Chain
   return { chain, sent: () => sent }
 }
 
@@ -37,11 +49,25 @@ it('makes everything once, and reports as many steps as it promised', async () =
   expect(isOurs(m, keys)).toBe(true)
   expect(isOurs(original, keys)).toBe(false)
   expect(m.assets.ODUSD).toBe(new Asset('ODUSD', keys.issuer.publicKey()).contractId(m.passphrase))
-  const contracts = [...Object.values(m.pools), ...m.feeds, m.policy, m.guard, m.registry, m.treasury, m.connected!.venue, m.connected!.agentLimit, ...m.connected!.feeds.out, ...m.connected!.feeds.home]
+  const contracts = [
+    ...Object.values(m.pools),
+    ...m.feeds,
+    m.policy,
+    m.guard,
+    m.registry,
+    m.treasury,
+    m.connected!.venue,
+    m.connected!.agentLimit,
+    ...m.connected!.feeds.out,
+    ...m.connected!.feeds.home,
+  ]
   expect(new Set(contracts).size).toBe(contracts.length)
 
   const second = network()
-  expect({ ...(await setUp({ chain: second.chain, keys, stored: original.code, progress })), deployedAt: '' }).toEqual({ ...m, deployedAt: '' })
+  expect({ ...(await setUp({ chain: second.chain, keys, stored: original.code, progress })), deployedAt: '' }).toEqual({
+    ...m,
+    deployedAt: '',
+  })
   expect(second.sent()).toBe(0)
 })
 
