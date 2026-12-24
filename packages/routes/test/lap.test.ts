@@ -3,7 +3,7 @@ import { Keypair } from '@stellar/stellar-sdk'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { type Store, openStore } from '@orbit/db'
 import type { Chain } from '@orbit/stellar'
-import { R01_STEPS, runLap } from '../src/lap.ts'
+import { R01_STEPS, beginRecovery, runLap } from '../src/lap.ts'
 import type { Manifest } from '../src/manifest.ts'
 import type { FeedKeeper } from '../src/upkeep.ts'
 
@@ -56,4 +56,29 @@ it('goes out, comes home, and is refused the trade that is too large', async () 
 it('lets the next lap use the same account at once', async () => {
   expect((await lap('two')).stoppedAt).toBeNull()
   expect((await lap('three')).stoppedAt).toBeNull()
+})
+
+it('takes new laps while it still waits to hear about an old payment, and closes only what was left behind', async () => {
+  const begin = async (id: string) => {
+    await store.createRun(id, { network: 'testnet', actor: 'someone', idempotencyKey: id, route: 'R01', params: {}, steps: R01_STEPS })
+    await store.claimRun(['R01'])
+  }
+  const state = async (id: string) => (await store.run(id))?.state
+  await begin('paying')
+  for (const to of ['PLANNED', 'READY', 'RUNNING'] as const) await store.moveRun('paying', to)
+  for (const to of ['OBSERVED', 'QUOTED', 'SIMULATED', 'POLICY_CHECKED', 'RESERVED', 'AUTHORIZED'] as const) await store.moveStep('paying', 0, to)
+  const generation = (await store.lease('an old account', 'paying', 120))!
+  await store.recordAttempt('paying', 0, { network: 'testnet', hash: 'sent just before the end', source: 'an old account', generation, validUntil: 0 })
+  await begin('early')
+
+  // The provider is silent at first, and then remembers.
+  let answer = (_: object) => {}
+  const heard = new Promise<object>(done => (answer = done))
+  const { finished } = await beginRecovery(store, { settle: () => heard } as unknown as Chain, () => true)
+  expect((await lap('new')).state).toBe('COMPLETED')
+  expect([await state('early'), await state('paying')]).toEqual(['BLOCKED', 'RUNNING'])
+
+  answer({ status: 'success', hash: 'sent just before the end', ledger: 7 })
+  expect(await finished).toEqual([{ run: 'paying', step: 0, hash: 'sent just before the end', outcome: 'success' }])
+  expect([await state('paying'), await state('new')]).toEqual(['RECOVERY_REQUIRED', 'COMPLETED'])
 })

@@ -6,7 +6,7 @@ import { type Kit, JOURNEYS, finishCrossings, runJourney, sealJourney } from '@o
 import type { loadKeys } from '@orbit/keys'
 import { SCENARIOS, experiment, runPlan, sealExperiment } from '@orbit/lab'
 import type { ExperimentReport, Offer, PlanTerms } from '@orbit/sdk'
-import { type Manifest, FeedKeeper, R01_STEPS, abandon, openAccount, payRent, publishLap, rebalance, recover, runLap, sealLap } from '@orbit/routes'
+import { type Manifest, FeedKeeper, R01_STEPS, abandon, beginRecovery, openAccount, payRent, publishLap, rebalance, runLap, sealLap } from '@orbit/routes'
 import type { Chain } from '@orbit/stellar'
 import { conduct, dollarFor } from './orbits.ts'
 import { PUBLIC_LAP } from './server.ts'
@@ -37,6 +37,7 @@ export class Engine {
   readonly #away = new Map<string, Promise<void>>()
   #timers: NodeJS.Timeout[] = []
   #stopping = false
+  #recovered = false
 
   constructor(o: Options) {
     this.#o = o
@@ -56,15 +57,20 @@ export class Engine {
 
   async start() {
     const { store, chain, manifest, keys, everyMinutes, kit } = this.#o
-    const found = await recover(store, chain)
-    if (found.length) console.log(`settled ${found.length} payment(s) left by the last worker`)
+    const { finished } = await beginRecovery(store, chain, () => !this.#stopping)
     await store.deliver()
     const dropped = await store.dropInterruptedExperiments()
     if (dropped) console.log(`closed ${dropped} experiment(s) left by the last worker`)
-    // Money between two networks is finished first, in the bridge's own lane, so that no new crossing starts meanwhile.
-    this.#away.set('bridge', finishCrossings(store, this.#trips, keys.traveller).then(
-      done => done.length ? console.log(`finished ${done.length} crossing(s) left by the last worker`) : undefined, complain('bridge'),
-    ).finally(() => this.#away.delete('bridge')))
+    // Laps use new accounts, so they can begin at once. Trips share accounts, and wait until the last payment of each is settled.
+    void finished.then(async found => {
+      if (found.length) console.log(`settled ${found.length} payment(s) left by the last worker`)
+      // Money between two networks is finished first, in the bridge's own lane, so that no new crossing starts meanwhile.
+      this.#away.set('bridge', finishCrossings(store, this.#trips, keys.traveller).then(
+        done => done.length ? console.log(`finished ${done.length} crossing(s) left by the last worker`) : undefined, complain('bridge'),
+      ).finally(() => this.#away.delete('bridge')))
+      this.#recovered = true
+      this.wake()
+    }).catch(complain('recovery'))
     const upkeep = () => payRent(chain, manifest, keys.admin).then(n => n && console.log(`paid storage rent for ${n} entries`), complain('rent'))
     await upkeep()
     const collect = async () => {
@@ -92,9 +98,9 @@ export class Engine {
     this.#fill()
     // One at a time, so that experiments never crowd out the laps.
     this.#breaking ??= this.#experiments().finally(() => (this.#breaking = null))
-    this.#orbiting ??= this.#orbits().finally(() => (this.#orbiting = null))
+    if (this.#recovered) this.#orbiting ??= this.#orbits().finally(() => (this.#orbiting = null))
     // The bridge can wait minutes for the other side, so it never holds up the other trips.
-    for (const [lane, routes] of Object.entries(LANES)) if (!this.#away.has(lane)) this.#away.set(lane, this.#next(routes, run => this.#journey(run)).finally(() => this.#away.delete(lane)))
+    if (this.#recovered) for (const [lane, routes] of Object.entries(LANES)) if (!this.#away.has(lane)) this.#away.set(lane, this.#next(routes, run => this.#journey(run)).finally(() => this.#away.delete(lane)))
     while (this.#plans.size < PLANS_AT_ONCE) {
       const plan: Promise<void> = this.#planning().finally(() => this.#plans.delete(plan))
       this.#plans.add(plan)

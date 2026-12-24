@@ -167,21 +167,31 @@ async function letGo(store: Store, id: string) {
   if (!(await store.run(id))?.steps.some(s => s.state === 'SUBMITTED' || s.state === 'UNKNOWN_SUBMISSION')) await store.release(id)
 }
 
+type Recovered = { run: string; step: number; hash: string; outcome: Outcome['status'] }
+
 /**
  * Finishes what a stopped worker left behind, by asking the network. It never sends anything.
  * Laps that had not moved money are marked blocked. The rest are kept for a person to look at.
+ *
+ * What was left is written down before this returns, so new work may begin at once. A payment that may still land can
+ * take over a minute to settle, and `finished` waits for all of them. `keepAsking` says how long to put up with silence.
  */
-export async function recover(store: Store, chain: Chain) {
-  const found = []
-  for (const a of await store.openAttempts(TESTNET.name)) {
-    const outcome = await chain.settle(a.tx_hash, Number(a.valid_until))
+export async function beginRecovery(store: Store, chain: Chain, keepAsking?: () => boolean): Promise<{ finished: Promise<Recovered[]> }> {
+  const [open, interrupted] = [await store.openAttempts(TESTNET.name), await store.interruptedRuns()]
+  const settle = async (a: (typeof open)[number]): Promise<Recovered> => {
+    const outcome = await askUntilKnown(chain, { hash: a.tx_hash, validUntil: Number(a.valid_until) }, keepAsking)
     await store.settleAttempt(a.run_id, a.seq, a.tx_hash, outcome.status, 'ledger' in outcome ? outcome.ledger : undefined)
-    found.push({ run: a.run_id, step: a.seq, hash: a.tx_hash, outcome: outcome.status })
+    return { run: a.run_id, step: a.seq, hash: a.tx_hash, outcome: outcome.status }
   }
-  // A Full Orbit is not dropped: its worker reads what its legs did, and goes on.
-  for (const { id, route } of await store.interruptedRuns()) if (route !== 'R10') await abandon(store, id, 'our worker stopped during this lap')
-  return found
+  const settled = open.map(settle)
+  const close = async ({ id, route }: (typeof interrupted)[number]) => {
+    await Promise.all(settled.filter((_, i) => open[i]!.run_id === id))
+    // A Full Orbit is not dropped: its worker reads what its legs did, and goes on.
+    if (route !== 'R10') await abandon(store, id, 'our worker stopped during this lap')
+  }
+  return { finished: Promise.all([Promise.all(settled), ...interrupted.map(close)]).then(([found]) => found) }
 }
+export const recover = async (store: Store, chain: Chain) => (await beginRecovery(store, chain)).finished
 
 /** Closes a lap we can no longer drive, without claiming anything about the exchange. */
 export async function abandon(store: Store, id: string, reason: string) {
@@ -225,12 +235,12 @@ async function settledBy(...ask: Parameters<typeof transact>) {
   return outcome
 }
 
-async function askUntilKnown(chain: Chain, signed: Signed): Promise<Outcome> {
+async function askUntilKnown(chain: Chain, signed: Pick<Signed, 'hash' | 'validUntil'>, keepAsking?: () => boolean): Promise<Outcome> {
   for (let tries = 1; ; tries++) {
     try {
       return await chain.settle(signed.hash, signed.validUntil)
     } catch (error) {
-      if (tries === 12) throw new Error(`still no answer for ${signed.hash}`, { cause: error })
+      if (keepAsking ? !keepAsking() : tries === 12) throw new Error(`still no answer for ${signed.hash}`, { cause: error })
       await new Promise(done => setTimeout(done, 10_000))
     }
   }
