@@ -1,0 +1,79 @@
+{"at":"2026-12-24T04:06:00.801Z","body":{"route":"R09"},"kind":"run.requested","seq":0}
+{"at":"2026-12-24T04:09:22.805Z","body":{"from":"REQUESTED","to":"VALIDATING"},"kind":"run.state","seq":1}
+{"at":"2026-12-24T04:09:22.809Z","body":{"from":"VALIDATING","to":"PLANNED"},"kind":"run.state","seq":2}
+{"at":"2026-12-24T04:09:22.813Z","body":{"from":"PLANNED","to":"READY"},"kind":"run.state","seq":3}
+{"at":"2026-12-24T04:09:22.817Z","body":{"from":"READY","to":"RUNNING"},"kind":"run.state","seq":4}
+{"at":"2026-12-24T04:09:25.010Z","body":{"BENJI":"{\"code\":\"BENJI\",\"issuer\":\"GBHNGLLIE3KWGKCHIKMHJ5HVZHYIK7WTBE4QF5PLAKL4CJGSEU7HZIW5\",\"company\":\"Franklin Templeton\",\"kind\":\"treasury\",\"confirmed\":false,\"proof\":\"The issuer account names www.franklintempleton.com. We could not open the matching file there, so this is their claim, not proof.\",\"from\":\"https://www.franklintempleton.com/.well-known/stellar.toml\",\"holders\":1416,\"supply\":\"1075638214.4130710\",\"mustApproveHolders\":true,\"canFreeze\":true,\"canTakeBack\":true,\"lookalikes\":4,\"biggestLookalike\":{\"issuer\":\"GDD4AFDP3WNCCJTOEXANVDPJOFJPVN3DO3E33GIDACGMMWHWBXYQBRDQ\",\"holders\":1103,\"supply\":\"0.0000000\"},\"for100Usdc\":null,\"backToUsdc\":null,\"why\":\"nobody sells it on Stellar's exchange right now\"}","USDY":"{\"code\":\"USDY\",\"issuer\":\"GAJMPX5NBOG6TQFPQGRABJEEB2YE7RFRLUKJDZAZGAD5GFX4J7TADAZ6\",\"company\":\"Ondo Finance\",\"kind\":\"treasury\",\"confirmed\":true,\"proof\":\"Listed on ondo.finance, and in its documentation.\",\"from\":\"https://docs.ondo.finance/addresses\",\"holders\":3474,\"supply\":\"466490723.1395351\",\"mustApproveHolders\":false,\"canFreeze\":true,\"canTakeBack\":true,\"lookalikes\":2,\"biggestLookalike\":{\"issuer\":\"GCLFMBAFL7RTZAO5VYDAILKUVD7BDPCDIGVURKUDC5QLRCMXQN7EONDO\",\"holders\":293,\"supply\":\"921033130909.4940001\"},\"for100Usdc\":\"86.8281670\",\"backToUsdc\":\"91.0452439\",\"why\":null}","USTRY":"{\"code\":\"USTRY\",\"issuer\":\"GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC\",\"company\":\"Etherfuse\",\"kind\":\"treasury\",\"confirmed\":true,\"proof\":\"Listed on etherfuse.com.\",\"from\":\"https://etherfuse.com/.well-known/stellar.toml\",\"holders\":1207,\"supply\":\"10104598.3601452\",\"mustApproveHolders\":false,\"canFreeze\":true,\"canTakeBack\":true,\"lookalikes\":0,\"biggestLookalike\":null,\"for100Usdc\":\"92.1780349\",\"backToUsdc\":\"99.9500124\",\"why\":null}","app":"The real network, read-only","from":"PENDING","step":0,"to":"OBSERVED"},"kind":"step.state","seq":5}
+{"at":"2026-12-24T04:09:25.026Z","body":{"from":"OBSERVED","step":0,"to":"CHECKED"},"kind":"step.state","seq":6}
+{"at":"2026-12-24T04:09:30.314Z","body":{"app":"Stellar's asset controls","asset":"ODTBILL:GAXKJAQ6HRI4Q6OV45HZDLHV7OVMEOCYZI7QUNGT6AAZHELRBO3UIGMF","from":"PENDING","meaning":"A test asset we made. It is not a security, and it is backed by nothing","step":1,"to":"OBSERVED"},"kind":"step.state","seq":7}
+{"at":"2026-12-24T04:09:30.319Z","body":{"from":"OBSERVED","step":1,"to":"QUOTED"},"kind":"step.state","seq":8}
+{"at":"2026-12-24T04:09:30.711Z","body":{"from":"QUOTED","note":"an ordinary Stellar operation, which cannot be simulated","step":1,"to":"SIMULATED"},"kind":"step.state","seq":9}
+{"at":"2026-12-24T04:09:30.722Z","body":{"from":"SIMULATED","protectedBy":"Stellar's own asset controls, which no app can skip","step":1,"to":"POLICY_CHECKED"},"kind":"step.state","seq":10}
+{"at":"2026-12-24T04:09:30.729Z","body":{"from":"POLICY_CHECKED","step":1,"to":"RESERVED"},"kind":"step.state","seq":11}
+{"at":"2026-12-24T04:09:30.736Z","body":{"from":"RESERVED","step":1,"to":"AUTHORIZED"},"kind":"step.state","seq":12}
+{"at":"2026-12-24T04:09:30.740Z","body":{"from":"AUTHORIZED","hash":"5d8f2341e607d846f5c5e64034b2ee34d3aefac5d1b364d36a16cf82dcc0c930","step":1,"to":"SUBMITTED"},"kind":"step.state","seq":13}
+{"at":"2026-12-24T04:09:34.693Z","body":{"from":"SUBMITTED","hash":"5d8f2341e607d846f5c5e64034b2ee34d3aefac5d1b364d36a16cf82dcc0c930","ledger":6412343,"step":1,"to":"CONFIRMED"},"kind":"step.state","seq":14}
+{"at":"2026-12-24T04:09:34.706Z","body":{"from":"CONFIRMED","moves":[],"step":1,"to":"RECONCILED"},"kind":"step.state","seq":15}
+{"at":"2026-12-24T04:09:44.208Z","body":{"app":"Stellar's asset controls","from":"PENDING","step":2,"to":"OBSERVED"},"kind":"step.state","seq":16}
+{"at":"2026-12-24T04:09:44.213Z","body":{"from":"OBSERVED","step":2,"to":"QUOTED"},"kind":"step.state","seq":17}
+{"at":"2026-12-24T04:09:44.411Z","body":{"from":"QUOTED","note":"an ordinary Stellar operation, which cannot be simulated","step":2,"to":"SIMULATED"},"kind":"step.state","seq":18}
+{"at":"2026-12-24T04:09:44.424Z","body":{"from":"SIMULATED","protectedBy":"Stellar's own asset controls, which no app can skip","step":2,"to":"POLICY_CHECKED"},"kind":"step.state","seq":19}
+{"at":"2026-12-24T04:09:44.679Z","body":{"from":"POLICY_CHECKED","step":2,"to":"RESERVED"},"kind":"step.state","seq":20}
+{"at":"2026-12-24T04:09:44.685Z","body":{"from":"RESERVED","step":2,"to":"AUTHORIZED"},"kind":"step.state","seq":21}
+{"at":"2026-12-24T04:09:44.689Z","body":{"from":"AUTHORIZED","hash":"54f309375c9a0c5712fc4e949a6ed0d9af1b65e264c306f4558d1498476908b5","step":2,"to":"SUBMITTED"},"kind":"step.state","seq":22}
+{"at":"2026-12-24T04:09:49.531Z","body":{"from":"SUBMITTED","hash":"54f309375c9a0c5712fc4e949a6ed0d9af1b65e264c306f4558d1498476908b5","ledger":6412346,"step":2,"to":"CONFIRMED"},"kind":"step.state","seq":23}
+{"at":"2026-12-24T04:09:49.771Z","body":{"from":"CONFIRMED","moves":[{"atoms":"100000000","coin":"ODTBILL:GAXKJAQ6HRI4Q6OV45HZDLHV7OVMEOCYZI7QUNGT6AAZHELRBO3UIGMF","who":"GCGFCPXRNZ23ABSBW2MS7OHG6STUGCUCGNJ3V7LEZRV4ZGVC7OVNTTZV"}],"step":2,"to":"RECONCILED"},"kind":"step.state","seq":24}
+{"at":"2026-12-24T04:09:49.781Z","body":{"app":"Stellar's asset controls","from":"PENDING","step":3,"to":"OBSERVED"},"kind":"step.state","seq":25}
+{"at":"2026-12-24T04:09:49.787Z","body":{"from":"OBSERVED","step":3,"to":"QUOTED"},"kind":"step.state","seq":26}
+{"at":"2026-12-24T04:09:49.968Z","body":{"from":"QUOTED","note":"an ordinary Stellar operation, which cannot be simulated","step":3,"to":"SIMULATED"},"kind":"step.state","seq":27}
+{"at":"2026-12-24T04:09:49.974Z","body":{"from":"SIMULATED","protectedBy":"Stellar's own asset controls, which no app can skip","step":3,"to":"POLICY_CHECKED"},"kind":"step.state","seq":28}
+{"at":"2026-12-24T04:09:50.327Z","body":{"from":"POLICY_CHECKED","step":3,"to":"RESERVED"},"kind":"step.state","seq":29}
+{"at":"2026-12-24T04:09:50.333Z","body":{"from":"RESERVED","step":3,"to":"AUTHORIZED"},"kind":"step.state","seq":30}
+{"at":"2026-12-24T04:09:50.337Z","body":{"from":"AUTHORIZED","hash":"3fd3d407cdb857349903f9d22e2af33054d9cf2137e6206db799aba2b1c44902","step":3,"to":"SUBMITTED"},"kind":"step.state","seq":31}
+{"at":"2026-12-24T04:09:54.296Z","body":{"from":"SUBMITTED","hash":"3fd3d407cdb857349903f9d22e2af33054d9cf2137e6206db799aba2b1c44902","ledger":6412347,"step":3,"to":"REJECTED_ONCHAIN"},"kind":"step.state","seq":32}
+{"at":"2026-12-24T04:09:54.709Z","body":{"app":"Stellar's asset controls","from":"PENDING","step":4,"to":"OBSERVED"},"kind":"step.state","seq":33}
+{"at":"2026-12-24T04:09:54.720Z","body":{"from":"OBSERVED","step":4,"to":"QUOTED"},"kind":"step.state","seq":34}
+{"at":"2026-12-24T04:09:54.923Z","body":{"from":"QUOTED","note":"an ordinary Stellar operation, which cannot be simulated","step":4,"to":"SIMULATED"},"kind":"step.state","seq":35}
+{"at":"2026-12-24T04:09:54.927Z","body":{"from":"SIMULATED","protectedBy":"Stellar's own asset controls, which no app can skip","step":4,"to":"POLICY_CHECKED"},"kind":"step.state","seq":36}
+{"at":"2026-12-24T04:09:54.931Z","body":{"from":"POLICY_CHECKED","step":4,"to":"RESERVED"},"kind":"step.state","seq":37}
+{"at":"2026-12-24T04:09:54.937Z","body":{"from":"RESERVED","step":4,"to":"AUTHORIZED"},"kind":"step.state","seq":38}
+{"at":"2026-12-24T04:09:54.941Z","body":{"from":"AUTHORIZED","hash":"641a4e2f824644bcc0c9beaa434ae6d7ed3283bbf9bdd1e59e42b2ead9ed4d72","step":4,"to":"SUBMITTED"},"kind":"step.state","seq":39}
+{"at":"2026-12-24T04:09:59.990Z","body":{"from":"SUBMITTED","hash":"641a4e2f824644bcc0c9beaa434ae6d7ed3283bbf9bdd1e59e42b2ead9ed4d72","ledger":6412348,"step":4,"to":"CONFIRMED"},"kind":"step.state","seq":40}
+{"at":"2026-12-24T04:10:00.007Z","body":{"from":"CONFIRMED","moves":[],"step":4,"to":"RECONCILED"},"kind":"step.state","seq":41}
+{"at":"2026-12-24T04:10:00.019Z","body":{"app":"Stellar's asset controls","from":"PENDING","step":5,"to":"OBSERVED"},"kind":"step.state","seq":42}
+{"at":"2026-12-24T04:10:00.027Z","body":{"from":"OBSERVED","step":5,"to":"QUOTED"},"kind":"step.state","seq":43}
+{"at":"2026-12-24T04:10:00.206Z","body":{"from":"QUOTED","note":"an ordinary Stellar operation, which cannot be simulated","step":5,"to":"SIMULATED"},"kind":"step.state","seq":44}
+{"at":"2026-12-24T04:10:00.210Z","body":{"from":"SIMULATED","protectedBy":"Stellar's own asset controls, which no app can skip","step":5,"to":"POLICY_CHECKED"},"kind":"step.state","seq":45}
+{"at":"2026-12-24T04:10:00.511Z","body":{"from":"POLICY_CHECKED","step":5,"to":"RESERVED"},"kind":"step.state","seq":46}
+{"at":"2026-12-24T04:10:00.517Z","body":{"from":"RESERVED","step":5,"to":"AUTHORIZED"},"kind":"step.state","seq":47}
+{"at":"2026-12-24T04:10:00.521Z","body":{"from":"AUTHORIZED","hash":"7f2876d376f024ba39143449a23d6f0ca1918c6e3e01f996da0fdb5970ee0c11","step":5,"to":"SUBMITTED"},"kind":"step.state","seq":48}
+{"at":"2026-12-24T04:10:04.440Z","body":{"from":"SUBMITTED","hash":"7f2876d376f024ba39143449a23d6f0ca1918c6e3e01f996da0fdb5970ee0c11","ledger":6412349,"step":5,"to":"CONFIRMED"},"kind":"step.state","seq":49}
+{"at":"2026-12-24T04:10:04.650Z","body":{"from":"CONFIRMED","moves":[{"atoms":"-40000000","coin":"ODTBILL:GAXKJAQ6HRI4Q6OV45HZDLHV7OVMEOCYZI7QUNGT6AAZHELRBO3UIGMF","who":"GCGFCPXRNZ23ABSBW2MS7OHG6STUGCUCGNJ3V7LEZRV4ZGVC7OVNTTZV"},{"atoms":"40000000","coin":"ODTBILL:GAXKJAQ6HRI4Q6OV45HZDLHV7OVMEOCYZI7QUNGT6AAZHELRBO3UIGMF","who":"GB3L3PZ3U3J7OHCOM3HYYRTY5B6WW4SYQKU5GTN7YJ6QDBDATZRR3BIS"}],"step":5,"to":"RECONCILED"},"kind":"step.state","seq":50}
+{"at":"2026-12-24T04:10:04.656Z","body":{"app":"Stellar's asset controls","from":"PENDING","step":6,"to":"OBSERVED"},"kind":"step.state","seq":51}
+{"at":"2026-12-24T04:10:04.661Z","body":{"from":"OBSERVED","step":6,"to":"QUOTED"},"kind":"step.state","seq":52}
+{"at":"2026-12-24T04:10:04.848Z","body":{"from":"QUOTED","note":"an ordinary Stellar operation, which cannot be simulated","step":6,"to":"SIMULATED"},"kind":"step.state","seq":53}
+{"at":"2026-12-24T04:10:04.857Z","body":{"from":"SIMULATED","protectedBy":"Stellar's own asset controls, which no app can skip","step":6,"to":"POLICY_CHECKED"},"kind":"step.state","seq":54}
+{"at":"2026-12-24T04:10:05.087Z","body":{"from":"POLICY_CHECKED","step":6,"to":"RESERVED"},"kind":"step.state","seq":55}
+{"at":"2026-12-24T04:10:05.095Z","body":{"from":"RESERVED","step":6,"to":"AUTHORIZED"},"kind":"step.state","seq":56}
+{"at":"2026-12-24T04:10:05.100Z","body":{"from":"AUTHORIZED","hash":"d11bf5a50b9a8084e4f65fc171dc486093de67a1ed6f63fe6802afa3f4e190cc","step":6,"to":"SUBMITTED"},"kind":"step.state","seq":57}
+{"at":"2026-12-24T04:10:09.011Z","body":{"from":"SUBMITTED","hash":"d11bf5a50b9a8084e4f65fc171dc486093de67a1ed6f63fe6802afa3f4e190cc","ledger":6412350,"step":6,"to":"CONFIRMED"},"kind":"step.state","seq":58}
+{"at":"2026-12-24T04:10:09.263Z","body":{"from":"CONFIRMED","moves":[],"step":6,"to":"RECONCILED"},"kind":"step.state","seq":59}
+{"at":"2026-12-24T04:10:09.268Z","body":{"app":"Stellar's asset controls","from":"PENDING","step":7,"to":"OBSERVED"},"kind":"step.state","seq":60}
+{"at":"2026-12-24T04:10:09.273Z","body":{"from":"OBSERVED","step":7,"to":"QUOTED"},"kind":"step.state","seq":61}
+{"at":"2026-12-24T04:10:09.476Z","body":{"from":"QUOTED","note":"an ordinary Stellar operation, which cannot be simulated","step":7,"to":"SIMULATED"},"kind":"step.state","seq":62}
+{"at":"2026-12-24T04:10:09.485Z","body":{"from":"SIMULATED","protectedBy":"Stellar's own asset controls, which no app can skip","step":7,"to":"POLICY_CHECKED"},"kind":"step.state","seq":63}
+{"at":"2026-12-24T04:10:09.890Z","body":{"from":"POLICY_CHECKED","step":7,"to":"RESERVED"},"kind":"step.state","seq":64}
+{"at":"2026-12-24T04:10:09.903Z","body":{"from":"RESERVED","step":7,"to":"AUTHORIZED"},"kind":"step.state","seq":65}
+{"at":"2026-12-24T04:10:09.911Z","body":{"from":"AUTHORIZED","hash":"4cba2ed84354727549d353d646649df47df463c64dc37cda1463ac745b37e126","step":7,"to":"SUBMITTED"},"kind":"step.state","seq":66}
+{"at":"2026-12-24T04:10:14.777Z","body":{"from":"SUBMITTED","hash":"4cba2ed84354727549d353d646649df47df463c64dc37cda1463ac745b37e126","ledger":6412351,"step":7,"to":"REJECTED_ONCHAIN"},"kind":"step.state","seq":67}
+{"at":"2026-12-24T04:10:15.395Z","body":{"app":"Stellar's asset controls","from":"PENDING","step":8,"to":"OBSERVED"},"kind":"step.state","seq":68}
+{"at":"2026-12-24T04:10:15.402Z","body":{"from":"OBSERVED","step":8,"to":"QUOTED"},"kind":"step.state","seq":69}
+{"at":"2026-12-24T04:10:15.594Z","body":{"from":"QUOTED","note":"an ordinary Stellar operation, which cannot be simulated","step":8,"to":"SIMULATED"},"kind":"step.state","seq":70}
+{"at":"2026-12-24T04:10:15.605Z","body":{"from":"SIMULATED","protectedBy":"Stellar's own asset controls, which no app can skip","step":8,"to":"POLICY_CHECKED"},"kind":"step.state","seq":71}
+{"at":"2026-12-24T04:10:15.841Z","body":{"from":"POLICY_CHECKED","step":8,"to":"RESERVED"},"kind":"step.state","seq":72}
+{"at":"2026-12-24T04:10:15.856Z","body":{"from":"RESERVED","step":8,"to":"AUTHORIZED"},"kind":"step.state","seq":73}
+{"at":"2026-12-24T04:10:15.863Z","body":{"from":"AUTHORIZED","hash":"fb9677dbdba0b8337ae5f1e65cdd4000df02515a712a7e9bb9ad89307a3b1357","step":8,"to":"SUBMITTED"},"kind":"step.state","seq":74}
+{"at":"2026-12-24T04:10:18.930Z","body":{"from":"SUBMITTED","hash":"fb9677dbdba0b8337ae5f1e65cdd4000df02515a712a7e9bb9ad89307a3b1357","ledger":6412352,"step":8,"to":"CONFIRMED"},"kind":"step.state","seq":75}
+{"at":"2026-12-24T04:10:19.142Z","body":{"from":"CONFIRMED","moves":[{"atoms":"-60000000","coin":"ODTBILL:GAXKJAQ6HRI4Q6OV45HZDLHV7OVMEOCYZI7QUNGT6AAZHELRBO3UIGMF","who":"GCGFCPXRNZ23ABSBW2MS7OHG6STUGCUCGNJ3V7LEZRV4ZGVC7OVNTTZV"}],"step":8,"to":"RECONCILED"},"kind":"step.state","seq":76}
+{"at":"2026-12-24T04:10:19.375Z","body":{"from":"RUNNING","to":"RECONCILING"},"kind":"run.state","seq":77}
+{"at":"2026-12-24T04:10:19.384Z","body":{"from":"RECONCILING","missing":0,"problem":null,"to":"COMPLETED"},"kind":"run.state","seq":78}
