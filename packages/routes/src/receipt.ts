@@ -22,8 +22,11 @@ export function sealLap(m: Manifest, report: LapReport, events: RunEvent[], key:
   )
 }
 
-/** Tells other contracts whether the dollar came home. Both reporters are ours, so this is one party's word. */
-export async function publishLap(chain: Chain, m: Manifest, report: LapReport, bundle: Bundle, reporters: [Keypair, Keypair]) {
+/**
+ * Tells other contracts whether the dollar came home. Two of the reporters must say the same, and any two will do, so
+ * one lost key does not stop the news. All of them are ours, so this is one party's word.
+ */
+export async function publishLap(chain: Chain, m: Manifest, report: LapReport, bundle: Bundle, reporters: Keypair[]) {
   const measured = report.legs.at(-1)?.ledger ?? report.startedLedger
   const lap = struct({
     route: symbol('OUT'),
@@ -34,7 +37,18 @@ export async function publishLap(chain: Chain, m: Manifest, report: LapReport, b
     digest: bytes(sha256(bundle['manifest.json']!)),
   })
   // One after the other: the second signature publishes the lap, so it touches different data than the first.
-  for (const r of reporters) await chain.send(r, call(m.registry, 'report', address(r.publicKey()), lap))
+  let problem: unknown = new Error('there are not enough reporters')
+  for (const r of reporters) {
+    try {
+      const { value } = await chain.send(r, call(m.registry, 'report', address(r.publicKey()), lap))
+      if (value === true) return
+    } catch (error) {
+      problem = error
+    }
+  }
+  // An answer can get lost although the report landed.
+  const latest = (await chain.read(m.registry, 'latest', symbol('OUT'))) as { measured_ledger: number } | null
+  if (latest?.measured_ledger !== measured) throw problem
 }
 
 /** Uses only the bundle, the committed manifest and Horizon. It never asks our own server. */
