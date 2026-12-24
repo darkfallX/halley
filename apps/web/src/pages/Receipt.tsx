@@ -2,13 +2,14 @@ import type { Evidence } from '@orbit/sdk'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { halley, useLoad } from '../lib/api.ts'
-import { type Claim, type Files, type Looked, type Signed, checkFiles, claims, inTurn, lookUp } from '../lib/check.ts'
+import { type Claim, type Files, HALLEY, type Looked, type Signed, checkFiles, claims, inTurn, lookUp } from '../lib/check.ts'
 import { explorer, short } from '../lib/format.ts'
 import { zip } from '../lib/zip.ts'
 import { NotHere, Trouble, Tx, Waiting } from '../parts/States.tsx'
 import { useSky } from '../sky/Sky.tsx'
 
 type Checked = { signed: Signed[] | null; claims: Claim[]; looked: Map<string, Looked>; problem: string | null }
+const THIS_COPY = 'this copy'
 const NOTHING: Checked = { signed: null, claims: [], looked: new Map(), problem: null }
 
 /** Runs every check in the visitor's own browser, and starts again when the files change. */
@@ -19,7 +20,9 @@ function useChecks(files: Files | null) {
     let gone = false
     void (async () => {
       try {
-        const signed = await checkFiles(files)
+        // Somebody else's copy of Halley signs with its own key. We say so, because then you are trusting whoever runs it.
+        const own = await halley.addresses().then(a => a.evidenceKey, () => HALLEY.key)
+        const signed = await checkFiles(files, own === HALLEY.key ? [HALLEY] : [HALLEY, { name: THIS_COPY, key: own }])
         const list = claims(files)
         if (gone) return
         setState({ ...NOTHING, signed, claims: list })
@@ -109,11 +112,11 @@ export default function Receipt() {
             <h2>Files</h2>
             {parts.map(p => (
               <details key={p.folder} open={p.folder === '' || !p.signature || Object.values(p.files).some(v => v !== 'good')}>
-                <summary>{p.folder ? p.folder.replace(/\/$/, '') : 'The whole thing'}<span className={p.signature ? '' : 'alarm'}>{p.signature ? 'signed by Halley' : 'the signature is wrong'}</span></summary>
+                <summary>{p.folder ? p.folder.replace(/\/$/, '') : 'The whole thing'}<span className={p.signature ? '' : 'alarm'}>{p.signature ? `signed by ${p.signature}` : 'the signature is wrong'}</span></summary>
                 <ul className="ledger">{Object.entries(p.files).map(([name, v]) => <li key={name} className={v === 'good' ? '' : 'alarm'}><span>{name}</span><b>{v === 'good' ? 'unchanged' : v === 'extra' ? 'not signed for' : v}</b></li>)}</ul>
               </details>
             ))}
-            <p className="hint">Our key is built into this page. It is also in config/testnet/manifest.json in the code. The command line tool checks the amounts too.</p>
+            <p className="hint">{parts.some(p => p.signature === THIS_COPY) ? 'This was made by your copy of Halley, with a key that only it has. Its transactions are on the public record all the same.' : 'Our key is built into this page. It is also in config/testnet/manifest.json in the code.'} The command line tool checks the amounts too.</p>
           </section>
         </div>
       )}

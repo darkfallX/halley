@@ -3,7 +3,7 @@ import { join, relative } from 'node:path'
 import { canonical as serverCanonical } from '@orbit/domain'
 import type { CapacityCandidate, CapacityReport, Loss, RuleReplay, RunEvent } from '@orbit/sdk'
 import { expect, it, vi } from 'vitest'
-import { canonical, checkFiles, claims, lookUp } from '../src/lib/check.ts'
+import { HALLEY, canonical, checkFiles, claims, lookUp } from '../src/lib/check.ts'
 import { plan } from '../src/lib/flightplan.ts'
 import { ago, coins, howLong } from '../src/lib/format.ts'
 import { coinSize, fit, roomiest } from '../src/lib/limits.ts'
@@ -96,12 +96,14 @@ it('accepts the recorded Full Orbit, and finds any change to it', async () => {
   expect(cheat.find(f => f.folder === 'lap/')!.files['extra.txt']).toBe('extra')
   const manifest = JSON.parse(files['manifest.json']!) as { files: Record<string, string> }
   manifest.files['orbit.json'] = '0'.repeat(64)
-  expect((await checkFiles({ 'manifest.json': JSON.stringify(manifest) }))[0]!.signature).toBe(false)
+  expect((await checkFiles({ 'manifest.json': JSON.stringify(manifest) }))[0]!.signature).toBeNull()
 })
 it('will not accept a receipt signed by somebody else', async () => {
   const { publicKey } = (await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify'])) as CryptoKeyPair
   const other = Buffer.from(await crypto.subtle.exportKey('spki', publicKey)).toString('base64')
-  expect((await checkFiles(read(ORBIT), other)).some(f => f.signature)).toBe(false)
+  expect((await checkFiles(read(ORBIT), [{ name: 'Somebody', key: other }])).some(f => f.signature)).toBe(false)
+  // A copy's own key is accepted beside ours, and the page says whose it was.
+  expect((await checkFiles(read(ORBIT), [{ name: 'this copy', key: other }, HALLEY])).every(f => f.signature === 'Halley')).toBe(true)
 })
 it('a transaction that says something else is not called good, and silence is not called bad', async () => {
   const [claim] = claims({ 'report.json': JSON.stringify({ legs: [{ hash: 'a'.repeat(64), ledger: 7 }] }) })

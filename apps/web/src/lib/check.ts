@@ -3,7 +3,9 @@ import { evidenceKey } from '../../../../config/testnet/manifest.json'
 export type Files = Record<string, string>
 export type Verdict = 'good' | 'changed' | 'missing' | 'extra'
 /** One folder of signed files. A Full Orbit has one of its own, and one for each part. */
-export type Signed = { folder: string; signature: boolean; files: Record<string, Verdict> }
+export type Signed = { folder: string; /** Whose signature it is. Null if it is nobody's that we know. */ signature: string | null; files: Record<string, Verdict> }
+export type Signer = { name: string; key: string }
+export const HALLEY: Signer = { name: 'Halley', key: evidenceKey }
 /** A transaction that a file mentions, and what the file says about it. */
 export type Claim = { network: 'testnet' | 'arc-testnet'; hash: string; ledger: number | null; /** Null: the file does not say. */ ok: boolean | null; from: string }
 export type Looked = 'agrees' | 'differs' | 'not found' | 'no answer'
@@ -19,24 +21,25 @@ const text = new TextEncoder()
 const bytes = (base64: string) => Uint8Array.from(atob(base64), c => c.charCodeAt(0))
 export const sha256 = async (data: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', text.encode(data)))].map(b => b.toString(16).padStart(2, '0')).join('')
 
-/** Checks every signature and every file against the key that is built into this page, not the one in the files. */
-export async function checkFiles(files: Files, pinned: string = evidenceKey): Promise<Signed[]> {
-  const key = await crypto.subtle.importKey('spki', bytes(pinned), 'Ed25519', false, ['verify'])
+/** Checks every signature and every file against the key that is built into this page, never the one in the files. */
+export async function checkFiles(files: Files, signers: Signer[] = [HALLEY]): Promise<Signed[]> {
+  const keys = await Promise.all(signers.map(async ({ name, key }) => ({ name, key: await crypto.subtle.importKey('spki', bytes(key), 'Ed25519', false, ['verify']) })))
   const folders = Object.keys(files).filter(f => f === 'manifest.json' || f.endsWith('/manifest.json')).map(f => f.slice(0, -'manifest.json'.length))
   return Promise.all(folders.map(async folder => {
     const inside = Object.keys(files).filter(f => f.startsWith(folder) && !folders.some(other => other.length > folder.length && f.startsWith(other)) && f !== `${folder}manifest.json`).map(f => f.slice(folder.length))
     try {
       const { signature, ...body } = JSON.parse(files[`${folder}manifest.json`]!) as { signature: string; files: Record<string, string> }
-      const good = await crypto.subtle.verify('Ed25519', key, bytes(signature), text.encode(await sha256(`orbit/v1/manifest\n${canonical(body)}`)))
+      const signed = text.encode(await sha256(`orbit/v1/manifest\n${canonical(body)}`))
+      const matches = await Promise.all(keys.map(k => crypto.subtle.verify('Ed25519', k.key, bytes(signature), signed)))
       const verdicts: Record<string, Verdict> = {}
       for (const [name, hash] of Object.entries(body.files)) {
         const file = files[folder + name]
         verdicts[name] = file === undefined ? 'missing' : (await sha256(file)) === hash ? 'good' : 'changed'
       }
       for (const name of inside) verdicts[name] ??= 'extra'
-      return { folder, signature: good, files: verdicts }
+      return { folder, signature: keys[matches.indexOf(true)]?.name ?? null, files: verdicts }
     } catch {
-      return { folder, signature: false, files: Object.fromEntries(inside.map(name => [name, 'extra' as const])) }
+      return { folder, signature: null, files: Object.fromEntries(inside.map(name => [name, 'extra' as const])) }
     }
   }))
 }
