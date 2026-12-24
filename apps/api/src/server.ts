@@ -5,6 +5,7 @@ import { Conflict, LimitReached, type RunRow, type Store } from '@orbit/db'
 import { formatUnits, parseUnits } from '@orbit/domain'
 import { CHANNEL_CODE, JOURNEYS, LOOK_ONCE, LOOK_ON_TAB, type Looks, type PaidReports, REPORT_PRICE, USDC, WAIT, infoOf as journeyInfo } from '@orbit/journeys'
 import { SCENARIOS, infoOf } from '@orbit/lab'
+import { planRoutes } from './plans.ts'
 import { type Manifest, R01_STEPS } from '@orbit/routes'
 import { NAMES, type Name, type Replay, type Sealed, load, replay, scenarios } from '@orbit/history'
 import { type Question, NoAnswer } from '@orbit/market'
@@ -30,9 +31,10 @@ export type ServerOptions = {
   /** Set only behind a proxy we control. Otherwise visitors could fake their address. */
   trustProxy?: boolean
 }
-const LIMITS = { lapsPerSession: 5, sessionMinutes: 60, sessionsPerHour: 20, waiting: 20, lapsPerDay: 2_000, journeysWaiting: 5, journeysPerDay: 150, experimentsWaiting: 5, experimentsPerDay: 200, questionsPerHour: 60, purchasesPerHour: 300, freshAnswersPerHour: 40, answerSeconds: 60 }
+export type Limits = typeof LIMITS
+const LIMITS = { lapsPerSession: 5, sessionMinutes: 60, sessionsPerHour: 20, waiting: 20, lapsPerDay: 2_000, journeysWaiting: 5, journeysPerDay: 150, plansWaiting: 8, plansPerDay: 300, approvalSeconds: 120, experimentsWaiting: 5, experimentsPerDay: 200, questionsPerHour: 60, purchasesPerHour: 300, freshAnswersPerHour: 40, answerSeconds: 60 }
 const MAX_UNITS = 1_000n * 10_000_000n
-const ID = { type: 'object', required: ['id'], properties: { id: { type: 'string', format: 'uuid' } } } as const
+export const ID = { type: 'object', required: ['id'], properties: { id: { type: 'string', format: 'uuid' } } } as const
 
 export async function buildServer(o: ServerOptions) {
   const { store } = o
@@ -42,7 +44,7 @@ export async function buildServer(o: ServerOptions) {
 
   const refuse = (reply: FastifyReply, status: number, code: string, message: string) => reply.code(status).send({ code, message })
   app.setErrorHandler((error: Error & { statusCode?: number; validation?: unknown }, _request, reply) => {
-    if (error instanceof Conflict) return refuse(reply, 409, 'KEY_REUSED', error.message)
+    if (error instanceof Conflict) return refuse(reply, 409, error.code, error.message)
     if (error instanceof LimitReached) return refuse(reply, 429, 'SESSION_USED_UP', error.message)
     if (error.statusCode && error.statusCode < 500) return refuse(reply, error.statusCode, error.validation ? 'BAD_REQUEST' : 'REFUSED', error.message)
     console.error(error)
@@ -346,9 +348,18 @@ export async function buildServer(o: ServerOptions) {
     return (await store.experiment(request.params.id))?.bundle ?? refuse(reply, 404, 'NO_EVIDENCE', 'this experiment has no evidence yet')
   })
 
+  planRoutes(app, { store, limits, refuse, sessionOf, record, wake: o.wake })
+
   app.get<{ Params: { id: string } }>('/v1/runs/:id', { schema: { summary: 'Where one lap is now', params: ID } }, async (request, reply) => {
     const run = await store.run(request.params.id)
     return run ? view(run, run.steps) : refuse(reply, 404, 'NO_SUCH_RUN', 'there is no such lap')
+  })
+
+  app.post<{ Params: { id: string } }>('/v1/runs/:id/cancel', { schema: { summary: 'Stop your own lap or trip before it starts. A Full Orbit starts nothing more, and finishes what is on its way.', params: ID } }, async (request, reply) => {
+    const session = await sessionOf(request.headers.authorization)
+    if (!session) return refuse(reply, 401, 'NO_SESSION', 'start a session first')
+    const what = await store.cancelRun(request.params.id, session.id)
+    return what ? { cancelled: what } : refuse(reply, 409, 'TOO_LATE', 'this is not yours, or it is already on its way, and a dollar is never dropped half way')
   })
 
   app.get<{ Params: { id: string } }>('/v1/runs/:id/receipt', { schema: { summary: 'The signed receipt, as a set of files', params: ID } }, async (request, reply) => {
