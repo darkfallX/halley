@@ -320,6 +320,10 @@ const CLAIMS: [string, string[]][] = [
     ['approves nothing else', 'approves only what was offered', 'trades only what was approved', 'gives up waiting without trading'],
   ],
   [
+    'A server that goes silent, blank or too busy for a while does not cost a lap, and is never blamed on the route',
+    ['asks again when a server takes the question', 'outlasts a server that says'],
+  ],
+  [
     'A contract built from this source can be matched to the live one on any system, and one changed byte is found',
     ['differs only in the order of its functions', 'is never recognised after any single byte'],
   ],
