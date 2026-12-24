@@ -324,11 +324,13 @@ The website shows what the API says. It holds no figures of its own.
 | The Full Orbit started from a phone-sized page | 12 of 12. 1 set off and 0.872562 came home. The downloaded receipt opened cleanly, with 233 of 233 checks agreeing | Clicked through at 375 pixels wide |
 | Your own amount, from the page | 2,500 planned, approved and traded. 2,486.2979 arrived | Clicked through |
 | No 3D graphics, less motion, keyboard only, server gone | Still pictures; a calm page; every control reachable; "Signal lost" with a way to try again | Tried each |
-| Tests | 204 of 204 pass | `pnpm test` |
+| Tests | 206 of 206 pass | `pnpm test` |
 
 **Bugs found by running it**
 - A fresh copy could show old results but not send a dollar, because the committed addresses belong to our keys. It now makes its own.
 - A few seconds without internet broke four trips of a Full Orbit, and the page blamed the guard. Requests that never left are now sent again, and our own faults are named as ours.
+- Starting Halley twice in one folder damaged its database, because nothing stopped two programs from writing to it. We repaired ours from its own log, with nothing missing that we could find. A second start is now refused.
+- The page promised a lap in 25 seconds. Lately they take 20 to 55, so it now says what they usually take.
 
 **Limits**
 - The phone sizes were tried in a desktop browser, not on a real phone.
