@@ -21,6 +21,7 @@ Every row says how far it was tested, where the code is, and how to see it yours
 | The moments of both incidents, in front of our contracts | test network | `apps/cli/src/incident-drill.ts` | `pnpm orbit replay --dataset august` | `evidence/incidents/testnet.json` |
 | The Failure Lab, twelve faults | test network | `packages/lab` | `pnpm orbit experiment --scenario poor-execution` | `evidence/experiments/poor-execution` |
 | The guard, the rules and the treasury that asks first | test network | `contracts/orbit-guard` | `pnpm test:contracts` | `config/testnet/manifest.json` |
+| A payout program that asks first | real network, worked out | `examples/payout` | `pnpm test examples` | `examples/payout/ask.test.ts` |
 
 ## The trips
 | Trip | How far | Code | See it | Record |

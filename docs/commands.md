@@ -92,6 +92,7 @@ Needs Node 22.18 or newer and pnpm 10. Changing the contracts also needs Rust 1.
 | `packages/journeys` | The trips through real apps, the shop that programs pay, and the checker for both |
 | `packages/private` | OpenZeppelin's private token, kept apart |
 | `packages/metered` | Stellar's MPP payment library, kept apart |
+| `examples/payout` | How another program asks Halley before it pays |
 | `contracts/soroswap-venue` | Lets the guard trade on Soroswap, and nowhere else |
 | `contracts/agent-limit` | A spending rule for a smart account: one shop, so much at once, so much in all |
 | `config/mainnet/coins.json` | The real coins and funds we look at, and how we know who issued them |

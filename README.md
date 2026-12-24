@@ -93,6 +93,12 @@ pnpm orbit full     # the Full Orbit
 pnpm orbit plan --from USDC --to XLM --amount 100     # your own amount, at today's real offers, with test money
 ```
 
+Build on it: [`examples/payout`](examples/payout/ask.ts) is a small payout program that asks Halley before it pays. It takes "cannot tell" for a no.
+
+```sh
+node examples/payout/pay.ts --amount 1000000     # looks at the real network, and sends nothing
+```
+
 The API describes itself at `/v1/openapi.json`.
 
 To change the contracts you need Rust 1.99.1 and Stellar CLI 30 or newer. Then `pnpm contracts:build` and `pnpm testnet:deploy`. `pnpm testnet:verify` shows that the contracts on Stellar are the ones in this repository.
