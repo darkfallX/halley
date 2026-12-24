@@ -45,7 +45,10 @@ export async function findLimit<T extends { verdict: Verdict }>(o: {
       if (!high || low.verdict === high.verdict || low.verdict === 'unknown' || high.verdict === 'unknown') return []
       const [pass, fail] = low.verdict === 'pass' ? [low.amount, high.amount] : [high.amount, low.amount]
       if (high.amount - low.amount <= 1n || o.closeEnough(pass, fail)) return []
-      return Array.from({ length: Number(width) }, (_, k) => low.amount + ((high.amount - low.amount) * BigInt(k + 1)) / (width + 1n)).filter(a => a > low.amount && a < high.amount)
+      return Array.from(
+        { length: Number(width) },
+        (_, k) => low.amount + ((high.amount - low.amount) * BigInt(k + 1)) / (width + 1n),
+      ).filter(a => a > low.amount && a < high.amount)
     })
     if (!next.length || !(await tryAll(next))) break
   }
@@ -63,5 +66,12 @@ export async function findLimit<T extends { verdict: Verdict }>(o: {
   })
   const largestPassing = passing.at(-1)?.to ?? null
   const above = all.filter(p => largestPassing === null || p.amount > largestPassing)
-  return { points: all, passing, largestPassing, firstFailing: above.find(p => p.verdict === 'fail')?.amount ?? null, unsure: above.some(p => p.verdict === 'unknown'), probes: points.size }
+  return {
+    points: all,
+    passing,
+    largestPassing,
+    firstFailing: above.find(p => p.verdict === 'fail')?.amount ?? null,
+    unsure: above.some(p => p.verdict === 'unknown'),
+    probes: points.size,
+  }
 }

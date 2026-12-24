@@ -28,7 +28,8 @@ export const DEPTH_V1: LabState = {
 
 export function labJudge(s: LabState): Judge {
   // Rounded up, exactly as the guard does it.
-  const fair = (from: string, _to: string, amount: bigint) => (from === 'ODUSD' ? mulDivCeil(amount, s.price, UNIT) : mulDivCeil(amount, UNIT, s.price))
+  const fair = (from: string, _to: string, amount: bigint) =>
+    from === 'ODUSD' ? mulDivCeil(amount, s.price, UNIT) : mulDivCeil(amount, UNIT, s.price)
   return { fair, stopLossBps: s.stopLossBps, tripLossBps: s.tripLossBps }
 }
 
@@ -54,8 +55,13 @@ export function labCandidates(s: LabState, from: string, to: string): Candidate[
     }
   }
   const make = (id: string, name: string, ...stops: StopPlan[]): Candidate => ({ id, name, stops, oneFormula: true })
-  if (from === 'ODUSD' && to === 'ODEUR') return [make('A', 'Pool A, the shallow one', stop('A', 'ODUSD')), make('B', 'Pool B, ten times deeper', stop('B', 'ODUSD'))]
+  if (from === 'ODUSD' && to === 'ODEUR')
+    return [make('A', 'Pool A, the shallow one', stop('A', 'ODUSD')), make('B', 'Pool B, ten times deeper', stop('B', 'ODUSD'))]
   if (from === 'ODEUR' && to === 'ODUSD') return [make('C', 'Pool C', stop('C', 'ODEUR'))]
-  if (from === 'ODUSD' && to === 'ODUSD') return [make('A>C', 'Out through Pool A, home through Pool C', stop('A', 'ODUSD'), stop('C', 'ODEUR')), make('B>C', 'Out through Pool B, home through Pool C', stop('B', 'ODUSD'), stop('C', 'ODEUR'))]
+  if (from === 'ODUSD' && to === 'ODUSD')
+    return [
+      make('A>C', 'Out through Pool A, home through Pool C', stop('A', 'ODUSD'), stop('C', 'ODEUR')),
+      make('B>C', 'Out through Pool B, home through Pool C', stop('B', 'ODUSD'), stop('C', 'ODEUR')),
+    ]
   return []
 }

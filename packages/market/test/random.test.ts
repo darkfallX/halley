@@ -99,10 +99,16 @@ it('the limit we report is the real one, for pools of any size', async () => {
       const found = await measure(c, judge, {})
       const ok = async (amount: bigint) => (await trip(c.stops, amount, judge)).state === 'healthy'
       if (found.largestPassing) expect(await ok(BigInt(found.largestPassing)), `${c.id}: the largest that passes`).toBe(true)
-      if (found.certainty === 'exact' && found.firstFailing) expect(await ok(BigInt(found.firstFailing)), `${c.id}: the first that fails`).toBe(false)
-      if (found.certainty === 'exact' && found.firstFailing && found.largestPassing) expect(BigInt(found.firstFailing) - BigInt(found.largestPassing)).toBe(1n)
+      if (found.certainty === 'exact' && found.firstFailing)
+        expect(await ok(BigInt(found.firstFailing)), `${c.id}: the first that fails`).toBe(false)
+      if (found.certainty === 'exact' && found.firstFailing && found.largestPassing)
+        expect(BigInt(found.firstFailing) - BigInt(found.largestPassing)).toBe(1n)
       // And nothing that we tried on the way says otherwise.
-      const wrong = (p: CapacityPoint) => found.certainty === 'exact' && found.largestPassing !== null && BigInt(p.amount) > BigInt(found.largestPassing) && p.verdict === 'pass'
+      const wrong = (p: CapacityPoint) =>
+        found.certainty === 'exact' &&
+        found.largestPassing !== null &&
+        BigInt(p.amount) > BigInt(found.largestPassing) &&
+        p.verdict === 'pass'
       expect(found.points.some(wrong)).toBe(false)
       if (found.largestPassing) limits++
     }

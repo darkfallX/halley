@@ -20,7 +20,8 @@ export type Candidate = {
 export type Question = { amount?: bigint | undefined; receive?: bigint | undefined; atLeast?: bigint | undefined }
 
 /** Amounts pass if they arrive safely, fail if they would not, and are unknown if we could not tell. */
-export const verdict = (t: Trip): Verdict => (t.state === 'healthy' || t.state === 'degraded' ? 'pass' : t.state === 'unknown' || t.state === 'stale' ? 'unknown' : 'fail')
+export const verdict = (t: Trip): Verdict =>
+  t.state === 'healthy' || t.state === 'degraded' ? 'pass' : t.state === 'unknown' || t.state === 'stale' ? 'unknown' : 'fail'
 
 /** How much can safely go this way, what stops more, and the answer for the exact amount asked about. */
 export async function measure(c: Candidate, judge: Judge, question: Question): Promise<CapacityCandidate> {
@@ -55,9 +56,18 @@ export async function measure(c: Candidate, judge: Judge, question: Question): P
   // An edge is only exact when the very next amount fails.
   const oneStep = found.firstFailing === null || found.largestPassing === null || found.firstFailing === found.largestPassing + 1n
   const limit = found.points.find(p => p.amount === found.firstFailing)
-  const shown = c.oneFormula ? found.points.filter(p => GRID.includes(p.amount) || p.amount === amount || p.amount === found.largestPassing || p.amount === found.firstFailing) : found.points
+  const shown = c.oneFormula
+    ? found.points.filter(
+        p => GRID.includes(p.amount) || p.amount === amount || p.amount === found.largestPassing || p.amount === found.firstFailing,
+      )
+    : found.points
   const asked = amount ? point(found.points.find(p => p.amount === amount)!) : null
-  if (asked?.verdict === 'pass' && atLeast && BigInt(asked.returned!) < atLeast) Object.assign(asked, { verdict: 'fail', reason: 'below_minimum' satisfies StopReason, why: 'it would bring back less than the minimum you asked for' })
+  if (asked?.verdict === 'pass' && atLeast && BigInt(asked.returned!) < atLeast)
+    Object.assign(asked, {
+      verdict: 'fail',
+      reason: 'below_minimum' satisfies StopReason,
+      why: 'it would bring back less than the minimum you asked for',
+    })
   return {
     id: c.id,
     name: c.name,
@@ -84,7 +94,13 @@ async function backwards(c: Candidate, judge: Judge, wanted: bigint): Promise<Ca
     if (!fair) return { ...no('no agreed price'), send: send.toString() }
     const lossBps = shortfall(fair, wanted)
     const ok = Math.abs(lossBps) <= judge.stopLossBps
-    return { wanted: wanted.toString(), send: send.toString(), lossBps, verdict: ok ? 'pass' : 'fail', why: ok ? null : 'it would cost far more than is fair' }
+    return {
+      wanted: wanted.toString(),
+      send: send.toString(),
+      lossBps,
+      verdict: ok ? 'pass' : 'fail',
+      why: ok ? null : 'it would cost far more than is fair',
+    }
   } catch (error) {
     if (error instanceof SaidNo) return no(error.message, 'fail')
     if (error instanceof NoAnswer) return no(error.message)

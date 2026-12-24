@@ -35,7 +35,16 @@ export async function trip(stops: StopPlan[], amount: bigint, judge: Judge): Pro
     const stop = await visit(plan, held, judge, used)
     seen.push(stop)
     if (stop.state !== 'healthy' && stop.state !== 'degraded') {
-      return { amount: amount.toString(), state: stop.state, returned: null, lossBps: null, stoppedAt: stop.venue, reason: stop.reason, why: stop.why, stops: seen }
+      return {
+        amount: amount.toString(),
+        state: stop.state,
+        returned: null,
+        lossBps: null,
+        stoppedAt: stop.venue,
+        reason: stop.reason,
+        why: stop.why,
+        stops: seen,
+      }
     }
     held = BigInt(stop.received!)
   }
@@ -60,8 +69,27 @@ export const worth = (judge: Judge, from: string, to: string, amount: bigint) =>
 
 async function visit(plan: StopPlan, paid: bigint, judge: Judge, used: Set<string>): Promise<PaperStop> {
   const { venue, from, to, basis } = plan
-  const ended = (state: PaperState, fault: PaperStop['fault'], reason: StopReason | null, why: string | null, more: Partial<PaperStop> = {}): PaperStop => ({
-    venue, from, to, basis, paid: paid.toString(), received: null, fair: null, lossBps: null, via: [], ...more, state, fault, reason, why,
+  const ended = (
+    state: PaperState,
+    fault: PaperStop['fault'],
+    reason: StopReason | null,
+    why: string | null,
+    more: Partial<PaperStop> = {},
+  ): PaperStop => ({
+    venue,
+    from,
+    to,
+    basis,
+    paid: paid.toString(),
+    received: null,
+    fair: null,
+    lossBps: null,
+    via: [],
+    ...more,
+    state,
+    fault,
+    reason,
+    why,
   })
   let quote: Quote
   try {
@@ -77,7 +105,8 @@ async function visit(plan: StopPlan, paid: bigint, judge: Judge, used: Set<strin
   if (fair <= 0n) return ended('unknown', 'prices', 'no_price', 'the amount is too small to judge', seen)
   const lossBps = shortfall(fair, quote.received)
   const judged = { ...seen, fair: fair.toString(), lossBps }
-  if (Math.abs(lossBps) > judge.stopLossBps) return ended('unsafe_under_policy', 'market', lossBps > 0 ? 'below_floor' : 'too_good', `it ${words(lossBps)}`, judged)
+  if (Math.abs(lossBps) > judge.stopLossBps)
+    return ended('unsafe_under_policy', 'market', lossBps > 0 ? 'below_floor' : 'too_good', `it ${words(lossBps)}`, judged)
   return quote.warning ? ended('degraded', 'market', null, quote.warning, judged) : ended('healthy', null, null, null, judged)
 }
 
@@ -86,4 +115,5 @@ export function shortfall(fair: bigint, got: bigint): number {
   const missing = fair - got
   return Number(missing > 0n ? mulDivCeil(missing, BPS, fair) : -mulDivFloor(-missing, BPS, fair))
 }
-const words = (bps: number) => (bps > 0 ? `would lose ${(bps / 100).toFixed(2)}%` : `offers ${(-bps / 100).toFixed(2)}% more than is fair, which is suspicious`)
+const words = (bps: number) =>
+  bps > 0 ? `would lose ${(bps / 100).toFixed(2)}%` : `offers ${(-bps / 100).toFixed(2)}% more than is fair, which is suspicious`
