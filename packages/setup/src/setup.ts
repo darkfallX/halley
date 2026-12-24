@@ -58,11 +58,16 @@ export async function setUp({ chain, keys, stored, onStep = () => {}, progress =
   const [usd, eur] = [await token('ODUSD'), await token('ODEUR')]
 
   const upload = async (name: string) => {
-    const wasm = await readFile(`target/wasm32v1-none/release/${name.replace('-', '_')}.wasm`).catch(() => null)
+    // Your own build comes first. Without one, the exact code we deployed is in the repository.
+    const wasm = await readFile(`target/wasm32v1-none/release/${name.replace('-', '_')}.wasm`).catch(() => readFile(`config/testnet/code/${name}.wasm`)).catch(() => null)
     const hash = wasm ? createHash('sha256').update(wasm).digest('hex') : stored[name]
     if (!hash) throw new Error(`the code of ${name} is not on the network yet. Build it first: pnpm contracts:build`)
     return once(`code ${name}`, hash, async () => {
-      if (wasm && hash !== stored[name]) await chain.send(admin, Operation.uploadContractWasm({ wasm }))
+      // Stellar wipes its test network a few times a year, and our code goes with it. Then it has to be put back.
+      if (!(await chain.hasCode(hash))) {
+        if (!wasm) throw new Error(`the code of ${name} is no longer on the network. Build it first: pnpm contracts:build`)
+        await chain.send(admin, Operation.uploadContractWasm({ wasm }))
+      }
       return hash
     })
   }
@@ -83,7 +88,9 @@ export async function setUp({ chain, keys, stored, onStep = () => {}, progress =
 
   const feedsFor = (way: string) => Promise.all((['feeder1', 'feeder2'] as const).map(role => create(`feed ${way}${role}`, code['lab-feed']!, address(keys[role].publicKey()), i128(UNIT))))
   // Real apps are reached through one of these. The pool is the one Soroswap's own factory names, and its code is pinned.
-  const pair = String(await chain.read(SOROSWAP.factory, 'get_pair', address(USDC.contract), address(XLM.contract)))
+  // After a wipe Soroswap can be missing for a while. Everything of our own still works without it.
+  const pair = (await chain.code(SOROSWAP.factory)) ? String(await chain.read(SOROSWAP.factory, 'get_pair', address(USDC.contract), address(XLM.contract))) : null
+  const pairCode = pair && (await chain.code(pair))
   const reporters = [keys.reporter1, keys.reporter2, keys.reporter3].map(k => k.publicKey())
   const pool = async (name: string, depth: bigint) => {
     const at = await create(`pool ${name}`, code['lab-pool']!, boss, address(usd), address(eur))
@@ -96,9 +103,9 @@ export async function setUp({ chain, keys, stored, onStep = () => {}, progress =
     pool('B', 1_000_000n),
     pool('C', 1_000_000n),
     feedsFor(''),
-    feedsFor('out '),
-    feedsFor('home '),
-    create('soroswap venue', code['soroswap-venue']!, address(pair), bytes((await chain.code(pair))!)),
+    pairCode ? feedsFor('out ') : [],
+    pairCode ? feedsFor('home ') : [],
+    pairCode ? create('soroswap venue', code['soroswap-venue']!, address(pair!), bytes(pairCode)) : null,
     create('agent limit', code['agent-limit']!),
     create('registry', code['orbit-registry']!, list(reporters.map(address)), u32(2), u32(17_280)),
   ])
@@ -121,13 +128,13 @@ export async function setUp({ chain, keys, stored, onStep = () => {}, progress =
   await act('policy OUT', policy, 'publish_policy', symbol('OUT'), rule(usd, eur, [A, B]))
   await act('policy HOME', policy, 'publish_policy', symbol('HOME'), rule(eur, usd, [C]))
 
-  const priced = async (way: 'out' | 'home', own: string[], tokenIn: string, tokenOut: string, most: bigint) => {
+  const priced = async (at: string, way: 'out' | 'home', own: string[], tokenIn: string, tokenOut: string, most: bigint) => {
     const base = { max_loss_bps: u32(300), max_feed_age_secs: u64(60n), max_feed_gap_bps: u32(150), window_ledgers: u32(720), max_amount_in: i128(most), window_budget: i128(most * 10n) }
-    const terms = { token_in: address(tokenIn), token_out: address(tokenOut), venues: list([struct({ address: address(venue), code: bytes(code['soroswap-venue']!) })]), feeds: list(own.map(address)) }
+    const terms = { token_in: address(tokenIn), token_out: address(tokenOut), venues: list([struct({ address: address(at), code: bytes(code['soroswap-venue']!) })]), feeds: list(own.map(address)) }
     await act(`policy ${ROUTES[way]}`, policy, 'publish_policy', symbol(ROUTES[way]), struct({ ...base, ...terms }))
     return own as [string, string]
   }
-  const connected = { venue, agentLimit, feeds: { out: await priced('out', out, USDC.contract, XLM.contract, 100n * UNIT), home: await priced('home', home, XLM.contract, USDC.contract, 1_000n * UNIT) } }
+  const connected = venue && { venue, agentLimit, feeds: { out: await priced(venue, 'out', out, USDC.contract, XLM.contract, 100n * UNIT), home: await priced(venue, 'home', home, XLM.contract, USDC.contract, 1_000n * UNIT) } }
 
   const treasury = await create('treasury', code['orbit-consumer']!, address(keys.owner.publicKey()), address(guard), address(registry), u32(720))
   await act('fund treasury', usd, 'transfer', boss, address(treasury), i128(100_000n * UNIT))
@@ -145,7 +152,7 @@ export async function setUp({ chain, keys, stored, onStep = () => {}, progress =
     registry,
     treasury,
     reporters,
-    connected,
+    ...(connected ? { connected } : {}),
     code,
     evidenceKey: publicKeyOf(keys.evidence),
   }

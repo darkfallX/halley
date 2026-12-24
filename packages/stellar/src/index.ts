@@ -200,6 +200,12 @@ export class Chain {
     return (await this.contract(contract))?.code ?? null
   }
 
+  /** Is this contract code on the network? */
+  async hasCode(hash: string): Promise<boolean> {
+    const key = xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash: Buffer.from(hash, 'hex') }))
+    return (await this.#current(() => this.server.getLedgerEntries(key))).entries.length > 0
+  }
+
   /** The code a contract runs, and what it keeps in its own storage. */
   async contract(contract: string): Promise<{ code: string; stored: Record<string, unknown> } | null> {
     const { entries } = await this.#current(() => this.server.getLedgerEntries(new Contract(contract).getFootprint()))
