@@ -51,7 +51,7 @@ export type Outcome =
 /** A question that gets no answer within `limitMs` is asked again. Without that, one silent server can hold a dollar up for minutes. */
 export async function connect(provider: string = TESTNET.rpc, limitMs = 15_000) {
   const server = new rpc.Server(provider, { timeout: limitMs, allowHttp: provider.startsWith('http://127.0.0.1:') })
-  const found = (await retry(() => server.getNetwork())).passphrase
+  const found = (await retry(() => server.getNetwork(), AT_THE_START_MS)).passphrase
   if (found !== TESTNET.passphrase) throw new Error(`refusing to run: connected to "${found}", not the test network`)
   return new Chain(server)
 }
@@ -370,17 +370,22 @@ function withRoom(estimate: SorobanDataBuilder) {
 }
 
 /** Tries again after a dropped connection. A refusal is an answer, so it is never retried. */
-/** The server is there but has nothing to say for the moment: a blank answer, or "too busy". */
+/** The dollar can wait for a bad connection, so a lap outlasts one this long. At the start, a person is waiting. */
+const LONGEST_SILENCE_MS = 180_000
+const AT_THE_START_MS = 20_000
+const UNREADABLE_MS = 45_000
+
 class NoAnswer extends Error {}
-const lostForWords = (error: unknown) => {
-  const status = (error as { response?: { status?: number } } | null)?.response?.status ?? 0
-  return error instanceof TypeError || status === 429 || status >= 500
+/** We heard nothing we can use: no reply in time, no connection, a blank answer, or "too busy". */
+const heardNothing = (error: unknown) => {
+  if (error instanceof TypeError) return true
+  const { isAxiosError, response } = (error ?? {}) as { isAxiosError?: boolean; response?: { status: number } }
+  return response ? response.status === 429 || response.status >= 500 : isAxiosError === true
 }
-const LONGEST_SILENCE_MS = 45_000
 
 /** Only for questions, and for sending the same signed bytes: asking those twice changes nothing. */
-async function retry<T>(work: () => Promise<T>): Promise<T> {
-  const until = Date.now() + LONGEST_SILENCE_MS
+async function retry<T>(work: () => Promise<T>, longest = LONGEST_SILENCE_MS): Promise<T> {
+  const began = Date.now()
   for (let tries = 1; ; tries++) {
     try {
       const answer = await work()
@@ -388,8 +393,11 @@ async function retry<T>(work: () => Promise<T>): Promise<T> {
       return answer
     } catch (error) {
       if (error instanceof Refused || error instanceof NoAnswer) throw error
-      const silent = lostForWords(error)
-      if (silent && Date.now() > until) throw new NoAnswer("Stellar's test server gave no usable answer for 45 seconds")
+      const silent = heardNothing(error)
+      // A reply that we cannot read may never get better, so it gets less time than no reply.
+      const patience = error instanceof TypeError ? Math.min(longest, UNREADABLE_MS) : longest
+      if (silent && Date.now() - began > patience)
+        throw new NoAnswer(`Stellar's test server gave no usable answer for ${patience / 1_000} seconds`)
       if (!silent && tries >= 4) throw error
       await sleep(silent ? Math.min(2_000, 250 * 2 ** tries) : 400 * 2 ** tries)
     }
