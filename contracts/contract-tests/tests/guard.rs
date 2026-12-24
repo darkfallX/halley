@@ -127,7 +127,7 @@ impl Lab {
 }
 
 #[test]
-fn closed_loop_matches_section_7_3() {
+fn a_dollar_loses_exactly_what_was_worked_out_by_hand() {
     let l = Lab::new();
     // One unit out through A and home through C.
     let out = l.guard().execute_exact_in(&l.intent(&l.pool_a, 1));
