@@ -31,6 +31,8 @@ export type Campaign = {
   /** The fingerprint of the list of coins and contracts that was looked at. */
   manifest: string | null
   routes: string[]
+  /** Where things stood when this was approved: the last line of the books ("new" if there were none) and the account's number. */
+  startsFrom: { books: string | null; sequence: string | null }
   limits: Limits
   startsAt: string | null
   expiresAt: string | null
@@ -45,7 +47,7 @@ export type Grant = { to: 'campaign' | 'lap'; digest: string; by: string; expire
 
 const AMOUNTS = ['principal', 'openExposure', 'dailyTurnover', 'dailyLoss', 'totalLoss', 'feePerLap', 'dailyFees'] as const
 const COUNTS = ['lapLossBps', 'lapsAtOnce', 'laps', 'minutesApart', 'evidenceAgeSeconds', 'secondsToLand'] as const
-const FIELDS = ['enabled', 'id', 'network', 'kind', 'account', 'destination', 'manifest', 'routes', 'limits', 'startsAt', 'expiresAt', 'topUps', 'borrowing', 'otherPeoplesMoney']
+const FIELDS = ['enabled', 'id', 'network', 'kind', 'account', 'destination', 'manifest', 'routes', 'startsFrom', 'limits', 'startsAt', 'expiresAt', 'topUps', 'borrowing', 'otherPeoplesMoney']
 
 const isAddress = (v: unknown) => typeof v === 'string' && StrKey.isValidEd25519PublicKey(v)
 const isTime = (v: unknown) => typeof v === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{3})?Z$/.test(v) && !Number.isNaN(Date.parse(v))
@@ -56,6 +58,7 @@ export function readCampaign(file: unknown): { trust: Trust; campaign: Campaign 
   const { trust, campaign: c } = object(file, ['trust', 'campaign'], 'the file')
   const t = object(trust, ['approver', 'operator'], 'trust')
   const campaign = object(c, FIELDS, 'the campaign')
+  const from = object(campaign.startsFrom, ['books', 'sequence'], 'startsFrom')
   const limits = object(campaign.limits, [...AMOUNTS, ...COUNTS], 'the limits')
   const must = (ok: boolean, what: string) => {
     if (!ok) throw new Error(`the real-money file is not valid: ${what}`)
@@ -68,6 +71,8 @@ export function readCampaign(file: unknown): { trust: Trust; campaign: Campaign 
   for (const who of ['account', 'destination']) must(orNull(isAddress)(campaign[who]), `${who} must be a Stellar address or null`)
   must(orNull(v => typeof v === 'string' && /^[0-9a-f]{64}$/.test(v))(campaign.manifest), 'manifest must be a fingerprint or null')
   must(Array.isArray(campaign.routes) && campaign.routes.every(r => typeof r === 'string'), 'routes must be a list of names')
+  must(orNull(v => typeof v === 'string' && /^(new|[0-9a-f]{64})$/.test(v))(from.books), 'startsFrom.books must be a fingerprint, "new" or null')
+  must(orNull(v => typeof v === 'string' && /^\d{1,19}$/.test(v))(from.sequence), 'startsFrom.sequence must be a whole number, as text, or null')
   for (const when of ['startsAt', 'expiresAt']) must(orNull(isTime)(campaign[when]), `${when} must be a UTC time or null`)
   for (const never of ['topUps', 'borrowing', 'otherPeoplesMoney']) must(campaign[never] === false, `${never} can only be false`)
   for (const name of AMOUNTS) {

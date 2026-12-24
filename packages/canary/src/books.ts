@@ -63,7 +63,7 @@ export class Books {
     mkdirSync(dirname(file), { recursive: true })
   }
 
-  #lines(): { lines: Line[]; last: string } {
+  #lines(): { lines: Line[]; last: string; marks: Set<string> } {
     let text = ''
     try {
       text = readFileSync(this.file, 'utf8')
@@ -72,17 +72,19 @@ export class Books {
     }
     if (text && !text.endsWith('\n')) throw new Error('the books end in the middle of a line')
     let last = ''
+    const marks = new Set(['new'])
     const lines = text.split('\n').slice(0, -1).map((raw, i) => {
       const line = JSON.parse(raw) as Line
       if (line.n !== i || line.before !== last) throw new Error(`the books have been changed at line ${i + 1}`)
       last = digest('canary/books', line)
+      marks.add(last)
       return line
     })
-    return { lines, last }
+    return { lines, last, marks }
   }
 
-  read(): { laps: Lap[]; stopped: string | null; newest: number; last: string } {
-    const { lines, last } = this.#lines()
+  read(): { laps: Lap[]; stopped: string | null; newest: number; last: string; marks: Set<string> } {
+    const { lines, last, marks } = this.#lines()
     const laps = new Map<string, Lap>()
     let stopped: string | null = null
     const byHand = existsSync(this.stopFile) ? `the file ${this.stopFile} is there` : null
@@ -104,7 +106,7 @@ export class Books {
         if (entry.returned) lap.returned = BigInt(entry.returned)
       }
     }
-    return { laps: [...laps.values()], stopped: byHand ?? stopped, newest: lines.at(-1)?.at ?? 0, last }
+    return { laps: [...laps.values()], stopped: byHand ?? stopped, newest: lines.at(-1)?.at ?? 0, last: last || 'new', marks }
   }
 
   /** `decide` sees the books as they are and returns what to write. Nobody else can write in between. */

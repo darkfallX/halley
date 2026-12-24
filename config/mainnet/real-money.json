@@ -9,6 +9,7 @@
     "destination": null,
     "manifest": null,
     "routes": [],
+    "startsFrom": { "books": null, "sequence": null },
     "limits": {
       "principal": "0",
       "openExposure": "0",

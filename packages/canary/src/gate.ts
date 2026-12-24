@@ -1,11 +1,14 @@
+import { digest } from '@orbit/domain'
 import { type Campaign, type Grant, type Trust, campaignDigest, granted } from './campaign.ts'
 import { type Books, type Totals, isOpen, totals } from './books.ts'
 import { type Plan, ROUTES, floorOf, planDigest } from './payment.ts'
 
-/** What was seen on the network just before a lap. `digest` is the fingerprint of the whole record. */
-export type Evidence = { at: number; route: string; amount: string; safe: boolean; why: string | null; returned: string | null; changed: string[]; problems: string[]; digest: string }
-/** The account as it is now. `spendable` leaves out what Stellar keeps back and what is promised to open offers. */
-export type Holdings = { at: number; account: string; usdc: string; spendableXlm: string; sequence: string; frozen: boolean; othersCanSign: boolean }
+/** What was seen on the network just before a lap. `record` is the fingerprint of everything behind it. */
+export type Evidence = { at: number; route: string; amount: string; safe: boolean; why: string | null; returned: string | null; changed: string[]; problems: string[]; record: string }
+/** The operator signs a plan that carries this, so not one word of what was seen can be changed afterwards. */
+export const evidenceDigest = (e: Evidence) => digest('canary/evidence', e)
+/** The account as it is now. `spendableXlm` leaves out what Stellar keeps back and what is promised to open offers. */
+export type Holdings = { at: number; /** What time the network's own server says it is. */ theirClock: number; account: string; usdc: string; spendableXlm: string; sequence: string; frozen: boolean; othersCanSign: boolean }
 export type Ask = {
   campaign: Campaign
   trust: Trust
@@ -32,6 +35,8 @@ const MINUTE = 60_000
 const LONGEST_TO_LAND = 120
 /** The oldest look at the market that may ever be used. */
 const OLDEST_EVIDENCE = 120
+/** A clock further off than this could bring an expired approval back to life. */
+const CLOCK_OFF = 30_000
 
 /** Every reason not to fly this lap. Only an empty list is a yes, and anything we do not know counts as a no. */
 export function deny(a: Ask): Denial[] {
@@ -71,7 +76,7 @@ export function deny(a: Ask): Denial[] {
 
   // What we saw.
   const e = a.evidence
-  must(e.digest === p.evidence && e.route === p.route && e.amount === p.amount, 'evidence', 'the look at the market was for something else')
+  must(evidenceDigest(e) === p.evidence && e.route === p.route && e.amount === p.amount, 'evidence', 'the look at the market was for something else')
   const age = now - e.at
   must(c.limits.evidenceAgeSeconds > 0 && age >= 0 && age <= Math.min(c.limits.evidenceAgeSeconds, OLDEST_EVIDENCE) * 1_000, 'evidence', 'the look at the market is too old')
   must(e.safe, 'market', `the market does not look safe now${e.why ? `: ${e.why}` : ''}`)
@@ -82,6 +87,7 @@ export function deny(a: Ask): Denial[] {
   if (!h) must(false, 'balance', 'the account has not been looked at')
   else {
     must(h.account === p.account && now - h.at >= 0 && now - h.at <= MINUTE, 'balance', 'the look at the account is out of date, or of another account')
+    must(Math.abs(h.theirClock - h.at) <= CLOCK_OFF, 'clock', "this computer's clock is wrong")
     must(!h.frozen, 'balance', 'the account may not hold or send this coin')
     must(!h.othersCanSign, 'balance', 'another key can also sign for this account')
     must(BigInt(h.usdc) >= amount && BigInt(h.spendableXlm) >= fee, 'balance', 'the account does not hold enough')
@@ -93,6 +99,13 @@ export function deny(a: Ask): Denial[] {
   const sum: Totals = totals(laps, p.network, now)
   must(stopped === null, 'stopped', `a stop is in force: ${stopped}`)
   must(now >= newest, 'clock', 'the clock is behind the books')
+  // The account counts its own payments on Stellar, where nobody can edit it. So lost books, or a payment made by somebody
+  // else with the key, show up here.
+  const begun = c.startsFrom
+  must(begun.books !== null && a.books.marks.has(begun.books), 'books', begun.books ? 'the books are not the ones that the approver saw' : 'nobody has looked at the books')
+  const landed = laps.filter(l => l.plan.network === p.network && l.plan.account === p.account && ['confirmed', 'reconciled', 'failed'].includes(l.state)).map(l => BigInt(l.plan.sequence))
+  const expected = begun.sequence === null ? null : [BigInt(begun.sequence), ...landed].reduce((x, y) => (x > y ? x : y))
+  must(expected !== null && (!h || BigInt(h.sequence) === expected), 'books', expected === null ? "the account's number was not written down" : 'the account has sent something that is not in the books')
   must(!laps.some(l => l.id === planDigest(p)), 'repeat', 'this exact lap is already in the books')
   must(sum.open < c.limits.lapsAtOnce, 'at once', c.limits.lapsAtOnce ? 'another lap is still open' : 'the limit for laps at once is zero')
   max(sum.exposure + amount, c.limits.openExposure, 'exposure', 'the money out at once')
