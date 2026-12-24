@@ -398,3 +398,18 @@ Real money is off. This version has no signer for the real network and nothing t
 - The test flight uses a dollar we issue ourselves and offers we placed ourselves. It shows that the code works, not what the real market would do.
 - Nobody but the author has read this code.
 - The result of a lap is confirmed by one provider. A real one should have two.
+
+### On computers that had never seen it, 24 Dec 2026
+
+| Check | Found | How |
+|---|---|---|
+| A clean copy on Linux, macOS and Windows | 8 of 8 steps on each. Its own test accounts were made in 98 to 112 seconds, then two visitors sent dollars home, a receipt was checked, a pool was broken on purpose, and a trip went through Soroswap | [Linux](fresh-copies/linux.json), [macOS](fresh-copies/macos.json), [Windows](fresh-copies/windows.json), made by `.github/workflows/fresh-copy.yml` |
+| Every page, checked in a browser on each | 1,987 to 1,989 checks, no problem | The last step of the same reports |
+| In a container | Started with an empty disk, sent a dollar home, and remembered it after a restart | The `container` job of the same workflow |
+| Is the code on the network really this code? | Yes, for all 11 contracts we built. On Linux two come out with the same functions in another order. Our tool allows for that, and still notices every single changed byte we tried | `pnpm testnet:verify --built`, `apps/cli/test/wasm.test.ts` |
+| Every push | Types, style, tests, contracts, known holes in what we use, and leaked keys, with no key on the computer that checks | `.github/workflows/checks.yml` |
+| With no internet at all | The three sizes, the February incident, our contracts and every saved receipt still check out. The program blocks its own network first | `pnpm demo:offline` |
+
+**Bugs found this way**
+- The first Windows try failed. That computer had no graphics card, so drawing the sky used all of its processor. One visitor waited 71 seconds and was dropped. The page now notices, draws only when something changes, and rests in between.
+- The 24-hour run lost three laps in its first three hours, all three because of us. Stellar's test server gave a blank answer once, and twice our internet went quiet for over a minute. In one of those the dollar was already home, and only the last check was cut off. A lap now waits up to three minutes for an answer. The run itself goes on with the older code, and its record keeps all three.
