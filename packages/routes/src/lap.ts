@@ -172,7 +172,8 @@ export async function recover(store: Store, chain: Chain) {
     await store.settleAttempt(a.run_id, a.seq, a.tx_hash, outcome.status, 'ledger' in outcome ? outcome.ledger : undefined)
     found.push({ run: a.run_id, step: a.seq, hash: a.tx_hash, outcome: outcome.status })
   }
-  for (const { id } of await store.interruptedRuns()) await abandon(store, id, 'our worker stopped during this lap')
+  // A Full Orbit is not dropped: its worker reads what its legs did, and goes on.
+  for (const { id, route } of await store.interruptedRuns()) if (route !== 'R10') await abandon(store, id, 'our worker stopped during this lap')
   return found
 }
 
