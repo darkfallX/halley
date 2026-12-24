@@ -14,7 +14,9 @@ const KINDS: [string, RegExp][] = [
 ]
 const SEED = /\bS[A-Z2-7]{55}\b/g
 
-const git = spawn('git', ['log', '--all', '-p', '--no-color', '--no-ext-diff', '--format=commit %h'], { stdio: ['ignore', 'pipe', 'inherit'] })
+const git = spawn('git', ['log', '--all', '-p', '--no-color', '--no-ext-diff', '--format=commit %h'], {
+  stdio: ['ignore', 'pipe', 'inherit'],
+})
 const finished = new Promise<number | null>(done => git.once('close', done))
 let [commit, file, lines] = ['', '', 0]
 const found = new Set<string>()
@@ -25,7 +27,8 @@ for await (const line of createInterface({ input: git.stdout })) {
     lines++
     for (const [what, pattern] of KINDS) if (pattern.test(line)) found.add(`${what} in ${file}, commit ${commit}`)
     // Many things look like a Stellar seed. Only a real one has the right check digits.
-    for (const [text] of line.matchAll(SEED)) if (StrKey.isValidEd25519SecretSeed(text)) found.add(`a Stellar secret key in ${file}, commit ${commit}`)
+    for (const [text] of line.matchAll(SEED))
+      if (StrKey.isValidEd25519SecretSeed(text)) found.add(`a Stellar secret key in ${file}, commit ${commit}`)
   }
 }
 if ((await finished) !== 0) throw new Error('git could not read the history')

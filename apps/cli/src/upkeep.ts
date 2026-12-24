@@ -25,7 +25,10 @@ export async function restoreFrom(file?: string) {
   if (!from) throw new Error(`there is no copy in ${COPIES}. Give one with --file`)
   const { movedTo, addedBack } = await restore(from, DATABASE)
   console.log(`The database is now the copy ${from}.${movedTo ? ` What was there before is kept in ${movedTo}.` : ''}`)
-  if (addedBack.length) console.log(`${addedBack.length} dollar(s) had set off for another network after that copy was made. They were added back: ${addedBack.join(', ')}`)
+  if (addedBack.length)
+    console.log(
+      `${addedBack.length} dollar(s) had set off for another network after that copy was made. They were added back: ${addedBack.join(', ')}`,
+    )
   console.log('Next, run: pnpm orbit reconcile')
 }
 
@@ -35,7 +38,11 @@ export async function resumeLaps() {
   try {
     const held = await store.held('R01')
     if (held) await store.resume('R01')
-    console.log(held ? `Laps may leave again. They were on hold since ${time(held.since)}, because ${held.why}. Lap ${held.run}.` : 'Laps are not on hold.')
+    console.log(
+      held
+        ? `Laps may leave again. They were on hold since ${time(held.since)}, because ${held.why}. Lap ${held.run}.`
+        : 'Laps are not on hold.',
+    )
   } finally {
     await store.close()
   }
@@ -53,7 +60,10 @@ export async function showOperations(halley: Halley, o: { hours?: string; since?
 }
 
 const seconds = (n: number | null) => (n === null ? 'not known' : n < 120 ? `${n.toFixed(1)} s` : `${(n / 60).toFixed(0)} min`)
-const spread = (t: Times) => (t ? `half within ${seconds(t.p50)}, 95 of 100 within ${seconds(t.p95)}, worst ${seconds(t.worst)} (${t.n} measured)` : 'nothing to measure')
+const spread = (t: Times) =>
+  t
+    ? `half within ${seconds(t.p50)}, 95 of 100 within ${seconds(t.p95)}, worst ${seconds(t.worst)} (${t.n} measured)`
+    : 'nothing to measure'
 const amount = (units: string | null) => (units === null ? 'not known' : formatUnits(BigInt(units), 7))
 const time = (iso: string) => `${iso.slice(0, 16).replace('T', ' ')} UTC`
 
@@ -71,17 +81,43 @@ export function operationsText(r: Operations): string {
     ['Never started', `${laps.skipped.reduce((n, s) => n + s.laps, 0)}`],
     ['One lap', spread(laps.seconds)],
     ['One transaction, sent to settled', spread(r.settling)],
-    ['Transactions', `${tx.sent} sent: ${tx.landed} landed, ${tx.failed} failed on Stellar, ${tx.expired} ran out of time, ${tx.waiting} waiting${tx.oldestWaitingSeconds === null ? '' : ` (longest ${seconds(tx.oldestWaitingSeconds)})`}`],
+    [
+      'Transactions',
+      `${tx.sent} sent: ${tx.landed} landed, ${tx.failed} failed on Stellar, ${tx.expired} ran out of time, ${tx.waiting} waiting${tx.oldestWaitingSeconds === null ? '' : ` (longest ${seconds(tx.oldestWaitingSeconds)})`}`,
+    ],
     ['Network fees', cost.laps ? `${amount(cost.feesPerLap)} test XLM a lap, ${amount(cost.feesTotal)} in all` : 'nothing to measure'],
-    ['Lost to the exchanges', cost.laps ? `${amount(cost.lostPerLap)} test dollars a lap, ${amount(cost.lostTotal)} in all` : 'nothing to measure'],
+    [
+      'Lost to the exchanges',
+      cost.laps ? `${amount(cost.lostPerLap)} test dollars a lap, ${amount(cost.lostTotal)} in all` : 'nothing to measure',
+    ],
     ['Left to pay fees with', r.funds ? `${amount(r.funds.xlm)} test XLM` : 'could not look'],
     ['Runs picked up after a stop', String(r.recovered.length)],
-    ['Dollars between two networks', `${r.crossings.began} left, ${r.crossings.arrived} arrived, ${r.crossings.onTheWay} on the way${r.crossings.oldestOnTheWaySeconds === null ? '' : ` (longest ${seconds(r.crossings.oldestOnTheWaySeconds)})`}`],
-    ['Looks at the real network', `${r.watcher.looks}, of which ${r.watcher.withProblems} had a problem. Longest time without one: ${seconds(r.watcher.longestGapSeconds)}`],
+    [
+      'Dollars between two networks',
+      `${r.crossings.began} left, ${r.crossings.arrived} arrived, ${r.crossings.onTheWay} on the way${r.crossings.oldestOnTheWaySeconds === null ? '' : ` (longest ${seconds(r.crossings.oldestOnTheWaySeconds)})`}`,
+    ],
+    [
+      'Looks at the real network',
+      `${r.watcher.looks}, of which ${r.watcher.withProblems} had a problem. Longest time without one: ${seconds(r.watcher.longestGapSeconds)}`,
+    ],
   ]
   const list = (title: string, lines: string[]) => (lines.length ? `\n\n### ${title}\n${lines.map(l => `- ${l}`).join('\n')}` : '')
-  return `## From ${time(r.from)} to ${time(r.to)} (${r.hours.toFixed(1)} hours)\n\n| | |\n|---|---|\n${rows.map(([name, value]) => `| ${name} | ${value} |`).join('\n')}`
-    + list('Every lap that did not get home', laps.failures.map(f => `${time(f.at)}, ${f.whose === 'route' ? 'the route' : 'our fault'}: ${f.why} (\`${f.id}\`)`))
-    + list('Times when no lap began', laps.skipped.map(s => `${time(s.from)} to ${time(s.to)}, ${s.laps} laps`))
-    + list('Alerts', r.alerts.map(a => `${time(a.started)}, ${a.key}: ${a.title}. ${a.noticedAfter === null ? '' : `Noticed ${seconds(a.noticedAfter)} after the lap ended. `}${a.ended ? `Over at ${time(a.ended)}` : 'Not over yet'}`))
+  return (
+    `## From ${time(r.from)} to ${time(r.to)} (${r.hours.toFixed(1)} hours)\n\n| | |\n|---|---|\n${rows.map(([name, value]) => `| ${name} | ${value} |`).join('\n')}` +
+    list(
+      'Every lap that did not get home',
+      laps.failures.map(f => `${time(f.at)}, ${f.whose === 'route' ? 'the route' : 'our fault'}: ${f.why} (\`${f.id}\`)`),
+    ) +
+    list(
+      'Times when no lap began',
+      laps.skipped.map(s => `${time(s.from)} to ${time(s.to)}, ${s.laps} laps`),
+    ) +
+    list(
+      'Alerts',
+      r.alerts.map(
+        a =>
+          `${time(a.started)}, ${a.key}: ${a.title}. ${a.noticedAfter === null ? '' : `Noticed ${seconds(a.noticedAfter)} after the lap ended. `}${a.ended ? `Over at ${time(a.ended)}` : 'Not over yet'}`,
+      ),
+    )
+  )
 }

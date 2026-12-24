@@ -6,9 +6,17 @@
 import { parseArgs } from 'node:util'
 import { FINISHED, type RunState } from '@orbit/sdk'
 
-const { values } = parseArgs({ options: { server: { type: 'string', default: 'http://127.0.0.1:8799' }, viewers: { type: 'string', default: '200' }, laps: { type: 'string', default: '30' }, seconds: { type: 'string', default: '60' } } })
+const { values } = parseArgs({
+  options: {
+    server: { type: 'string', default: 'http://127.0.0.1:8799' },
+    viewers: { type: 'string', default: '200' },
+    laps: { type: 'string', default: '30' },
+    seconds: { type: 'string', default: '60' },
+  },
+})
 const server = values.server
-if (!['127.0.0.1', 'localhost', '[::1]'].includes(new URL(server).hostname)) throw new Error('this drill only runs against a server on this computer')
+if (!['127.0.0.1', 'localhost', '[::1]'].includes(new URL(server).hostname))
+  throw new Error('this drill only runs against a server on this computer')
 const [viewers, laps, seconds] = [Number(values.viewers), Number(values.laps), Number(values.seconds)]
 
 const taken = new Map<string, number[]>()
@@ -17,7 +25,9 @@ const odd = new Map<string, number>()
 const from = (n: number) => ({ 'x-forwarded-for': `10.0.${n >> 8}.${n & 255}` })
 async function ask(what: string, path: string, n: number, init: RequestInit = {}) {
   const began = performance.now()
-  const answer = await fetch(server + path, { ...init, headers: { ...from(n), ...(init.headers as Record<string, string>) } }).catch((error: Error) => error)
+  const answer = await fetch(server + path, { ...init, headers: { ...from(n), ...(init.headers as Record<string, string>) } }).catch(
+    (error: Error) => error,
+  )
   const body = answer instanceof Error ? '' : await answer.text()
   if (!taken.has(what)) taken.set(what, [])
   taken.get(what)!.push(performance.now() - began)
@@ -37,7 +47,13 @@ console.log(`${viewers} people looking and ${laps} people sending a dollar, for 
 /** Opens the page as a browser does, then asks for news every five seconds. */
 async function looker(n: number) {
   await wait(Math.random() * 10_000)
-  await Promise.all([ask('the page', '/', n), ...files.map(f => ask('its files', f, n)), ask('status', '/v1/status', n), ask('routes', '/v1/routes', n), ask('mirror', '/v1/mirror', n)])
+  await Promise.all([
+    ask('the page', '/', n),
+    ...files.map(f => ask('its files', f, n)),
+    ask('status', '/v1/status', n),
+    ask('routes', '/v1/routes', n),
+    ask('mirror', '/v1/mirror', n),
+  ])
   while (Date.now() < until) {
     await wait(5_000)
     await ask('status', '/v1/status', n)
@@ -54,7 +70,11 @@ async function sender(n: number) {
   const began = performance.now()
   let id = ''
   while (!id) {
-    const body = await ask('sending', '/v1/runs', n, { method: 'POST', headers: { authorization: `Bearer ${token}`, 'idempotency-key': `load-drill-${n}`, 'content-type': 'application/json' }, body: '{"route":"R01"}' })
+    const body = await ask('sending', '/v1/runs', n, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${token}`, 'idempotency-key': `load-drill-${n}`, 'content-type': 'application/json' },
+      body: '{"route":"R01"}',
+    })
     id = (JSON.parse(body) as { id?: string }).id ?? ''
     if (!id && performance.now() - began > 900_000) return count('never got a place')
     if (!id) await wait(5_000)
@@ -67,10 +87,28 @@ async function sender(n: number) {
   count(state === 'COMPLETED' ? 'home' : state)
 }
 
-await Promise.all([...Array.from({ length: viewers }, (_, n) => looker(n)), ...Array.from({ length: laps }, (_, n) => sender(viewers + n).catch(error => count(String(error))))])
+await Promise.all([
+  ...Array.from({ length: viewers }, (_, n) => looker(n)),
+  ...Array.from({ length: laps }, (_, n) => sender(viewers + n).catch(error => count(String(error)))),
+])
 
 const at = (all: number[], share: number) => all.toSorted((a, b) => a - b)[Math.max(0, Math.ceil(share * all.length) - 1)]!
-console.table(Object.fromEntries([...taken].map(([what, all]) => [what, { asked: all.length, 'half within (ms)': Math.round(at(all, 0.5)), '95% within (ms)': Math.round(at(all, 0.95)), 'worst (ms)': Math.round(at(all, 1)) }])))
+console.table(
+  Object.fromEntries(
+    [...taken].map(([what, all]) => [
+      what,
+      {
+        asked: all.length,
+        'half within (ms)': Math.round(at(all, 0.5)),
+        '95% within (ms)': Math.round(at(all, 0.95)),
+        'worst (ms)': Math.round(at(all, 1)),
+      },
+    ]),
+  ),
+)
 console.log('Refused or failed:', odd.size ? Object.fromEntries(odd) : 'nothing')
 console.log('Dollars sent:', Object.fromEntries(ended))
-if (lapTimes.length) console.log(`From asking to home, waiting included: half within ${at(lapTimes, 0.5).toFixed(0)} s, 95% within ${at(lapTimes, 0.95).toFixed(0)} s, worst ${at(lapTimes, 1).toFixed(0)} s`)
+if (lapTimes.length)
+  console.log(
+    `From asking to home, waiting included: half within ${at(lapTimes, 0.5).toFixed(0)} s, 95% within ${at(lapTimes, 0.95).toFixed(0)} s, worst ${at(lapTimes, 1).toFixed(0)} s`,
+  )

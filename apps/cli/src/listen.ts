@@ -13,7 +13,9 @@ export async function listen(halley: Halley, manifest: Manifest, network: string
       answer.end(message.type === 'hello' ? JSON.stringify({ challenge: message.challenge }) : 'thank you')
       if (message.type === 'hello' || seen.has(id)) return
       seen.add(id)
-      console.log(`${new Date().toISOString().slice(11, 19)}  ${message.what.toUpperCase().padEnd(12)} ${message.incident.title}  (${message.incident.key}, signature checked)`)
+      console.log(
+        `${new Date().toISOString().slice(11, 19)}  ${message.what.toUpperCase().padEnd(12)} ${message.incident.title}  (${message.incident.key}, signature checked)`,
+      )
     } catch (error) {
       answer.writeHead(400).end()
       console.log(`Ignored a message: ${(error as Error).message}`)
@@ -27,15 +29,28 @@ export async function listen(halley: Halley, manifest: Manifest, network: string
   })
   for (const i of await halley.incidents({ open: true })) console.log(`Already going on: ${i.title}  (${i.key})`)
   console.log('Listening. Press Ctrl+C to stop.')
-  process.once('SIGINT', () => void halley.unsubscribe(mine).catch(() => {}).finally(() => process.exit(0)))
+  process.once(
+    'SIGINT',
+    () =>
+      void halley
+        .unsubscribe(mine)
+        .catch(() => {})
+        .finally(() => process.exit(0)),
+  )
 }
 
 export async function incidents(halley: Halley) {
   const all = await halley.incidents()
-  for (const i of all) console.log(`${i.started.slice(0, 16).replace('T', ' ')}  ${(i.ended ? `over after ${Math.max(1, Math.round((Date.parse(i.ended) - Date.parse(i.started)) / 60_000))} min` : 'STILL GOING').padEnd(18)} ${i.network.padEnd(8)} ${i.title}`)
+  for (const i of all)
+    console.log(
+      `${i.started.slice(0, 16).replace('T', ' ')}  ${(i.ended ? `over after ${Math.max(1, Math.round((Date.parse(i.ended) - Date.parse(i.started)) / 60_000))} min` : 'STILL GOING').padEnd(18)} ${i.network.padEnd(8)} ${i.title}`,
+    )
   if (!all.length) console.log('Nothing has gone wrong yet.')
 }
 
 export async function routes(halley: Halley) {
-  for (const r of await halley.routes()) console.log(`${r.route}  ${r.name.padEnd(42)} ${`${r.completed} of ${r.tried}`.padStart(8)} completed  ${r.seconds === null ? '' : `usually ${r.seconds}s`}`)
+  for (const r of await halley.routes())
+    console.log(
+      `${r.route}  ${r.name.padEnd(42)} ${`${r.completed} of ${r.tried}`.padStart(8)} completed  ${r.seconds === null ? '' : `usually ${r.seconds}s`}`,
+    )
 }

@@ -15,7 +15,9 @@ export async function runExperiment(halley: Halley, asked: string | undefined) {
     if (asked) process.exitCode = 1
     return
   }
-  console.log(`${scenario.title}\nBroken on purpose: ${scenario.fault}.\nShould happen: ${scenario.expect}.\nTouches: ${scenario.touches}.\n`)
+  console.log(
+    `${scenario.title}\nBroken on purpose: ${scenario.fault}.\nShould happen: ${scenario.expect}.\nTouches: ${scenario.touches}.\n`,
+  )
   const { id } = await halley.startExperiment(scenario.id)
   let shown = 0
   for (let state = 'waiting', failures = 0; ; ) {
@@ -27,7 +29,10 @@ export async function runExperiment(halley: Halley, asked: string | undefined) {
       failures = 0
       if (now.state !== state && now.state === 'running') console.log('Started.')
       state = now.state
-      for (const m of now.timeline.slice(shown)) console.log(`${m.at.slice(11, 19)}  ${m.who.padEnd(9)} ${m.what === 'fault' ? 'FAULT: ' : m.what === 'restore' ? 'REPAIR: ' : ''}${m.text}`)
+      for (const m of now.timeline.slice(shown))
+        console.log(
+          `${m.at.slice(11, 19)}  ${m.who.padEnd(9)} ${m.what === 'fault' ? 'FAULT: ' : m.what === 'restore' ? 'REPAIR: ' : ''}${m.text}`,
+        )
       shown = now.timeline.length
       if (state !== 'waiting' && state !== 'running') break
     }
@@ -62,7 +67,8 @@ export async function checkExperiment(folder: string | undefined) {
   const names = await readdir(folder)
   const files = Object.fromEntries(await Promise.all(names.map(async n => [n, await readFile(`${folder}/${n}`, 'utf8')] as const)))
   const rows = await verifyExperiment(files, await signerOf(files))
-  for (const r of rows) console.log(`${r.verdict === 'verified' ? 'ok ' : 'NO '} ${r.what}${r.verdict === 'verified' ? '' : `: ${r.verdict}`}`)
+  for (const r of rows)
+    console.log(`${r.verdict === 'verified' ? 'ok ' : 'NO '} ${r.what}${r.verdict === 'verified' ? '' : `: ${r.verdict}`}`)
   const good = rows.filter(r => r.verdict === 'verified').length
   console.log(`${good} of ${rows.length} confirmed`)
   const ours = (JSON.parse(files['experiment.json'] ?? '{"checks":[]}') as ExperimentReport).checks.filter(c => !c.hash)

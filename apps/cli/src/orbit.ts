@@ -22,7 +22,35 @@ import { backUpNow, restoreFrom, resumeLaps, showOperations } from './upkeep.ts'
 
 const { positionals, values } = parseArgs({
   allowPositionals: true,
-  options: { amount: { type: 'string' }, bundle: { type: 'string' }, server: { type: 'string', default: 'http://127.0.0.1:8787' }, route: { type: 'string' }, 'read-only': { type: 'boolean' }, json: { type: 'boolean' }, from: { type: 'string' }, to: { type: 'string' }, receive: { type: 'string' }, scenario: { type: 'string' }, amounts: { type: 'string' }, lab: { type: 'boolean' }, dataset: { type: 'string' }, speed: { type: 'string' }, delay: { type: 'string' }, sample: { type: 'string' }, moment: { type: 'string' }, first: { type: 'string' }, place: { type: 'string' }, yes: { type: 'boolean' }, hours: { type: 'string' }, since: { type: 'string' }, out: { type: 'string' }, file: { type: 'string' }, account: { type: 'string' }, testnet: { type: 'boolean' }, 'no-broadcast': { type: 'boolean' } },
+  options: {
+    amount: { type: 'string' },
+    bundle: { type: 'string' },
+    server: { type: 'string', default: 'http://127.0.0.1:8787' },
+    route: { type: 'string' },
+    'read-only': { type: 'boolean' },
+    json: { type: 'boolean' },
+    from: { type: 'string' },
+    to: { type: 'string' },
+    receive: { type: 'string' },
+    scenario: { type: 'string' },
+    amounts: { type: 'string' },
+    lab: { type: 'boolean' },
+    dataset: { type: 'string' },
+    speed: { type: 'string' },
+    delay: { type: 'string' },
+    sample: { type: 'string' },
+    moment: { type: 'string' },
+    first: { type: 'string' },
+    place: { type: 'string' },
+    yes: { type: 'boolean' },
+    hours: { type: 'string' },
+    since: { type: 'string' },
+    out: { type: 'string' },
+    file: { type: 'string' },
+    account: { type: 'string' },
+    testnet: { type: 'boolean' },
+    'no-broadcast': { type: 'boolean' },
+  },
 })
 const manifest = await readManifest()
 
@@ -49,7 +77,10 @@ else if (positionals[0] === 'operations') await showOperations(new Halley(values
 else if (positionals[0] === 'resume') await resumeLaps().catch(plainly)
 else if (positionals[0] === 'backup') await backUpNow().catch(plainly)
 else if (positionals[0] === 'restore') await restoreFrom(values.file).catch(plainly)
-else console.log('Usage:\n  pnpm orbit run [--amount 1] [--server URL]\n  pnpm orbit verify --bundle evidence/<run>\n  pnpm orbit mirror [--route R02] [--json]   (looks at the real network, sends nothing)\n  pnpm orbit mainnet rehearse --no-broadcast [--route C01|C02] [--account G...]   (one real-money lap, up to the moment of signing. Real prices, sends nothing)\n  pnpm orbit mainnet rehearse --testnet   (the same code flies for real, with test money)\n  pnpm orbit mainnet verify --bundle <file>   (checks a rehearsal or a flight against the public record)\n  pnpm orbit mainnet status | stop\n  pnpm orbit capacity [--from USDC --to EURC] [--amount 2500] [--receive 1000]   (how much can safely go. Real network, sends nothing)\n  pnpm orbit capacity --lab [--from ODUSD --to ODEUR]   (the same for our own test pools)\n  pnpm orbit capacity --scenario depth-v1 [--amounts 1,10000]   (a fixed test case. Needs no network)\n  pnpm orbit replay --dataset february|august [--speed 60]   (real incidents, second by second. Needs no network)\n  pnpm orbit history verify --dataset february   (checks our record against the original ledgers)\n  pnpm orbit experiment [--scenario poor-execution]   (breaks something on purpose, on test contracts made just for it)\n  pnpm orbit experiment verify --bundle evidence/experiments/<name>\n  pnpm orbit full   (one dollar through four apps in turn, about five minutes)\n  pnpm orbit full verify --bundle evidence/orbits/<number>\n  pnpm orbit plan [--from USDC --to XLM --amount 100]   (rebuilds real offers on test pools, asks our guard, and trades only what you approve)\n  pnpm orbit plan --dataset february --moment empty-market   (the same, for a moment from an incident)\n  pnpm orbit journey [--route R03]   (sends a test dollar through a real app)\n  pnpm orbit journey verify --bundle evidence/journeys/<route>\n  pnpm orbit incidents   (what stopped, what would stop, and when we lost sight)\n  pnpm orbit listen [testnet|mainnet|halley]   (hear signed alerts on this computer)\n  pnpm orbit routes   (how every route has done lately)\n  pnpm orbit crossings   (every dollar sent to another network, and whether it arrived)\n  pnpm orbit operations [--hours 24]   (how the laps have been running: due, home, failed, times and costs)\n  pnpm orbit reconcile   (only while the server is stopped)\n  pnpm orbit resume   (lets laps leave again after money did not add up. Find out why first)\n  pnpm orbit backup   (only while the server is stopped. It makes its own copies while it runs)\n  pnpm orbit restore [--file .data/backups/<name>]   (only while the server is stopped. What was there is kept)')
+else
+  console.log(
+    'Usage:\n  pnpm orbit run [--amount 1] [--server URL]\n  pnpm orbit verify --bundle evidence/<run>\n  pnpm orbit mirror [--route R02] [--json]   (looks at the real network, sends nothing)\n  pnpm orbit mainnet rehearse --no-broadcast [--route C01|C02] [--account G...]   (one real-money lap, up to the moment of signing. Real prices, sends nothing)\n  pnpm orbit mainnet rehearse --testnet   (the same code flies for real, with test money)\n  pnpm orbit mainnet verify --bundle <file>   (checks a rehearsal or a flight against the public record)\n  pnpm orbit mainnet status | stop\n  pnpm orbit capacity [--from USDC --to EURC] [--amount 2500] [--receive 1000]   (how much can safely go. Real network, sends nothing)\n  pnpm orbit capacity --lab [--from ODUSD --to ODEUR]   (the same for our own test pools)\n  pnpm orbit capacity --scenario depth-v1 [--amounts 1,10000]   (a fixed test case. Needs no network)\n  pnpm orbit replay --dataset february|august [--speed 60]   (real incidents, second by second. Needs no network)\n  pnpm orbit history verify --dataset february   (checks our record against the original ledgers)\n  pnpm orbit experiment [--scenario poor-execution]   (breaks something on purpose, on test contracts made just for it)\n  pnpm orbit experiment verify --bundle evidence/experiments/<name>\n  pnpm orbit full   (one dollar through four apps in turn, about five minutes)\n  pnpm orbit full verify --bundle evidence/orbits/<number>\n  pnpm orbit plan [--from USDC --to XLM --amount 100]   (rebuilds real offers on test pools, asks our guard, and trades only what you approve)\n  pnpm orbit plan --dataset february --moment empty-market   (the same, for a moment from an incident)\n  pnpm orbit journey [--route R03]   (sends a test dollar through a real app)\n  pnpm orbit journey verify --bundle evidence/journeys/<route>\n  pnpm orbit incidents   (what stopped, what would stop, and when we lost sight)\n  pnpm orbit listen [testnet|mainnet|halley]   (hear signed alerts on this computer)\n  pnpm orbit routes   (how every route has done lately)\n  pnpm orbit crossings   (every dollar sent to another network, and whether it arrived)\n  pnpm orbit operations [--hours 24]   (how the laps have been running: due, home, failed, times and costs)\n  pnpm orbit reconcile   (only while the server is stopped)\n  pnpm orbit resume   (lets laps leave again after money did not add up. Find out why first)\n  pnpm orbit backup   (only while the server is stopped. It makes its own copies while it runs)\n  pnpm orbit restore [--file .data/backups/<name>]   (only while the server is stopped. What was there is kept)',
+  )
 
 /** Does exactly what a visitor's browser does, through the same public API. */
 async function run() {
@@ -58,8 +89,12 @@ async function run() {
   const { id } = await halley.startLap(values.amount ?? '1')
   for await (const event of halley.watch(id)) {
     const { step, to, venue, paid, received, refusedWith } = event.body
-    const detail = [venue, paid && `paid ${paid}`, received && `received ${received}`, refusedWith && `refused with code ${refusedWith}`].filter(Boolean).join(', ')
-    console.log(`${((Date.now() - began) / 1000).toFixed(1).padStart(5)}s  ${step === undefined ? 'lap   ' : `step ${step}`}  ${to ?? 'REQUESTED'}  ${detail}`)
+    const detail = [venue, paid && `paid ${paid}`, received && `received ${received}`, refusedWith && `refused with code ${refusedWith}`]
+      .filter(Boolean)
+      .join(', ')
+    console.log(
+      `${((Date.now() - began) / 1000).toFixed(1).padStart(5)}s  ${step === undefined ? 'lap   ' : `step ${step}`}  ${to ?? 'REQUESTED'}  ${detail}`,
+    )
   }
   const bundle = await halley.receipt(id).catch(() => null)
   const { report } = await halley.run(id)
@@ -72,7 +107,9 @@ async function run() {
   await mkdir(folder, { recursive: true })
   await Promise.all(Object.entries(bundle).map(([name, text]) => writeFile(`${folder}/${name}`, text)))
   const { state, stoppedAt, accounting } = report
-  console.log(`${state}${stoppedAt ? `: stopped at ${stoppedAt.venueName} (${stoppedAt.step}), ${stoppedAt.reason}` : ''}. Returned ${formatUnits(BigInt(accounting.returned), 7)} of ${formatUnits(BigInt(accounting.deployed), 7)}. Receipt: ${folder}`)
+  console.log(
+    `${state}${stoppedAt ? `: stopped at ${stoppedAt.venueName} (${stoppedAt.step}), ${stoppedAt.reason}` : ''}. Returned ${formatUnits(BigInt(accounting.returned), 7)} of ${formatUnits(BigInt(accounting.deployed), 7)}. Receipt: ${folder}`,
+  )
 }
 
 async function verify(folder: string) {
@@ -85,7 +122,10 @@ async function verify(folder: string) {
 
 async function crossings() {
   const all = await new Halley(values.server).crossings()
-  for (const c of all) console.log(`${c.at.slice(0, 16)}  ${c.direction.padEnd(10)} ${c.amount.padStart(12)} USDC  ${c.state.padEnd(8)} left ${c.left.slice(0, 12)}${c.arrived ? `, arrived ${c.arrived.slice(0, 12)}` : ''}`)
+  for (const c of all)
+    console.log(
+      `${c.at.slice(0, 16)}  ${c.direction.padEnd(10)} ${c.amount.padStart(12)} USDC  ${c.state.padEnd(8)} left ${c.left.slice(0, 12)}${c.arrived ? `, arrived ${c.arrived.slice(0, 12)}` : ''}`,
+    )
   if (!all.length) console.log('No dollar has crossed yet.')
 }
 
@@ -106,24 +146,43 @@ async function mirror() {
   const seen = await observe(new ReadOnlyNetwork(watch), values.route ? [values.route] : undefined)
   if (values.json) return console.log(JSON.stringify(seen, null, 2))
   const usd = (text: string) => (Number(text) / 1e14).toFixed(5)
-  console.log(`The real Stellar network, read-only. ${seen.at}, ledger ${seen.ledgers?.from} to ${seen.ledgers?.to}, from ${seen.provider}.\nNothing is sent and no real money moves. Network fees are not counted.\n`)
+  console.log(
+    `The real Stellar network, read-only. ${seen.at}, ledger ${seen.ledgers?.from} to ${seen.ledgers?.to}, from ${seen.provider}.\nNothing is sent and no real money moves. Network fees are not counted.\n`,
+  )
   for (const [coin, p] of Object.entries(seen.prices)) {
-    console.log(`${coin}  ${p.usd ? `$${usd(p.usd)}` : 'no agreed price'}  ${p.used.map(u => `${u.source} ${usd(u.usd)}`).join(', ')}${p.rejected.length ? `  (not used: ${p.rejected.map(r => `${r.source}, ${r.why}`).join('; ')})` : ''}`)
+    console.log(
+      `${coin}  ${p.usd ? `$${usd(p.usd)}` : 'no agreed price'}  ${p.used.map(u => `${u.source} ${usd(u.usd)}`).join(', ')}${p.rejected.length ? `  (not used: ${p.rejected.map(r => `${r.source}, ${r.why}`).join('; ')})` : ''}`,
+    )
   }
-  for (const [coin, i] of Object.entries(seen.issuers)) if (i) console.log(`${coin}'s issuer ${i.canFreeze ? 'can' : 'cannot'} freeze it, ${i.canTakeBack ? 'can' : 'cannot'} take it back, and ${i.mustApproveHolders ? 'must' : 'does not have to'} approve who holds it.`)
+  for (const [coin, i] of Object.entries(seen.issuers))
+    if (i)
+      console.log(
+        `${coin}'s issuer ${i.canFreeze ? 'can' : 'cannot'} freeze it, ${i.canTakeBack ? 'can' : 'cannot'} take it back, and ${i.mustApproveHolders ? 'must' : 'does not have to'} approve who holds it.`,
+      )
   const units = (atoms: string) => (Number(atoms) / 1e7).toLocaleString('en', { maximumFractionDigits: 4 })
   for (const route of new Set(seen.laps.map(l => l.route))) {
     const laps = seen.laps.filter(l => l.route === route)
     console.log(`\n${route}  ${laps[0]!.name}`)
-    for (const l of laps) console.log(`  $${units(l.amount).padEnd(7)} ${l.state.padEnd(20)} ${l.returned ? `back: ${units(l.returned)}` : `stops at ${l.stoppedAt}`}${l.why ? `  (${l.why})` : ''}`)
+    for (const l of laps)
+      console.log(
+        `  $${units(l.amount).padEnd(7)} ${l.state.padEnd(20)} ${l.returned ? `back: ${units(l.returned)}` : `stops at ${l.stoppedAt}`}${l.why ? `  (${l.why})` : ''}`,
+      )
   }
-  for (const text of [...seen.changedCode.map(c => `${c} is running different code from the code we checked`), ...seen.problems, ...seen.skippedProviders]) console.log(`\n! ${text}`)
+  for (const text of [
+    ...seen.changedCode.map(c => `${c} is running different code from the code we checked`),
+    ...seen.problems,
+    ...seen.skippedProviders,
+  ])
+    console.log(`\n! ${text}`)
 }
 
 /** How much can safely go this way, and what stops more? Needs no server, key or account. */
 async function howMuch() {
   if (values.scenario && values.scenario !== 'depth-v1') throw new Error('the only fixed test case is depth-v1')
-  const question: Question = { amount: values.amount ? parseUnits(values.amount, 7) : undefined, receive: values.receive ? parseUnits(values.receive, 7) : undefined }
+  const question: Question = {
+    amount: values.amount ? parseUnits(values.amount, 7) : undefined,
+    receive: values.receive ? parseUnits(values.receive, 7) : undefined,
+  }
   const ours = values.scenario || values.lab
   const [from, to] = [values.from ?? (ours ? 'ODUSD' : 'USDC'), values.to ?? (ours ? 'ODEUR' : 'USDC')]
   const report = values.scenario
@@ -132,26 +191,53 @@ async function howMuch() {
       ? await labCapacity(from, to, question, { live: { chain: await connect(), manifest } })
       : await capacity(new ReadOnlyNetwork(JSON.parse(await readFile('config/mainnet/watch.json', 'utf8')) as Watch), from, to, question)
   if (values.json) return console.log(JSON.stringify(report, null, 2))
-  show(report, values.amounts?.split(',').map(a => parseUnits(a.trim(), 7).toString()))
+  show(
+    report,
+    values.amounts?.split(',').map(a => parseUnits(a.trim(), 7).toString()),
+  )
 }
 
 function show(r: CapacityReport, only?: string[]) {
-  const where = { mainnet: 'the real Stellar network, read-only', testnet: 'our test pools, right now', model: 'the fixed test case depth-v1' }[r.network]
+  const where = {
+    mainnet: 'the real Stellar network, read-only',
+    testnet: 'our test pools, right now',
+    model: 'the fixed test case depth-v1',
+  }[r.network]
   const n = (atoms: string, digits = 7) => (Number(atoms) / 1e7).toLocaleString('en', { maximumFractionDigits: digits })
-  console.log(`How much ${r.from} can safely go to ${r.to}? On ${where}. ${r.at}${r.ledgers ? `, ledgers ${r.ledgers.from} to ${r.ledgers.to}` : ''}`)
-  console.log(`Safe means losing at most ${r.limits.stopLossBps / 100}% at a stop. Nothing is sent, network fees are not counted, and nobody's balance is checked.`)
-  const line = (p: CapacityPoint) => `  ${n(p.amount).padStart(17)}  ${p.verdict.padEnd(7)}  ${p.returned ? `${n(p.returned)} ${r.to}, ${Math.abs(p.lossBps! / 100).toFixed(2)}% ${p.lossBps! < 0 ? 'above' : 'below'} fair` : `${p.stoppedAt ?? 'the whole trip'}: ${p.why}`}`
+  console.log(
+    `How much ${r.from} can safely go to ${r.to}? On ${where}. ${r.at}${r.ledgers ? `, ledgers ${r.ledgers.from} to ${r.ledgers.to}` : ''}`,
+  )
+  console.log(
+    `Safe means losing at most ${r.limits.stopLossBps / 100}% at a stop. Nothing is sent, network fees are not counted, and nobody's balance is checked.`,
+  )
+  const line = (p: CapacityPoint) =>
+    `  ${n(p.amount).padStart(17)}  ${p.verdict.padEnd(7)}  ${p.returned ? `${n(p.returned)} ${r.to}, ${Math.abs(p.lossBps! / 100).toFixed(2)}% ${p.lossBps! < 0 ? 'above' : 'below'} fair` : `${p.stoppedAt ?? 'the whole trip'}: ${p.why}`}`
   for (const c of r.candidates) {
     console.log(`\n${c.id === r.best ? '* ' : '  '}${c.name}`)
     for (const p of only ? c.points.filter(p => only.includes(p.amount)) : c.points) console.log(line(p))
-    const about = { exact: 'exact', sampled: 'close to it, amounts in between were not tried', incomplete: 'some answers were missing' }[c.certainty]
-    console.log(`  Largest that passed: ${c.largestPassing ? n(c.largestPassing) : 'none'}${c.firstFailing ? `. ${n(c.firstFailing)} fails` : '. No limit found in what we tried'} (${about})`)
-    if (c.passing.length > 1) console.log(`  Passing amounts are in ${c.passing.length} separate ranges: ${c.passing.map(p => `${n(p.from)} to ${n(p.to)}`).join(', ')}`)
+    const about = { exact: 'exact', sampled: 'close to it, amounts in between were not tried', incomplete: 'some answers were missing' }[
+      c.certainty
+    ]
+    console.log(
+      `  Largest that passed: ${c.largestPassing ? n(c.largestPassing) : 'none'}${c.firstFailing ? `. ${n(c.firstFailing)} fails` : '. No limit found in what we tried'} (${about})`,
+    )
+    if (c.passing.length > 1)
+      console.log(
+        `  Passing amounts are in ${c.passing.length} separate ranges: ${c.passing.map(p => `${n(p.from)} to ${n(p.to)}`).join(', ')}`,
+      )
     if (c.asked) console.log(`  You asked about: ${line(c.asked).trim()}`)
-    if (c.toReceive) console.log(`  To receive ${n(c.toReceive.wanted)} ${r.to}: ${c.toReceive.send ? `send ${n(c.toReceive.send)} ${r.from}` : 'not possible'}${c.toReceive.why ? ` (${c.toReceive.why})` : ''}`)
-    if (c.checks.length) console.log(`  Checked against the contracts: ${c.checks.filter(k => k.match).length} of ${c.checks.length} answers match`)
+    if (c.toReceive)
+      console.log(
+        `  To receive ${n(c.toReceive.wanted)} ${r.to}: ${c.toReceive.send ? `send ${n(c.toReceive.send)} ${r.from}` : 'not possible'}${c.toReceive.why ? ` (${c.toReceive.why})` : ''}`,
+      )
+    if (c.checks.length)
+      console.log(`  Checked against the contracts: ${c.checks.filter(k => k.match).length} of ${c.checks.length} answers match`)
   }
-  const winner = r.question.amount ? 'brings back the most for that amount' : r.question.receive ? 'needs the least sent' : 'can carry the most'
+  const winner = r.question.amount
+    ? 'brings back the most for that amount'
+    : r.question.receive
+      ? 'needs the least sent'
+      : 'can carry the most'
   console.log(r.best ? `\n* ${winner}.` : '\nNo way is safe for that.')
   for (const p of r.problems) console.log(`! ${p}`)
 }

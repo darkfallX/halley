@@ -19,11 +19,17 @@ export async function runFull(halley: Halley) {
   const { id } = await halley.startOrbit()
   console.log(`Orbit ${id}`)
   for await (const { kind, body } of halley.watch(id)) {
-    if (kind === 'orbit.health') console.log(`${clock(began)}  The public dollar is home, says the registry on Stellar in ledger ${body.readAtLedger}. Setting off.`)
+    if (kind === 'orbit.health')
+      console.log(`${clock(began)}  The public dollar is home, says the registry on Stellar in ledger ${body.readAtLedger}. Setting off.`)
     if (kind !== 'step.state') continue
     const leg = LEGS[Number(body.step)]!
     const left = body.left ? `, ${show(String(body.left))} came back` : ''
-    const text = { OBSERVED: 'set off', CHECKED: `done${left}`, REJECTED_PREFLIGHT: `stopped (${body.ended})`, CANCELLED: `never set off: ${body.why}` }[String(body.to)]
+    const text = {
+      OBSERVED: 'set off',
+      CHECKED: `done${left}`,
+      REJECTED_PREFLIGHT: `stopped (${body.ended})`,
+      CANCELLED: `never set off: ${body.why}`,
+    }[String(body.to)]
     if (text) console.log(`${clock(began)}  ${leg.carries ? '$' : ' '} ${leg.name.padEnd(46)} ${text}`)
   }
   await halley.receipt(id)
@@ -41,16 +47,32 @@ const clock = (began: number) => `${((Date.now() - began) / 1000).toFixed(0).pad
 
 function print(r: OrbitReport) {
   console.log(`\n${r.state}. ${r.counts.completed} of ${r.counts.eligible} legs completed, ${r.counts.attempted} attempted.`)
-  if (r.dollar) console.log(r.dollar.ended ? `The dollar: ${show(r.dollar.started)} set off, ${show(r.dollar.ended)} came home.` : `The dollar: ${show(r.dollar.started)} set off, and it stopped at "${LEGS.find(l => l.id === r.dollar!.stoppedAt)!.name}".`)
+  if (r.dollar)
+    console.log(
+      r.dollar.ended
+        ? `The dollar: ${show(r.dollar.started)} set off, ${show(r.dollar.ended)} came home.`
+        : `The dollar: ${show(r.dollar.started)} set off, and it stopped at "${LEGS.find(l => l.id === r.dollar!.stoppedAt)!.name}".`,
+    )
   for (const l of r.legs) if (l.why) console.log(`! ${l.name}: ${l.result}. ${l.why}`)
   console.log('\nWhat moved, by coin and network:')
-  for (const t of r.totals) console.log(`  ${t.network.padEnd(12)} ${t.coin.split(':')[0]!.slice(0, 12).padEnd(12)} sent ${show(t.sent, t.decimals).padStart(14)}  received ${show(t.received, t.decimals).padStart(14)}  in ${t.transactions} transactions`)
-  for (const [title, lines] of [['Still waiting', r.pending], ['Left behind', r.remaining], ['Not possible here', r.missing], ['Note', r.limits]] as const) for (const line of lines) console.log(`${title}: ${line}`)
+  for (const t of r.totals)
+    console.log(
+      `  ${t.network.padEnd(12)} ${t.coin.split(':')[0]!.slice(0, 12).padEnd(12)} sent ${show(t.sent, t.decimals).padStart(14)}  received ${show(t.received, t.decimals).padStart(14)}  in ${t.transactions} transactions`,
+    )
+  for (const [title, lines] of [
+    ['Still waiting', r.pending],
+    ['Left behind', r.remaining],
+    ['Not possible here', r.missing],
+    ['Note', r.limits],
+  ] as const)
+    for (const line of lines) console.log(`${title}: ${line}`)
 }
 
 export async function checkFull(folder: string | undefined) {
   if (!folder) throw new Error('say which one with --bundle evidence/orbits/<number>')
-  const names = (await readdir(folder, { recursive: true, withFileTypes: true })).filter(f => f.isFile()).map(f => relative(folder, join(f.parentPath, f.name)).replaceAll('\\', '/'))
+  const names = (await readdir(folder, { recursive: true, withFileTypes: true }))
+    .filter(f => f.isFile())
+    .map(f => relative(folder, join(f.parentPath, f.name)).replaceAll('\\', '/'))
   const files: Bundle = Object.fromEntries(await Promise.all(names.map(async n => [n, await readFile(`${folder}/${n}`, 'utf8')] as const)))
   const manifest = await signerOf(files)
   const rows = await verifyOrbit(files, manifest.evidenceKey, async (leg, inside) => {

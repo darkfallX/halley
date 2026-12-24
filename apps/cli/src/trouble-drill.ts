@@ -14,7 +14,15 @@ import { openStore } from '@orbit/db'
 import { FINISHED, Halley, type RunState } from '@orbit/sdk'
 import { TESTNET } from '@orbit/stellar'
 
-const { values } = parseArgs({ options: { kills: { type: 'string', default: '6' }, cuts: { type: 'string', default: '20,90' }, laps: { type: 'string', default: '3' }, port: { type: 'string', default: '8790' }, out: { type: 'string' } } })
+const { values } = parseArgs({
+  options: {
+    kills: { type: 'string', default: '6' },
+    cuts: { type: 'string', default: '20,90' },
+    laps: { type: 'string', default: '3' },
+    port: { type: 'string', default: '8790' },
+    out: { type: 'string' },
+  },
+})
 const [CUT, laps] = [resolve('.data/line-is-cut'), Number(values.laps)]
 const url = `http://127.0.0.1:${values.port}`
 const halley = new Halley(url)
@@ -23,7 +31,10 @@ let server: ChildProcess | null = null
 /** Seconds until it says that it is ready for the next dollar. */
 async function start(): Promise<number> {
   const began = Date.now()
-  server = spawn(process.execPath, ['--import', './apps/cli/src/cut.ts', 'apps/api/src/main.ts'], { stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, CUT, PORT: values.port, LAP_EVERY_MINUTES: '0', WATCH_EVERY_SECONDS: '0', BACKUP_EVERY_HOURS: '0' } })
+  server = spawn(process.execPath, ['--import', './apps/cli/src/cut.ts', 'apps/api/src/main.ts'], {
+    stdio: ['ignore', 'ignore', 'inherit'],
+    env: { ...process.env, CUT, PORT: values.port, LAP_EVERY_MINUTES: '0', WATCH_EVERY_SECONDS: '0', BACKUP_EVERY_HOURS: '0' },
+  })
   while (Date.now() - began < 600_000) {
     if (server.exitCode !== null) throw new Error('the server did not start')
     if ((await fetch(`${url}/v1/ready`).catch(() => null))?.ok) return (Date.now() - began) / 1_000
@@ -39,7 +50,8 @@ async function kill() {
 }
 /** Waits until the next dollars can leave at once, so that the trouble meets them on their way. Each time as a new visitor. */
 async function send(many = laps) {
-  for (const until = Date.now() + 300_000; (await halley.status()).readyAccounts < Math.min(many, 3); await sleep(500)) if (Date.now() > until) throw new Error('no accounts were made ready')
+  for (const until = Date.now() + 300_000; (await halley.status()).readyAccounts < Math.min(many, 3); await sleep(500))
+    if (Date.now() > until) throw new Error('no accounts were made ready')
   const visitor = new Halley(url)
   return (await Promise.all(Array.from({ length: many }, () => visitor.startLap('1')))).map(r => r.id)
 }
@@ -88,7 +100,12 @@ for (const seconds of values.cuts.split(',').filter(Boolean).map(Number)) {
 await kill()
 
 const store = await openStore('.data/db')
-const attempts = (await store.db.query<{ run_id: string; seq: number; tx_hash: string; source_account: string; outcome: string }>('select run_id, seq, tx_hash, source_account, outcome from attempts where run_id = any($1)', [ids])).rows
+const attempts = (
+  await store.db.query<{ run_id: string; seq: number; tx_hash: string; source_account: string; outcome: string }>(
+    'select run_id, seq, tx_hash, source_account, outcome from attempts where run_id = any($1)',
+    [ids],
+  )
+).rows
 await store.close()
 const ask = async (path: string) => {
   for (let tries = 1; ; tries++) {
@@ -110,7 +127,9 @@ for (const a of attempts) {
 // Stellar's against ours: everything these accounts ever asked a contract to do.
 let onStellar = 0
 for (const account of new Set(attempts.map(a => a.source_account))) {
-  const { _embedded } = (await ask(`/accounts/${account}/operations?limit=200&include_failed=true`)) as unknown as { _embedded: { records: { type: string; source_account: string; transaction_hash: string }[] } }
+  const { _embedded } = (await ask(`/accounts/${account}/operations?limit=200&include_failed=true`)) as unknown as {
+    _embedded: { records: { type: string; source_account: string; transaction_hash: string }[] }
+  }
   for (const o of _embedded.records) {
     if (o.type !== 'invoke_host_function' || o.source_account !== account) continue
     onStellar++
@@ -122,8 +141,18 @@ const paid = attempts.filter(a => a.outcome === 'success').map(a => `${a.run_id}
 for (const step of new Set(paid)) if (paid.filter(p => p === step).length > 1) wrong.push(`paid twice: ${step}`)
 for (const a of attempts) if (a.outcome === 'pending') wrong.push(`never found out: ${a.tx_hash}`)
 
-const report = { at: new Date().toISOString(), laps: ids.length, rounds, transactions: { inOurBooks: attempts.length, onStellar, ...count(attempts.map(a => a.outcome)) }, wrong }
+const report = {
+  at: new Date().toISOString(),
+  laps: ids.length,
+  rounds,
+  transactions: { inOurBooks: attempts.length, onStellar, ...count(attempts.map(a => a.outcome)) },
+  wrong,
+}
 console.log(`\n${ids.length} dollars sent. ${attempts.length} transactions in our books, ${onStellar} on Stellar.`)
-console.log(wrong.length ? `${wrong.length} thing(s) wrong:\n${wrong.join('\n')}` : 'Every payment is in our books, each has the result that Stellar gives, and no step was paid twice.')
+console.log(
+  wrong.length
+    ? `${wrong.length} thing(s) wrong:\n${wrong.join('\n')}`
+    : 'Every payment is in our books, each has the result that Stellar gives, and no step was paid twice.',
+)
 if (values.out) await writeFile(values.out, JSON.stringify(report, null, 2) + '\n')
 process.exitCode = wrong.length ? 1 : 0

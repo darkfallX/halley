@@ -23,10 +23,16 @@ const reach = (name: string, url: string, body?: object) => async () => {
 const least = [22, 18] as const
 await look('Node', true, async () => {
   const [major, minor] = process.versions.node.split('.').map(Number) as [number, number]
-  if (major < least[0] || (major === least[0] && minor < least[1])) throw new Error(`this is ${process.versions.node}, and Halley needs ${least.join('.')} or newer`)
+  if (major < least[0] || (major === least[0] && minor < least[1]))
+    throw new Error(`this is ${process.versions.node}, and Halley needs ${least.join('.')} or newer`)
   return process.versions.node
 })
-await look('Libraries', true, () => access('node_modules/@types/node').then(() => 'installed', () => Promise.reject(new Error('not installed yet. Run: pnpm install'))))
+await look('Libraries', true, () =>
+  access('node_modules/@types/node').then(
+    () => 'installed',
+    () => Promise.reject(new Error('not installed yet. Run: pnpm install')),
+  ),
+)
 await look('Settings', true, async () => {
   const { host, port, everyMinutes } = readSettings(process.env)
   return `http://${host}:${port}, ${everyMinutes ? `a lap every ${everyMinutes} minutes` : 'no laps by themselves'}`
@@ -34,7 +40,9 @@ await look('Settings', true, async () => {
 await look('Port', true, async () => {
   const { host, port } = readSettings(process.env)
   await new Promise<void>((done, fail) => {
-    const probe = createServer().once('error', () => fail(new Error(`something is already using port ${port}. Set PORT to another number, or stop it`)))
+    const probe = createServer().once('error', () =>
+      fail(new Error(`something is already using port ${port}. Set PORT to another number, or stop it`)),
+    )
     probe.listen(port, host, () => probe.close(() => done()))
   })
   return `${port} is free`
@@ -49,7 +57,9 @@ const health = { jsonrpc: '2.0', id: 1, method: 'getHealth' }
 await Promise.all([
   look("Stellar's test network", true, reach('the test network', 'https://soroban-testnet.stellar.org', health)),
   look('Its public records', true, reach('Horizon', 'https://horizon-testnet.stellar.org/fee_stats')),
-  look('The real network, only watched', false, async () => reach('the real network', (JSON.parse(await readFile('config/mainnet/watch.json', 'utf8')) as { rpc: string[] }).rpc[0]!, health)()),
+  look('The real network, only watched', false, async () =>
+    reach('the real network', (JSON.parse(await readFile('config/mainnet/watch.json', 'utf8')) as { rpc: string[] }).rpc[0]!, health)(),
+  ),
 ])
 
 for (const f of findings) console.log(`${f.ok ? 'ok   ' : f.needed ? 'FIX  ' : 'note '}  ${f.what}: ${f.detail}`)

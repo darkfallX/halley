@@ -6,7 +6,7 @@ import { readManifest } from '@orbit/setup'
 import { randomUUID } from 'node:crypto'
 import { openStore } from '@orbit/db'
 import { loadKeys } from '@orbit/keys'
-import { FeedKeeper, R01_STEPS, openAccount, runLap, } from '@orbit/routes'
+import { FeedKeeper, R01_STEPS, openAccount, runLap } from '@orbit/routes'
 import { Chain, connect, type Signed } from '@orbit/stellar'
 import { TransactionBuilder } from '@stellar/stellar-sdk'
 
@@ -22,7 +22,14 @@ const manifest = await readManifest()
 const [keys, chain, store] = [await loadKeys(), await connect(), await openStore('.data/db')]
 const account = await openAccount(chain, manifest, keys.admin, 10_000_000n)
 console.log(`account ${account.publicKey()}`)
-await store.createRun(randomUUID(), { network: 'testnet', actor: 'crash-drill', idempotencyKey: randomUUID(), route: 'R01', params: { atoms: '10000000' }, steps: R01_STEPS })
+await store.createRun(randomUUID(), {
+  network: 'testnet',
+  actor: 'crash-drill',
+  idempotencyKey: randomUUID(),
+  route: 'R01',
+  params: { atoms: '10000000' },
+  steps: R01_STEPS,
+})
 const run = await store.claimRun(['R01'])
 const feeds = new FeedKeeper(chain, manifest, [keys.feeder1, keys.feeder2])
 await runLap({ chain: new DoomedChain(chain.server), store, manifest, feeds, account, id: run!.id, atoms: 10_000_000n })

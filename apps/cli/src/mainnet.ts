@@ -3,8 +3,26 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { Keypair, TransactionBuilder } from '@stellar/stellar-sdk'
 import {
-  Books, type Campaign, type Denial, type Evidence, type Holdings, type HorizonAccount, NOBODY, type Plan, ROUTES, Signer, campaignDigest, deny, evidenceDigest, floorOf, holdingsOf, planDigest, readCampaign,
-  review, totals, write,
+  Books,
+  type Campaign,
+  type Denial,
+  type Evidence,
+  type Holdings,
+  type HorizonAccount,
+  NOBODY,
+  type Plan,
+  ROUTES,
+  Signer,
+  campaignDigest,
+  deny,
+  evidenceDigest,
+  floorOf,
+  holdingsOf,
+  planDigest,
+  readCampaign,
+  review,
+  totals,
+  write,
 } from '@orbit/canary'
 import { digest, formatUnits, parseUnits } from '@orbit/domain'
 import { ONE_PAYMENT_LAPS, ReadOnlyNetwork, type Watch, observe } from '@orbit/mirror'
@@ -14,17 +32,27 @@ import type { Observation } from '@orbit/sdk'
 const RULES = 'config/mainnet/real-money.json'
 const WATCH = 'config/mainnet/watch.json'
 const BOOKS = '.data/real-money/books.jsonl'
-type Options = { route?: string | undefined; account?: string | undefined; out?: string | undefined; bundle?: string | undefined; testnet?: boolean | undefined; 'no-broadcast'?: boolean | undefined }
+type Options = {
+  route?: string | undefined
+  account?: string | undefined
+  out?: string | undefined
+  bundle?: string | undefined
+  testnet?: boolean | undefined
+  'no-broadcast'?: boolean | undefined
+}
 
 export async function realMoney(what: string | undefined, o: Options) {
-  if (what === 'rehearse' && o.testnet && o['no-broadcast']) throw new Error('choose one: --testnet sends real payments of test money, and --no-broadcast sends nothing')
+  if (what === 'rehearse' && o.testnet && o['no-broadcast'])
+    throw new Error('choose one: --testnet sends real payments of test money, and --no-broadcast sends nothing')
   if (what === 'rehearse' && o.testnet) return (await import('./practice.ts')).practise(o.out)
   if (what === 'rehearse' && o['no-broadcast']) return rehearse(o)
   if (what === 'rehearse') throw new Error('say that you know nothing will be sent: pnpm orbit mainnet rehearse --no-broadcast')
   if (what === 'status') return status()
   if (what === 'stop') return stop()
   if (what === 'verify') return verify(o.bundle)
-  throw new Error('nothing here can send real money. There is: mainnet status, mainnet stop, mainnet rehearse --no-broadcast, mainnet rehearse --testnet, mainnet verify --bundle <file>')
+  throw new Error(
+    'nothing here can send real money. There is: mainnet status, mainnet stop, mainnet rehearse --no-broadcast, mainnet rehearse --testnet, mainnet verify --bundle <file>',
+  )
 }
 
 const json = async (file: string) => JSON.parse(await readFile(file, 'utf8')) as unknown
@@ -36,8 +64,12 @@ async function status() {
   const { campaign } = await load()
   const books = new Books(BOOKS).read()
   const sum = totals(books.laps, 'mainnet', Date.now())
-  console.log(`Real money is ${campaign.enabled ? 'switched on in the rules, but this version has no signer for the real network' : 'off'}.`)
-  console.log(`Laps flown with real money: ${books.laps.filter(l => l.plan.network === 'mainnet').length}. Still open: ${sum.open}. Lost: ${usd(sum.totalLoss)}.`)
+  console.log(
+    `Real money is ${campaign.enabled ? 'switched on in the rules, but this version has no signer for the real network' : 'off'}.`,
+  )
+  console.log(
+    `Laps flown with real money: ${books.laps.filter(l => l.plan.network === 'mainnet').length}. Still open: ${sum.open}. Lost: ${usd(sum.totalLoss)}.`,
+  )
   if (books.stopped) console.log(`A stop is in force: ${books.stopped}.`)
 }
 
@@ -51,7 +83,17 @@ async function stop() {
 function evidenceFrom(seen: Observation, route: string, amount: bigint, at: number): Evidence {
   const lap = seen.laps.find(l => l.route === route && l.amount === String(amount))
   const safe = lap?.state === 'healthy'
-  return { at, route, amount: String(amount), safe, why: safe ? null : (lap?.why ?? 'the market could not be read'), returned: lap?.returned ?? null, changed: seen.changedCode, problems: seen.problems, record: digest('canary/record', JSON.stringify(seen)) }
+  return {
+    at,
+    route,
+    amount: String(amount),
+    safe,
+    why: safe ? null : (lap?.why ?? 'the market could not be read'),
+    returned: lap?.returned ?? null,
+    changed: seen.changedCode,
+    problems: seen.problems,
+    record: digest('canary/record', JSON.stringify(seen)),
+  }
 }
 
 /** A first campaign somebody could approve: one lap, one dollar, at most one cent lost. It is a proposal and gives no permission. */
@@ -65,7 +107,21 @@ const proposal = (account: string, manifest: string, route: string, now: number,
   manifest,
   routes: [route],
   startsFrom,
-  limits: { principal: '10000000', openExposure: '10000000', dailyTurnover: '10000000', dailyLoss: '100000', totalLoss: '100000', feePerLap: '100000', dailyFees: '100000', lapLossBps: 100, lapsAtOnce: 1, laps: 1, minutesApart: 0, evidenceAgeSeconds: 60, secondsToLand: 60 },
+  limits: {
+    principal: '10000000',
+    openExposure: '10000000',
+    dailyTurnover: '10000000',
+    dailyLoss: '100000',
+    totalLoss: '100000',
+    feePerLap: '100000',
+    dailyFees: '100000',
+    lapLossBps: 100,
+    lapsAtOnce: 1,
+    laps: 1,
+    minutesApart: 0,
+    evidenceAgeSeconds: 60,
+    secondsToLand: 60,
+  },
   startsAt: new Date(now - 60_000).toISOString(),
   expiresAt: new Date(now + 3_600_000).toISOString(),
   topUps: false,
@@ -92,8 +148,18 @@ async function rehearse(o: Options) {
   const campaign = proposal(account, manifest, route, now, { books: books.last, sequence: holdings?.sequence ?? null })
   const issuers = { USDC: watch.assets.USDC.issuer, EURC: watch.assets.EURC.issuer, XLM: null }
   const planFor = (c: Campaign): Plan => ({
-    network: 'mainnet', campaign: campaignDigest(c), route, account, destination: account, issuers, amount: String(amount), floor: String(floorOf(amount, campaign.limits.lapLossBps)), maxFee: campaign.limits.feePerLap,
-    sequence: String(BigInt(holdings?.sequence ?? '0') + 1n), notAfter: Math.floor(now / 1_000) + campaign.limits.secondsToLand, evidence: evidenceDigest(evidence),
+    network: 'mainnet',
+    campaign: campaignDigest(c),
+    route,
+    account,
+    destination: account,
+    issuers,
+    amount: String(amount),
+    floor: String(floorOf(amount, campaign.limits.lapLossBps)),
+    maxFee: campaign.limits.feePerLap,
+    sequence: String(BigInt(holdings?.sequence ?? '0') + 1n),
+    notAfter: Math.floor(now / 1_000) + campaign.limits.secondsToLand,
+    evidence: evidenceDigest(evidence),
   })
   const plan = planFor(campaign)
   const payment = write(plan)
@@ -108,13 +174,26 @@ async function rehearse(o: Options) {
   const lap = seen.laps[0]
   console.log(`The lap: ${ROUTES[route]!.name}. One payment, USDC > ${ROUTES[route]!.through.join(' > ')} > USDC, all of it or none of it.`)
   console.log(`Seen at ${seen.at}, ledger ${seen.ledgers?.to ?? 'unknown'}, through ${seen.provider ?? 'nobody'}.`)
-  for (const stop of lap?.stops ?? []) console.log(`  ${stop.from} > ${stop.to}: ${formatUnits(BigInt(stop.paid), 7)} in, ${stop.received ? formatUnits(BigInt(stop.received), 7) : 'nothing'} out. ${stop.why ?? 'Fair.'}`)
-  console.log(evidence.returned ? `$1 would come home as ${usd(BigInt(evidence.returned))} at this moment.` : `We cannot say what would come home: ${evidence.why}.`)
+  for (const stop of lap?.stops ?? [])
+    console.log(
+      `  ${stop.from} > ${stop.to}: ${formatUnits(BigInt(stop.paid), 7)} in, ${stop.received ? formatUnits(BigInt(stop.received), 7) : 'nothing'} out. ${stop.why ?? 'Fair.'}`,
+    )
+  console.log(
+    evidence.returned
+      ? `$1 would come home as ${usd(BigInt(evidence.returned))} at this moment.`
+      : `We cannot say what would come home: ${evidence.why}.`,
+  )
   console.log(`The most it could lose to the market: ${usd(most)}. Below ${usd(BigInt(plan.floor))} the payment cancels itself.`)
-  console.log(`The highest fee: ${formatUnits(fee, 7)} XLM${xlm ? ` (about $${(Number(fee * xlm) / 1e21).toFixed(4)})` : ''}, also if it cancels.`)
+  console.log(
+    `The highest fee: ${formatUnits(fee, 7)} XLM${xlm ? ` (about $${(Number(fee * xlm) / 1e21).toFixed(4)})` : ''}, also if it cancels.`,
+  )
   console.log('What no limit covers: the company behind USDC can freeze it, and whoever has the key can take it.\n')
-  console.log(`The unsigned payment ${differences.length ? `does NOT match the plan: ${differences.join('; ')}` : 'was read back and matches the plan exactly'}.`)
-  console.log('Stellar has no trial run for this kind of payment. The amounts above are worked out from live offers, and the same code flies for real on the test network: pnpm orbit mainnet rehearse --testnet\n')
+  console.log(
+    `The unsigned payment ${differences.length ? `does NOT match the plan: ${differences.join('; ')}` : 'was read back and matches the plan exactly'}.`,
+  )
+  console.log(
+    'Stellar has no trial run for this kind of payment. The amounts above are worked out from live offers, and the same code flies for real on the test network: pnpm orbit mainnet rehearse --testnet\n',
+  )
   console.log(`May it fly as this version ships? No, for ${new Set(asShipped.map(r => r.why)).size} reasons:\n${list(asShipped)}\n`)
   console.log(`And with rules made for this one lap? Still no:\n${list(asProposed)}\n`)
   console.log('We tried to send it anyway:')
@@ -136,8 +215,17 @@ async function rehearse(o: Options) {
     plan,
     unsignedPayment: payment,
     differences,
-    worstCase: { lostToTheMarket: String(most), feeInStroops: String(fee), everythingOutAtOnce: String(amount), notCovered: ['the issuer freezes the coin', 'the key is stolen'] },
-    ifSomethingGoesWrong: ['No answer: the same bytes are sent again until the deadline, never a new payment.', 'Too little would come home: Stellar undoes all of it and keeps only the fee.', 'One unit is unexplained: no more laps until a person lifts the stop.'],
+    worstCase: {
+      lostToTheMarket: String(most),
+      feeInStroops: String(fee),
+      everythingOutAtOnce: String(amount),
+      notCovered: ['the issuer freezes the coin', 'the key is stolen'],
+    },
+    ifSomethingGoesWrong: [
+      'No answer: the same bytes are sent again until the deadline, never a new payment.',
+      'Too little would come home: Stellar undoes all of it and keeps only the fee.',
+      'One unit is unexplained: no more laps until a person lifts the stop.',
+    ],
     evidence: { ...evidence, network: seen },
     holdings,
     asShipped,
@@ -155,18 +243,36 @@ async function rehearse(o: Options) {
 /** Works everything out again from the file, and asks the real network whether it ever saw the payment. */
 async function verify(file?: string) {
   if (!file) throw new Error('give the file with --bundle')
-  const r = (await json(file)) as { laps?: unknown; plan?: Plan; campaign?: Campaign; unsignedPayment?: string; fingerprints?: { plan: string; campaign: string }; evidence?: Evidence & { network: Observation } }
+  const r = (await json(file)) as {
+    laps?: unknown
+    plan?: Plan
+    campaign?: Campaign
+    unsignedPayment?: string
+    fingerprints?: { plan: string; campaign: string }
+    evidence?: Evidence & { network: Observation }
+  }
   if (r.laps) return (await import('./practice.ts')).checkPractice(file)
   if (!r.plan || !r.campaign || !r.unsignedPayment || !r.evidence || !r.fingerprints) throw new Error('this file is not a rehearsal')
   const { network: seen, ...evidence } = r.evidence
   const checks: [string, boolean][] = [
     ['The payment has no signature and is exactly what the plan says', !review(r.unsignedPayment, r.plan).length],
-    ['The plan and the rules have the fingerprints in the report', planDigest(r.plan) === r.fingerprints.plan && campaignDigest(r.campaign) === r.fingerprints.campaign && r.plan.campaign === r.fingerprints.campaign],
-    ['The plan was made from the look at the market in the report', evidenceDigest(evidence) === r.plan.evidence && digest('canary/record', JSON.stringify(seen)) === evidence.record],
+    [
+      'The plan and the rules have the fingerprints in the report',
+      planDigest(r.plan) === r.fingerprints.plan &&
+        campaignDigest(r.campaign) === r.fingerprints.campaign &&
+        r.plan.campaign === r.fingerprints.campaign,
+    ],
+    [
+      'The plan was made from the look at the market in the report',
+      evidenceDigest(evidence) === r.plan.evidence && digest('canary/record', JSON.stringify(seen)) === evidence.record,
+    ],
   ]
   const { watch } = await load()
   const hash = Buffer.from(TransactionBuilder.fromXDR(r.unsignedPayment, watch.passphrase).hash()).toString('hex')
-  const answer = await new ReadOnlyNetwork(watch).get(`${watch.horizon}/transactions/${hash}`).then(() => 'found', (e: Error) => e.message)
+  const answer = await new ReadOnlyNetwork(watch).get(`${watch.horizon}/transactions/${hash}`).then(
+    () => 'found',
+    (e: Error) => e.message,
+  )
   if (answer !== 'found' && !answer.endsWith('answered 404')) throw new Error(`we could not find out whether it was ever sent: ${answer}`)
   checks.push(['The real network has never seen this payment', answer !== 'found'])
   for (const [what, ok] of checks) console.log(`${ok ? 'ok    ' : 'WRONG '}  ${what}`)
@@ -194,8 +300,12 @@ async function tryToCheat(network: ReadOnlyNetwork, watch: Watch, payment: strin
   const own = { approver: Keypair.random().publicKey(), operator: Keypair.random().publicKey() }
   return [
     await attempt('Open a signer for the real network', () => new Signer({ network: 'mainnet', key, trust: own, books })),
-    await attempt("Have the test network's signer sign it", () => new Signer({ network: 'testnet', key, trust: own, books }).sign({ bytes: payment, plan, campaign, grants: [], now: Date.now() })),
-    await attempt('Send it through our connection to the real network', () => network.ask(watch.rpc[0]!, 'sendTransaction' as never, { transaction: payment })),
+    await attempt("Have the test network's signer sign it", () =>
+      new Signer({ network: 'testnet', key, trust: own, books }).sign({ bytes: payment, plan, campaign, grants: [], now: Date.now() }),
+    ),
+    await attempt('Send it through our connection to the real network', () =>
+      network.ask(watch.rpc[0]!, 'sendTransaction' as never, { transaction: payment }),
+    ),
   ]
 }
 

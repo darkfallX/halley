@@ -4,7 +4,17 @@ import { formatUnits } from '@orbit/domain'
 import type { Halley, Moment, Plan, PlanQuestion } from '@orbit/sdk'
 
 const show = (atoms: string) => formatUnits(BigInt(atoms), 7).replace(/\.?0+$/, '')
-export type PlanOptions = { from?: string | undefined; to?: string | undefined; amount?: string | undefined; lab?: boolean | undefined; dataset?: string | undefined; moment?: string | undefined; first?: string | undefined; place?: string | undefined; yes?: boolean | undefined }
+export type PlanOptions = {
+  from?: string | undefined
+  to?: string | undefined
+  amount?: string | undefined
+  lab?: boolean | undefined
+  dataset?: string | undefined
+  moment?: string | undefined
+  first?: string | undefined
+  place?: string | undefined
+  yes?: boolean | undefined
+}
 
 /** From a public answer to a trade of your own: ask, see what the guard says, approve one place, and check the receipt. */
 export async function runOwnPlan(halley: Halley, o: PlanOptions) {
@@ -14,7 +24,10 @@ export async function runOwnPlan(halley: Halley, o: PlanOptions) {
   if (plan.state === 'your turn') {
     const [coin, other] = plan.terms.sells === 'ODUSD' ? ['ODUSD', 'ODEUR'] : ['ODEUR', 'ODUSD']
     console.log(`\n${show(plan.terms.amount)} ${coin}. What our guard says about each place:`)
-    for (const x of plan.offers) console.log(`  ${x.place.padEnd(8)} ${x.name}: ${x.code ? `refused, code ${x.code} (${x.why})` : `allowed. Pays ${show(x.receives)} ${other}, and never less than ${show(x.atLeast!)}`}`)
+    for (const x of plan.offers)
+      console.log(
+        `  ${x.place.padEnd(8)} ${x.name}: ${x.code ? `refused, code ${x.code} (${x.why})` : `allowed. Pays ${show(x.receives)} ${other}, and never less than ${show(x.atLeast!)}`}`,
+      )
     const place = await decide(plan, o)
     if (!place) console.log('\nNothing approved. The plan ends by itself in ten minutes, and nothing is traded.')
     if (!place) return
@@ -32,7 +45,10 @@ async function question(halley: Halley, o: PlanOptions): Promise<PlanQuestion> {
   const network = o.lab ? 'testnet' : 'mainnet'
   const answer = await halley.capacity({ network, from: o.from ?? 'USDC', to: o.to ?? 'XLM', amount: o.amount ?? '100' })
   console.log(`Asked ${o.lab ? 'our test pools' : 'the real network, read-only'} (answer ${answer.id}):`)
-  for (const c of answer.report.candidates) console.log(`  ${c.id.padEnd(24)} ${c.asked?.returned ? `${show(c.asked.returned)} ${answer.report.to}, ${c.asked.verdict}` : `nothing: ${c.asked?.why ?? 'no answer'}`}`)
+  for (const c of answer.report.candidates)
+    console.log(
+      `  ${c.id.padEnd(24)} ${c.asked?.returned ? `${show(c.asked.returned)} ${answer.report.to}, ${c.asked.verdict}` : `nothing: ${c.asked?.why ?? 'no answer'}`}`,
+    )
   console.log('The same offers are now being rebuilt on test pools.\n')
   return { capacity: answer.id, ...first }
 }
@@ -70,7 +86,9 @@ async function follow(halley: Halley, id: string, print: (t: Moment[]) => void, 
 
 async function finish(halley: Halley, { id, report, state }: Plan) {
   if (!report || state === 'could not finish') {
-    console.log(`\nThat plan could not finish${report?.problem ? `: ${report.problem}` : ', because the server stopped'}. Nothing was shown either way. Please try again.`)
+    console.log(
+      `\nThat plan could not finish${report?.problem ? `: ${report.problem}` : ', because the server stopped'}. Nothing was shown either way. Please try again.`,
+    )
     process.exitCode = 1
     return
   }

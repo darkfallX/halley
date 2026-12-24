@@ -4,7 +4,7 @@
  * Needs a running server with public laps.
  */
 import { readManifest } from '@orbit/setup'
-import { FeedKeeper, } from '@orbit/routes'
+import { FeedKeeper } from '@orbit/routes'
 import { Halley, type Status } from '@orbit/sdk'
 import { address, call, connect, intent, symbol, u32 } from '@orbit/stellar'
 import { loadKeys } from '@orbit/keys'
@@ -33,7 +33,19 @@ const health = async (after: number) => {
 async function askTreasury() {
   await new FeedKeeper(chain, m, [keys.feeder1, keys.feeder2]).fresh()
   const [nonce, ledger] = [(await chain.read(m.guard, 'next_nonce', address(m.treasury))) as bigint, await chain.ledger()]
-  const order = intent({ owner: m.treasury, recipient: m.treasury, route: 'OUT', revision: 1, venue: m.pools.B, token_in: m.assets.ODUSD, token_out: m.assets.ODEUR, amount_in: 10_000_000n, min_out: 0n, nonce, expires_ledger: ledger + 20 })
+  const order = intent({
+    owner: m.treasury,
+    recipient: m.treasury,
+    route: 'OUT',
+    revision: 1,
+    venue: m.pools.B,
+    token_in: m.assets.ODUSD,
+    token_out: m.assets.ODEUR,
+    amount_in: 10_000_000n,
+    min_out: 0n,
+    nonce,
+    expires_ledger: ledger + 20,
+  })
   const done = await chain.send(keys.owner, call(m.treasury, 'trade', order))
   say(`treasury asked to trade: ${JSON.stringify(done.value)}  ${done.hash}`)
 }
@@ -47,7 +59,9 @@ say(`Pool C secretly broken  ${broken.hash}`)
 try {
   const stopped = await until('it stops', s => s.dollar === 'stopped' && s.lastLap?.id !== before.lastLap?.id)
   const { stoppedAt, accounting } = stopped.lastLap!.report!
-  say(`STOPPED at ${stoppedAt!.venueName}, step "${stoppedAt!.step}", code ${stoppedAt!.code}. Named ${Math.round((Date.now() - brokenAt) / 1000)}s after it broke. Still holding ${accounting.leftOver} ODEUR`)
+  say(
+    `STOPPED at ${stoppedAt!.venueName}, step "${stoppedAt!.step}", code ${stoppedAt!.code}. Named ${Math.round((Date.now() - brokenAt) / 1000)}s after it broke. Still holding ${accounting.leftOver} ODEUR`,
+  )
   if (stoppedAt!.venue !== m.pools.C) throw new Error('it named the wrong place')
   say(`public record on Stellar: health ${(await health(ledger)).health} (2 means stuck)`)
   await askTreasury()

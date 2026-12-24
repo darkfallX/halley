@@ -18,9 +18,25 @@ export async function runTrip(halley: Halley, route: string | undefined) {
   const began = Date.now()
   const { id } = await halley.startJourney(journey.id)
   for await (const { body } of halley.watch(id)) {
-    if (body.step === undefined || !['OBSERVED', 'SUBMITTED', 'RECONCILED', 'CHECKED', 'UNSUPPORTED', 'REJECTED_PREFLIGHT', 'REJECTED_ONCHAIN', 'UNKNOWN_SUBMISSION', 'AWAITING_EXTERNAL'].includes(String(body.to))) continue
+    if (
+      body.step === undefined ||
+      ![
+        'OBSERVED',
+        'SUBMITTED',
+        'RECONCILED',
+        'CHECKED',
+        'UNSUPPORTED',
+        'REJECTED_PREFLIGHT',
+        'REJECTED_ONCHAIN',
+        'UNKNOWN_SUBMISSION',
+        'AWAITING_EXTERNAL',
+      ].includes(String(body.to))
+    )
+      continue
     const step = journey.steps[Number(body.step)] ?? journey.steps.find(s => s.name === body.step)
-    console.log(`${((Date.now() - began) / 1000).toFixed(1).padStart(6)}s  ${(step?.name ?? String(body.step)).padEnd(10)} ${String(body.to)}`)
+    console.log(
+      `${((Date.now() - began) / 1000).toFixed(1).padStart(6)}s  ${(step?.name ?? String(body.step)).padEnd(10)} ${String(body.to)}`,
+    )
   }
   const bundle = await halley.receipt(id).catch(() => null)
   const { journey: report } = await halley.run(id)
@@ -54,9 +70,12 @@ function show(r: JourneyReport) {
 
 export async function checkJourney(folder: string | undefined) {
   if (!folder) throw new Error('say which one with --bundle evidence/journeys/<route>')
-  const files = Object.fromEntries(await Promise.all((await readdir(folder)).map(async n => [n, await readFile(`${folder}/${n}`, 'utf8')] as const)))
+  const files = Object.fromEntries(
+    await Promise.all((await readdir(folder)).map(async n => [n, await readFile(`${folder}/${n}`, 'utf8')] as const)),
+  )
   const rows = await verifyJourney(files, await signerOf(files))
-  for (const r of rows) console.log(`${r.verdict === 'verified' ? 'ok ' : 'NO '} ${r.what}${r.verdict === 'verified' ? '' : `: ${r.verdict}`}`)
+  for (const r of rows)
+    console.log(`${r.verdict === 'verified' ? 'ok ' : 'NO '} ${r.what}${r.verdict === 'verified' ? '' : `: ${r.verdict}`}`)
   const good = rows.filter(r => r.verdict === 'verified').length
   console.log(`${good} of ${rows.length} confirmed`)
   if (good !== rows.length) process.exitCode = 1
