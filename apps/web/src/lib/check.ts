@@ -81,7 +81,7 @@ export async function lookUp(c: Claim, tries = 3): Promise<Looked> {
   return 'no answer'
 }
 async function onStellar(hash: string) {
-  const answer = await fetch(`https://horizon-testnet.stellar.org/transactions/${hash}`)
+  const answer = await fetch(`https://horizon-testnet.stellar.org/transactions/${hash}`, { signal: AbortSignal.timeout(20_000) })
   if (answer.status === 404) return null
   if (!answer.ok) return 'busy' as const
   const { successful, ledger } = (await answer.json()) as { successful: boolean; ledger: number }
