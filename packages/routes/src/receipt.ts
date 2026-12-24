@@ -75,7 +75,7 @@ export async function verifyLap(bundle: Bundle, m: Manifest): Promise<Record<str
 
 /** Token movements as Horizon recorded them, or null if it has no successful transaction with this hash. */
 async function transfers(hash: string) {
-  const answer = await fetch(`${TESTNET.horizon}/transactions/${hash}/operations`)
+  const answer = await fetch(`${TESTNET.horizon}/transactions/${hash}/operations`, { signal: AbortSignal.timeout(20_000) })
   if (answer.status === 404) return null
   if (!answer.ok) throw new Error(`Horizon answered ${answer.status}`)
   type Page = { _embedded: { records: { transaction_successful: boolean; asset_balance_changes?: { from: string; to: string; amount: string }[] }[] } }
