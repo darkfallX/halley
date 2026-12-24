@@ -3,7 +3,7 @@ import { useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { halley, plainly, sentence, useLoad, useNow } from '../lib/api.ts'
 import { howLong } from '../lib/format.ts'
-import { NotHere, Trouble, Waiting } from '../parts/States.tsx'
+import { NotHere, SettingUp, Trouble, Waiting } from '../parts/States.tsx'
 import { Timeline } from '../parts/Timeline.tsx'
 import { useSky } from '../sky/Sky.tsx'
 
@@ -42,6 +42,7 @@ function All() {
           </div>
           <p className="hint">It promises one price and pays 10% less. About three minutes.</p>
           {state.error && <Trouble>{state.error}</Trouble>}
+          <SettingUp />
         </div>
       </section>
       <div className="sheets" id="more">

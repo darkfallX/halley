@@ -5,7 +5,7 @@ import { halley, isLost, plainly, sentence, useLoad, useNow, useStatus } from '.
 import { plan } from '../lib/flightplan.ts'
 import { ago, coins, explorer, howLong } from '../lib/format.ts'
 import { type Progress, type StepNow, fresh, isOver, learn } from '../lib/progress.ts'
-import { NotHere, Trouble, Tx, Waiting } from '../parts/States.tsx'
+import { NotHere, SettingUp, Trouble, Tx, Waiting } from '../parts/States.tsx'
 import { useSky } from '../sky/Sky.tsx'
 
 type Live = { progress: Progress; run: Run | null; error: string | null; lost: boolean; again: () => void }
@@ -106,6 +106,7 @@ function Send() {
       </form>
       <p id="amount-help" className={wrong ? 'hint alarm' : 'hint'}>{wrong ? 'Choose an amount from 0.001 to 1000.' : 'About 25 seconds, there and back.'}</p>
       {error && <Trouble>{error}</Trouble>}
+      <SettingUp />
     </>
   )
 }
@@ -121,6 +122,7 @@ function Following({ live, trip }: { live: Live; trip: JourneyInfo | undefined }
       <div aria-live="polite">{p.done ? <Ended run={run} p={p} seconds={seconds} /> : run.route === 'R01' ? <LapNow p={p} /> : run.route === 'R10' ? <OrbitNow p={p} /> : <TripNow p={p} trip={trip} />}</div>
       {run.route === 'R01' && <Marks steps={p.steps} names={['Pool A', 'Pool C', 'The guard']} />}
       {error && <Trouble again={again}>We lost touch with it. {error}</Trouble>}
+      {!p.done && <SettingUp />}
       {!p.done && <p className="hint">{howLong(seconds)} so far</p>}
       {p.done && (
         <div className="go">
@@ -277,12 +279,12 @@ function PublicDollar() {
           <dl className="facts">
             <Fact name="Last came home">{data.lastHome ? ago(data.lastHome, now) : 'Not yet'}</Fact>
             <Fact name="Came home as">{last ? coins(last.returned) : 'Not known'}</Fact>
-            <Fact name="Next lap">{data.travelling ? 'Flying now' : next === null ? 'Not planned' : next > 0 ? `in ${howLong(next)}` : 'any moment now'}</Fact>
+            <Fact name="Next lap">{data.travelling ? 'Flying now' : data.settingUp ? 'After setting up' : next === null ? 'Not planned' : next > 0 ? `in ${howLong(next)}` : 'any moment now'}</Fact>
             <Fact name="Waiting to fly">{data.waiting}</Fact>
           </dl>
-          {data.laps.length === 0 ? <p>No laps yet. The first one starts by itself.</p> : (
+          {data.laps.length === 0 ? <p>No laps here yet. The first one starts by itself.</p> : (
             <>
-              <h3>The last {data.laps.length} laps</h3>
+              <h3>{data.laps.length === 1 ? 'The first lap' : `The last ${data.laps.length} laps`}</h3>
               <ul className="dots">{data.laps.toReversed().map(l => <li key={l.id}><Link className={l.how} to={`/fly/${l.id}`} aria-label={`${HOW[l.how]}, ${ago(l.at, now)}`} title={`${HOW[l.how]}, ${ago(l.at, now)}`} /></li>)}</ul>
               <p className="key"><span><i className="home" />came home</span><span><i className="stopped" />stopped</span><span><i />flying, or our own fault</span></p>
             </>

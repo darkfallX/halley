@@ -1,10 +1,10 @@
 import type { CapacityReport, SavedCapacity } from '@orbit/sdk'
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
-import { halley, plainly, sentence, useNow } from '../lib/api.ts'
+import { halley, plainly, sentence, useNow, useStatus } from '../lib/api.ts'
 import { ago, brief, coins, percent } from '../lib/format.ts'
 import { coinSize, fit, roomiest } from '../lib/limits.ts'
-import { Trouble, Waiting } from '../parts/States.tsx'
+import { SettingUp, Trouble, Waiting } from '../parts/States.tsx'
 import { useSky } from '../sky/Sky.tsx'
 import { Mirror } from './Mirror.tsx'
 
@@ -33,7 +33,10 @@ export default function Size() {
 
   // Ask once by ourselves, so that nobody arrives at an empty page.
   const first = `${net} ${from} ${to}`
-  useEffect(() => void ask({ network: net, from, to, amount: good ? amount : '2500' }), [first])
+  // Our test pools have no answer while a new copy is still making them.
+  const { data: status } = useStatus()
+  const notYet = net === 'testnet' && !!status?.settingUp
+  useEffect(() => void (notYet || ask({ network: net, from, to, amount: good ? amount : '2500' })), [first, notYet])
 
   const atoms = good ? atomsOf(amount) : 0n
   const seen = report && good ? fit(report, atoms) : null
@@ -57,12 +60,12 @@ export default function Size() {
     <main className="page">
       <section className="lead">
         <div ref={lead}>
-          <Answer report={report} seen={seen} atoms={atoms} asking={asking} error={error} />
+          {notYet ? <><h1>How much can go?</h1><SettingUp /></> : <Answer report={report} seen={seen} atoms={atoms} asking={asking} error={error} />}
           <form className="ask" onSubmit={submit}>
             <label><span>Amount</span><input inputMode="decimal" autoComplete="off" value={amount} aria-invalid={!good} onChange={e => setAmount(e.target.value.trim())} /></label>
             <label><span>From</span><select value={from} onChange={e => change({ from: e.target.value, to: e.target.value === to ? from : to })}>{COINS[net].map(c => <option key={c} value={c}>{nameOf(c)}</option>)}</select></label>
             <label><span>To</span><select value={to} onChange={e => change({ to: e.target.value, from: e.target.value === from ? to : from })}>{COINS[net].map(c => <option key={c} value={c}>{nameOf(c)}</option>)}</select></label>
-            <button className="b" disabled={!good || asking}>{asking ? 'Asking' : 'Ask again'}</button>
+            <button className="b" disabled={!good || asking || notYet}>{asking ? 'Asking' : 'Ask again'}</button>
           </form>
           <input className="slide" type="range" min="0" max="6" step="0.01" aria-label="Amount, from 1 to 1,000,000" aria-valuetext={amount} value={good ? Math.log10(Math.max(1, Number(amount))) : 0} onChange={e => setAmount(round(10 ** Number(e.target.value)))} />
           <div className="switch" role="group" aria-label="Which network">
