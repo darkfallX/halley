@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto'
+import { setTimeout as sleep } from 'node:timers/promises'
 import type { Keypair } from '@stellar/stellar-sdk'
 import type { RunRow, Store } from '@orbit/db'
 import { type Kit, JOURNEYS, finishCrossings, runJourney, sealJourney } from '@orbit/journeys'
 import type { loadKeys } from '@orbit/keys'
-import { SCENARIOS, experiment, sealExperiment } from '@orbit/lab'
+import { SCENARIOS, experiment, runPlan, sealExperiment } from '@orbit/lab'
+import type { ExperimentReport, Offer, PlanTerms } from '@orbit/sdk'
 import { type Manifest, FeedKeeper, R01_STEPS, abandon, openAccount, payRent, publishLap, rebalance, recover, runLap, sealLap } from '@orbit/routes'
 import type { Chain } from '@orbit/stellar'
 import { PUBLIC_LAP } from './server.ts'
@@ -13,6 +15,9 @@ const ONE = 10_000_000n
 const ACCOUNT_NEEDS = 1_000n * ONE
 const ACCOUNT_FLOAT = 1_100n * ONE
 const LAPS_AT_ONCE = 3
+/** A plan mostly waits for a person, so several can be open together. */
+const PLANS_AT_ONCE = 6
+const TIME_TO_CHOOSE = 10 * 60_000
 const LANES = { bridge: ['R05'], others: JOURNEYS.map(j => j.id).filter(id => id !== 'R05') }
 
 type Options = { store: Store; chain: Chain; /** Another connection for experiments and trips, so that they do not slow the laps down. */ labChain?: Chain; manifest: Manifest; keys: Awaited<ReturnType<typeof loadKeys>>; everyMinutes: number | null; readyTarget: number; /** For the trips through real apps. */ kit: Kit }
@@ -23,6 +28,7 @@ export class Engine {
   readonly #feeds: FeedKeeper
   readonly #ready: { account: Keypair; held: bigint }[] = []
   readonly #laps = new Set<Promise<void>>()
+  readonly #plans = new Set<Promise<void>>()
   #filling: Promise<void> | null = null
   #breaking: Promise<void> | null = null
   readonly #away = new Map<string, Promise<void>>()
@@ -85,6 +91,10 @@ export class Engine {
     this.#breaking ??= this.#experiments().finally(() => (this.#breaking = null))
     // The bridge can wait minutes for the other side, so it never holds up the other trips.
     for (const [lane, routes] of Object.entries(LANES)) if (!this.#away.has(lane)) this.#away.set(lane, this.#next(routes, run => this.#journey(run)).finally(() => this.#away.delete(lane)))
+    while (this.#plans.size < PLANS_AT_ONCE) {
+      const plan: Promise<void> = this.#planning().finally(() => this.#plans.delete(plan))
+      this.#plans.add(plan)
+    }
     while (this.#laps.size < LAPS_AT_ONCE) {
       const lap: Promise<void> = this.#next(['R01'], run => this.#run(run)).finally(() => this.#laps.delete(lap))
       this.#laps.add(lap)
@@ -140,22 +150,54 @@ export class Engine {
   }
 
   async #experiments() {
-    const { store, chain, labChain, manifest, keys } = this.#o
+    const { store } = this.#o
     try {
       for (let next = await store.claimExperiment(); next; next = this.#stopping ? null : await store.claimExperiment()) {
         const { id, scenario } = next
-        // Saved one after the other, so the story keeps its order.
-        let saving = Promise.resolve()
-        const report = await experiment(SCENARIOS.find(s => s.id === scenario)!, {
-          id, chain: labChain ?? chain, adminChain: chain, manifest, keys,
-          onMoment: m => void (saving = saving.then(() => store.addMoment(id, m)).catch(complain(`experiment ${id}`))),
-        })
-        await saving
-        await store.finishExperiment(id, report.state, report, sealExperiment(report, keys.evidence))
-        if (report.problem) complain(`experiment ${scenario}`)(report.problem)
+        await this.#inTheLab(id, scenario, lab => experiment(SCENARIOS.find(s => s.id === scenario)!, lab))
       }
     } catch (error) {
       complain('experiments')(error)
+    }
+  }
+
+  async #planning() {
+    const { plans } = this.#o.store
+    try {
+      for (let next = await plans.claim(); next; next = this.#stopping ? null : await plans.claim()) {
+        const { id, plan, unattended } = next
+        await this.#inTheLab(id, 'plan', lab => runPlan(plan as PlanTerms, { ...lab, choose: offers => this.#decision(id, offers, unattended) }))
+      }
+    } catch (error) {
+      complain('plans')(error)
+    }
+  }
+
+  /** Runs one experiment and keeps its story, its result and its signed files. */
+  async #inTheLab(id: string, name: string, work: (lab: { id: string; chain: Chain; adminChain: Chain; manifest: Manifest; keys: Options['keys']; onMoment: (m: object) => void }) => Promise<ExperimentReport>) {
+    const { store, chain, manifest, keys } = this.#o
+    // Saved one after the other, so the story keeps its order.
+    let saving = Promise.resolve()
+    const onMoment = (m: object) => void (saving = saving.then(() => store.addMoment(id, m)).catch(complain(`experiment ${id}`)))
+    const report = await work({ id, chain: this.#trips, adminChain: chain, manifest, keys, onMoment })
+    await saving
+    await store.finishExperiment(id, report.state, report, sealExperiment(report, keys.evidence))
+    if (report.problem) complain(`experiment ${name}`)(report.problem)
+  }
+
+  /** Waits for a person. When nobody is there, it takes the best offer that the guard allows. */
+  async #decision(id: string, offers: Offer[], unattended: boolean) {
+    const { plans } = this.#o.store
+    await plans.offer(id, offers, !unattended)
+    if (unattended) {
+      const [best] = offers.filter(o => !o.code).sort((a, b) => (BigInt(b.receives) > BigInt(a.receives) ? 1 : -1))
+      return { place: best!.place, atLeast: BigInt(best!.atLeast!) }
+    }
+    for (const until = Date.now() + TIME_TO_CHOOSE; ; ) {
+      const choice = await plans.choice(id)
+      if (choice) return { place: choice.place, atLeast: BigInt(choice.atLeast) }
+      if ((this.#stopping || Date.now() > until) && (await plans.stopWaiting(id))) return null
+      await sleep(500)
     }
   }
 
