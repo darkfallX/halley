@@ -10,7 +10,7 @@ export const units = (atoms: bigint) => formatUnits(atoms, 7).replace(/\.?0+$/, 
 export type Kind = 'lab-pool' | 'lab-feed' | 'lab-vault' | 'lab-bridge' | 'lab-shop' | 'orbit-registry' | 'orbit-consumer'
 export type Order = { owner: string; route: string; venue: string; amount: bigint; back?: boolean; atLeast?: bigint }
 
-export type BenchOptions = {
+export type BenchOptions = { /** What the lab account starts with, of each coin. */ float?: bigint;
   chain: Chain
   /** Used only to publish rules, because the public lap uses the same account. Give it the lap's own connection, so the two take turns. */
   adminChain?: Chain
@@ -75,7 +75,7 @@ export class Bench {
 
   /** The account that owns this experiment's contracts. Nobody keeps its key. */
   hand() {
-    return (this.#hand ??= this.account('the lab account', { usd: 5_000_000n * UNIT, eur: 5_000_000n * UNIT }))
+    return (this.#hand ??= this.account('the lab account', { usd: this.#o.float ?? 5_000_000n * UNIT, eur: this.#o.float ?? 5_000_000n * UNIT }))
   }
 
   async account(name: string, holds: { usd?: bigint; eur?: bigint } = {}): Promise<Keypair> {

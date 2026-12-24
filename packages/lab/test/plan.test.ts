@@ -108,3 +108,13 @@ it('trades only what was approved, and nothing when nobody answers', async () =>
   const stopped = await runPlan(plan, { chain: late.chain, manifest, keys, choose: async () => ({ place: 'deep', atLeast: 1n }) })
   expect([stopped.state, late.traded()]).toEqual(['not as expected', 0])
 })
+
+it('gives the lab account enough for even the most lopsided market', async () => {
+  const plan = fromMoment(await load('february'), 'empty-market')
+  const net = pretend(plan)
+  const paid: string[] = []
+  const chain = { ...net.chain, sendClassic: async (_: unknown, ops: unknown[]) => (paid.push(JSON.stringify(ops)), { hash: 'a'.repeat(64), value: null }) } as unknown as Chain
+  await runPlan(plan, { chain, manifest, keys, choose: async () => null })
+  const needs = plan.places.reduce((sum, p) => sum + BigInt(p.holds[0]) + BigInt(p.holds[1]), 0n)
+  expect(paid[0]).toContain(needs.toString())
+})

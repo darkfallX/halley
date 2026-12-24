@@ -26,7 +26,7 @@ export async function runPlan(terms: PlanTerms, o: BenchOptions & Hooks & { id?:
       const name = (id: string) => terms.places.find(p => p.id === id)!.name
 
       await b.answered('halley', who, { ...trade, venue: pools[terms.first]! }, wanted(terms.first), `${units(trade.amount)} ${sold} through "${name(terms.first)}"`)
-      b.outcome.careless = `Not traded. "${name(terms.first)}" would have paid ${units(pays(terms, terms.first))} ${bought}`
+      b.outcome.careless = `"${name(terms.first)}" would have paid ${units(pays(terms, terms.first))} ${bought}`
 
       const look = async (id: string): Promise<Offer> => {
         const order = await b.order({ ...trade, owner: who.publicKey(), venue: pools[id]! })
@@ -63,7 +63,9 @@ export async function runPlan(terms: PlanTerms, o: BenchOptions & Hooks & { id?:
       b.outcome.halley = `Used "${name(place)}" and received ${units(got)} ${bought}`
     },
   }
-  const report = await experiment(story, { ...o, tooLong: PLAN_TOO_LONG })
+  // Some moments had very lopsided markets, so the lab account gets as much as the pools need.
+  const float = terms.places.flatMap(p => p.holds).reduce((sum, h) => sum + BigInt(h), 0n)
+  const report = await experiment(story, { ...o, float, tooLong: PLAN_TOO_LONG })
   // What was chosen is set inside the story, which TypeScript cannot see.
   const made = choice as Choice | null
   return { ...report, plan: { ...terms, offers, choice: made && { place: made.place, atLeast: `${made.atLeast}` } } }
