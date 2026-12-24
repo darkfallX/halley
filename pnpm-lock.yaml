@@ -125,6 +125,21 @@ importers:
         specifier: workspace:*
         version: link:../domain
 
+  packages/full-orbit:
+    dependencies:
+      '@orbit/db':
+        specifier: workspace:*
+        version: link:../db
+      '@orbit/domain':
+        specifier: workspace:*
+        version: link:../domain
+      '@orbit/evidence':
+        specifier: workspace:*
+        version: link:../evidence
+      '@orbit/sdk':
+        specifier: workspace:*
+        version: link:../sdk
+
   packages/history:
     dependencies:
       '@orbit/domain':
