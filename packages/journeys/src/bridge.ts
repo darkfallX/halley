@@ -5,7 +5,7 @@ import { address, bytes, call, i128, u32 } from '@orbit/stellar'
 import { ARC, CIRCLE, PLEASE_DELIVER, approval, approveOnArc, arc, arcBalance, arcSide, arcTx, canCross, circle, deliver, finishCrossings, leaveArc, sendOnArc, transmitterAbi, wasDelivered } from './crossing.ts'
 import { AppFault } from './fault.ts'
 import type { Journey } from './journey.ts'
-import { ONE, USDC, asset, buyExactly, readiness, units } from './money.ts'
+import { ONE, USDC, amount, asset, buyExactly, readiness, units } from './money.ts'
 import { plainError } from './trip.ts'
 
 const six = (atoms: bigint) => units(atoms * 10n)
@@ -20,7 +20,7 @@ export const bridge: Journey = {
   about: "A Circle test dollar is destroyed on Stellar and made again on Arc, another network. Then it does the same thing in the other direction. Circle approves each arrival.",
   steps: [
     { name: 'ready', app: "Circle's bridge", what: "Check Circle's contracts, and finish anything an earlier trip left half way" },
-    { name: 'dollar', app: "Stellar's own exchange", what: 'Buy one test dollar' },
+    { name: 'dollar', app: "Stellar's own exchange", what: 'Bring one test dollar: buy it, or take it over from the trip before' },
     { name: 'allow', app: 'Circle USDC', what: 'Allow the bridge to take exactly this dollar' },
     { name: 'leave', app: "Circle's bridge", what: 'The dollar leaves Stellar' },
     { name: 'arrive', app: 'Arc', what: 'It arrives on Arc, less the delivery fee' },
@@ -30,6 +30,7 @@ export const bridge: Journey = {
     { name: 'home', app: "Circle's bridge", what: 'It arrives back on Stellar' },
     { name: 'twice', app: "Circle's bridge", what: 'Deliver both crossings a second time, and be turned down' },
   ],
+  giveBack: { name: 'give-back', app: 'Circle USDC', what: 'Give the dollar back to the account it came from' },
   async run(trip, { traveller, arcKey }) {
     const { chain, store, id } = trip
     const me = traveller.publicKey()
@@ -44,8 +45,15 @@ export const bridge: Journey = {
       if (!(await readiness(me, USDC)).canHold) await chain.sendClassic([traveller], [Operation.changeTrust({ asset: asset(USDC) })])
     })
     // One tiny unit more than the other side can count, to show where it goes.
-    const { crosses, stays } = canCross(ONE + 5n)
-    await trip.step('dollar', step => buyExactly(step, traveller, USDC, crosses + stays))
+    const owner = trip.dollar?.account
+    const given = trip.dollar?.atoms ?? 0n
+    const { crosses, stays } = canCross(owner ? given : ONE + 5n)
+    await trip.step('dollar', async step => {
+      if (!owner) return void (await buyExactly(step, traveller, USDC, crosses + stays))
+      const { changed } = await step.send({ from: owner, classic: [Operation.payment({ destination: me, asset: asset(USDC), amount: amount(given) })], watch: [[owner.publicKey(), USDC], [me, USDC]], protectedBy: "Stellar's own payment rules" })
+      step.check('handed over and received', `-${units(given)},${units(given)}`, changed.map(units).join(), 'settled')
+    })
+    trip.arrived((owner ?? traveller).publicKey(), crosses + stays)
     await trip.step('allow', async step => {
       const until = (await chain.ledger()) + 200
       await step.send({ from: traveller, call: call(USDC.contract, 'approve', address(me), address(CIRCLE.messenger), i128(crosses), u32(until)), watch: [[me, USDC]], protectedBy: 'The coin itself: the bridge can take this much, for about 17 minutes, and no more' })
@@ -122,8 +130,14 @@ export const bridge: Journey = {
       step.check('on Arc it is turned down too', true, /nonce already used/i.test(again ?? ''), 'simulated')
       await step.refused('Circle, which remembers every message it has delivered')
     })
+    const cameHome = back * 10n + stays
+    if (owner) await trip.step('give-back', async step => {
+      const { changed } = await step.send({ from: traveller, classic: [Operation.payment({ destination: owner.publicKey(), asset: asset(USDC), amount: amount(cameHome) })], watch: [[me, USDC], [owner.publicKey(), USDC]], protectedBy: "Stellar's own payment rules" })
+      step.check('given back and received', `-${units(cameHome)},${units(cameHome)}`, changed.map(units).join(), 'settled')
+    })
+    trip.handOn(cameHome)
     trip.limits.push(
-      `Of 1 test dollar, ${units(back * 10n)} came home. ${six(crosses / 10n - landed)} paid for delivery, and ${six(FOR_FEES)} stayed on Arc to pay its fees.`,
+      `Of ${units(crosses)} test dollar, ${units(back * 10n)} came home. ${six(crosses / 10n - landed)} paid for delivery, and ${six(FOR_FEES)} stayed on Arc to pay its fees.`,
       'This is not trustless. Circle approves every crossing, and Circle can also stop.',
       'Nothing here is a price or a profit. Both dollars are free test coins.',
       'XLM for fees on Stellar came from the test faucet.',
