@@ -21,6 +21,7 @@ Halley sends a dollar through exchanges on Stellar and expects it back. Every la
 | Finds how much can safely go each way, and which stop is the limit | |
 | Replays the February and August 2026 incidents from the original ledgers, second by second | |
 | A Failure Lab: 12 things broken on purpose, with and without Halley | |
+| A lap for one real dollar, [switched off](docs/real-money.md). You can rehearse it at real prices, and the same code flies with test money | Sending real money. This version cannot |
 
 **What is simulated:** in the laps and the Failure Lab, the dollar (ODUSD), the euro (ODEUR), the exchanges, price feeds, vault, bridge and shop are ours. The trips use the real apps' own test-network contracts and Circle's test USDC. In those, the buyer and the shop are both us, and the passkeys are made in software. For your own amount, real offers are copied onto our test pools. Nothing here has real value.
 
@@ -67,6 +68,7 @@ These need no server. Most look things up on Stellar's public records.
 ```sh
 pnpm orbit mirror     # what would happen to a real dollar right now. Sends nothing
 pnpm orbit capacity --from USDC --to EURC --amount 2500     # how much could safely go right now. Sends nothing
+pnpm orbit mainnet rehearse --no-broadcast     # a real dollar's lap, up to the moment of signing. Sends nothing
 pnpm orbit replay --dataset february     # a real incident, and what each safety rule would have said. Needs no network
 pnpm orbit history verify --dataset february     # checks our record of it against Stellar's own ledgers
 pnpm orbit experiment verify --bundle evidence/experiments/poor-execution     # an exchange that paid short, looked up on Stellar
@@ -93,6 +95,7 @@ To change the contracts you need Rust 1.99.1 and Stellar CLI 30 or newer. Then `
 
 ## More
 - [What has been proven, and its limits](docs/evidence-register.md)
+- [Real money: what is there, what stops it, and what is missing](docs/real-money.md)
 - [Contract addresses](config/testnet/manifest.json)
 - [Commands and layout](docs/commands.md)
 
