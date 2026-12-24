@@ -97,7 +97,7 @@ it('tells a route that stopped apart from us losing sight', () => {
   expect(good(status({ onHold: { run: 'r', why: 'one unit is missing', since: '' } }), mirror({}))).toMatchObject({ 'halley/hold': false, 'testnet/R01': true })
   expect(good(status({ dollar: 'stopped' }), mirror({}))).toMatchObject({ 'testnet/R01': false, 'halley/laps': true })
   const blind = [status({ dollar: 'unknown', lastLap: null }), mirror({ current: false, routes: [{ route: 'R02', name: 'x', amount: '10000000', now: 'stale', confirmed: 'unknown' }] })] as const
-  expect(good(...blind)).toEqual({ 'testnet/R01': null, 'halley/laps': false, 'halley/watcher': false, 'mainnet/R02/10000000': null })
+  expect(good(...blind)).toEqual({ 'halley/hold': true, 'testnet/R01': null, 'halley/laps': false, 'halley/watcher': false, 'mainnet/R02/10000000': null })
   // Just after starting we have not had the time to see anything yet.
   expect(good(...blind, 5)).toMatchObject({ 'halley/laps': null, 'halley/watcher': null })
   expect(good(status({}), mirror({ routes: [{ route: 'R02', name: 'x', amount: '10000000', now: 'unavailable', confirmed: 'bad' }] }))).toMatchObject({ 'mainnet/R02/10000000': false })
