@@ -10,6 +10,9 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit && tsc --noEmit -p apps/web",
+    "lint": "biome check --error-on-warnings",
+    "lint:contracts": "cargo fmt --all --check && cargo clippy --workspace --all-targets --quiet -- -D warnings -A clippy::needless_borrows_for_generic_args",
+    "format": "biome format --write && cargo fmt --all",
     "test:contracts": "cargo test --workspace",
     "contracts:build": "stellar contract build",
     "testnet:deploy": "node apps/cli/src/deploy.ts",
@@ -26,6 +29,7 @@
     "demo:offline": "node apps/cli/src/offline.ts"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.12",
     "@types/node": "^22.0.0",
     "typescript": "7.1.2",
     "vitest": "5.1.2"
