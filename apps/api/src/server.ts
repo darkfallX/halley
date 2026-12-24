@@ -11,6 +11,7 @@ import { evidenceRoutes } from './evidence.ts'
 import { Recorded } from './recorded.ts'
 import { siteRoutes } from './site.ts'
 import { planRoutes } from './plans.ts'
+import { operationsRoutes } from './operations.ts'
 import { mirrorOf, statusOf, view } from './status.ts'
 import { alertRoutes } from './alerts.ts'
 import { type Manifest, R01_STEPS } from '@orbit/routes'
@@ -31,6 +32,8 @@ export type ServerOptions = {
   everyMinutes: number | null
   /** How often the watcher looks at the real network. */
   watchSeconds?: number | null
+  /** What pays for everything here, for the running report. */
+  funds?: () => Promise<{ account: string; xlm: string }>
   /** Works out how much can go one way. Reads only. */
   measure?: (network: 'mainnet' | 'testnet', from: string, to: string, question: Question, maxLossBps?: number) => Promise<CapacityReport>
   /** What we sell to programs, for test money. */
@@ -46,16 +49,22 @@ export type ServerOptions = {
   trustProxy?: boolean
 }
 export type Limits = typeof LIMITS
-const LIMITS = { lapsPerSession: 5, sessionMinutes: 60, sessionsPerHour: 20, waiting: 20, lapsPerDay: 2_000, journeysWaiting: 5, journeysPerDay: 150, plansWaiting: 8, plansPerDay: 300, orbitsWaiting: 3, orbitsPerDay: 40, subscribersMost: 200, subscriptionsPerHour: 10, approvalSeconds: 120, experimentsWaiting: 5, experimentsPerDay: 200, questionsPerHour: 60, purchasesPerHour: 300, freshAnswersPerHour: 40, answerSeconds: 60 }
+const LIMITS = { lapsPerSession: 5, sessionMinutes: 60, sessionsPerHour: 20, waiting: 20, lapsPerDay: 2_000, journeysWaiting: 5, journeysPerDay: 150, plansWaiting: 8, plansPerDay: 300, orbitsWaiting: 3, orbitsPerDay: 40, subscribersMost: 200, subscriptionsPerHour: 10, approvalSeconds: 120, experimentsWaiting: 5, experimentsPerDay: 200, questionsPerHour: 60, purchasesPerHour: 300, freshAnswersPerHour: 40, answerSeconds: 60, streams: 500, streamsPerVisitor: 20 }
+/** Browsers must not guess what a file is, and must not tell others which page a visitor came from. */
+const SAFE = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' }
+/** One household has a whole range of IPv6 addresses, so the range counts as one visitor. */
+export const visitorOf = (ip: string) => (ip.includes(':') && !ip.startsWith('::ffff:') ? `${ip.split('::')[0]!.split(':').slice(0, 4).join(':')}::/64` : ip)
 const MAX_UNITS = 1_000n * 10_000_000n
 export const ID = { type: 'object', required: ['id'], properties: { id: { type: 'string', format: 'uuid' } } } as const
 
 export async function buildServer(o: ServerOptions) {
   const { store } = o
   const limits = { ...LIMITS, ...o.limits }
-  const app = Fastify({ trustProxy: o.trustProxy ?? false, bodyLimit: 4_096, forceCloseConnections: true, ajv: { customOptions: { removeAdditional: false, coerceTypes: false } } })
+  // Without a time limit, a visitor could hold a connection open for ever by sending a request very slowly.
+  const app = Fastify({ trustProxy: o.trustProxy ?? false, bodyLimit: 4_096, requestTimeout: 30_000, forceCloseConnections: true, ajv: { customOptions: { removeAdditional: false, coerceTypes: false } } })
   await app.register(swagger, { openapi: { info: { title: 'Halley', version: '0.1.0', description: 'One dollar, in permanent orbit around Stellar. If it stops, you know exactly where. Test network only.' } } })
 
+  app.addHook('onRequest', async (_request, reply) => void reply.headers(SAFE))
   const refuse = (reply: FastifyReply, status: number, code: string, message: string) => reply.code(status).send({ code, message })
   app.setErrorHandler((error: Error & { statusCode?: number; validation?: unknown }, _request, reply) => {
     if (error instanceof Conflict) return refuse(reply, 409, error.code, error.message)
@@ -113,9 +122,9 @@ export async function buildServer(o: ServerOptions) {
     },
     async (request, reply) => {
       if (!o.measure) return refuse(reply, 503, 'BUSY', 'this is switched off here')
-      const asked = (questions.get(request.ip) ?? 0) + 1
+      const asked = (questions.get(visitorOf(request.ip)) ?? 0) + 1
       if (asked > limits.questionsPerHour) return refuse(reply, 429, 'TOO_MANY_QUESTIONS', 'too many questions from here this hour')
-      questions.set(request.ip, asked)
+      questions.set(visitorOf(request.ip), asked)
       const { network, from, to, maxLossBps, ...amounts } = request.body
       let question: Question
       try {
@@ -189,9 +198,9 @@ export async function buildServer(o: ServerOptions) {
   )
 
   app.post('/v1/sessions', { schema: { summary: 'Get a short-lived pass to start laps. No account or wallet.' } }, async (request, reply) => {
-    const seen = (visits.get(request.ip) ?? 0) + 1
+    const seen = (visits.get(visitorOf(request.ip)) ?? 0) + 1
     if (seen > limits.sessionsPerHour) return refuse(reply, 429, 'TOO_MANY_SESSIONS', 'too many sessions from here this hour')
-    visits.set(request.ip, seen)
+    visits.set(visitorOf(request.ip), seen)
     const token = randomBytes(24).toString('base64url')
     await store.createSession(randomUUID(), token, limits.lapsPerSession, limits.sessionMinutes)
     return reply.code(201).send({ token, laps: limits.lapsPerSession, minutes: limits.sessionMinutes })
@@ -200,8 +209,8 @@ export async function buildServer(o: ServerOptions) {
   // Each request here can make us ask the network or the payment service, so they are counted too.
   const maySell = (request: FastifyRequest, reply: FastifyReply) => {
     if (!o.shop) return void refuse(reply, 503, 'BUSY', 'the shop is closed here')
-    const seen = (purchases.get(request.ip) ?? 0) + 1
-    purchases.set(request.ip, seen)
+    const seen = (purchases.get(visitorOf(request.ip)) ?? 0) + 1
+    purchases.set(visitorOf(request.ip), seen)
     return seen > limits.purchasesPerHour ? void refuse(reply, 429, 'TOO_MANY_PURCHASES', 'too many requests to the shop from here this hour') : o.shop
   }
   app.get('/v1/paid', { schema: { summary: 'What programs can buy here with test USDC, and how' } }, async (_request, reply) => {
@@ -346,6 +355,7 @@ export async function buildServer(o: ServerOptions) {
   })
 
   if (o.alerts) alertRoutes(app, { ...o.alerts, store, limits, refuse, sessionOf })
+  operationsRoutes(app, o)
   evidenceRoutes(app, store, refuse, o.evidence ? new Recorded(o.evidence) : undefined)
   planRoutes(app, { store, limits, refuse, sessionOf, record, wake: o.wake })
 
@@ -365,14 +375,20 @@ export async function buildServer(o: ServerOptions) {
     return (await store.bundle(request.params.id)) ?? refuse(reply, 404, 'NO_RECEIPT', 'this lap has no receipt yet')
   })
 
+  const watching = new Map<string, number>()
   app.get<{ Params: { id: string } }>('/v1/runs/:id/events', { schema: { summary: 'Live events. Send Last-Event-ID to continue where you left off.', params: ID } }, async (request, reply) => {
     const { id } = request.params
     if (!(await store.run(id))) return refuse(reply, 404, 'NO_SUCH_RUN', 'there is no such lap')
+    if (reply.raw.destroyed) return reply.hijack() // the visitor left while we were looking
+    const visitor = visitorOf(request.ip)
+    const open = watching.get(visitor) ?? 0
+    if (open >= limits.streamsPerVisitor || [...watching.values()].reduce((sum, n) => sum + n, 0) >= limits.streams) return refuse(reply, 503, 'TOO_MANY_STREAMS', 'too many live pages are open, please close one or try again soon')
+    watching.set(visitor, open + 1)
     const asked = Number(request.headers['last-event-id'] ?? -1)
     let last = Number.isSafeInteger(asked) && asked >= -1 ? asked : -1
     reply.hijack()
     const out = reply.raw
-    out.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', 'x-accel-buffering': 'no' })
+    out.writeHead(200, { ...SAFE, 'content-type': 'text/event-stream', 'cache-control': 'no-store', 'x-accel-buffering': 'no' })
 
     let again = true
     let sending = false
@@ -402,6 +418,9 @@ export async function buildServer(o: ServerOptions) {
     out.on('close', () => {
       clearInterval(beat)
       store.changes.off(id, send)
+      const left = watching.get(visitor)! - 1
+      if (left) watching.set(visitor, left)
+      else watching.delete(visitor)
     })
     await send()
   })
