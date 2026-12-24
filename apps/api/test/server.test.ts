@@ -1,12 +1,16 @@
+import { generateKeyPairSync } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
+import { createServer } from 'node:http'
 import type { FastifyInstance } from 'fastify'
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it } from 'vitest'
 import { openStore, type Store } from '@orbit/db'
-import { Halley, type RunEvent } from '@orbit/sdk'
+import { Halley, type RunEvent, readAlert } from '@orbit/sdk'
+import { sendDue } from '@orbit/alerts'
 import { NoAnswer } from '@orbit/market'
 import { labCapacity } from '@orbit/routes'
 import { PUBLIC_LAP, buildServer } from '../src/server.ts'
 
+const evidence = generateKeyPairSync('ed25519')
 let store: Store
 let app: FastifyInstance
 let woken = 0
@@ -19,10 +23,10 @@ const measure: NonNullable<Parameters<typeof buildServer>[0]['measure']> = async
 beforeAll(async () => void (store = await openStore()), 60_000)
 afterAll(() => store.close())
 beforeEach(async () => {
-  await store.db.exec('truncate crossings, runs, steps, attempts, events, outbox, leases, sessions, observations, capacity_reports, experiments')
+  await store.db.exec('truncate deliveries, seen_alerts, subscriptions, alerts, crossings, runs, steps, attempts, events, outbox, leases, sessions, observations, capacity_reports, experiments')
   woken = measured = 0
   const manifest = JSON.parse(await readFile('config/testnet/manifest.json', 'utf8'))
-  app = await buildServer({ store, manifest, wake: () => woken++, readyAccounts: () => 0, everyMinutes: 5, watchSeconds: 60, measure, limits: { questionsPerHour: 12, freshAnswersPerHour: 3, lapsPerSession: 2, sessionsPerHour: 3, waiting: 3, experimentsWaiting: 2, plansWaiting: 2 } })
+  app = await buildServer({ store, manifest, wake: () => woken++, readyAccounts: () => 0, everyMinutes: 5, watchSeconds: 60, measure, alerts: { key: evidence.privateKey, allow: { local: true } }, limits: { subscriptionsPerHour: 6, questionsPerHour: 12, freshAnswersPerHour: 3, lapsPerSession: 2, sessionsPerHour: 3, waiting: 3, experimentsWaiting: 2, plansWaiting: 2 } })
 })
 afterEach(() => app.close())
 
@@ -116,7 +120,7 @@ it('tells home, travelling, stopped and unknown apart', async () => {
 
 it('publishes its own description and hides nothing behind it', async () => {
   const paths = Object.keys((await app.inject('/v1/openapi.json')).json().paths)
-  expect(paths.sort()).toEqual(['/v1/capacity', '/v1/capacity/{id}', '/v1/comparisons', '/v1/crossings', '/v1/datasets', '/v1/datasets/{name}', '/v1/evidence/{id}', '/v1/evidence/{id}/bundle', '/v1/experiments', '/v1/experiments/{id}', '/v1/experiments/{id}/evidence', '/v1/journeys', '/v1/mirror', '/v1/paid', '/v1/paid/looks', '/v1/paid/looks/{channel}', '/v1/paid/reports', '/v1/paid/tabs/{channel}', '/v1/plans', '/v1/plans/{id}', '/v1/plans/{id}/approve', '/v1/plans/{id}/execute', '/v1/replays', '/v1/replays/{name}/fork', '/v1/runs', '/v1/runs/{id}', '/v1/runs/{id}/cancel', '/v1/runs/{id}/events', '/v1/runs/{id}/receipt', '/v1/scenarios', '/v1/sessions', '/v1/status'])
+  expect(paths.sort()).toEqual(['/v1/capacity', '/v1/capacity/{id}', '/v1/comparisons', '/v1/crossings', '/v1/datasets', '/v1/datasets/{name}', '/v1/evidence/{id}', '/v1/evidence/{id}/bundle', '/v1/experiments', '/v1/experiments/{id}', '/v1/experiments/{id}/evidence', '/v1/incidents', '/v1/journeys', '/v1/mirror', '/v1/paid', '/v1/paid/looks', '/v1/paid/looks/{channel}', '/v1/paid/reports', '/v1/paid/tabs/{channel}', '/v1/plans', '/v1/plans/{id}', '/v1/plans/{id}/approve', '/v1/plans/{id}/execute', '/v1/replays', '/v1/replays/{name}/fork', '/v1/runs', '/v1/runs/{id}', '/v1/runs/{id}/cancel', '/v1/runs/{id}/events', '/v1/runs/{id}/receipt', '/v1/scenarios', '/v1/sessions', '/v1/status', '/v1/subscriptions', '/v1/subscriptions/{id}', '/v1/subscriptions/{id}/seen'])
   expect((await app.inject('/v1/runs/00000000-0000-4000-8000-000000000000/receipt')).statusCode).toBe(404)
   expect((await app.inject('/v1/runs/not-an-id')).statusCode).toBe(400)
 })
@@ -271,4 +275,46 @@ it('cancels your own lap before it starts, and nobody else\'s', async () => {
   expect((await post(`/v1/runs/${id}/cancel`, theirs)).statusCode).toBe(409)
   expect((await post(`/v1/runs/${id}/cancel`, mine)).json()).toEqual({ cancelled: 'closed' })
   expect((await app.inject(`/v1/runs/${id}`)).json().state).toBe('BLOCKED')
+})
+
+it('signs up an address that repeats the word, tells it once, and forgets it when asked', async () => {
+  const heard: { id: string; body: any }[] = []
+  let honest = true
+  const key = evidence.publicKey.export({ type: 'spki', format: 'der' }).toString('base64')
+  const listener = createServer(async (request, answer) => {
+    let body = ''
+    for await (const chunk of request) body += chunk
+    const { id, message } = await readAlert(request.headers, body, key)
+    if (message.type !== 'hello') heard.push({ id, body: message })
+    answer.end(JSON.stringify({ challenge: message.type === 'hello' && honest ? message.challenge : 'no' }))
+  })
+  await new Promise<void>(done => listener.listen(0, '127.0.0.1', done))
+  try {
+    const url = `http://127.0.0.1:${(listener.address() as { port: number }).port}/alerts`
+    const token = await session()
+    honest = false
+    expect((await post('/v1/subscriptions', token, { url })).json().code).toBe('ADDRESS_NOT_CONFIRMED')
+    honest = true
+    for (const bad of ['http://10.0.0.1/', 'https://127.0.0.1/', 'https://localhost/', 'https://[::1]/', 'ftp://x']) expect((await post('/v1/subscriptions', token, { url: bad })).json().code).toBe('ADDRESS_NOT_CONFIRMED')
+    expect((await post('/v1/subscriptions', token, { url })).statusCode).toBe(429)
+    expect((await post('/v1/subscriptions', 'nobody', { url })).statusCode).toBe(401)
+    const id = '00000000-0000-4000-8000-000000000009'
+    await store.alerts.subscribe(id, 'secret', url, 'testnet')
+
+    const signal = { key: 'testnet/R01', network: 'testnet', place: 'The public dollar', size: '1', severity: 'stopped', title: 'It stopped', detail: {} }
+    for (const good of [false, false, null, true, true]) await store.alerts.apply([{ ...signal, good }, { ...signal, key: 'mainnet/R02', network: 'mainnet', good }])
+    await sendDue(store, evidence.privateKey, { local: true })
+    await sendDue(store, evidence.privateKey, { local: true })
+    expect(heard.map(h => h.body.what).sort()).toEqual(['over', 'started'])
+    const { incidents } = (await app.inject('/v1/incidents?open=false&network=testnet')).json()
+    expect(incidents).toMatchObject([{ key: 'testnet/R01', title: 'It stopped' }])
+    expect((await app.inject('/v1/incidents?open=true')).json()).toEqual({ incidents: [] })
+    expect((await app.inject(`/v1/subscriptions/${id}`)).statusCode).toBe(404)
+    const own = { headers: { authorization: 'Bearer secret' } }
+    expect((await app.inject({ url: `/v1/subscriptions/${id}`, ...own })).json().deliveries.map((d: { state: string }) => d.state)).toEqual(['sent', 'sent'])
+    expect((await app.inject({ method: 'DELETE', url: `/v1/subscriptions/${id}`, ...own })).json()).toEqual({ forgotten: true })
+    expect((await app.inject({ url: `/v1/subscriptions/${id}`, ...own })).statusCode).toBe(404)
+  } finally {
+    listener.close()
+  }
 })
