@@ -37,7 +37,12 @@ async function kill() {
   server!.kill('SIGKILL')
   await gone
 }
-const send = async () => (await Promise.all(Array.from({ length: laps }, () => halley.startLap('1')))).map(r => r.id)
+/** Waits until the next dollars can leave at once, so that the trouble meets them on their way. Each time as a new visitor. */
+async function send(many = laps) {
+  for (const until = Date.now() + 300_000; (await halley.status()).readyAccounts < Math.min(many, 3); await sleep(500)) if (Date.now() > until) throw new Error('no accounts were made ready')
+  const visitor = new Halley(url)
+  return (await Promise.all(Array.from({ length: many }, () => visitor.startLap('1')))).map(r => r.id)
+}
 async function finished(ids: string[]): Promise<RunState[]> {
   for (const until = Date.now() + 600_000; Date.now() < until; await sleep(1_000)) {
     const states = await Promise.all(ids.map(async id => (await halley.run(id)).state)).catch(() => [])
@@ -51,11 +56,13 @@ const ids: string[] = []
 const rounds: object[] = []
 await rm(CUT, { force: true })
 if (!existsSync('apps/api/src/main.ts')) throw new Error('run this from the main folder')
+// Whatever goes wrong here, its server must not be left running.
+process.on('exit', () => server?.kill('SIGKILL'))
 await start()
 for (let n = 1; n <= Number(values.kills); n++) {
   const mine = await send()
   ids.push(...mine)
-  const after = 2 + Math.random() * 28
+  const after = 1 + Math.random() * 24
   await sleep(after * 1_000)
   await kill()
   const ready = await start()
@@ -72,7 +79,9 @@ for (const seconds of values.cuts.split(',').filter(Boolean).map(Number)) {
   await rm(CUT)
   const ended = count(await finished(mine))
   // Then one more dollar, to see that it needs nobody's help.
-  const [again] = await finished([(await halley.startLap('1')).id].map(id => (ids.push(id), id)))
+  const next = await send(1)
+  ids.push(...next)
+  const [again] = await finished(next)
   rounds.push({ trouble: `no internet for ${seconds} s`, laps: ended, nextLap: again })
   console.log(`no internet for ${seconds} s.`, ended, `The next dollar: ${again}`)
 }
