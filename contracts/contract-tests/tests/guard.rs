@@ -26,7 +26,7 @@ struct Lab {
 }
 
 impl Lab {
-    /// Section 7.3: shallow pool A, deep pool B, separate return pool C.
+    /// Shallow pool A, deep pool B, separate return pool C.
     fn new() -> Lab {
         let env = Env::default();
         env.mock_all_auths();

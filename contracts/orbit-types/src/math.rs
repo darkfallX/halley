@@ -78,7 +78,7 @@ mod tests {
 
     #[test]
     fn matches_every_value_in_the_fixed_test_case() {
-        // Section 7.3: (input units, pool A output, pool B output) in base units.
+        // (Input units, pool A output, pool B output) in base units.
         for (units, a, b) in [
             (1, 9_969_900, 9_969_990),
             (100, 996_006_981, 996_900_609),

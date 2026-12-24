@@ -7,7 +7,7 @@ import type { FeedKeeper } from './upkeep.ts'
 import { REASONS_GUARD } from './reasons.ts'
 
 export const R01_STEPS = ['out', 'home', 'refusal']
-/** Section 7.3: this much through the shallow pool must always be refused. */
+/** This much through the shallow pool must always be refused. */
 const TOO_MUCH = 100_000_000_000n
 
 type Leg = { name: string; route: string; venue: string; venueName: string; tokenIn: string; tokenOut: string; revision: number }
