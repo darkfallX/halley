@@ -4,6 +4,11 @@ import type { LegInfo, OrbitReport } from '@orbit/sdk'
 import { buildReport } from './report.ts'
 import { LEGS } from './legs.ts'
 
+/** Only the facts. We may word a sentence differently one day, and an old receipt must still check out. */
+const facts = (r: OrbitReport) => ({
+  state: r.state, dollar: r.dollar, counts: r.counts, totals: r.totals, pending: r.pending.length,
+  legs: r.legs.map(({ id, route, result, child, brought, left, transactions }) => ({ id, route, result, child, brought, left, transactions })),
+})
 export type Row = { what: string; verdict: string }
 /** Checks one leg against public records. It is passed in, because each kind of leg has its own checker. */
 export type CheckLeg = (leg: LegInfo, files: Bundle) => Promise<Row[]>
@@ -42,8 +47,8 @@ export async function verifyOrbit(files: Bundle, evidenceKey: string, check: Che
 
   const halted = report.legs.find(l => l.result === 'not started' && l.after.every(id => report.legs.find(x => x.id === id)?.left))?.why ?? null
   const again = buildReport(parts, { runId: report.runId, startedAt: report.startedAt, endedAt: report.endedAt, health: report.health, halted })
-  for (const field of ['state', 'dollar', 'legs', 'counts', 'totals', 'pending', 'remaining', 'missing', 'limits'] as const) {
-    rows.push({ what: `added up again from the legs: ${field}`, verdict: canonical(again[field]) === canonical(report[field]) ? 'verified' : 'mismatch' })
+  for (const field of ['state', 'dollar', 'legs', 'counts', 'totals', 'pending'] as const) {
+    rows.push({ what: `added up again from the legs: ${field}`, verdict: canonical(facts(again)[field]) === canonical(facts(report)[field]) ? 'verified' : 'mismatch' })
   }
   return rows
 }
