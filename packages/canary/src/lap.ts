@@ -26,7 +26,6 @@ export async function fly(f: Flight): Promise<Lap> {
   const { rail, signer, books, campaign, trust, grants, manifest, evidence, plan, clock = Date.now } = f
   if (rail.network !== plan.network || signer.network !== plan.network) throw new Denied([{ rule: 'network', why: 'the plan, the signer and the connection are not for the same network' }])
   const before = await rail.holdings(plan.account)
-  const bytes = write(plan)
   const id = planDigest(plan)
   // Checking the limits and setting the money aside is one step, so two programs cannot both take the last of it.
   books.write(clock(), state => {
@@ -36,7 +35,7 @@ export async function fly(f: Flight): Promise<Lap> {
   })
   let signed
   try {
-    signed = signer.sign({ bytes, plan, campaign, grants, now: clock() })
+    signed = signer.sign({ bytes: write(plan), plan, campaign, grants, now: clock() })
   } catch (error) {
     books.move(clock(), id, 'expired') // never signed, so it can never happen
     throw error
