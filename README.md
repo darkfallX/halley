@@ -9,8 +9,8 @@ Halley sends a dollar through exchanges on Stellar and expects it back. Every la
 |---|---|
 | A dollar goes round and comes home, about 23 seconds a lap | A web page and a public link |
 | Laps run by themselves on a schedule | Alerts sent to people |
-| When we broke a pool in secret, Halley named the right one 13 seconds later | A private transfer (R07) |
-| Seven trips through real apps, with test money: Soroswap, Blend, Circle's bridge to Arc and back, x402, MPP, OpenZeppelin smart accounts, and Stellar's own exchange | One journey that joins all the trips together |
+| When we broke a pool in secret, Halley named the right one 13 seconds later | One journey that joins all the trips together |
+| Eight trips through real apps, with test money: Soroswap, Blend, Circle's bridge to Arc and back, x402, MPP, OpenZeppelin's private token and smart accounts, and Stellar's own exchange | |
 | Another contract reads the result, and refused to trade while the dollar was stuck | |
 | Receipts checked against Stellar's own records | |
 | Watches the real Stellar network and works out what would happen to a real dollar, sending nothing | |
@@ -28,6 +28,7 @@ Halley sends a dollar through exchanges on Stellar and expects it back. Every la
 | R04 | Lend, and take it all back | Blend |
 | R05 | Leave for another network and come home | Circle CCTP, Arc |
 | R06 | A program buys a report and live readings. It cannot underpay, or be charged twice | x402, MPP, Stellar's payment channel |
+| R07 | Pay someone without showing how much, then show one chosen reader | OpenZeppelin's private token (a preview) |
 | R08 | An agent gets a spending limit, and a lost phone is replaced | OpenZeppelin smart accounts, smart-account-kit |
 | R09 | Who may hold a restricted asset, and who can get out | Stellar's asset controls. Ondo, Etherfuse and Franklin Templeton funds, read-only |
 
@@ -35,7 +36,7 @@ Halley sends a dollar through exchanges on Stellar and expects it back. Every la
 Needs Node 22.18 or newer and pnpm 10.
 
 ```sh
-pnpm install
+pnpm install          # compiles one library, which is published as source only. See pnpm-workspace.yaml
 pnpm orbit mirror     # what would happen to a real dollar right now. Sends nothing
 pnpm orbit capacity --from USDC --to EURC --amount 2500     # how much could safely go right now. Sends nothing
 pnpm orbit replay --dataset february     # a real incident, and what each safety rule would have said. Needs no network

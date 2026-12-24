@@ -9,6 +9,7 @@
     "@orbit/domain": "workspace:*",
     "@orbit/evidence": "workspace:*",
     "@orbit/metered": "workspace:*",
+    "@orbit/private": "workspace:*",
     "@orbit/mirror": "workspace:*",
     "@orbit/routes": "workspace:*",
     "@orbit/sdk": "workspace:*",

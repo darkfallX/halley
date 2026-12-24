@@ -34,11 +34,29 @@ export class Trip {
   readonly limits: string[] = []
   readonly #info: JourneyInfo
   readonly #startedAt = new Date().toISOString()
+  readonly #secrets: string[] = []
+  /** How often something secret was about to be written down. */
+  leaks = 0
 
   constructor(o: { chain: Chain; store: Store; manifest: Manifest; id: string; info: JourneyInfo }) {
     ;({ chain: this.chain, store: this.store, manifest: this.manifest, id: this.id } = o)
     this.#info = o.info
     this.steps = o.info.steps.map(s => ({ ...s, result: 'not reached', protectedBy: null, facts: {}, checks: [], tx: null, why: null }))
+  }
+
+  /** From now on these can never be written in a report, an event or an error, whatever the code tries. */
+  keepSecret(...secrets: string[]) {
+    this.#secrets.push(...secrets)
+  }
+  clean<T>(said: T): T {
+    if (!this.#secrets.length || said === undefined) return said
+    let written = JSON.stringify(said)
+    for (const secret of this.#secrets) {
+      if (!written.includes(secret)) continue
+      this.leaks++
+      written = written.replaceAll(secret, '[secret]')
+    }
+    return JSON.parse(written) as T
   }
 
   /** Runs the next step. Steps must be taken in order, and by name, so that a report cannot be mislabelled. */
@@ -52,13 +70,14 @@ export class Trip {
       return answer
     } catch (error) {
       this.steps[seq].result = 'failed'
-      this.steps[seq].why = plainError(error)
+      this.steps[seq].why = this.clean(plainError(error))
       await step.giveUp(this.steps[seq].why)
       throw error
     }
   }
 
   async finish(problem: unknown): Promise<JourneyReport> {
+    if (this.leaks) problem ??= new Error('something secret was about to be written down. It was blocked')
     for (const [seq, s] of this.steps.entries()) if (s.result === 'not reached') await this.store.moveStep(this.id, seq, 'CANCELLED', { why: 'an earlier step did not work' })
     await this.store.moveRun(this.id, 'RECONCILING')
     // A payment we lost sight of must be looked up, never written off.
@@ -74,7 +93,7 @@ export class Trip {
       missing: this.steps.filter(s => s.result === 'not possible here').map(s => `${s.what}: ${s.why}`),
       steps: this.steps,
       limits: this.limits,
-      problem: problem ? `${problem instanceof AppFault || problem instanceof Refused ? '' : 'On our side: '}${plainError(problem)}` : null,
+      problem: problem ? `${problem instanceof AppFault || problem instanceof Refused ? '' : 'On our side: '}${this.clean(plainError(problem))}` : null,
     }
     if (!lost) await this.store.release(this.id)
     await this.store.moveRun(this.id, state, { missing: report.missing.length, problem: report.problem })
@@ -94,7 +113,7 @@ export class Step {
     this.#out = out
   }
   #move(to: Parameters<Store['moveStep']>[2], body: Record<string, unknown> = {}) {
-    return this.#trip.store.moveStep(this.#trip.id, this.#seq, to, body)
+    return this.#trip.store.moveStep(this.#trip.id, this.#seq, to, this.#trip.clean(body))
   }
 
   /** The transaction this step ended in, if it has one yet. */
@@ -114,13 +133,13 @@ export class Step {
     this.#state = 'priced'
   }
   note(facts: Record<string, unknown>) {
-    Object.assign(this.#out.facts, text(facts))
+    Object.assign(this.#out.facts, this.#trip.clean(text(facts)))
   }
 
   /** A check that fails stops the trip: going on would mean building on something untrue. */
   check(what: string, expected: unknown, found: unknown, proof: Proof) {
     const [a, b] = [String(expected), String(found)]
-    this.#out.checks.push({ what, expected: a, found: b, ok: a === b, proof })
+    this.#out.checks.push(this.#trip.clean({ what, expected: a, found: b, ok: a === b, proof }))
     if (a !== b) throw new AppFault(`${what}: expected ${a}, found ${b}`)
   }
 
@@ -139,6 +158,7 @@ export class Step {
     this.check('the reason Stellar gave', reason, (await this.#trip.chain.failureNames(outcome.hash)).join(), 'failed on-chain')
     this.check('nothing moved except the network fee', o.watch.map(() => 0n).join(), changed.join(), 'read')
     this.#close('refused, as it should be')
+    return outcome
   }
 
   async #transact(o: Send, mayFail: boolean) {

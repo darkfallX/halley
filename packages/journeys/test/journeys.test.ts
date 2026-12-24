@@ -18,7 +18,7 @@ const me = Keypair.random().publicKey()
 const answer = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 
 it('says what each trip does, step by step, with no step named twice', () => {
-  expect(JOURNEYS.map(j => j.id)).toEqual(['R02', 'R03', 'R04', 'R05', 'R06', 'R08', 'R09'])
+  expect(JOURNEYS.map(j => j.id)).toEqual(['R02', 'R03', 'R04', 'R05', 'R06', 'R07', 'R08', 'R09'])
   for (const j of JOURNEYS) expect(new Set(j.steps.map(s => s.name)).size, j.id).toBe(j.steps.length)
 })
 
@@ -54,6 +54,28 @@ it('never writes off a payment it lost sight of', async () => {
   const problem = await trip.step('one', step => step.handOver({ to: 'someone', protectedBy: 'x', order: {}, watch: [], work: async () => ({ hash: 'h' }) })).catch(e => e)
   expect((await trip.finish(problem)).state).toBe('RECOVERY_REQUIRED')
   expect(await store.lease('ACCOUNT', 'someone else', 60)).toBeNull() // and its account stays taken
+})
+
+it('cannot write a secret down, not in a fact, a check, an event or an error', async () => {
+  const trip = await run()
+  trip.keepSecret('4.1234567', 'abcdef99')
+  const problem = await trip.step('one', async step => {
+    await step.see({ arrived: '4.1234567' })
+    step.check('key', 'x', 'x abcdef99', 'read')
+  }).catch(e => e)
+  const report = await trip.finish(problem)
+  const everything = JSON.stringify([report, await store.events('r'), await store.run('r')])
+  expect(everything).not.toMatch(/4\.1234567|abcdef99/)
+  expect(everything).toContain('[secret]')
+  expect(trip.leaks).toBeGreaterThan(0)
+})
+
+it('does not call a trip finished when a secret was nearly written down', async () => {
+  const trip = await run()
+  trip.keepSecret('4.1234567')
+  await trip.step('one', step => step.see({ arrived: '4.1234567' }))
+  await trip.step('two', async () => {})
+  expect(await trip.finish(null)).toMatchObject({ state: 'FAILED', problem: expect.stringContaining('It was blocked') })
 })
 
 it('gives its accounts back when it is done, so the next trip need not wait', async () => {

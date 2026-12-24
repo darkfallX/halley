@@ -117,6 +117,14 @@ export class Chain {
     return rpc.assembleTransaction(draft, { ...answer, transactionData: withRoom(answer.transactionData) }).build()
   }
 
+  /** For a test: the same call in a new transaction, without asking the network first whether it would work. */
+  async repeat(source: string, before: Transaction) {
+    const was = before.toEnvelope()
+    if (was.type !== 'envelopeTypeTx' || was.v1.tx.ext.type !== 'sorobanData') throw new Error('only a contract call can be repeated')
+    const fresh = this.#builder(await this.#account(source))
+    return fresh.addOperation(was.v1.tx.operations[0]!).setSorobanData(was.v1.tx.ext.sorobanData).build()
+  }
+
   /** Ordinary Stellar operations, not signed yet. They run without a contract, so there is nothing to simulate. */
   async draft(source: string, operations: xdr.Operation[]) {
     const builder = this.#builder(await this.#account(source))
