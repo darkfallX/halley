@@ -12,11 +12,12 @@ import { runExperiment, checkExperiment } from './experiment.ts'
 import { finishCrossings } from '@orbit/journeys'
 import { loadKeys } from '@orbit/keys'
 import { checkJourney, runTrip } from './journey.ts'
+import { runOwnPlan } from './plan.ts'
 import { history, playHistory } from './history.ts'
 
 const { positionals, values } = parseArgs({
   allowPositionals: true,
-  options: { amount: { type: 'string' }, bundle: { type: 'string' }, server: { type: 'string', default: 'http://127.0.0.1:8787' }, route: { type: 'string' }, 'read-only': { type: 'boolean' }, json: { type: 'boolean' }, from: { type: 'string' }, to: { type: 'string' }, receive: { type: 'string' }, scenario: { type: 'string' }, amounts: { type: 'string' }, lab: { type: 'boolean' }, dataset: { type: 'string' }, speed: { type: 'string' }, delay: { type: 'string' }, sample: { type: 'string' } },
+  options: { amount: { type: 'string' }, bundle: { type: 'string' }, server: { type: 'string', default: 'http://127.0.0.1:8787' }, route: { type: 'string' }, 'read-only': { type: 'boolean' }, json: { type: 'boolean' }, from: { type: 'string' }, to: { type: 'string' }, receive: { type: 'string' }, scenario: { type: 'string' }, amounts: { type: 'string' }, lab: { type: 'boolean' }, dataset: { type: 'string' }, speed: { type: 'string' }, delay: { type: 'string' }, sample: { type: 'string' }, moment: { type: 'string' }, first: { type: 'string' }, place: { type: 'string' }, yes: { type: 'boolean' } },
 })
 const manifest: Manifest = JSON.parse(await readFile('config/testnet/manifest.json', 'utf8'))
 
@@ -30,9 +31,10 @@ else if (positionals[0] === 'experiment' && positionals[1] === 'verify') await c
 else if (positionals[0] === 'experiment') await runExperiment(new Halley(values.server), values.scenario).catch(plainly)
 else if (positionals[0] === 'journey' && positionals[1] === 'verify') await checkJourney(values.bundle, manifest).catch(plainly)
 else if (positionals[0] === 'journey') await runTrip(new Halley(values.server), values.route).catch(plainly)
+else if (positionals[0] === 'plan') await runOwnPlan(new Halley(values.server), values).catch(plainly)
 else if (positionals[0] === 'crossings') await crossings().catch(plainly)
 else if (positionals[0] === 'reconcile') await reconcile()
-else console.log('Usage:\n  pnpm orbit run [--amount 1] [--server URL]\n  pnpm orbit verify --bundle evidence/<run>\n  pnpm orbit mirror [--route R02] [--json]   (looks at the real network, sends nothing)\n  pnpm orbit capacity [--from USDC --to EURC] [--amount 2500] [--receive 1000]   (how much can safely go. Real network, sends nothing)\n  pnpm orbit capacity --lab [--from ODUSD --to ODEUR]   (the same for our own test pools)\n  pnpm orbit capacity --scenario depth-v1 [--amounts 1,10000]   (a fixed test case. Needs no network)\n  pnpm orbit replay --dataset february|august [--speed 60]   (real incidents, second by second. Needs no network)\n  pnpm orbit history verify --dataset february   (checks our record against the original ledgers)\n  pnpm orbit experiment [--scenario poor-execution]   (breaks something on purpose, on test contracts made just for it)\n  pnpm orbit experiment verify --bundle evidence/experiments/<name>\n  pnpm orbit journey [--route R03]   (sends a test dollar through a real app)\n  pnpm orbit journey verify --bundle evidence/journeys/<route>\n  pnpm orbit crossings   (every dollar sent to another network, and whether it arrived)\n  pnpm orbit reconcile   (only while the server is stopped)')
+else console.log('Usage:\n  pnpm orbit run [--amount 1] [--server URL]\n  pnpm orbit verify --bundle evidence/<run>\n  pnpm orbit mirror [--route R02] [--json]   (looks at the real network, sends nothing)\n  pnpm orbit capacity [--from USDC --to EURC] [--amount 2500] [--receive 1000]   (how much can safely go. Real network, sends nothing)\n  pnpm orbit capacity --lab [--from ODUSD --to ODEUR]   (the same for our own test pools)\n  pnpm orbit capacity --scenario depth-v1 [--amounts 1,10000]   (a fixed test case. Needs no network)\n  pnpm orbit replay --dataset february|august [--speed 60]   (real incidents, second by second. Needs no network)\n  pnpm orbit history verify --dataset february   (checks our record against the original ledgers)\n  pnpm orbit experiment [--scenario poor-execution]   (breaks something on purpose, on test contracts made just for it)\n  pnpm orbit experiment verify --bundle evidence/experiments/<name>\n  pnpm orbit plan [--from USDC --to XLM --amount 100]   (rebuilds real offers on test pools, asks our guard, and trades only what you approve)\n  pnpm orbit plan --dataset february --moment empty-market   (the same, for a moment from an incident)\n  pnpm orbit journey [--route R03]   (sends a test dollar through a real app)\n  pnpm orbit journey verify --bundle evidence/journeys/<route>\n  pnpm orbit crossings   (every dollar sent to another network, and whether it arrived)\n  pnpm orbit reconcile   (only while the server is stopped)')
 
 /** Does exactly what a visitor's browser does, through the same public API. */
 async function run() {
