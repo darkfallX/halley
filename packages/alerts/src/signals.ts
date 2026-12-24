@@ -27,6 +27,12 @@ export function signals(status: Status, mirror: Mirror, o: { upSeconds: number; 
       detail: { lastResult: status.lastLap?.createdAt ?? null, expectedEveryMinutes: status.everyMinutes },
     })
   }
+  found.push({
+    key: 'halley/hold', network: 'halley', place: 'Our own books', size: null, severity: 'stopped',
+    good: !status.onHold,
+    title: status.onHold ? `Laps are on hold, because money did not add up: ${status.onHold.why}` : 'Every balance matches its receipt',
+    detail: { run: status.onHold?.run ?? null, since: status.onHold?.since ?? null },
+  })
   if (o.watchSeconds) {
     found.push({
       key: 'halley/watcher', network: 'halley', place: 'Our view of the real network', size: null, severity: 'lost sight',

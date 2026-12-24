@@ -93,7 +93,8 @@ const status = (o: Partial<Status>) => ({ network: 'testnet', dollar: 'home', tr
 const mirror = (o: Partial<Mirror>) => ({ latest: null, digest: null, current: true, routes: [], looks: 0, since: null, events: {}, ...o }) as unknown as Mirror
 const good = (s: Status, m: Mirror, upSeconds = 10_000) => Object.fromEntries(signals(s, m, { upSeconds, watchSeconds: 60 }).map(x => [x.key, x.good]))
 it('tells a route that stopped apart from us losing sight', () => {
-  expect(good(status({}), mirror({}))).toEqual({ 'testnet/R01': true, 'halley/laps': true, 'halley/watcher': true })
+  expect(good(status({}), mirror({}))).toEqual({ 'halley/hold': true, 'testnet/R01': true, 'halley/laps': true, 'halley/watcher': true })
+  expect(good(status({ onHold: { run: 'r', why: 'one unit is missing', since: '' } }), mirror({}))).toMatchObject({ 'halley/hold': false, 'testnet/R01': true })
   expect(good(status({ dollar: 'stopped' }), mirror({}))).toMatchObject({ 'testnet/R01': false, 'halley/laps': true })
   const blind = [status({ dollar: 'unknown', lastLap: null }), mirror({ current: false, routes: [{ route: 'R02', name: 'x', amount: '10000000', now: 'stale', confirmed: 'unknown' }] })] as const
   expect(good(...blind)).toEqual({ 'testnet/R01': null, 'halley/laps': false, 'halley/watcher': false, 'mainnet/R02/10000000': null })
