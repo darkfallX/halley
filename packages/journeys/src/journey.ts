@@ -25,4 +25,9 @@ export type Kit = {
   real: ReadOnlyNetwork
   coins: KnownCoin[]
 }
-export type Journey = JourneyInfo & { run: (trip: Trip, kit: Kit) => Promise<void> }
+export type Journey = JourneyInfo & {
+  run: (trip: Trip, kit: Kit) => Promise<void>
+  /** An extra last step, taken only when the dollar came from another trip and has to go back to its account. */
+  giveBack?: JourneyInfo['steps'][number]
+}
+export const stepsOf = (j: Journey, carrying: boolean) => (carrying && j.giveBack ? [...j.steps, j.giveBack] : j.steps)
