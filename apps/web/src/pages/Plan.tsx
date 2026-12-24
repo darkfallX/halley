@@ -3,7 +3,7 @@ import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { halley, plainly, sentence, useLoad, useNow } from '../lib/api.ts'
 import { brief, coins } from '../lib/format.ts'
-import { Trouble, Waiting } from '../parts/States.tsx'
+import { NotHere, Trouble, Waiting } from '../parts/States.tsx'
 import { Timeline } from '../parts/Timeline.tsx'
 import { useSky } from '../sky/Sky.tsx'
 
@@ -13,7 +13,7 @@ const over = (p: PlanData | null) => !!p && ['as expected', 'not as expected', '
 export default function Plan() {
   const { id = '' } = useParams()
   const [finished, setFinished] = useState(false)
-  const { data: plan, error, again } = useLoad(
+  const load = useLoad(
     async () => {
       const p = await halley.plan(id)
       setFinished(over(p))
@@ -22,6 +22,7 @@ export default function Plan() {
     finished ? null : 1_500,
     id,
   )
+  const { data: plan, error, again } = load
   const [doing, setDoing] = useState<{ busy: string | null; error: string | null }>({ busy: null, error: null })
   const lead = useRef<HTMLDivElement>(null)
   const chosen = plan?.offers.find(o => o.place === (plan.approval?.place ?? plan.report?.plan?.choice?.place))
@@ -42,7 +43,7 @@ export default function Plan() {
     <main className="page">
       <section className="lead">
         <div ref={lead}>
-          {error && !plan ? <><h1>We cannot find it.</h1><Trouble again={again}>{error}</Trouble></> : !plan ? <><h1>Your plan.</h1><Waiting>Looking for it</Waiting></> : <Head plan={plan} chosen={chosen} act={act} busy={doing.busy} />}
+          {error && !plan ? <NotHere of={load} what="plan"><Link className="b" to="/size">Make a new one</Link></NotHere> : !plan ? <><h1>Your plan.</h1><Waiting>Looking for it</Waiting></> : <Head plan={plan} chosen={chosen} act={act} busy={doing.busy} />}
           {doing.error && <Trouble>{doing.error}</Trouble>}
         </div>
       </section>
