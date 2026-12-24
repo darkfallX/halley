@@ -56,6 +56,47 @@ export type JourneyReport = {
 /** How one route has done lately, whoever ran it. `seconds` is the usual time of the trips that finished. */
 export type RouteHistory = { route: string; name: string; tried: number; completed: number; seconds: number | null; lastCompleted: string | null; runs: { id: string; state: RunState; at: string; seconds: number }[] }
 
+/** `n` is how many were measured. Null when there were none. */
+export type Times = { n: number; p50: number; p95: number; worst: number } | null
+/** How everything has been running, straight from its own records. */
+export type Operations = {
+  from: string
+  to: string
+  hours: number
+  laps: {
+    everyMinutes: number | null
+    /** Time slots that have passed, whether or not a lap was started in them. */
+    due: number
+    started: number
+    home: number
+    /** The route itself said no. */
+    stopped: number
+    ourFault: number
+    travelling: number
+    /** Slots in which no lap began, because nothing of ours was running. */
+    skipped: { from: string; to: string; laps: number }[]
+    /** Every lap that did not get home. None is left out. */
+    failures: { id: string; at: string; whose: 'route' | 'ours'; why: string }[]
+    seconds: Times
+  }
+  /** From sending a transaction to a definite answer, in seconds. Every route is in here. */
+  settling: Times
+  /** In units of 0.0000001 XLM (fees) and 0.0000001 test dollars (lost on the way). Public laps only. */
+  cost: { laps: number; feesTotal: string; feesPerLap: string | null; lostTotal: string; lostPerLap: string | null }
+  transactions: { sent: number; landed: number; failed: number; expired: number; waiting: number; oldestWaitingSeconds: number | null }
+  /** Runs of every kind that a stopped worker left part way, and how they were closed. */
+  recovered: { id: string; route: string; at: string; closedAs: string }[]
+  crossings: { began: number; arrived: number; onTheWay: number; oldestOnTheWaySeconds: number | null }
+  watcher: { looks: number; withProblems: number; longestGapSeconds: number | null }
+  /** `noticedAfter` is the time from the end of the lap that stopped to the alert. */
+  alerts: { key: string; title: string; started: string; ended: string | null; noticedAfter: number | null }[]
+  upSeconds: number
+  readyAccounts: number
+  /** What pays for all this, in units of 0.0000001 XLM. Null when we could not look. */
+  funds: { account: string; xlm: string } | null
+}
+export type Ready = { ready: boolean; problems: string[]; settingUp: Status['settingUp']; upSeconds: number }
+
 /** One thing we keep an eye on. `good: null` means that we cannot tell. */
 export type Signal = { key: string; network: 'testnet' | 'mainnet' | 'halley'; place: string; size: string | null; severity: 'stopped' | 'would stop' | 'lost sight'; good: boolean | null; title: string; detail: Record<string, unknown> }
 /** `halley` incidents are about us, not about Stellar or any app on it. */
@@ -445,6 +486,8 @@ export class Halley {
   replay = (dataset: string, delay = 5) => this.#send<{ replay: Replay; scenarios: ReplayMoment[]; losses: Loss[] }>('/v1/replays', { dataset, delay })
   /** How every route has done lately. */
   routes = async () => (await this.#get<{ routes: RouteHistory[] }>('/v1/routes')).routes
+  /** How the laps have been running since then: due, home, failed, how long and what it cost. */
+  operations = (since: { hours: number } | { from: string } = { hours: 24 }) => this.#get<Operations>(`/v1/operations?${new URLSearchParams(Object.fromEntries(Object.entries(since).map(([k, v]) => [k, String(v)])))}`)
   comparisons = async () => (await this.#get<{ comparisons: Comparison[] }>('/v1/comparisons')).comparisons
 
   incidents = async (o: { open?: boolean; network?: Signal['network'] } = {}) =>
