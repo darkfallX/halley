@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { canMoveRun, canMoveStep, canonical, constantProductOut, digest, formatUnits, lapResult, mulDivCeil, parseAtoms, parseUnits } from '../src/index.ts'
+import {
+  canMoveRun,
+  canMoveStep,
+  canonical,
+  constantProductOut,
+  digest,
+  formatUnits,
+  lapResult,
+  mulDivCeil,
+  parseAtoms,
+  parseUnits,
+} from '../src/index.ts'
 
 const u = (n: string) => parseUnits(n, 7)
 
