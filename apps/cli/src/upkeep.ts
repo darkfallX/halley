@@ -29,6 +29,18 @@ export async function restoreFrom(file?: string) {
   console.log('Next, run: pnpm orbit reconcile')
 }
 
+/** After a person has found out why money did not add up. Needs the server stopped. */
+export async function resumeLaps() {
+  const store = await openStore(DATABASE)
+  try {
+    const held = await store.held('R01')
+    if (held) await store.resume('R01')
+    console.log(held ? `Laps may leave again. They were on hold since ${time(held.since)}, because ${held.why}. Lap ${held.run}.` : 'Laps are not on hold.')
+  } finally {
+    await store.close()
+  }
+}
+
 /** How the laps have been running. Written so that a bad day looks like a bad day. */
 export async function showOperations(halley: Halley, o: { hours?: string; since?: string; out?: string }) {
   const report = await halley.operations(o.since ? { from: new Date(o.since).toISOString() } : { hours: Number(o.hours ?? 24) })
