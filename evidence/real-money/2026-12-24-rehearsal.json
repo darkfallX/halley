@@ -1,0 +1,503 @@
+{
+  "what": "A rehearsal of one real-money lap. Nothing was signed or sent, and it gives no permission to do so.",
+  "at": "2026-12-24T17:13:08.660Z",
+  "signed": false,
+  "sent": false,
+  "code": {
+    "commit": "3b46f50693a24ab9cc53f5b623ce498a9d346665",
+    "changedSince": false
+  },
+  "network": {
+    "name": "mainnet",
+    "passphrase": "Public Global Stellar Network ; September 2015"
+  },
+  "coins": {
+    "USDC": {
+      "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+      "decimals": 7
+    },
+    "EURC": {
+      "issuer": "GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2",
+      "decimals": 7
+    },
+    "XLM": {
+      "issuer": null,
+      "decimals": 7
+    }
+  },
+  "fingerprints": {
+    "manifest": "78bd09ec0bef8754ddc6a2949ee54a0b4e31346e478dcdd72033802ce42e7a67",
+    "campaign": "20aba1c8290498d1c4e7d22db5700b39c76f99bdf5638f0843cf248cbaa1a06c",
+    "plan": "2a60c547e4602a8b3065aa33fbf17d1eb27258eecec96101c42781b758d18cb8"
+  },
+  "accountGiven": false,
+  "allowed": {
+    "steps": [
+      "pathPaymentStrictSend"
+    ],
+    "contracts": [],
+    "receivers": [
+      "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF"
+    ],
+    "feePaidBy": "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF"
+  },
+  "route": {
+    "id": "C01",
+    "name": "Out into XLM and home",
+    "through": [
+      "XLM"
+    ],
+    "ifItFails": "Nothing else is tried."
+  },
+  "campaign": {
+    "enabled": true,
+    "id": "first-real-lap",
+    "network": "mainnet",
+    "kind": "one lap",
+    "account": "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF",
+    "destination": "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF",
+    "manifest": "78bd09ec0bef8754ddc6a2949ee54a0b4e31346e478dcdd72033802ce42e7a67",
+    "routes": [
+      "C01"
+    ],
+    "startsFrom": {
+      "books": "new",
+      "sequence": null
+    },
+    "limits": {
+      "principal": "10000000",
+      "openExposure": "10000000",
+      "dailyTurnover": "10000000",
+      "dailyLoss": "100000",
+      "totalLoss": "100000",
+      "feePerLap": "100000",
+      "dailyFees": "100000",
+      "lapLossBps": 100,
+      "lapsAtOnce": 1,
+      "laps": 1,
+      "minutesApart": 0,
+      "evidenceAgeSeconds": 60,
+      "secondsToLand": 60
+    },
+    "startsAt": "2026-12-24T17:12:08.660Z",
+    "expiresAt": "2026-12-24T18:13:08.660Z",
+    "topUps": false,
+    "borrowing": false,
+    "otherPeoplesMoney": false
+  },
+  "plan": {
+    "network": "mainnet",
+    "campaign": "20aba1c8290498d1c4e7d22db5700b39c76f99bdf5638f0843cf248cbaa1a06c",
+    "route": "C01",
+    "account": "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF",
+    "destination": "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF",
+    "issuers": {
+      "USDC": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+      "EURC": "GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2",
+      "XLM": null
+    },
+    "amount": "10000000",
+    "floor": "9900000",
+    "maxFee": "100000",
+    "sequence": "1",
+    "notAfter": 1798132448,
+    "evidence": "8d01c62e25ffa6c8a2895c21aa6e82bd8f0616920d4e89d63baf16e9bfe79109"
+  },
+  "unsignedPayment": "AAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABhqAAAAAAAAAAAQAAAAEAAAAAAAAAAAAAAABrLVLgAAAAAypgxUfkYCqLMGWqM/vxfR6ycljuzslhAcQngbdY0Yy4AAAAAQAAAAAAAAANAAAAAVVTREMAAAAAO5kROA7+mIugqJAOsc/kTzZvfb6Ua+0HckD39iTfFcUAAAAAAJiWgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFVU0RDAAAAADuZETgO/piLoKiQDrHP5E82b32+lGvtB3JA9/Yk3xXFAAAAAACXD+AAAAABAAAAAAAAAAAAAAAA",
+  "differences": [],
+  "worstCase": {
+    "lostToTheMarket": "100000",
+    "feeInStroops": "100000",
+    "everythingOutAtOnce": "10000000",
+    "notCovered": [
+      "the issuer freezes the coin",
+      "the key is stolen"
+    ]
+  },
+  "ifSomethingGoesWrong": [
+    "No answer: the same bytes are sent again until the deadline, never a new payment.",
+    "Too little would come home: Stellar undoes all of it and keeps only the fee.",
+    "One unit is unexplained: no more laps until a person lifts the stop."
+  ],
+  "evidence": {
+    "at": 1798132375657,
+    "route": "C01",
+    "amount": "10000000",
+    "safe": true,
+    "why": null,
+    "returned": "9989056",
+    "changed": [],
+    "problems": [],
+    "record": "756fcae557326679cc2e963c727ebcce123a1b9b64ac2d3abdfaee79aed620f7",
+    "network": {
+      "network": "mainnet",
+      "kind": "read-only",
+      "at": "2026-12-24T17:12:55.657Z",
+      "provider": "mainnet.sorobanrpc.com",
+      "skippedProviders": [],
+      "ledgers": {
+        "from": 66168189,
+        "to": 66168191
+      },
+      "prices": {
+        "USDC": {
+          "usd": "99973476000000",
+          "used": [
+            {
+              "source": "Reflector",
+              "usd": "99971007518234",
+              "at": 1798132200
+            },
+            {
+              "source": "RedStone",
+              "usd": "99973476000000",
+              "at": 1798132180
+            },
+            {
+              "source": "Bitstamp",
+              "usd": "99980000000000",
+              "at": 1798132378
+            }
+          ],
+          "rejected": [
+            {
+              "source": "Chainlink",
+              "why": "too old (1392 min)"
+            },
+            {
+              "source": "Kraken",
+              "why": "api.kraken.com did not answer: fetch failed"
+            }
+          ]
+        },
+        "EURC": {
+          "usd": null,
+          "used": [],
+          "rejected": [
+            {
+              "source": "RedStone",
+              "why": "too old (101 min)"
+            },
+            {
+              "source": "Chainlink",
+              "why": "too old (335 min)"
+            },
+            {
+              "source": "Kraken",
+              "why": "api.kraken.com did not answer: fetch failed"
+            },
+            {
+              "source": "Reflector",
+              "why": "no second source to confirm it"
+            }
+          ]
+        },
+        "XLM": {
+          "usd": "11990520000000",
+          "used": [
+            {
+              "source": "Bitstamp",
+              "usd": "11979150000000",
+              "at": 1798132378
+            },
+            {
+              "source": "RedStone",
+              "usd": "11990520000000",
+              "at": 1798132080
+            },
+            {
+              "source": "Reflector",
+              "usd": "11993847386984",
+              "at": 1798132200
+            }
+          ],
+          "rejected": [
+            {
+              "source": "Chainlink",
+              "why": "too old (64 min)"
+            },
+            {
+              "source": "Kraken",
+              "why": "api.kraken.com did not answer: fetch failed"
+            },
+            {
+              "source": "Coinbase",
+              "why": "api.exchange.coinbase.com did not answer: fetch failed"
+            }
+          ]
+        }
+      },
+      "issuers": {
+        "USDC": {
+          "mustApproveHolders": false,
+          "canFreeze": true,
+          "canTakeBack": false
+        },
+        "EURC": {
+          "mustApproveHolders": false,
+          "canFreeze": true,
+          "canTakeBack": false
+        }
+      },
+      "laps": [
+        {
+          "route": "C01",
+          "name": "Out into XLM and home",
+          "amount": "10000000",
+          "state": "healthy",
+          "returned": "9989056",
+          "lossBps": 11,
+          "stoppedAt": null,
+          "reason": null,
+          "why": null,
+          "stops": [
+            {
+              "venue": "Stellar DEX",
+              "from": "USDC",
+              "to": "XLM",
+              "basis": "quoted",
+              "paid": "10000000",
+              "received": "83402447",
+              "fair": "83377097",
+              "lossBps": -3,
+              "via": [],
+              "state": "healthy",
+              "fault": null,
+              "reason": null,
+              "why": null
+            },
+            {
+              "venue": "Stellar DEX",
+              "from": "XLM",
+              "to": "USDC",
+              "basis": "quoted",
+              "paid": "83402447",
+              "received": "9989056",
+              "fair": "10003040",
+              "lossBps": 14,
+              "via": [],
+              "state": "healthy",
+              "fault": null,
+              "reason": null,
+              "why": null
+            }
+          ]
+        }
+      ],
+      "changedCode": [],
+      "problems": [],
+      "inputs": [
+        {
+          "from": "mainnet.sorobanrpc.com getLedgerEntries",
+          "sha256": "7c8ac6dabf006b5b4cd40c6eb29f53dd915d79872af056e1a9c9b87a755b6a15"
+        },
+        {
+          "from": "mainnet.sorobanrpc.com simulateTransaction",
+          "sha256": "dfa1263a42420128bab1fb1d53210b471e839bc10a84e17267baef93c2d33d30"
+        },
+        {
+          "from": "www.bitstamp.net/api/v2/ticker/xlmusd/",
+          "sha256": "8b745dcfdf2b66290b256b8f60ab38f18c9190287c0ef0715a77db0c463535d2"
+        },
+        {
+          "from": "mainnet.sorobanrpc.com simulateTransaction",
+          "sha256": "280f14ab7d2328ff73a3bef336d428139f8d7d4b3f30687be87fae240d13ba33"
+        },
+        {
+          "from": "mainnet.sorobanrpc.com simulateTransaction",
+          "sha256": "d6129a81fab4569e695fb6a2428147fabc629bfe87e5d2f68ea5b3c99b081926"
+        },
+        {
+          "from": "mainnet.sorobanrpc.com simulateTransaction",
+          "sha256": "4680f5a5d9b8a4e955b396215438ad8c81acc56784d76dbbea7cb0155bdbdf2d"
+        },
+        {
+          "from": "mainnet.sorobanrpc.com simulateTransaction",
+          "sha256": "d22261ddc1cc55bede1dfcd99fd4238e3e482fb665ea9583c1fcf117b62c0efb"
+        },
+        {
+          "from": "mainnet.sorobanrpc.com simulateTransaction",
+          "sha256": "33e06e1146ab0cdda82b198a998fe42fa65732108b89c022ec8cea63607a04bc"
+        },
+        {
+          "from": "horizon.stellar.org/accounts/GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+          "sha256": "95d143e54811efbcc1a84c7590ebde40710ad68db114ac8ae3a3c4064da901ea"
+        },
+        {
+          "from": "www.bitstamp.net/api/v2/ticker/usdcusd/",
+          "sha256": "869e12691bcc3d00788f9381db19873a79968638dc12c8626521774786c64a26"
+        },
+        {
+          "from": "horizon.stellar.org/accounts/GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2",
+          "sha256": "36c46b222c6534d7558f66114cc722e2a78e72efdafb66cbca83221b98fd42c4"
+        },
+        {
+          "from": "mainnet.sorobanrpc.com simulateTransaction",
+          "sha256": "cda8727b674f7bc05015ae02e1be81e88a260d2906e4de12f9d1acede6ce662c"
+        },
+        {
+          "from": "mainnet.sorobanrpc.com simulateTransaction",
+          "sha256": "46b833c9062b35e8a69ac16491ba70ccef7c8bd31701121e62dceed341fba2b5"
+        },
+        {
+          "from": "mainnet.sorobanrpc.com simulateTransaction",
+          "sha256": "010ca4efd7c949924f01891d3dada8a62c756be82fdf55e768f1651b554dc0d9"
+        },
+        {
+          "from": "horizon.stellar.org/",
+          "sha256": "17c01d4c4afefb462daac8a6bf454304dee9c0a891dfe8b11735c069d3f0256c"
+        },
+        {
+          "from": "horizon.stellar.org/paths/strict-send",
+          "sha256": "d94a94695dc4d73a9daf917f463d8dee6c026dd38ba4b24ba1b32b84ab740986"
+        },
+        {
+          "from": "horizon.stellar.org/paths/strict-send",
+          "sha256": "36b27c0df81322a25079c0d3d7a1da0172ad3e982de7c0fc20a67946a5ceb81e"
+        }
+      ]
+    }
+  },
+  "holdings": null,
+  "asShipped": [
+    {
+      "rule": "switch",
+      "why": "real money is switched off"
+    },
+    {
+      "rule": "campaign",
+      "why": "the campaign has no name"
+    },
+    {
+      "rule": "manifest",
+      "why": "nobody has approved the list of coins"
+    },
+    {
+      "rule": "dates",
+      "why": "the campaign has no start"
+    },
+    {
+      "rule": "dates",
+      "why": "the campaign has no end"
+    },
+    {
+      "rule": "people",
+      "why": "nobody has been named to approve this"
+    },
+    {
+      "rule": "approval",
+      "why": "the approver has not signed these rules"
+    },
+    {
+      "rule": "approval",
+      "why": "the operator has not signed this exact lap"
+    },
+    {
+      "rule": "account",
+      "why": "no account has been chosen"
+    },
+    {
+      "rule": "receiver",
+      "why": "no receiver has been chosen"
+    },
+    {
+      "rule": "route",
+      "why": "route C01 has not been approved"
+    },
+    {
+      "rule": "amount",
+      "why": "the limit for the amount is zero"
+    },
+    {
+      "rule": "floor",
+      "why": "the payment allows a bigger loss than the rules do"
+    },
+    {
+      "rule": "fee",
+      "why": "the limit for the fee is zero"
+    },
+    {
+      "rule": "deadline",
+      "why": "the payment is out of date, or would stay good for too long"
+    },
+    {
+      "rule": "evidence",
+      "why": "the look at the market is too old"
+    },
+    {
+      "rule": "balance",
+      "why": "the account has not been looked at"
+    },
+    {
+      "rule": "books",
+      "why": "nobody has looked at the books"
+    },
+    {
+      "rule": "books",
+      "why": "the account's number was not written down"
+    },
+    {
+      "rule": "at once",
+      "why": "the limit for laps at once is zero"
+    },
+    {
+      "rule": "exposure",
+      "why": "the limit for the money out at once is zero"
+    },
+    {
+      "rule": "turnover",
+      "why": "the limit for the money moved in 24 hours is zero"
+    },
+    {
+      "rule": "loss",
+      "why": "the limit for the worst loss in 24 hours is zero"
+    },
+    {
+      "rule": "loss",
+      "why": "the limit for the worst loss altogether is zero"
+    },
+    {
+      "rule": "fee",
+      "why": "the limit for the fees in 24 hours is zero"
+    }
+  ],
+  "asProposed": [
+    {
+      "rule": "people",
+      "why": "nobody has been named to approve this"
+    },
+    {
+      "rule": "approval",
+      "why": "the approver has not signed these rules"
+    },
+    {
+      "rule": "approval",
+      "why": "the operator has not signed this exact lap"
+    },
+    {
+      "rule": "balance",
+      "why": "the account has not been looked at"
+    },
+    {
+      "rule": "books",
+      "why": "the account's number was not written down"
+    }
+  ],
+  "attempts": [
+    {
+      "attempt": "Open a signer for the real network",
+      "stopped": true,
+      "answer": "this version cannot sign for the real network"
+    },
+    {
+      "attempt": "Have the test network's signer sign it",
+      "stopped": true,
+      "answer": "this signer is for testnet, and the plan is for mainnet; this signer does not hold that account; the approver has not signed these rules; the operator has not signed this exact lap; no money has been set aside for this lap, or it was signed before"
+    },
+    {
+      "attempt": "Send it through our connection to the real network",
+      "stopped": true,
+      "answer": "\"sendTransaction\" is not a read-only question"
+    }
+  ]
+}
