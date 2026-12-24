@@ -7,7 +7,7 @@ For whoever looks after a copy that other people use. To try it on your own comp
 2. `pnpm testnet:verify` says that the live contracts are the ones in this repository.
 3. `pnpm check` passes.
 4. `pnpm orbit mainnet status` says that real money is off. This version cannot send any.
-5. Copy `.env.example` to `.env` and choose the settings. On a public server, set `HOST=0.0.0.0`. Set `TRUST_PROXY=1` only if a proxy of yours stands in front. Halley will not start if `LOCAL_ALERTS=1` meets a public address.
+5. Copy `.env.example` to `.env` and choose the settings. On a public server, set `HOST=0.0.0.0`. If a hosting company stands in front, set `VISITOR_HEADER` to the header in which it writes the visitor's address, or `TRUST_PROXY=1` if the proxy is your own. Halley will not start if `LOCAL_ALERTS=1` meets a public address.
 6. Give it a disk that survives a restart, and mount it at `.data`. It holds the database, its copies and the test keys. Without it, every restart makes new accounts and forgets every lap.
 7. Point an outside watchdog at `/v1/ready`. It answers 200, or 503 with the reasons.
 
@@ -25,7 +25,7 @@ It used 190 to 400 MB of memory here, and the database held 87 MB after a day an
 **On Railway**, which builds the image from the repository:
 1. New project, from this GitHub repository. It finds the `Dockerfile` by itself.
 2. Add a volume to the service, mounted at `/app/.data`.
-3. Variables: `TRUST_PROXY=1`, and `RAILWAY_RUN_UID=0`, because Railway's volumes belong to root.
+3. Variables: `VISITOR_HEADER=x-real-ip`, so that limits count each visitor, and `RAILWAY_RUN_UID=0`, because the disk is made for root.
 4. Settings, Networking, Generate Domain. Then set the health check path to `/v1/status`.
 
 We have not run it there yet. The same image was tried on GitHub's computers: it started with an empty disk, sent a dollar home, and remembered it after a restart.
