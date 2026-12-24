@@ -1,0 +1,41 @@
+import { createServer } from 'node:http'
+import type { Manifest } from '@orbit/routes'
+import { type Halley, readAlert } from '@orbit/sdk'
+
+/** A small receiver, so that you can hear alerts on your own computer. It also shows how to check them. */
+export async function listen(halley: Halley, manifest: Manifest, network: string | undefined) {
+  const seen = new Set<string>()
+  const server = createServer(async (request, answer) => {
+    try {
+      let body = ''
+      for await (const chunk of request) if ((body += chunk).length > 100_000) throw new Error('too long')
+      const { id, message } = await readAlert(request.headers, body, manifest.evidenceKey)
+      answer.end(message.type === 'hello' ? JSON.stringify({ challenge: message.challenge }) : 'thank you')
+      if (message.type === 'hello' || seen.has(id)) return
+      seen.add(id)
+      console.log(`${new Date().toISOString().slice(11, 19)}  ${message.what.toUpperCase().padEnd(12)} ${message.incident.title}  (${message.incident.key}, signature checked)`)
+    } catch (error) {
+      answer.writeHead(400).end()
+      console.log(`Ignored a message: ${(error as Error).message}`)
+    }
+  })
+  await new Promise<void>(done => server.listen(0, '127.0.0.1', done))
+  const url = `http://127.0.0.1:${(server.address() as { port: number }).port}/`
+  const mine = await halley.subscribe(url, network as 'testnet' | undefined).catch(error => {
+    server.close()
+    throw new Error(`${(error as Error).message}. To hear alerts on this computer, start the server with LOCAL_ALERTS=1`)
+  })
+  for (const i of await halley.incidents({ open: true })) console.log(`Already going on: ${i.title}  (${i.key})`)
+  console.log('Listening. Press Ctrl+C to stop.')
+  process.once('SIGINT', () => void halley.unsubscribe(mine).catch(() => {}).finally(() => process.exit(0)))
+}
+
+export async function incidents(halley: Halley) {
+  const all = await halley.incidents()
+  for (const i of all) console.log(`${i.started.slice(0, 16).replace('T', ' ')}  ${(i.ended ? `over after ${Math.max(1, Math.round((Date.parse(i.ended) - Date.parse(i.started)) / 60_000))} min` : 'STILL GOING').padEnd(18)} ${i.network.padEnd(8)} ${i.title}`)
+  if (!all.length) console.log('Nothing has gone wrong yet.')
+}
+
+export async function routes(halley: Halley) {
+  for (const r of await halley.routes()) console.log(`${r.route}  ${r.name.padEnd(42)} ${`${r.completed} of ${r.tried}`.padStart(8)} completed  ${r.seconds === null ? '' : `usually ${r.seconds}s`}`)
+}
