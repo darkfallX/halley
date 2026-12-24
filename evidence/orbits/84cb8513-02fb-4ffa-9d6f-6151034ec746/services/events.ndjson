@@ -1,0 +1,66 @@
+{"at":"2026-12-24T04:11:48.615Z","body":{"route":"R06"},"kind":"run.requested","seq":0}
+{"at":"2026-12-24T04:11:48.777Z","body":{"from":"REQUESTED","to":"VALIDATING"},"kind":"run.state","seq":1}
+{"at":"2026-12-24T04:11:48.818Z","body":{"from":"VALIDATING","to":"PLANNED"},"kind":"run.state","seq":2}
+{"at":"2026-12-24T04:11:48.833Z","body":{"from":"PLANNED","to":"READY"},"kind":"run.state","seq":3}
+{"at":"2026-12-24T04:11:48.847Z","body":{"from":"READY","to":"RUNNING"},"kind":"run.state","seq":4}
+{"at":"2026-12-24T04:12:01.339Z","body":{"app":"Halley","content":"e7e7c4d9d7a6446ca4cd21be6b57fe50fc47eb64d05b85fd0c9ffb15b1d04627","from":"USDC","on":"the real network, read-only","report":"fee667f4-ace5-4408-828b-589e61307d39","step":0,"to":"EURC"},"kind":"step.state","seq":5}
+{"at":"2026-12-24T04:12:01.342Z","body":{"from":"OBSERVED","step":0,"to":"CHECKED"},"kind":"step.state","seq":6}
+{"at":"2026-12-24T04:12:10.380Z","body":{"app":"Stellar's own exchange","atMost":"0.5035439 XLM","estimate":"0.4985583 XLM","from":"PENDING","offered":"[{\"source_asset_type\":\"native\",\"source_amount\":\"0.4985583\",\"destination_asset_type\":\"credit_alphanum4\",\"destination_asset_code\":\"USDC\",\"destination_asset_issuer\":\"GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5\",\"destination_amount\":\"1.0000000\",\"path\":[]}]","step":1,"to":"OBSERVED","way":"XLM > USDC"},"kind":"step.state","seq":7}
+{"at":"2026-12-24T04:12:10.384Z","body":{"from":"OBSERVED","step":1,"to":"QUOTED"},"kind":"step.state","seq":8}
+{"at":"2026-12-24T04:12:10.566Z","body":{"from":"QUOTED","note":"an ordinary Stellar operation, which cannot be simulated","step":1,"to":"SIMULATED"},"kind":"step.state","seq":9}
+{"at":"2026-12-24T04:12:10.570Z","body":{"from":"SIMULATED","protectedBy":"Stellar's own limit: it could not cost more than the maximum we signed","step":1,"to":"POLICY_CHECKED"},"kind":"step.state","seq":10}
+{"at":"2026-12-24T04:12:10.796Z","body":{"from":"POLICY_CHECKED","step":1,"to":"RESERVED"},"kind":"step.state","seq":11}
+{"at":"2026-12-24T04:12:10.807Z","body":{"from":"RESERVED","step":1,"to":"AUTHORIZED"},"kind":"step.state","seq":12}
+{"at":"2026-12-24T04:12:10.814Z","body":{"from":"AUTHORIZED","hash":"daa844af98d4c18904cd160889b5e7a06071d6d3c2b6b3d0a7c1c92c88ea0945","step":1,"to":"SUBMITTED"},"kind":"step.state","seq":13}
+{"at":"2026-12-24T04:12:14.703Z","body":{"from":"SUBMITTED","hash":"daa844af98d4c18904cd160889b5e7a06071d6d3c2b6b3d0a7c1c92c88ea0945","ledger":6412375,"step":1,"to":"CONFIRMED"},"kind":"step.state","seq":14}
+{"at":"2026-12-24T04:12:14.936Z","body":{"from":"CONFIRMED","moves":[{"atoms":"-4985583","coin":"XLM","who":"GBFAVASVZCWQP2M5C5KGPJ2S5AEJG7MV5SKJLLWAVAI2NZ4DWSOZFSG2"},{"atoms":"10000000","coin":"USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5","who":"GBFAVASVZCWQP2M5C5KGPJ2S5AEJG7MV5SKJLLWAVAI2NZ4DWSOZFSG2"}],"step":1,"to":"RECONCILED"},"kind":"step.state","seq":15}
+{"at":"2026-12-24T04:12:14.950Z","body":{"app":"x402","from":"PENDING","order":"53e96c56-3442-48ed-8dc7-3c39dae96b3e","sells":"{\"url\":\"http://127.0.0.1:8787/v1/paid/reports\",\"description\":\"Signed capacity report, content e7e7c4d9d7a6446ca4cd21be6b57fe50fc47eb64d05b85fd0c9ffb15b1d04627\",\"mimeType\":\"application/json\"}","step":2,"terms":"{\"scheme\":\"exact\",\"network\":\"stellar:testnet\",\"asset\":\"CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA\",\"amount\":\"500000\",\"payTo\":\"GDANVK6PZHIRIZIVJ2BEELPVH32O4LTO3LINF2CRBBXAKSISVXWNQIK2\",\"maxTimeoutSeconds\":60,\"extra\":{\"areFeesSponsored\":true}}","to":"OBSERVED"},"kind":"step.state","seq":16}
+{"at":"2026-12-24T04:12:14.954Z","body":{"from":"OBSERVED","step":2,"to":"CHECKED"},"kind":"step.state","seq":17}
+{"at":"2026-12-24T04:12:16.516Z","body":{"app":"x402","from":"PENDING","offered":"0.0499999","price":"0.05","step":3,"to":"OBSERVED"},"kind":"step.state","seq":18}
+{"at":"2026-12-24T04:12:16.726Z","body":{"from":"OBSERVED","refused":["offering less","saying it is the full price, when it is not","the program still has"],"step":3,"to":"REJECTED_PREFLIGHT"},"kind":"step.state","seq":19}
+{"at":"2026-12-24T04:12:18.299Z","body":{"app":"x402","from":"PENDING","order":"53e96c56-3442-48ed-8dc7-3c39dae96b3e","price":"0.05","step":4,"to":"OBSERVED"},"kind":"step.state","seq":20}
+{"at":"2026-12-24T04:12:18.308Z","body":{"from":"OBSERVED","step":4,"to":"QUOTED"},"kind":"step.state","seq":21}
+{"at":"2026-12-24T04:12:18.314Z","body":{"from":"QUOTED","step":4,"to":"SIMULATED"},"kind":"step.state","seq":22}
+{"at":"2026-12-24T04:12:18.319Z","body":{"from":"SIMULATED","protectedBy":"The approval itself: this much, to us, once, and only for about a minute","step":4,"to":"POLICY_CHECKED"},"kind":"step.state","seq":23}
+{"at":"2026-12-24T04:12:18.526Z","body":{"from":"POLICY_CHECKED","step":4,"to":"RESERVED"},"kind":"step.state","seq":24}
+{"at":"2026-12-24T04:12:18.535Z","body":{"from":"RESERVED","step":4,"to":"AUTHORIZED"},"kind":"step.state","seq":25}
+{"at":"2026-12-24T04:12:18.541Z","body":{"from":"AUTHORIZED","handedTo":"x402's payment service","order":"53e96c56-3442-48ed-8dc7-3c39dae96b3e","service":"https://x402.org/facilitator","step":4,"to":"SUBMITTED"},"kind":"step.state","seq":26}
+{"at":"2026-12-24T04:12:26.588Z","body":{"from":"SUBMITTED","hash":"012d044cf725610506a5f12f12a1a911ca0031513300e1a0bd86f1252d6995eb","ledger":6412377,"step":4,"to":"CONFIRMED"},"kind":"step.state","seq":27}
+{"at":"2026-12-24T04:12:26.819Z","body":{"from":"CONFIRMED","moves":[{"atoms":"-500000","coin":"USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5","who":"GBFAVASVZCWQP2M5C5KGPJ2S5AEJG7MV5SKJLLWAVAI2NZ4DWSOZFSG2"}],"step":4,"to":"RECONCILED"},"kind":"step.state","seq":28}
+{"at":"2026-12-24T04:12:27.080Z","body":{"app":"x402","from":"PENDING","order":"53e96c56-3442-48ed-8dc7-3c39dae96b3e","step":5,"to":"OBSERVED"},"kind":"step.state","seq":29}
+{"at":"2026-12-24T04:12:27.312Z","body":{"from":"OBSERVED","step":5,"to":"CHECKED"},"kind":"step.state","seq":30}
+{"at":"2026-12-24T04:12:27.327Z","body":{"app":"MPP","from":"PENDING","price":"0.02","step":6,"to":"OBSERVED"},"kind":"step.state","seq":31}
+{"at":"2026-12-24T04:12:27.338Z","body":{"from":"OBSERVED","step":6,"to":"QUOTED"},"kind":"step.state","seq":32}
+{"at":"2026-12-24T04:12:27.345Z","body":{"from":"QUOTED","step":6,"to":"SIMULATED"},"kind":"step.state","seq":33}
+{"at":"2026-12-24T04:12:27.350Z","body":{"from":"SIMULATED","protectedBy":"The signed transaction: it can do nothing except this payment","step":6,"to":"POLICY_CHECKED"},"kind":"step.state","seq":34}
+{"at":"2026-12-24T04:12:27.555Z","body":{"from":"POLICY_CHECKED","step":6,"to":"RESERVED"},"kind":"step.state","seq":35}
+{"at":"2026-12-24T04:12:27.567Z","body":{"from":"RESERVED","step":6,"to":"AUTHORIZED"},"kind":"step.state","seq":36}
+{"at":"2026-12-24T04:12:27.575Z","body":{"from":"AUTHORIZED","handedTo":"our shop","price":"0.02","step":6,"to":"SUBMITTED"},"kind":"step.state","seq":37}
+{"at":"2026-12-24T04:12:35.221Z","body":{"from":"SUBMITTED","hash":"7c85012d7722da2d1c57de626ddb123dcfba9186ac0fa1e1584c463c13c309b3","ledger":6412379,"step":6,"to":"CONFIRMED"},"kind":"step.state","seq":38}
+{"at":"2026-12-24T04:12:35.646Z","body":{"from":"CONFIRMED","moves":[{"atoms":"-200000","coin":"USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5","who":"GBFAVASVZCWQP2M5C5KGPJ2S5AEJG7MV5SKJLLWAVAI2NZ4DWSOZFSG2"}],"step":6,"to":"RECONCILED"},"kind":"step.state","seq":39}
+{"at":"2026-12-24T04:12:35.661Z","body":{"app":"Stellar's payment channel","from":"PENDING","step":7,"to":"OBSERVED"},"kind":"step.state","seq":40}
+{"at":"2026-12-24T04:12:35.665Z","body":{"from":"OBSERVED","step":7,"to":"QUOTED"},"kind":"step.state","seq":41}
+{"at":"2026-12-24T04:12:36.058Z","body":{"from":"QUOTED","step":7,"to":"SIMULATED"},"kind":"step.state","seq":42}
+{"at":"2026-12-24T04:12:36.070Z","body":{"from":"SIMULATED","protectedBy":"The channel: we can never collect more than what was put in","step":7,"to":"POLICY_CHECKED"},"kind":"step.state","seq":43}
+{"at":"2026-12-24T04:12:36.728Z","body":{"from":"POLICY_CHECKED","step":7,"to":"RESERVED"},"kind":"step.state","seq":44}
+{"at":"2026-12-24T04:12:36.737Z","body":{"from":"RESERVED","step":7,"to":"AUTHORIZED"},"kind":"step.state","seq":45}
+{"at":"2026-12-24T04:12:36.742Z","body":{"from":"AUTHORIZED","hash":"21a4ca60349eab149cd1fb248c391089bc4aaf56df0505523cab069ffa9ffde5","step":7,"to":"SUBMITTED"},"kind":"step.state","seq":46}
+{"at":"2026-12-24T04:12:39.192Z","body":{"from":"SUBMITTED","hash":"21a4ca60349eab149cd1fb248c391089bc4aaf56df0505523cab069ffa9ffde5","ledger":6412380,"step":7,"to":"CONFIRMED"},"kind":"step.state","seq":47}
+{"at":"2026-12-24T04:12:39.446Z","body":{"from":"CONFIRMED","moves":[{"atoms":"-1000000","coin":"USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5","who":"GBFAVASVZCWQP2M5C5KGPJ2S5AEJG7MV5SKJLLWAVAI2NZ4DWSOZFSG2"}],"step":7,"to":"RECONCILED"},"kind":"step.state","seq":48}
+{"at":"2026-12-24T04:12:42.443Z","body":{"app":"MPP","from":"PENDING","promised":"0.03","readings":"[\"210238e0ed6a2a5945b335ce6d46f34f543f2858cbbc979bbb3e46dd0ba0e9cb\",\"210238e0ed6a2a5945b335ce6d46f34f543f2858cbbc979bbb3e46dd0ba0e9cb\",\"210238e0ed6a2a5945b335ce6d46f34f543f2858cbbc979bbb3e46dd0ba0e9cb\"]","step":8,"to":"OBSERVED"},"kind":"step.state","seq":49}
+{"at":"2026-12-24T04:12:42.665Z","body":{"from":"OBSERVED","step":8,"to":"CHECKED"},"kind":"step.state","seq":50}
+{"at":"2026-12-24T04:12:42.675Z","body":{"app":"MPP","from":"PENDING","holds":"0.1","promised":"0.03","step":9,"to":"OBSERVED"},"kind":"step.state","seq":51}
+{"at":"2026-12-24T04:12:48.167Z","body":{"from":"OBSERVED","refused":["use the last promise again","promise less than before","promise the same total again","promise more than there is","sign with another key","an honest promise is still accepted afterwards","promises we hold"],"step":9,"to":"REJECTED_PREFLIGHT"},"kind":"step.state","seq":52}
+{"at":"2026-12-24T04:12:48.174Z","body":{"app":"Stellar's payment channel","from":"PENDING","step":10,"to":"OBSERVED"},"kind":"step.state","seq":53}
+{"at":"2026-12-24T04:12:48.178Z","body":{"from":"OBSERVED","step":10,"to":"QUOTED"},"kind":"step.state","seq":54}
+{"at":"2026-12-24T04:12:48.727Z","body":{"from":"QUOTED","step":10,"to":"SIMULATED"},"kind":"step.state","seq":55}
+{"at":"2026-12-24T04:12:48.735Z","body":{"from":"SIMULATED","protectedBy":"The channel: it pays only against the program's own signature","step":10,"to":"POLICY_CHECKED"},"kind":"step.state","seq":56}
+{"at":"2026-12-24T04:12:48.955Z","body":{"from":"POLICY_CHECKED","step":10,"to":"RESERVED"},"kind":"step.state","seq":57}
+{"at":"2026-12-24T04:12:48.973Z","body":{"from":"RESERVED","step":10,"to":"AUTHORIZED"},"kind":"step.state","seq":58}
+{"at":"2026-12-24T04:12:48.980Z","body":{"from":"AUTHORIZED","hash":"e219642fb3a4464a93bc37ba4a7d451ee3453487219a05242d517e74caf0f005","step":10,"to":"SUBMITTED"},"kind":"step.state","seq":59}
+{"at":"2026-12-24T04:12:54.557Z","body":{"from":"SUBMITTED","hash":"e219642fb3a4464a93bc37ba4a7d451ee3453487219a05242d517e74caf0f005","ledger":6412383,"step":10,"to":"CONFIRMED"},"kind":"step.state","seq":60}
+{"at":"2026-12-24T04:12:54.747Z","body":{"from":"CONFIRMED","moves":[{"atoms":"-1000000","coin":"USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5","who":"CAH3MKS5W65CK3JPIMCBVBHXWVULVGOGQC7AFJDNGLXIGNV4KQY66W3G"},{"atoms":"600000","coin":"USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5","who":"GBFAVASVZCWQP2M5C5KGPJ2S5AEJG7MV5SKJLLWAVAI2NZ4DWSOZFSG2"}],"step":10,"to":"RECONCILED"},"kind":"step.state","seq":61}
+{"at":"2026-12-24T04:12:55.914Z","body":{"app":"MPP","channel":"CAH3MKS5W65CK3JPIMCBVBHXWVULVGOGQC7AFJDNGLXIGNV4KQY66W3G","from":"PENDING","step":11,"to":"OBSERVED"},"kind":"step.state","seq":62}
+{"at":"2026-12-24T04:12:56.095Z","body":{"from":"OBSERVED","refused":["take another reading","left for us to collect"],"step":11,"to":"REJECTED_PREFLIGHT"},"kind":"step.state","seq":63}
+{"at":"2026-12-24T04:12:56.107Z","body":{"from":"RUNNING","to":"RECONCILING"},"kind":"run.state","seq":64}
+{"at":"2026-12-24T04:12:56.116Z","body":{"from":"RECONCILING","missing":0,"problem":null,"to":"COMPLETED"},"kind":"run.state","seq":65}

@@ -1,0 +1,32 @@
+{"at":"2026-12-24T04:11:47.481Z","body":{"route":"R10"},"kind":"run.requested","seq":0}
+{"at":"2026-12-24T04:11:47.538Z","body":{"from":"REQUESTED","to":"VALIDATING"},"kind":"run.state","seq":1}
+{"at":"2026-12-24T04:11:47.576Z","body":{"from":"VALIDATING","to":"PLANNED"},"kind":"run.state","seq":2}
+{"at":"2026-12-24T04:11:47.585Z","body":{"from":"PLANNED","to":"READY"},"kind":"run.state","seq":3}
+{"at":"2026-12-24T04:11:47.591Z","body":{"from":"READY","to":"RUNNING"},"kind":"run.state","seq":4}
+{"at":"2026-12-24T04:11:48.597Z","body":{"expiresLedger":6413072,"good":true,"lap":"55a17fe758bc4f065e8573170755a7406ed7e694710e00daad892790f83c1c23","measuredLedger":6412352,"readAtLedger":6412369,"why":null},"kind":"orbit.health","seq":5}
+{"at":"2026-12-24T04:11:48.826Z","body":{"child":"4c67a84b-e930-4499-baf6-47f362771160","from":"PENDING","leg":"lap","step":4,"to":"OBSERVED"},"kind":"step.state","seq":6}
+{"at":"2026-12-24T04:11:48.875Z","body":{"child":"5a779366-9a90-4ca5-9ed1-2ae4bfab1be2","from":"PENDING","leg":"private","step":6,"to":"OBSERVED"},"kind":"step.state","seq":7}
+{"at":"2026-12-24T04:11:48.881Z","body":{"child":"e6e5c303-2ea3-4409-b752-74e475873789","from":"PENDING","leg":"restricted","step":8,"to":"OBSERVED"},"kind":"step.state","seq":8}
+{"at":"2026-12-24T04:11:48.888Z","body":{"child":"9ba2fbb7-42be-4caa-83e5-a736f7399363","from":"PENDING","leg":"exchange","step":0,"to":"OBSERVED"},"kind":"step.state","seq":9}
+{"at":"2026-12-24T04:11:48.896Z","body":{"child":"ee3fddfe-1fb8-4303-98c5-9c278b08daab","from":"PENDING","leg":"agent","step":7,"to":"OBSERVED"},"kind":"step.state","seq":10}
+{"at":"2026-12-24T04:11:48.902Z","body":{"child":"4765ec8c-7cc1-4986-bf35-a1c0856cd7a5","from":"PENDING","leg":"services","step":5,"to":"OBSERVED"},"kind":"step.state","seq":11}
+{"at":"2026-12-24T04:11:48.908Z","body":{"child":"0198b575-162a-49d1-a0f5-a48ca610faf7","from":"PENDING","leg":"february","step":10,"to":"OBSERVED"},"kind":"step.state","seq":12}
+{"at":"2026-12-24T04:11:48.915Z","body":{"child":"3159bf97-745b-45ce-a4d7-29683ec71193","from":"PENDING","leg":"august","step":11,"to":"OBSERVED"},"kind":"step.state","seq":13}
+{"at":"2026-12-24T04:11:48.921Z","body":{"child":"ef780c48-5e22-43b3-99b1-b42b187a9d3b","from":"PENDING","leg":"reroute","step":9,"to":"OBSERVED"},"kind":"step.state","seq":14}
+{"at":"2026-12-24T04:12:11.208Z","body":{"ended":"COMPLETED","from":"OBSERVED","left":null,"leg":"lap","step":4,"to":"CHECKED"},"kind":"step.state","seq":15}
+{"at":"2026-12-24T04:12:23.417Z","body":{"ended":"COMPLETED","from":"OBSERVED","left":"10000000","leg":"exchange","step":0,"to":"CHECKED"},"kind":"step.state","seq":16}
+{"at":"2026-12-24T04:12:25.180Z","body":{"child":"350243dc-1349-4ef0-91e9-d3661d7dc989","from":"PENDING","leg":"choose","step":1,"to":"OBSERVED"},"kind":"step.state","seq":17}
+{"at":"2026-12-24T04:12:57.696Z","body":{"ended":"COMPLETED","from":"OBSERVED","left":null,"leg":"services","step":5,"to":"CHECKED"},"kind":"step.state","seq":18}
+{"at":"2026-12-24T04:13:09.887Z","body":{"ended":"as expected","from":"OBSERVED","left":null,"leg":"august","step":11,"to":"CHECKED"},"kind":"step.state","seq":19}
+{"at":"2026-12-24T04:13:18.063Z","body":{"ended":"as expected","from":"OBSERVED","left":null,"leg":"reroute","step":9,"to":"CHECKED"},"kind":"step.state","seq":20}
+{"at":"2026-12-24T04:13:20.094Z","body":{"ended":"as expected","from":"OBSERVED","left":null,"leg":"february","step":10,"to":"CHECKED"},"kind":"step.state","seq":21}
+{"at":"2026-12-24T04:13:42.535Z","body":{"ended":"COMPLETED","from":"OBSERVED","left":null,"leg":"agent","step":7,"to":"CHECKED"},"kind":"step.state","seq":22}
+{"at":"2026-12-24T04:13:46.643Z","body":{"ended":"COMPLETED","from":"OBSERVED","left":"10000000","leg":"choose","step":1,"to":"CHECKED"},"kind":"step.state","seq":23}
+{"at":"2026-12-24T04:13:47.531Z","body":{"child":"22bf1a2e-e770-4397-ab38-3b2cc8061d86","from":"PENDING","leg":"lend","step":2,"to":"OBSERVED"},"kind":"step.state","seq":24}
+{"at":"2026-12-24T04:14:20.167Z","body":{"ended":"COMPLETED","from":"OBSERVED","left":"10000000","leg":"lend","step":2,"to":"CHECKED"},"kind":"step.state","seq":25}
+{"at":"2026-12-24T04:14:21.158Z","body":{"child":"556a8983-a3dd-470f-afe6-512ce7abc1fd","from":"PENDING","leg":"cross","step":3,"to":"OBSERVED"},"kind":"step.state","seq":26}
+{"at":"2026-12-24T04:14:43.686Z","body":{"ended":"COMPLETED","from":"OBSERVED","left":null,"leg":"private","step":6,"to":"CHECKED"},"kind":"step.state","seq":27}
+{"at":"2026-12-24T04:15:10.232Z","body":{"ended":"COMPLETED","from":"OBSERVED","left":"9241850","leg":"cross","step":3,"to":"CHECKED"},"kind":"step.state","seq":28}
+{"at":"2026-12-24T04:15:47.181Z","body":{"ended":"COMPLETED","from":"OBSERVED","left":null,"leg":"restricted","step":8,"to":"CHECKED"},"kind":"step.state","seq":29}
+{"at":"2026-12-24T04:15:47.195Z","body":{"from":"RUNNING","to":"RECONCILING"},"kind":"run.state","seq":30}
+{"at":"2026-12-24T04:15:47.201Z","body":{"attempted":12,"completed":12,"dollar":"9241850","eligible":12,"from":"RECONCILING","to":"COMPLETED"},"kind":"run.state","seq":31}
