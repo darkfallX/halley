@@ -13,14 +13,47 @@ const { privateKey, publicKey } = generateKeyPairSync('ed25519')
 const key = publicKey.export({ type: 'spki', format: 'der' }).toString('base64')
 
 it('knows a private address however it is written', () => {
-  for (const ip of ['127.0.0.1', '10.1.2.3', '172.31.0.1', '192.168.1.1', '169.254.169.254', '100.64.0.1', '0.0.0.0', '224.0.0.1', '255.255.255.255', '::1', '::', 'fe80::1', 'fd00::1', '::ffff:127.0.0.1', '::ffff:8.8.8.8', '64:ff9b::7f00:1', '2002:7f00:1::', '2001:db8::1', 'nonsense']) expect([ip, isPublic(ip)]).toEqual([ip, false])
-  for (const ip of ['1.1.1.1', '8.8.8.8', '172.32.0.1', '2606:4700:4700::1111', '2001:4860:4860::8888']) expect([ip, isPublic(ip)]).toEqual([ip, true])
+  for (const ip of [
+    '127.0.0.1',
+    '10.1.2.3',
+    '172.31.0.1',
+    '192.168.1.1',
+    '169.254.169.254',
+    '100.64.0.1',
+    '0.0.0.0',
+    '224.0.0.1',
+    '255.255.255.255',
+    '::1',
+    '::',
+    'fe80::1',
+    'fd00::1',
+    '::ffff:127.0.0.1',
+    '::ffff:8.8.8.8',
+    '64:ff9b::7f00:1',
+    '2002:7f00:1::',
+    '2001:db8::1',
+    'nonsense',
+  ])
+    expect([ip, isPublic(ip)]).toEqual([ip, false])
+  for (const ip of ['1.1.1.1', '8.8.8.8', '172.32.0.1', '2606:4700:4700::1111', '2001:4860:4860::8888'])
+    expect([ip, isPublic(ip)]).toEqual([ip, true])
 })
 
 it('refuses an address that leads inside, even if only one of its answers does', async () => {
   const look = (...ips: string[]) => ({ look: async () => ips })
   await expect(checkAddress('https://good.example/x', look('1.1.1.1'))).resolves.toMatchObject({ ip: '1.1.1.1' })
-  for (const [url, o] of [['https://a.example', look('1.1.1.1', '10.0.0.1')], ['https://a.example', look()], ['http://a.example', look('1.1.1.1')], ['https://a.example:8443', look('1.1.1.1')], ['https://me:pw@a.example', look('1.1.1.1')], ['https://2130706433/', {}], ['https://0x7f.1/', {}], ['http://127.0.0.1:1/', {}], ['http://localhost:1/', { local: true }]] as const) await expect(checkAddress(url, o), url).rejects.toThrow()
+  for (const [url, o] of [
+    ['https://a.example', look('1.1.1.1', '10.0.0.1')],
+    ['https://a.example', look()],
+    ['http://a.example', look('1.1.1.1')],
+    ['https://a.example:8443', look('1.1.1.1')],
+    ['https://me:pw@a.example', look('1.1.1.1')],
+    ['https://2130706433/', {}],
+    ['https://0x7f.1/', {}],
+    ['http://127.0.0.1:1/', {}],
+    ['http://localhost:1/', { local: true }],
+  ] as const)
+    await expect(checkAddress(url, o), url).rejects.toThrow()
 })
 
 it('never follows a redirect, and never reads a long answer', async () => {
@@ -48,7 +81,9 @@ it('signs so that nothing can be changed or sent again later', async () => {
   await expect(readAlert({}, body, key)).rejects.toThrow('too old')
 })
 
-const problem = (good: boolean | null) => [{ key: 'k', network: 'testnet', place: 'p', size: null, severity: 'stopped', good, title: 't', detail: {} }]
+const problem = (good: boolean | null) => [
+  { key: 'k', network: 'testnet', place: 'p', size: null, severity: 'stopped', good, title: 't', detail: {} },
+]
 it('opens one alert per problem, reminds each hour until told "seen", and keeps it open when we cannot see', async () => {
   const [a, b] = ['00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-00000000000b']
   await store.alerts.subscribe(a, 'ta', 'https://a.example', null)
@@ -57,7 +92,9 @@ it('opens one alert per problem, reminds each hour until told "seen", and keeps 
   expect(await store.alerts.apply(problem(false))).toEqual({ opened: [], closed: [] })
   expect(await store.alerts.apply(problem(null))).toEqual({ opened: [], closed: [] })
   const kinds = async () => (await store.alerts.deliveries(a)).map(d => d.kind).sort()
-  await store.db.exec(`update alerts set opened_at = opened_at - interval '61 minutes'; update subscriptions set created_at = created_at - interval '2 hours'`)
+  await store.db.exec(
+    `update alerts set opened_at = opened_at - interval '61 minutes'; update subscriptions set created_at = created_at - interval '2 hours'`,
+  )
   await store.alerts.apply(problem(false))
   await store.alerts.apply(problem(false))
   expect(await kinds()).toEqual(['started', 'still going'])
@@ -89,16 +126,44 @@ it('tries again with longer waits, puts a message aside in the end, and stops af
   expect(all[0]!.last_error).toContain('cannot be reached')
 })
 
-const status = (o: Partial<Status>) => ({ network: 'testnet', dollar: 'home', travelling: false, lastLap: { id: 'r', createdAt: new Date().toISOString() }, lastHome: null, laps: [], everyMinutes: 5, waiting: 0, readyAccounts: 0, ...o }) as unknown as Status
-const mirror = (o: Partial<Mirror>) => ({ latest: null, digest: null, current: true, routes: [], looks: 0, since: null, events: {}, ...o }) as unknown as Mirror
-const good = (s: Status, m: Mirror, upSeconds = 10_000) => Object.fromEntries(signals(s, m, { upSeconds, watchSeconds: 60 }).map(x => [x.key, x.good]))
+const status = (o: Partial<Status>) =>
+  ({
+    network: 'testnet',
+    dollar: 'home',
+    travelling: false,
+    lastLap: { id: 'r', createdAt: new Date().toISOString() },
+    lastHome: null,
+    laps: [],
+    everyMinutes: 5,
+    waiting: 0,
+    readyAccounts: 0,
+    ...o,
+  }) as unknown as Status
+const mirror = (o: Partial<Mirror>) =>
+  ({ latest: null, digest: null, current: true, routes: [], looks: 0, since: null, events: {}, ...o }) as unknown as Mirror
+const good = (s: Status, m: Mirror, upSeconds = 10_000) =>
+  Object.fromEntries(signals(s, m, { upSeconds, watchSeconds: 60 }).map(x => [x.key, x.good]))
 it('tells a route that stopped apart from us losing sight', () => {
   expect(good(status({}), mirror({}))).toEqual({ 'halley/hold': true, 'testnet/R01': true, 'halley/laps': true, 'halley/watcher': true })
-  expect(good(status({ onHold: { run: 'r', why: 'one unit is missing', since: '' } }), mirror({}))).toMatchObject({ 'halley/hold': false, 'testnet/R01': true })
+  expect(good(status({ onHold: { run: 'r', why: 'one unit is missing', since: '' } }), mirror({}))).toMatchObject({
+    'halley/hold': false,
+    'testnet/R01': true,
+  })
   expect(good(status({ dollar: 'stopped' }), mirror({}))).toMatchObject({ 'testnet/R01': false, 'halley/laps': true })
-  const blind = [status({ dollar: 'unknown', lastLap: null }), mirror({ current: false, routes: [{ route: 'R02', name: 'x', amount: '10000000', now: 'stale', confirmed: 'unknown' }] })] as const
-  expect(good(...blind)).toEqual({ 'halley/hold': true, 'testnet/R01': null, 'halley/laps': false, 'halley/watcher': false, 'mainnet/R02/10000000': null })
+  const blind = [
+    status({ dollar: 'unknown', lastLap: null }),
+    mirror({ current: false, routes: [{ route: 'R02', name: 'x', amount: '10000000', now: 'stale', confirmed: 'unknown' }] }),
+  ] as const
+  expect(good(...blind)).toEqual({
+    'halley/hold': true,
+    'testnet/R01': null,
+    'halley/laps': false,
+    'halley/watcher': false,
+    'mainnet/R02/10000000': null,
+  })
   // Just after starting we have not had the time to see anything yet.
   expect(good(...blind, 5)).toMatchObject({ 'halley/laps': null, 'halley/watcher': null })
-  expect(good(status({}), mirror({ routes: [{ route: 'R02', name: 'x', amount: '10000000', now: 'unavailable', confirmed: 'bad' }] }))).toMatchObject({ 'mainnet/R02/10000000': false })
+  expect(
+    good(status({}), mirror({ routes: [{ route: 'R02', name: 'x', amount: '10000000', now: 'unavailable', confirmed: 'bad' }] })),
+  ).toMatchObject({ 'mainnet/R02/10000000': false })
 })
