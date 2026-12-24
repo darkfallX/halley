@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { openStore } from '@orbit/db'
 import { loadKeys, publicKeyOf } from '@orbit/keys'
-import { type Kit, Looks, PaidReports } from '@orbit/journeys'
+import { type Kit, Looks, PaidReports, XLM } from '@orbit/journeys'
 import { type KnownCoin, ReadOnlyNetwork, type Watch, capacity } from '@orbit/mirror'
 import { type Manifest, labCapacity } from '@orbit/routes'
 import type { Status } from '@orbit/sdk'
@@ -18,6 +18,7 @@ const number = (name: string, fallback: number) => {
   return value
 }
 const everyMinutes = number('LAP_EVERY_MINUTES', 5) || null
+const backUpHours = number('BACKUP_EVERY_HOURS', 6) || null
 const watchSeconds = number('WATCH_EVERY_SECONDS', 60) || null
 
 const watch = JSON.parse(await readFile('config/mainnet/watch.json', 'utf8')) as Watch
@@ -56,6 +57,7 @@ const app = await buildServer({
   },
   alerts, shop: { looks, reports }, store, addresses: () => (engine ? manifest : null), settingUp: () => settingUp, wake: () => engine?.wake(), readyAccounts: () => engine?.readyAccounts ?? 0, everyMinutes, watchSeconds, trustProxy: process.env.TRUST_PROXY === '1',
   site: 'apps/web/dist', evidence: 'evidence',
+  funds: async () => ({ account: keys.admin.publicKey(), xlm: (await chain.balance(XLM.contract, keys.admin.publicKey())).toString() }),
 })
 
 try {
@@ -71,6 +73,9 @@ const watcher = watchSeconds ? new Watcher(store, network, watchSeconds) : null
 watcher?.start()
 const alerter = new Alerter({ store, ...alerts, everyMinutes, watchSeconds, readyAccounts: () => engine?.readyAccounts ?? 0 })
 alerter.start()
+// The database runs inside this program, so only this program can copy it while it works.
+const backUp = () => store.backUp('.data/backups', 8).then(path => console.log(`saved a copy of the database: ${path}`), (error: Error) => console.error('backup:', error.message))
+if (backUpHours) setInterval(backUp, backUpHours * 3_600_000).unref()
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, async () => {
