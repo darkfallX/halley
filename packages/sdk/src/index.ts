@@ -182,6 +182,8 @@ export type Status = {
   dollar: 'home' | 'travelling' | 'stopped' | 'unknown'
   /** A lap is on its way right now, whatever the last one showed. */
   travelling: boolean
+  /** Set when money did not add up. No lap leaves until a person has looked. */
+  onHold: { run: string; why: string; since: string } | null
   /** The last lap that told us something about the route. */
   lastLap: Run | null
   /** Most recent lap that brought the dollar home. */

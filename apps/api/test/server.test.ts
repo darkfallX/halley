@@ -399,3 +399,14 @@ it('shows how each route has done lately', async () => {
   expect(routes[0]).toMatchObject({ route: 'R01', tried: 2, completed: 1, seconds: 0, runs: [{ id: 'b', state: 'PARTIAL' }, { id: 'a', state: 'COMPLETED' }] })
   expect(routes[9]).toMatchObject({ route: 'R10', tried: 0, completed: 0, seconds: null, lastCompleted: null })
 })
+
+it('sends no dollar while the books do not add up, and says why', async () => {
+  await store.hold('R01', 'some lap', 'one unit is missing')
+  const { token } = (await app.inject({ method: 'POST', url: '/v1/sessions' })).json()
+  const ask = () => app.inject({ method: 'POST', url: '/v1/runs', headers: { authorization: `Bearer ${token}`, 'idempotency-key': 'while on hold' }, payload: { route: 'R01' } })
+  expect(await ask()).toMatchObject({ statusCode: 503 })
+  expect((await app.inject('/v1/status')).json().onHold).toMatchObject({ run: 'some lap', why: 'one unit is missing' })
+  expect((await app.inject('/v1/ready')).json().problems).toContain('laps are on hold: one unit is missing')
+  await store.resume('R01')
+  expect((await ask()).statusCode).toBe(202)
+})

@@ -20,6 +20,7 @@ export function operationsRoutes(app: FastifyInstance, o: Tools) {
     const since = (at: string | undefined) => (at ? (Date.now() - Date.parse(at)) / 1_000 : Infinity)
     const problems: string[] = []
     if (status.settingUp?.problem) problems.push(`this copy cannot make its test pools yet: ${status.settingUp.problem}`)
+    if (status.onHold) problems.push(`laps are on hold: ${status.onHold.why}`)
     if (everyMinutes && !status.settingUp) {
       const patience = 2 * everyMinutes * 60
       if (Math.min(up, since(status.laps[0]?.at)) > patience) problems.push('no public lap has begun for too long')

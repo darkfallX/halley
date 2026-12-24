@@ -113,6 +113,7 @@ export class Engine {
 
   /** One public lap per time slot. The slot is the key, so a restart cannot start a second one. */
   async #schedule(minutes: number) {
+    if (await this.#o.store.held('R01')) return
     const slot = Math.floor(Date.now() / (minutes * 60_000))
     const made = await this.#o.store.createRun(randomUUID(), { network: 'testnet', actor: PUBLIC_LAP, idempotencyKey: `every-${minutes}-${slot}`, route: 'R01', params: { atoms: ONE.toString() }, steps: R01_STEPS })
     if (made.created) this.wake()
@@ -120,7 +121,8 @@ export class Engine {
 
   async #next(routes: string[], work: (run: RunRow) => Promise<void>) {
     try {
-      for (let run = await this.#o.store.claimRun(routes); run; run = this.#stopping ? null : await this.#o.store.claimRun(routes)) await work(run)
+      const claim = async () => (routes.includes('R01') && (await this.#o.store.held('R01')) ? null : this.#o.store.claimRun(routes))
+      for (let run = await claim(); run; run = this.#stopping ? null : await claim()) await work(run)
     } catch (error) {
       complain('worker')(error)
     }

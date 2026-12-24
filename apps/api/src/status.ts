@@ -28,6 +28,7 @@ export async function statusOf(o: Settings): Promise<Status> {
     network: 'testnet',
     dollar,
     travelling,
+    onHold: await store.held('R01'),
     lastLap: last && view(last, last.steps),
     lastHome: laps.find(r => r.state === 'COMPLETED')?.created_at.toISOString() ?? null,
     laps: laps.map(r => ({ id: r.id, state: r.state, how: how(r), at: r.created_at.toISOString() })),

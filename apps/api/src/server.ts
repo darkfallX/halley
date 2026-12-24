@@ -318,6 +318,7 @@ export async function buildServer(o: ServerOptions) {
         if ((await store.runsWaiting(journeys)) >= limits.journeysWaiting || (await store.runsToday(journeys)) >= limits.journeysPerDay) return refuse(reply, 503, 'BUSY', 'too many trips are waiting, please try again later')
         return start({}, journey.steps.map(s => s.name))
       }
+      if (await store.held('R01')) return refuse(reply, 503, 'ON_HOLD', 'money did not add up in an earlier lap, so no lap leaves until a person has looked')
       let atoms: bigint
       try {
         atoms = parseUnits(request.body.amount ?? '1', 7)
