@@ -12,7 +12,7 @@ const show = (atoms: string, decimals = 7) => formatUnits(BigInt(atoms), decimal
 
 /** Through the public API, like a visitor would. */
 export async function runFull(halley: Halley) {
-  console.log('One test dollar goes through every app in turn. Everything else runs beside it. This takes about ten minutes.\n')
+  console.log('One test dollar goes through every app in turn. Everything else runs beside it. This takes about five minutes.\n')
   const began = Date.now()
   const { id } = await halley.startOrbit()
   console.log(`Orbit ${id}`)
