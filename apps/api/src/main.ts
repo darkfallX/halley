@@ -28,7 +28,11 @@ const network = new ReadOnlyNetwork(watch, fetch)
 globalThis.fetch = patient(fetch, { harmless: [TESTNET.rpc, TESTNET.backupRpc].map(url => new URL(url).host) })
 
 await mkdir('.data', { recursive: true })
-const [keys, chain, store] = [await loadKeys(), await connect(), await openStore('.data/db')]
+const store = await openStore('.data/db').catch((error: Error) => {
+  console.error(error.message)
+  process.exit(1)
+})
+const [keys, chain] = [await loadKeys(), await connect()]
 // Trips and experiments ask another provider, so that they can never slow the public lap down.
 const labChain = await connect(TESTNET.backupRpc).catch(() => chain)
 const { coins } = JSON.parse(await readFile('config/mainnet/coins.json', 'utf8')) as { coins: KnownCoin[] }
@@ -54,7 +58,14 @@ const app = await buildServer({
   site: 'apps/web/dist', evidence: 'evidence',
 })
 
-await app.listen({ port, host: process.env.HOST ?? '127.0.0.1' })
+try {
+  await app.listen({ port, host: process.env.HOST ?? '127.0.0.1' })
+} catch (error) {
+  if ((error as NodeJS.ErrnoException).code !== 'EADDRINUSE') throw error
+  console.error(`Something else is using port ${port}. Choose another one by setting PORT, for example PORT=8800.`)
+  await store.close()
+  process.exit(1)
+}
 console.log(`Halley is listening on ${app.listeningOrigin}. Laps run on the test network. The real network is only watched.`)
 const watcher = watchSeconds ? new Watcher(store, network, watchSeconds) : null
 watcher?.start()
