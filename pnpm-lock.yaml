@@ -202,6 +202,9 @@ importers:
       '@orbit/evidence':
         specifier: workspace:*
         version: link:../evidence
+      '@orbit/history':
+        specifier: workspace:*
+        version: link:../history
       '@orbit/mirror':
         specifier: workspace:*
         version: link:../mirror
