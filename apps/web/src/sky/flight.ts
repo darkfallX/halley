@@ -28,16 +28,18 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
   renderer.toneMapping = ACESFilmicToneMapping
   renderer.autoClear = false
+  // Asking whether each program is fine makes the page wait for it. The development build still asks.
+  renderer.debug.checkShaderErrors = import.meta.env.DEV
   canvas.addEventListener('webglcontextlost', onLost)
 
   const [scene, camera] = [new Scene(), new PerspectiveCamera(35, 1, 0.05, 2000)]
-  const { earth, drift, air, moon, night, pictures } = await makeWorlds()
+  const [{ earth, drift, air, moon, night, pictures }, coin] = await Promise.all([makeWorlds(), makeCoin(renderer)])
   const [orbit, away] = [makeLine(new Circle(), 720, true), makeLine(new Away(), 700, false)]
   const trail = makeTrail()
   scene.add(earth, air, moon, night, orbit.line, away.line, trail.tail, trail.dust)
 
   // The dollar has a scene of its own that moves with the camera, so light always falls on the gold as in a studio.
-  const [studio, eye, coin, pose] = [new Scene(), camera.clone(), makeCoin(renderer), new Object3D()]
+  const [studio, eye, pose] = [new Scene(), camera.clone(), new Object3D()]
   const lamp = new DirectionalLight(0xfff0d6, 2.2)
   lamp.position.set(-4, 5, 6)
   studio.add(lamp, coin)
@@ -98,7 +100,8 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
   setRoute(name)
   resize()
 
-  // Draw everything once now, so that nothing has to be prepared in mid-flight.
+  // Prepare and draw everything once now, so that nothing has to be prepared in mid-flight.
+  await Promise.all([renderer.compileAsync(scene, camera), renderer.compileAsync(studio, eye)])
   for (const p of pictures) renderer.initTexture(p)
   scene.traverse(thing => (thing.userData.culled = thing.frustumCulled, (thing.frustumCulled = false)))
   renderer.render(scene, camera)
