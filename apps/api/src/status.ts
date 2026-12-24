@@ -4,7 +4,7 @@ import { confirm } from '@orbit/mirror'
 import { FINISHED, type Mirror, type Observation, type Run, type Status } from '@orbit/sdk'
 
 export const PUBLIC_LAP = 'public-lap'
-type Settings = { store: Store; everyMinutes: number | null; readyAccounts: () => number; watchSeconds?: number | null }
+type Settings = { store: Store; everyMinutes: number | null; readyAccounts: () => number; watchSeconds?: number | null; settingUp?: () => Status['settingUp'] }
 
 function how({ state, report }: Pick<RunRow, 'state' | 'report'>): Status['laps'][number]['how'] {
   if (state === 'COMPLETED') return 'home'
@@ -34,6 +34,7 @@ export async function statusOf(o: Settings): Promise<Status> {
     everyMinutes: o.everyMinutes,
     waiting: await store.runsWaiting(['R01']),
     readyAccounts: o.readyAccounts(),
+    settingUp: o.settingUp?.() ?? null,
   }
 }
 

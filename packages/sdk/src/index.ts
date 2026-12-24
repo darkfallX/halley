@@ -148,7 +148,11 @@ export type Status = {
   everyMinutes: number | null
   waiting: number
   readyAccounts: number
+  /** A new copy of Halley first makes its own test pools. Null once that is done. */
+  settingUp: { done: number; of: number; /** What went wrong at the last try. It tries again by itself. */ problem: string | null } | null
 }
+/** What this copy of Halley uses on the test network, and the key it signs receipts with. */
+export type Addresses = { policy: string; guard: string; registry: string; treasury: string; connected?: { agentLimit: string }; evidenceKey: string }
 
 /**
  * - `healthy`: it would work, inside our limits
@@ -407,6 +411,7 @@ export class Halley {
   }
 
   status = () => this.#get<Status>('/v1/status')
+  addresses = () => this.#get<Addresses>('/v1/addresses')
   /** The latest read-only look at the real network. */
   mirror = () => this.#get<Mirror>('/v1/mirror')
   /** How much can safely go this way right now? Amounts are plain numbers as text, such as "2500.5". */
