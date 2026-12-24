@@ -45,9 +45,10 @@ export function buildReport(parts: Known[], o: About): OrbitReport {
     legs,
     counts: { eligible: legs.length, attempted: legs.length - notStarted, completed },
     totals: totals(trips, by.get('lap')?.report as Report | null | undefined),
-    pending: parts.filter(p => p.state === 'RECOVERY_REQUIRED').map(p => `${LEGS.find(l => l.id === p.name)!.name}: we lost sight of a payment. It is looked up again when our worker starts`),
+    pending: parts.filter(p => p.state === 'RECOVERY_REQUIRED' && p.report).map(p => `${LEGS.find(l => l.id === p.name)!.name}: we lost sight of a payment. It is looked up again when our worker starts`),
     remaining: [
       ...(dollar ? [dollar.ended ? `${show(dollar.ended)} test USDC is still in ${dollar.account}. Nothing will move it again.` : `The dollar did not come back from "${LEGS.find(l => l.id === dollar.stoppedAt)?.name}". That leg's own receipt shows how far it got.`] : []),
+      ...legs.filter(l => l.child && l.result === 'could not finish').map(l => `${l.name}: our worker stopped part way. Every payment it had sent was looked up, and whatever it still held stays where it was.`),
       ...(dollar && dollar.setAside !== '0' ? [`${show(dollar.setAside)} test USDC was set aside, because test prices turned the dollar into more than one. It was never carried on.`] : []),
       ...trips.flatMap(t => (t.problem ? [`${t.name}: ${t.problem}`] : [])),
     ],
@@ -88,10 +89,13 @@ function transactionsIn(leg: LegInfo, report: Known['report']): number {
   return (report as unknown as JourneyReport).steps.filter(s => s.tx).length
 }
 
-/** Follows the one dollar from leg to leg. It has ended only if the last leg that took it also gave it back. */
+/**
+ * Follows the one dollar from leg to leg. It has ended only if the last leg that was given it also gave it back. A leg
+ * that broke off without a report still had the dollar.
+ */
 function follow(legs: OrbitLeg[], by: Map<string, Known>): OrbitReport['dollar'] {
   const taken = legs.filter(l => l.carries && l.brought !== null)
-  const [first, last] = [taken[0], taken.at(-1)]
+  const [first, last] = [taken[0], legs.findLast(l => l.carries && l.child)]
   if (!first || !last) return null
   const carried = taken.map(l => trip(by.get(l.id))!.dollar!)
   return { account: carried[0]!.account, started: first.brought!, ended: last.left, stoppedAt: last.left === null ? last.id : null, setAside: carried.reduce((sum, d) => sum + BigInt(d.setAside), 0n).toString() }

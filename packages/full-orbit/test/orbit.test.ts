@@ -69,7 +69,10 @@ it('can be checked by someone else from the files alone', async () => {
   expect(await wrong(files(all()))).toEqual([])
   expect(await wrong(files([], { ...about, halted: 'cancelled' } as never))).toEqual([])
   const lost: Part = { id: 'x', name: 'choose', state: 'RECOVERY_REQUIRED', report: null, bundle: null }
-  expect(await wrong(files([...all().filter(p => !['choose', 'lend', 'cross'].includes(p.name)), lost]))).toEqual([])
+  const broken = [...all().filter(p => !['choose', 'lend', 'cross'].includes(p.name)), lost]
+  expect(await wrong(files(broken))).toEqual([])
+  // It was given the dollar and never reported back, so nobody may say that the dollar came home.
+  expect(buildReport(broken, about)).toMatchObject({ state: 'PARTIAL', dollar: { started: ONE, ended: null, stoppedAt: 'choose' }, pending: [] })
 })
 
 it('catches a swapped, missing or changed leg, and a dollar that was not the same one', async () => {
