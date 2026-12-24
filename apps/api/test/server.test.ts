@@ -22,7 +22,7 @@ beforeEach(async () => {
   await store.db.exec('truncate crossings, runs, steps, attempts, events, outbox, leases, sessions, observations, capacity_reports, experiments')
   woken = measured = 0
   const manifest = JSON.parse(await readFile('config/testnet/manifest.json', 'utf8'))
-  app = await buildServer({ store, manifest, wake: () => woken++, readyAccounts: () => 0, everyMinutes: 5, watchSeconds: 60, measure, limits: { questionsPerHour: 12, freshAnswersPerHour: 3, lapsPerSession: 2, sessionsPerHour: 3, waiting: 3, experimentsWaiting: 2 } })
+  app = await buildServer({ store, manifest, wake: () => woken++, readyAccounts: () => 0, everyMinutes: 5, watchSeconds: 60, measure, limits: { questionsPerHour: 12, freshAnswersPerHour: 3, lapsPerSession: 2, sessionsPerHour: 3, waiting: 3, experimentsWaiting: 2, plansWaiting: 2 } })
 })
 afterEach(() => app.close())
 
@@ -116,7 +116,7 @@ it('tells home, travelling, stopped and unknown apart', async () => {
 
 it('publishes its own description and hides nothing behind it', async () => {
   const paths = Object.keys((await app.inject('/v1/openapi.json')).json().paths)
-  expect(paths.sort()).toEqual(['/v1/capacity', '/v1/capacity/{id}', '/v1/crossings', '/v1/datasets', '/v1/datasets/{name}', '/v1/experiments', '/v1/experiments/{id}', '/v1/experiments/{id}/evidence', '/v1/journeys', '/v1/mirror', '/v1/paid', '/v1/paid/looks', '/v1/paid/looks/{channel}', '/v1/paid/reports', '/v1/paid/tabs/{channel}', '/v1/replays', '/v1/runs', '/v1/runs/{id}', '/v1/runs/{id}/events', '/v1/runs/{id}/receipt', '/v1/scenarios', '/v1/sessions', '/v1/status'])
+  expect(paths.sort()).toEqual(['/v1/capacity', '/v1/capacity/{id}', '/v1/comparisons', '/v1/crossings', '/v1/datasets', '/v1/datasets/{name}', '/v1/experiments', '/v1/experiments/{id}', '/v1/experiments/{id}/evidence', '/v1/journeys', '/v1/mirror', '/v1/paid', '/v1/paid/looks', '/v1/paid/looks/{channel}', '/v1/paid/reports', '/v1/paid/tabs/{channel}', '/v1/plans', '/v1/plans/{id}', '/v1/plans/{id}/approve', '/v1/plans/{id}/execute', '/v1/replays', '/v1/replays/{name}/fork', '/v1/runs', '/v1/runs/{id}', '/v1/runs/{id}/cancel', '/v1/runs/{id}/events', '/v1/runs/{id}/receipt', '/v1/scenarios', '/v1/sessions', '/v1/status'])
   expect((await app.inject('/v1/runs/00000000-0000-4000-8000-000000000000/receipt')).statusCode).toBe(404)
   expect((await app.inject('/v1/runs/not-an-id')).statusCode).toBe(400)
 })
@@ -223,4 +223,52 @@ it('sells nothing, and charges nobody, when the shop is closed', async () => {
   expect((await app.inject('/v1/paid/looks/nonsense')).statusCode).toBe(400)
   const id = '00000000-0000-4000-8000-000000000000'
   expect((await app.inject({ method: 'POST', url: '/v1/paid/reports', payload: { order: id, report: id } })).statusCode).toBe(503)
+})
+
+const post = (url: string, token: string, payload: object = {}, key = 'plan-key-1') => app.inject({ method: 'POST', url, headers: { authorization: `Bearer ${token}`, 'idempotency-key': key }, payload })
+it('goes from a public answer to an approved trade, and approves nothing else', async () => {
+  const token = await session()
+  const answer = (await app.inject({ method: 'POST', url: '/v1/capacity', payload: { network: 'testnet', from: 'ODUSD', to: 'ODEUR', amount: '10000' } })).json()
+  const made = await post('/v1/plans', token, { capacity: answer.id, first: 'A' })
+  expect(made.statusCode).toBe(202)
+  const { id } = made.json()
+  expect((await post('/v1/plans', token, { capacity: answer.id, first: 'A' })).json()).toEqual({ id, created: false })
+  expect((await app.inject(`/v1/plans/${id}`)).json()).toMatchObject({ state: 'waiting', offers: [], report: null, terms: { first: 'A', basis: { kind: 'capacity', report: answer.id, digest: answer.digest } } })
+  expect((await post(`/v1/plans/${id}/approve`, token, { digest: 'x', place: 'B' })).json().code).toBe('NOT_APPROVED')
+
+  // The worker asks the guard, and offers what it allowed.
+  await store.plans.claim()
+  await store.plans.offer(id, [{ place: 'A', name: 'Pool A', code: 14, why: 'x', receives: '90661089388', atLeast: null }, { place: 'B', name: 'Pool B', code: 0, why: null, receives: '98715803439', atLeast: '98222224421' }] as never, true)
+  const { offerDigest, state } = (await app.inject(`/v1/plans/${id}`)).json()
+  expect(state).toBe('your turn')
+  expect((await post(`/v1/plans/${id}/execute`, token)).statusCode).toBe(409)
+  expect((await post(`/v1/plans/${id}/approve`, token, { digest: offerDigest, place: 'A' })).statusCode).toBe(409)
+  expect((await post(`/v1/plans/${id}/approve`, await session(), { digest: offerDigest, place: 'B' })).statusCode).toBe(409)
+  expect((await post(`/v1/plans/${id}/approve`, 'nobody', { digest: offerDigest, place: 'B' })).statusCode).toBe(401)
+  expect((await post(`/v1/plans/${id}/approve`, token, { digest: offerDigest, place: 'B', atLeast: '1' })).statusCode).toBe(400)
+  expect((await post(`/v1/plans/${id}/approve`, token, { digest: offerDigest, place: 'B' })).json()).toMatchObject({ place: 'B', atLeast: '98222224421' })
+  expect((await post(`/v1/plans/${id}/execute`, token)).statusCode).toBe(202)
+  expect((await post(`/v1/plans/${id}/execute`, token)).statusCode).toBe(409)
+
+  expect((await app.inject('/v1/comparisons')).json()).toEqual({ comparisons: [] })
+  await store.finishExperiment(id, 'as expected', { plan: { choice: { place: 'B' } } }, null)
+  expect((await app.inject('/v1/comparisons')).json().comparisons).toMatchObject([{ id, first: { place: 'Pool A', code: 14 }, used: { place: 'Pool B', code: 0 }, better: '8054714051' }])
+})
+it('turns moments from both incidents into plans, and refuses anything it cannot rebuild', async () => {
+  const token = await session()
+  const fork = await post('/v1/replays/february/fork', token, { moment: 'empty-market' }, 'fork-key-1')
+  expect(fork.statusCode).toBe(202)
+  expect((await app.inject(`/v1/plans/${fork.json().id}`)).json().terms).toMatchObject({ first: 'then', basis: { kind: 'moment', dataset: 'february' } })
+  for (const [body, code] of [[{ dataset: 'february', moment: 'tomorrow' }, 400], [{ dataset: 'february' }, 400], [{ amount: '5', dataset: 'august', moment: 'normal' }, 400], [{ amount: '0' }, 400], [{ capacity: '00000000-0000-4000-8000-000000000000' }, 404]] as const) {
+    expect([body, (await post('/v1/plans', token, body, 'other-key')).statusCode]).toEqual([body, code])
+  }
+  expect((await post('/v1/replays/august/fork', token, { moment: 'first-loss' }, 'fork-key-2')).statusCode).toBe(202)
+  expect((await post('/v1/plans', await session(), {}, 'third-key')).statusCode).toBe(503) // two are open already
+})
+it('cancels your own lap before it starts, and nobody else\'s', async () => {
+  const [mine, theirs] = [await session(), await session()]
+  const { id } = (await start(mine, 'key-00001')).json()
+  expect((await post(`/v1/runs/${id}/cancel`, theirs)).statusCode).toBe(409)
+  expect((await post(`/v1/runs/${id}/cancel`, mine)).json()).toEqual({ cancelled: 'closed' })
+  expect((await app.inject(`/v1/runs/${id}`)).json().state).toBe('BLOCKED')
 })
