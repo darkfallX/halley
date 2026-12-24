@@ -18,7 +18,15 @@ export type Controls = {
   /** The words at a stop. A ring's name hides when it has no room below them. */
   words: (stop: number) => Element | null
 }
-export const calm = (): Omit<Controls, 'theme'> => ({ route: 'calm', aim: () => 0, names: [], stopped: false, blocked: false, coin: 1, words: () => null })
+export const calm = (): Omit<Controls, 'theme'> => ({
+  route: 'calm',
+  aim: () => 0,
+  names: [],
+  stopped: false,
+  blocked: false,
+  coin: 1,
+  words: () => null,
+})
 export const controls: Controls = { ...calm(), theme: 'dark' }
 
 export const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches

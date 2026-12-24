@@ -15,7 +15,9 @@ import { ORBIT_ID } from '../src/pages/story.ts'
 const ORBIT = `evidence/orbits/${ORBIT_ID}`
 function read(folder: string) {
   const files: Record<string, string> = {}
-  for (const f of readdirSync(folder, { recursive: true, withFileTypes: true })) if (f.isFile()) files[relative(folder, join(f.parentPath, f.name)).replaceAll('\\', '/')] = readFileSync(join(f.parentPath, f.name), 'utf8')
+  for (const f of readdirSync(folder, { recursive: true, withFileTypes: true }))
+    if (f.isFile())
+      files[relative(folder, join(f.parentPath, f.name)).replaceAll('\\', '/')] = readFileSync(join(f.parentPath, f.name), 'utf8')
   return files
 }
 
@@ -30,7 +32,10 @@ it('writes times plainly', () => {
   expect(ago('2026-01-01T00:00:00Z', Date.parse('2026-01-01T00:03:24Z'))).toBe('3 min ago')
 })
 
-const events = readFileSync('evidence/13b2e1f8-0bf0-424b-b950-aa9ca491421c/events.ndjson', 'utf8').trim().split('\n').map(l => JSON.parse(l) as RunEvent)
+const events = readFileSync('evidence/13b2e1f8-0bf0-424b-b950-aa9ca491421c/events.ndjson', 'utf8')
+  .trim()
+  .split('\n')
+  .map(l => JSON.parse(l) as RunEvent)
 it('the coin goes through each ring in order, and only when the dollar really has', () => {
   let p = fresh
   const stops = events.map(e => plan('R01', (p = learn(p, e))).stop)
@@ -49,10 +54,25 @@ it('a dollar that stopped never flies home', () => {
   expect(plan('R01', p).stop).toBeLessThan(4)
 })
 
-const candidate = (c: Partial<CapacityCandidate>) => ({ id: 'a', name: 'Pool A', points: [], passing: [], largestPassing: null, firstFailing: null, certainty: 'exact', ...c }) as CapacityCandidate
+const candidate = (c: Partial<CapacityCandidate>) =>
+  ({
+    id: 'a',
+    name: 'Pool A',
+    points: [],
+    passing: [],
+    largestPassing: null,
+    firstFailing: null,
+    certainty: 'exact',
+    ...c,
+  }) as CapacityCandidate
 const report = (...candidates: CapacityCandidate[]) => ({ candidates }) as CapacityReport
 it('says that an amount fits only when the answer covers it', () => {
-  const exact = candidate({ passing: [{ from: '1', to: '100' }], largestPassing: '100', firstFailing: '101', points: [{ amount: '100', verdict: 'pass' }] as never })
+  const exact = candidate({
+    passing: [{ from: '1', to: '100' }],
+    largestPassing: '100',
+    firstFailing: '101',
+    points: [{ amount: '100', verdict: 'pass' }] as never,
+  })
   expect(fit(report(exact), 50n).answer).toBe('fits')
   expect(fit(report(exact), 101n).answer).toBe('does not fit')
   const sampled = candidate({ ...exact, id: 'b', certainty: 'sampled' })
@@ -63,7 +83,12 @@ it('never calls something too much when it does not know', () => {
   const silent = candidate({ certainty: 'incomplete', points: [{ amount: '100', verdict: 'unknown' }] as never })
   expect(fit(report(silent), 100n).answer).toBe('cannot tell')
   expect(fit(report(), 1n).answer).toBe('cannot tell')
-  const noLimit = candidate({ certainty: 'sampled', passing: [{ from: '1', to: '100' }], largestPassing: '100', points: [{ amount: '100', verdict: 'pass' }] as never })
+  const noLimit = candidate({
+    certainty: 'sampled',
+    passing: [{ from: '1', to: '100' }],
+    largestPassing: '100',
+    points: [{ amount: '100', verdict: 'pass' }] as never,
+  })
   expect(fit(report(noLimit), 500n).answer).toBe('cannot tell')
   expect(roomiest(report(silent, noLimit))).toBe(noLimit)
 })
@@ -76,9 +101,17 @@ it('draws a bigger amount bigger, and past the limit too big for the ring', () =
 })
 
 it('finds what a rule said, second by second', () => {
-  const rule = { stretches: [{ from: 10, to: 20, state: 'ok' }, { from: 20, to: 30, state: 'alarm' }] } as RuleReplay
+  const rule = {
+    stretches: [
+      { from: 10, to: 20, state: 'ok' },
+      { from: 20, to: 30, state: 'alarm' },
+    ],
+  } as RuleReplay
   expect([10, 19, 20, 99].map(t => sayingAt(rule, t)!.state)).toEqual(['ok', 'ok', 'alarm', 'alarm'])
-  const losses: Loss[] = [{ at: 5, what: '', usdc: '3', xlm: '0' }, { at: 9, what: '', usdc: '0', xlm: '4' }]
+  const losses: Loss[] = [
+    { at: 5, what: '', usdc: '3', xlm: '0' },
+    { at: 9, what: '', usdc: '0', xlm: '4' },
+  ]
   expect(lostBy(losses, 8)).toEqual({ count: 1, usdc: 3n, xlm: 0n })
 })
 

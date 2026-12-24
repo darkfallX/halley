@@ -10,7 +10,11 @@ const scene = (id: string) => STORY.find(s => s.id === id)!
 
 it('every amount on the front page is the one in the signed report', () => {
   const amount = (atoms: string | null) => String(Number(formatUnits(BigInt(atoms!), 7)))
-  for (const [id, leg] of [['exchange', 'exchange'], ['soroswap', 'choose'], ['blend', 'lend']] as const) {
+  for (const [id, leg] of [
+    ['exchange', 'exchange'],
+    ['soroswap', 'choose'],
+    ['blend', 'lend'],
+  ] as const) {
     const { brought, left } = orbit.legs.find(l => l.id === leg)!
     expect(scene(id).fact).toBe(`${amount(brought)} went in. ${amount(left)} flew on.`)
   }

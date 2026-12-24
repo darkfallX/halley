@@ -8,15 +8,26 @@ import { parseArgs } from 'node:util'
 import { Halley } from '@orbit/sdk'
 import { Browser } from './browser.ts'
 
-const { values } = parseArgs({ options: { server: { type: 'string', default: 'http://127.0.0.1:8787' }, only: { type: 'string' }, moving: { type: 'boolean' }, sabotage: { type: 'boolean' } } })
+const { values } = parseArgs({
+  options: {
+    server: { type: 'string', default: 'http://127.0.0.1:8787' },
+    only: { type: 'string' },
+    moving: { type: 'boolean' },
+    sabotage: { type: 'boolean' },
+  },
+})
 const axe = await readFile(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8')
 const halley = new Halley(values.server)
 const [receipt] = await halley.recorded()
-const PAGES = ['/', '/fly', '/size', '/break', '/incidents', '/build', `/receipt/${receipt!.id}`, '/nowhere'].filter(p => !values.only || p === values.only)
+const PAGES = ['/', '/fly', '/size', '/break', '/incidents', '/build', `/receipt/${receipt!.id}`, '/nowhere'].filter(
+  p => !values.only || p === values.only,
+)
 if (!PAGES.length) throw new Error(`there is no page called ${values.only}`)
 const LOOKS = [
-  { name: 'desktop, dark', width: 1440, height: 900, theme: 'dark' }, { name: 'desktop, light', width: 1440, height: 900, theme: 'light' },
-  { name: 'phone, dark', width: 375, height: 812, theme: 'dark' }, { name: 'phone, light', width: 375, height: 812, theme: 'light' },
+  { name: 'desktop, dark', width: 1440, height: 900, theme: 'dark' },
+  { name: 'desktop, light', width: 1440, height: 900, theme: 'light' },
+  { name: 'phone, dark', width: 375, height: 812, theme: 'dark' },
+  { name: 'phone, light', width: 375, height: 812, theme: 'light' },
 ] as const
 
 type Finding = { id: string; impact: string; help: string; nodes: { target: string[]; html: string; failureSummary?: string }[] }
@@ -59,7 +70,15 @@ async function walk(browser: Browser, where: string) {
  */
 async function overTheSky(browser: Browser, targets: string[], where: string) {
   for (const target of targets) {
-    const words = await browser.run<{ x: number; y: number; width: number; height: number; color: number[]; large: boolean; text: string } | null>(`(async () => {
+    const words = await browser.run<{
+      x: number
+      y: number
+      width: number
+      height: number
+      color: number[]
+      large: boolean
+      text: string
+    } | null>(`(async () => {
       const e = document.querySelector(${JSON.stringify(target)})
       if (!e || !e.innerText?.trim()) return null
       document.documentElement.style.scrollBehavior = 'auto'
@@ -95,7 +114,8 @@ async function overTheSky(browser: Browser, targets: string[], where: string) {
     checks++
     overSky++
     lowest = Math.min(lowest, contrast)
-    if (contrast < (words.large ? 3 : 4.5)) report(`Hard to read over the sky: "${words.text}" has a contrast of ${contrast.toFixed(1)}`, where)
+    if (contrast < (words.large ? 3 : 4.5))
+      report(`Hard to read over the sky: "${words.text}" has a contrast of ${contrast.toFixed(1)}`, where)
   }
 }
 let [overSky, lowest] = [0, Infinity]
@@ -105,14 +125,26 @@ for (const look of LOOKS) {
   for (const page of PAGES) {
     const where = `${page.replace(/[0-9a-f-]{36}/, '…')} (${look.name})`
     await browser.go(values.server + page)
-    await browser.until(`document.querySelector('h1') && !document.querySelector('.state .dot')`, 60).catch((error: Error) => report(error.message, where))
+    await browser
+      .until(`document.querySelector('h1') && !document.querySelector('.state .dot')`, 60)
+      .catch((error: Error) => report(error.message, where))
     await browser.run('new Promise(done => setTimeout(done, 1200))')
     // Faults put in on purpose, to show that this check can find them.
-    if (values.sabotage) await browser.run(`document.querySelector('main, #content').insertAdjacentHTML('afterbegin', '<img src="/icon.svg"><button style="outline:none!important"></button><p style="color:#999;background:#aaa">Hard to read</p><i class="dot"></i>')`)
+    if (values.sabotage)
+      await browser.run(
+        `document.querySelector('main, #content').insertAdjacentHTML('afterbegin', '<img src="/icon.svg"><button style="outline:none!important"></button><p style="color:#999;background:#aaa">Hard to read</p><i class="dot"></i>')`,
+      )
     await browser.run(axe)
-    const { violations, unsure, passes } = await browser.run<{ violations: Finding[]; unsure: string[]; passes: number }>(`axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] }).then(r => ({ violations: r.violations, unsure: r.incomplete.filter(i => i.id === 'color-contrast').flatMap(i => i.nodes.map(n => n.target[0])), passes: r.passes.length }))`)
+    const { violations, unsure, passes } = await browser.run<{ violations: Finding[]; unsure: string[]; passes: number }>(
+      `axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] }).then(r => ({ violations: r.violations, unsure: r.incomplete.filter(i => i.id === 'color-contrast').flatMap(i => i.nodes.map(n => n.target[0])), passes: r.passes.length }))`,
+    )
     checks += passes
-    for (const v of violations) for (const n of v.nodes) report(`${v.help} [${v.id}, ${v.impact}]: ${n.target.join(' ')} ${n.html.slice(0, 110)}${v.id === 'color-contrast' ? ` ${/contrast of [\d.]+/.exec(n.failureSummary ?? '')?.[0] ?? ''}` : ''}`, where)
+    for (const v of violations)
+      for (const n of v.nodes)
+        report(
+          `${v.help} [${v.id}, ${v.impact}]: ${n.target.join(' ')} ${n.html.slice(0, 110)}${v.id === 'color-contrast' ? ` ${/contrast of [\d.]+/.exec(n.failureSummary ?? '')?.[0] ?? ''}` : ''}`,
+          where,
+        )
     await overTheSky(browser, unsure, where)
     await browser.run('scrollTo(0, 0)')
     const stops = await walk(browser, where)
@@ -122,14 +154,15 @@ for (const look of LOOKS) {
   }
   // The same page made four times as large on a 1280-wide screen leaves 320.
   await browser.send('Emulation.setDeviceMetricsOverride', { width: 320, height: 640, deviceScaleFactor: 1, mobile: true })
-  if (look.name === 'phone, dark') for (const page of PAGES) {
-    await browser.go(values.server + page)
-    await browser.until(`document.querySelector('h1') && !document.querySelector('.state .dot')`, 60).catch(() => {})
-    await browser.run('new Promise(done => setTimeout(done, 800))')
-    const wide = await browser.run<number>('document.documentElement.scrollWidth')
-    checks++
-    if (wide > 320) report(`The page is ${wide} wide on a 320-wide screen, so it scrolls sideways`, page)
-  }
+  if (look.name === 'phone, dark')
+    for (const page of PAGES) {
+      await browser.go(values.server + page)
+      await browser.until(`document.querySelector('h1') && !document.querySelector('.state .dot')`, 60).catch(() => {})
+      await browser.run('new Promise(done => setTimeout(done, 800))')
+      const wide = await browser.run<number>('document.documentElement.scrollWidth')
+      checks++
+      if (wide > 320) report(`The page is ${wide} wide on a 320-wide screen, so it scrolls sideways`, page)
+    }
   if (look.name === 'desktop, dark') {
     // Going to another page inside the site must be noticed by someone who cannot see it.
     await browser.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false })

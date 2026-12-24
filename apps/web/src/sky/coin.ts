@@ -1,6 +1,23 @@
 import {
-  BackSide, CanvasTexture, CircleGeometry, Color, CylinderGeometry, DoubleSide, Group, LatheGeometry, Mesh, MeshBasicMaterial, MeshStandardMaterial, PMREMGenerator,
-  PlaneGeometry, SRGBColorSpace, Scene, ShaderMaterial, SphereGeometry, Vector2, type WebGLRenderer,
+  BackSide,
+  CanvasTexture,
+  CircleGeometry,
+  Color,
+  CylinderGeometry,
+  DoubleSide,
+  Group,
+  LatheGeometry,
+  Mesh,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  PMREMGenerator,
+  PlaneGeometry,
+  SRGBColorSpace,
+  Scene,
+  ShaderMaterial,
+  SphereGeometry,
+  Vector2,
+  type WebGLRenderer,
 } from 'three'
 
 /** Lets the page answer the visitor between two heavy pieces of work. */
@@ -114,16 +131,26 @@ async function maps(back: boolean) {
 async function surroundings(renderer: WebGLRenderer) {
   const room = new Scene()
   const lamp = (wide: number, high: number, x: number, y: number, z: number, colour: string, power: number) => {
-    const panel = new Mesh(new PlaneGeometry(wide, high), new MeshBasicMaterial({ color: new Color(colour).multiplyScalar(power), side: DoubleSide }))
+    const panel = new Mesh(
+      new PlaneGeometry(wide, high),
+      new MeshBasicMaterial({ color: new Color(colour).multiplyScalar(power), side: DoubleSide }),
+    )
     panel.position.set(x, y, z)
     panel.lookAt(0, 0, 0)
     room.add(panel)
   }
-  room.add(new Mesh(new SphereGeometry(30, 24, 16), new ShaderMaterial({
-    side: BackSide,
-    vertexShader: 'varying vec3 p; void main() { p = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: 'varying vec3 p; void main() { vec3 c = mix(vec3(.42, .33, .22), vec3(1.05, .86, .58), smoothstep(-.1, .75, p.y)); gl_FragColor = vec4(mix(c, vec3(.16, .24, .4), smoothstep(0., -.7, p.y)), 1.); }',
-  })))
+  room.add(
+    new Mesh(
+      new SphereGeometry(30, 24, 16),
+      new ShaderMaterial({
+        side: BackSide,
+        vertexShader:
+          'varying vec3 p; void main() { p = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+        fragmentShader:
+          'varying vec3 p; void main() { vec3 c = mix(vec3(.42, .33, .22), vec3(1.05, .86, .58), smoothstep(-.1, .75, p.y)); gl_FragColor = vec4(mix(c, vec3(.16, .24, .4), smoothstep(0., -.7, p.y)), 1.); }',
+      }),
+    ),
+  )
   lamp(12, 7, -7, 9, 11, '#fff1d6', 6.5)
   lamp(3, 13, 13, 2, 7, '#ffe2b0', 3.6)
   lamp(15, 9, 2, 5, 17, '#ffe9c4', 2.1)
@@ -135,7 +162,10 @@ async function surroundings(renderer: WebGLRenderer) {
   const waiting: Promise<unknown>[] = []
   let rehearsing = true
   const stage = new Proxy(renderer, {
-    get: (real, name) => (name === 'render' && rehearsing ? (...what: Parameters<WebGLRenderer['render']>) => void waiting.push(real.compileAsync(...what)) : Reflect.get(real, name)),
+    get: (real, name) =>
+      name === 'render' && rehearsing
+        ? (...what: Parameters<WebGLRenderer['render']>) => void waiting.push(real.compileAsync(...what))
+        : Reflect.get(real, name),
   })
   const maker = new PMREMGenerator(stage)
   maker.fromScene(room, 0.03).dispose()
@@ -159,8 +189,18 @@ export async function makeCoin(renderer: WebGLRenderer) {
     face.rotation.y = back ? Math.PI : 0
     coin.add(face)
   }
-  const half = [[0.9, 0.084], [0.915, 0.112], [0.935, 0.121], [0.965, 0.121], [0.985, 0.11], [1, 0.09]] as const
-  const rim = new Mesh(new LatheGeometry([...half.map(([r, z]) => new Vector2(r, z)), ...half.toReversed().map(([r, z]) => new Vector2(r, -z))], 160), edge)
+  const half = [
+    [0.9, 0.084],
+    [0.915, 0.112],
+    [0.935, 0.121],
+    [0.965, 0.121],
+    [0.985, 0.11],
+    [1, 0.09],
+  ] as const
+  const rim = new Mesh(
+    new LatheGeometry([...half.map(([r, z]) => new Vector2(r, z)), ...half.toReversed().map(([r, z]) => new Vector2(r, -z))], 160),
+    edge,
+  )
   const ridges = new CylinderGeometry(1.004, 1.004, 0.165, 360, 1, true)
   const p = ridges.getAttribute('position')
   for (let i = 0; i < p.count; i++) {

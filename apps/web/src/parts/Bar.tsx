@@ -5,7 +5,13 @@ import { type Loaded, useNow, useStatus } from '../lib/api.ts'
 import { ago } from '../lib/format.ts'
 import { useTheme } from '../lib/theme.ts'
 
-const PLACES = [['/fly', 'Follow'], ['/size', 'How much'], ['/break', 'Break it'], ['/incidents', 'Incidents'], ['/build', 'Build']] as const
+const PLACES = [
+  ['/fly', 'Follow'],
+  ['/size', 'How much'],
+  ['/break', 'Break it'],
+  ['/incidents', 'Incidents'],
+  ['/build', 'Build'],
+] as const
 
 const Logo = () => (
   <svg viewBox="0 0 30 30" aria-hidden="true">
@@ -42,14 +48,30 @@ export function Bar() {
   const other = theme === 'dark' ? 'Light' : 'Dark'
   return (
     <header className={open ? 'bar open' : 'bar'}>
-      <Link className="logo" to="/"><Logo />Halley</Link>
+      <Link className="logo" to="/">
+        <Logo />
+        Halley
+      </Link>
       <nav id="places" aria-label="Main">
-        {PLACES.map(([to, name]) => <NavLink key={to} to={to}>{name}</NavLink>)}
-        <button className="flip-inside" onClick={flip}>{other} mode</button>
+        {PLACES.map(([to, name]) => (
+          <NavLink key={to} to={to}>
+            {name}
+          </NavLink>
+        ))}
+        <button className="flip-inside" onClick={flip}>
+          {other} mode
+        </button>
       </nav>
-      <Link className={`chip ${tone}`} to="/fly" aria-label={`The public dollar: ${text}`}><i />{text}</Link>
-      <button className="pill flip" onClick={flip} aria-label={`Use ${other.toLowerCase()} mode`}>{other}</button>
-      <button className="pill menu" aria-expanded={open} aria-controls="places" onClick={() => setOpen(!open)}>{open ? 'Close' : 'Menu'}</button>
+      <Link className={`chip ${tone}`} to="/fly" aria-label={`The public dollar: ${text}`}>
+        <i />
+        {text}
+      </Link>
+      <button className="pill flip" onClick={flip} aria-label={`Use ${other.toLowerCase()} mode`}>
+        {other}
+      </button>
+      <button className="pill menu" aria-expanded={open} aria-controls="places" onClick={() => setOpen(!open)}>
+        {open ? 'Close' : 'Menu'}
+      </button>
     </header>
   )
 }

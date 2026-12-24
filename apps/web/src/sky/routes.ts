@@ -3,8 +3,15 @@ import { TAU, overEarth, overMoon } from './road.ts'
 /** Where the camera stands and looks, measured from the dollar: along the road, up from the ground, out to the side. */
 type View = [along: number, up: number, side: number, lookAlong: number, lookUp: number, lookSide: number]
 /** A white ring that the dollar flies through. `by` is how far it is from the stop. */
-export type Gate = { by: number; size?: number; /** This is the one that turns red. */ bad?: boolean; below?: boolean }
-export type Stop = { far: number; wide: View; slim: View; gates?: Gate[]; /** Turns the Earth, to choose what is below. */ spin?: number; /** How big the coin is. */ coin?: number }
+export type Gate = { by: number; size?: number /** This is the one that turns red. */; bad?: boolean; below?: boolean }
+export type Stop = {
+  far: number
+  wide: View
+  slim: View
+  gates?: Gate[] /** Turns the Earth, to choose what is below. */
+  spin?: number /** How big the coin is. */
+  coin?: number
+}
 export type Route = {
   stops: Stop[]
   /** How low the dollar sits on the screen. */
@@ -19,7 +26,15 @@ const CHASE: Pick<Stop, 'wide' | 'slim'> = { wide: [-5.4, 2, 3.3, 0.9, 0, 0], sl
 const BEYOND: Pick<Stop, 'wide' | 'slim'> = { wide: [2.6, 1.7, -6, -0.2, -0.05, 0], slim: [2.2, 0.8, -7, 0, 0, 0] }
 const drop = { wide: 0.175, slim: 0.2 }
 
-const pools: Stop = { far: overEarth(TAU + 1.35), wide: [-0.2, 3, 10.8, -0.2, -0.1, 0], slim: [-0.25, 1.5, 15, -0.25, 0, 0], gates: [{ by: -2.3, size: 0.85 }, { by: 1.75, size: 0.85, bad: true }] }
+const pools: Stop = {
+  far: overEarth(TAU + 1.35),
+  wide: [-0.2, 3, 10.8, -0.2, -0.1, 0],
+  slim: [-0.25, 1.5, 15, -0.25, 0, 0],
+  gates: [
+    { by: -2.3, size: 0.85 },
+    { by: 1.75, size: 0.85, bad: true },
+  ],
+}
 const night: Stop = { far: overEarth(TAU + 4.65), wide: [2.4, 2.7, 8.2, 0, 0.3, 0], slim: [2, 1.4, 9.4, 0, 0, 0], spin: 2.05, coin: 0.42 }
 
 export const ROUTES = {
@@ -58,7 +73,12 @@ export const ROUTES = {
     drop: { wide: 0.2, slim: 0.22 },
     facesRoad: true,
     stops: [
-      { far: overEarth(TAU + 1.35), wide: [-3.6, 1.5, 5, 1, 0.1, 0], slim: [-4.4, 1.5, 7.4, 0.95, 0, 0], gates: [{ by: 2, size: 1.15, bad: true }] },
+      {
+        far: overEarth(TAU + 1.35),
+        wide: [-3.6, 1.5, 5, 1, 0.1, 0],
+        slim: [-4.4, 1.5, 7.4, 0.95, 0, 0],
+        gates: [{ by: 2, size: 1.15, bad: true }],
+      },
       { far: overEarth(TAU + 1.35) + 3.9, wide: [-6.2, 1.7, 5.6, -1.2, 0.1, 0], slim: [-6.4, 1.6, 8.2, -0.95, 0, 0] },
     ],
   },

@@ -4,8 +4,13 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 const PLACES = [
-  process.env.CHROME, 'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser',
+  process.env.CHROME,
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/usr/bin/google-chrome',
+  '/usr/bin/chromium',
+  '/usr/bin/chromium-browser',
 ]
 const wait = (ms: number) => new Promise(done => setTimeout(done, ms))
 
@@ -31,8 +36,10 @@ export class Browser {
     socket.onmessage = ({ data }) => {
       const m = JSON.parse(String(data))
       if (m.id) this.#answers.get(m.id)?.(m)
-      else if (m.method === 'Runtime.exceptionThrown') this.problems.push(m.params.exceptionDetails.exception?.description?.split('\n')[0] ?? m.params.exceptionDetails.text)
-      else if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error') this.problems.push(`${m.params.entry.text} ${m.params.entry.url ?? ''}`)
+      else if (m.method === 'Runtime.exceptionThrown')
+        this.problems.push(m.params.exceptionDetails.exception?.description?.split('\n')[0] ?? m.params.exceptionDetails.text)
+      else if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error')
+        this.problems.push(`${m.params.entry.text} ${m.params.entry.url ?? ''}`)
     }
   }
 
@@ -40,7 +47,18 @@ export class Browser {
     const chrome = PLACES.find(p => p && existsSync(p))
     if (!chrome) throw new Error('no Chrome or Edge was found. Set CHROME to where it is')
     const folder = mkdtempSync(join(tmpdir(), 'halley-browser-'))
-    const program = spawn(chrome, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${folder}`, '--no-first-run', '--no-default-browser-check', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] })
+    const program = spawn(
+      chrome,
+      [
+        '--headless=new',
+        '--remote-debugging-port=0',
+        `--user-data-dir=${folder}`,
+        '--no-first-run',
+        '--no-default-browser-check',
+        'about:blank',
+      ],
+      { stdio: ['ignore', 'ignore', 'pipe'] },
+    )
     const port = await new Promise<string>((done, fail) => {
       program.once('error', fail)
       program.once('exit', () => fail(new Error('the browser closed at once')))
@@ -54,10 +72,26 @@ export class Browser {
     await new Promise(done => (socket.onopen = done))
     const browser = new Browser(program, folder, socket)
     for (const part of ['Page', 'Runtime', 'Log', 'Network']) await browser.send(`${part}.enable`)
-    await browser.send('Emulation.setDeviceMetricsOverride', { width: look.width, height: look.height, deviceScaleFactor: 1, mobile: look.width < 700 })
-    await browser.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: look.calm ? 'reduce' : 'no-preference' }] })
-    if (look.slow) await browser.send('Network.emulateNetworkConditions', { offline: false, latency: look.slow.delay, downloadThroughput: look.slow.speed, uploadThroughput: look.slow.speed / 2 })
-    if (look.theme) await browser.send('Page.addScriptToEvaluateOnNewDocument', { source: `try { localStorage.setItem('halley-theme', '${look.theme}') } catch {}` })
+    await browser.send('Emulation.setDeviceMetricsOverride', {
+      width: look.width,
+      height: look.height,
+      deviceScaleFactor: 1,
+      mobile: look.width < 700,
+    })
+    await browser.send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-reduced-motion', value: look.calm ? 'reduce' : 'no-preference' }],
+    })
+    if (look.slow)
+      await browser.send('Network.emulateNetworkConditions', {
+        offline: false,
+        latency: look.slow.delay,
+        downloadThroughput: look.slow.speed,
+        uploadThroughput: look.slow.speed / 2,
+      })
+    if (look.theme)
+      await browser.send('Page.addScriptToEvaluateOnNewDocument', {
+        source: `try { localStorage.setItem('halley-theme', '${look.theme}') } catch {}`,
+      })
     return browser
   }
 
@@ -74,7 +108,10 @@ export class Browser {
     })
   }
   async run<T>(expression: string): Promise<T> {
-    const answer = await this.send<{ result: { value: T }; exceptionDetails?: { text: string; exception?: { description: string } } }>('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })
+    const answer = await this.send<{ result: { value: T }; exceptionDetails?: { text: string; exception?: { description: string } } }>(
+      'Runtime.evaluate',
+      { expression, awaitPromise: true, returnByValue: true },
+    )
     if (answer.exceptionDetails) throw new Error(answer.exceptionDetails.exception?.description ?? answer.exceptionDetails.text)
     return answer.result.value
   }
@@ -102,11 +139,20 @@ export class Browser {
       return e.contains(document.elementFromPoint(...at)) ? at : 'something covers the button'
     })()`)
     if (typeof place === 'string') throw new Error(`${place}: ${text}`)
-    for (const type of ['mousePressed', 'mouseReleased']) await this.send('Input.dispatchMouseEvent', { type, x: place[0], y: place[1], button: 'left', clickCount: 1 })
+    for (const type of ['mousePressed', 'mouseReleased'])
+      await this.send('Input.dispatchMouseEvent', { type, x: place[0], y: place[1], button: 'left', clickCount: 1 })
   }
   async key(key: 'Tab' | 'Enter' | 'Escape' | ' ', shift = false) {
     const code = { Tab: 9, Enter: 13, Escape: 27, ' ': 32 }[key]
-    for (const type of ['keyDown', 'keyUp']) await this.send('Input.dispatchKeyEvent', { type, key, code: key === ' ' ? 'Space' : key, windowsVirtualKeyCode: code, modifiers: shift ? 8 : 0, ...(type === 'keyDown' && key !== 'Tab' && key !== 'Escape' ? { text: key === 'Enter' ? '\r' : ' ' } : {}) })
+    for (const type of ['keyDown', 'keyUp'])
+      await this.send('Input.dispatchKeyEvent', {
+        type,
+        key,
+        code: key === ' ' ? 'Space' : key,
+        windowsVirtualKeyCode: code,
+        modifiers: shift ? 8 : 0,
+        ...(type === 'keyDown' && key !== 'Tab' && key !== 'Escape' ? { text: key === 'Enter' ? '\r' : ' ' } : {}),
+      })
   }
 
   async close() {

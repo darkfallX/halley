@@ -12,7 +12,13 @@ type Live = { progress: Progress; run: Run | null; error: string | null; lost: b
 
 /** Follows one run from its first event to its last, wherever we join. */
 function useRun(id: string | undefined): Live {
-  const [state, setState] = useState<{ id: string | undefined; progress: Progress; run: Run | null; error: string | null; lost: boolean }>({ id, progress: fresh, run: null, error: null, lost: false })
+  const [state, setState] = useState<{ id: string | undefined; progress: Progress; run: Run | null; error: string | null; lost: boolean }>({
+    id,
+    progress: fresh,
+    run: null,
+    error: null,
+    lost: false,
+  })
   const [round, setRound] = useState(0)
   useEffect(() => {
     if (!id) return
@@ -101,11 +107,26 @@ function Send() {
       <form className="ask" onSubmit={send}>
         <label>
           <span>Test dollars</span>
-          <input inputMode="decimal" autoComplete="off" value={amount} aria-invalid={wrong} aria-describedby="amount-help" onChange={e => setAmount(e.target.value.trim())} />
+          <input
+            inputMode="decimal"
+            autoComplete="off"
+            value={amount}
+            aria-invalid={wrong}
+            aria-describedby="amount-help"
+            onChange={e => setAmount(e.target.value.trim())}
+          />
         </label>
-        <button className="b" disabled={busy !== null || wrong}>{busy ? 'Sending' : 'Send it'}</button>
+        <button className="b" disabled={busy !== null || wrong}>
+          {busy ? 'Sending' : 'Send it'}
+        </button>
       </form>
-      <p id="amount-help" className={wrong ? 'hint alarm' : 'hint'}>{wrong ? 'Choose an amount from 0.001 to 1000.' : usual ? `Usually ${howLong(usual)}, there and back.` : 'Under a minute, there and back.'}</p>
+      <p id="amount-help" className={wrong ? 'hint alarm' : 'hint'}>
+        {wrong
+          ? 'Choose an amount from 0.001 to 1000.'
+          : usual
+            ? `Usually ${howLong(usual)}, there and back.`
+            : 'Under a minute, there and back.'}
+      </p>
       {error && <Trouble>{error}</Trouble>}
       <SettingUp />
     </>
@@ -115,20 +136,49 @@ function Send() {
 function Following({ live, trip }: { live: Live; trip: JourneyInfo | undefined }) {
   const { progress: p, run, error, again } = live
   const now = useNow(!p.done, 500)
-  if (error && !run) return <NotHere of={{ ...live, data: null }} what="lap"><Link className="b" to="/fly">Send a new one</Link></NotHere>
-  if (!run) return <><h1>Looking for it.</h1><Waiting>Asking Halley where this dollar is</Waiting></>
+  if (error && !run)
+    return (
+      <NotHere of={{ ...live, data: null }} what="lap">
+        <Link className="b" to="/fly">
+          Send a new one
+        </Link>
+      </NotHere>
+    )
+  if (!run)
+    return (
+      <>
+        <h1>Looking for it.</h1>
+        <Waiting>Asking Halley where this dollar is</Waiting>
+      </>
+    )
   const seconds = p.startedAt ? (Date.parse(p.done && p.at ? p.at : new Date(now).toISOString()) - Date.parse(p.startedAt)) / 1000 : 0
   return (
     <>
-      <div aria-live="polite">{p.done ? <Ended run={run} p={p} seconds={seconds} /> : run.route === 'R01' ? <LapNow p={p} /> : run.route === 'R10' ? <OrbitNow p={p} /> : <TripNow p={p} trip={trip} />}</div>
+      <div aria-live="polite">
+        {p.done ? (
+          <Ended run={run} p={p} seconds={seconds} />
+        ) : run.route === 'R01' ? (
+          <LapNow p={p} />
+        ) : run.route === 'R10' ? (
+          <OrbitNow p={p} />
+        ) : (
+          <TripNow p={p} trip={trip} />
+        )}
+      </div>
       {run.route === 'R01' && <Marks steps={p.steps} names={['Pool A', 'Pool C', 'The guard']} />}
       {error && <Trouble again={again}>We lost touch with it. {error}</Trouble>}
       {!p.done && <SettingUp />}
       {!p.done && <p className="hint">{howLong(seconds)} so far</p>}
       {p.done && (
         <div className="go">
-          <Link className="b" to="/fly">Send another</Link>
-          {(run.report ?? run.journey ?? run.orbit) && <Link className="b two" to={`/receipt/${run.id}`}>See the receipt</Link>}
+          <Link className="b" to="/fly">
+            Send another
+          </Link>
+          {(run.report ?? run.journey ?? run.orbit) && (
+            <Link className="b two" to={`/receipt/${run.id}`}>
+              See the receipt
+            </Link>
+          )}
         </div>
       )}
     </>
@@ -139,7 +189,15 @@ function Following({ live, trip }: { live: Live; trip: JourneyInfo | undefined }
 function LapNow({ p }: { p: Progress }) {
   const step = p.steps[p.now]
   const atoms = (n: string | undefined) => (n ? coins(n) : '')
-  if (!step) return <><h1>Getting ready.</h1><p>{p.state === 'REQUESTED' ? 'Others are flying, so yours waits its turn.' : 'Checking the pools and the prices before it leaves.'}</p></>
+  if (!step)
+    return (
+      <>
+        <h1>Getting ready.</h1>
+        <p>
+          {p.state === 'REQUESTED' ? 'Others are flying, so yours waits its turn.' : 'Checking the pools and the prices before it leaves.'}
+        </p>
+      </>
+    )
   if (p.now === 2)
     return (
       <>
@@ -169,18 +227,36 @@ function LapNow({ p }: { p: Progress }) {
 
 function TripNow({ p, trip }: { p: Progress; trip: JourneyInfo | undefined }) {
   const step = trip?.steps[p.now]
-  if (!step) return <><h1>{trip?.name ?? 'Getting ready'}.</h1><p>Waiting for a free account.</p></>
+  if (!step)
+    return (
+      <>
+        <h1>{trip?.name ?? 'Getting ready'}.</h1>
+        <p>Waiting for a free account.</p>
+      </>
+    )
   const hash = p.steps[p.now]?.hash
   return (
     <>
       <p className="fact">{step.app}</p>
       <h1 className="longer">{step.what}.</h1>
-      <p>Step {p.now + 1} of {trip.steps.length}{hash && <>. <Tx href={link(hash)}>See it on the public record</Tx></>}</p>
+      <p>
+        Step {p.now + 1} of {trip.steps.length}
+        {hash && (
+          <>
+            . <Tx href={link(hash)}>See it on the public record</Tx>
+          </>
+        )}
+      </p>
     </>
   )
 }
 
-const LEG_WORDS: Record<string, string> = { exchange: 'It becomes another coin.', choose: 'The guard checks the price.', lend: 'It gets lent out.', cross: 'It leaves Stellar.' }
+const LEG_WORDS: Record<string, string> = {
+  exchange: 'It becomes another coin.',
+  choose: 'The guard checks the price.',
+  lend: 'It gets lent out.',
+  cross: 'It leaves Stellar.',
+}
 function OrbitNow({ p }: { p: Progress }) {
   const legs = p.steps.filter(Boolean)
   const carrying = legs.findLast(s => LEG_WORDS[s.leg ?? ''])
@@ -196,14 +272,36 @@ function OrbitNow({ p }: { p: Progress }) {
 
 function Ended({ run, p, seconds }: { run: Run; p: Progress; seconds: number }) {
   const { report, journey, orbit } = run
-  if (run.cancelled) return <><h1>Called off.</h1><p>It never left, so nothing was spent.</p></>
+  if (run.cancelled)
+    return (
+      <>
+        <h1>Called off.</h1>
+        <p>It never left, so nothing was spent.</p>
+      </>
+    )
   if (p.state === 'COMPLETED') {
-    const back = report ? [report.accounting.deployed, report.accounting.returned] : orbit?.dollar?.ended ? [orbit.dollar.started, orbit.dollar.ended] : journey?.dollar?.left ? ['10000000', journey.dollar.left] : null
+    const back = report
+      ? [report.accounting.deployed, report.accounting.returned]
+      : orbit?.dollar?.ended
+        ? [orbit.dollar.started, orbit.dollar.ended]
+        : journey?.dollar?.left
+          ? ['10000000', journey.dollar.left]
+          : null
     return (
       <>
         <h1>{back ? 'Home.' : 'All of it worked.'}</h1>
-        {back && <p className="fact">{coins(back[0]!)} went out. {coins(back[1]!)} came home.</p>}
-        <p>{report ? `It took ${howLong(seconds)}. The pools and the guard's checks cost the rest.` : orbit ? `${orbit.counts.completed} of ${orbit.counts.eligible} parts finished, in ${howLong(seconds)}.` : `${journey?.name ?? 'The trip'}: ${journey?.steps.length ?? p.steps.length} steps, in ${howLong(seconds)}.`}</p>
+        {back && (
+          <p className="fact">
+            {coins(back[0]!)} went out. {coins(back[1]!)} came home.
+          </p>
+        )}
+        <p>
+          {report
+            ? `It took ${howLong(seconds)}. The pools and the guard's checks cost the rest.`
+            : orbit
+              ? `${orbit.counts.completed} of ${orbit.counts.eligible} parts finished, in ${howLong(seconds)}.`
+              : `${journey?.name ?? 'The trip'}: ${journey?.steps.length ?? p.steps.length} steps, in ${howLong(seconds)}.`}
+        </p>
       </>
     )
   }
@@ -216,7 +314,11 @@ function Ended({ run, p, seconds }: { run: Run; p: Progress; seconds: number }) 
     <>
       <h1 className="alarm">{where ? `Stopped at ${where}.` : 'One part stopped.'}</h1>
       <p className="fact">{leg ? `${leg.name}: ${leg.why}.` : sentence(stop?.reason ?? failed?.why ?? 'it did not go through')}</p>
-      {report && <p>{coins(report.accounting.returned)} came home, and {coins(report.accounting.leftOver)} is still in the other coin.</p>}
+      {report && (
+        <p>
+          {coins(report.accounting.returned)} came home, and {coins(report.accounting.leftOver)} is still in the other coin.
+        </p>
+      )}
     </>
   )
 }
@@ -229,7 +331,10 @@ function Dropped({ run: { report, journey, orbit, route }, p }: { run: Run; p: P
     <>
       <h1>We dropped this one.</h1>
       <p className="fact">{why ? sentence(why) : 'It ended before anything could stop it.'}</p>
-      <p>That is our own fault, and says nothing about the {route === 'R01' ? 'pools' : 'apps'}. {!passed ? 'It never left, so nothing was spent.' : route === 'R01' ? 'What it was carrying is still in our own test account.' : ''}</p>
+      <p>
+        That is our own fault, and says nothing about the {route === 'R01' ? 'pools' : 'apps'}.{' '}
+        {!passed ? 'It never left, so nothing was spent.' : route === 'R01' ? 'What it was carrying is still in our own test account.' : ''}
+      </p>
     </>
   )
 }
@@ -240,13 +345,23 @@ const Marks = ({ steps, names }: { steps: StepNow[]; names: string[] }) => (
   <ol className="marks">
     {names.map((name, i) => {
       const s = steps[i]
-      return <li key={name} className={isOver(s) ? 'done' : s ? 'now' : ''}>{s?.hash ? <Tx href={link(s.hash)}>{name}</Tx> : name}</li>
+      return (
+        <li key={name} className={isOver(s) ? 'done' : s ? 'now' : ''}>
+          {s?.hash ? <Tx href={link(s.hash)}>{name}</Tx> : name}
+        </li>
+      )
     })}
   </ol>
 )
 
 function Legs({ run, progress }: { run: Run; progress: Progress }) {
-  const legs: (Partial<OrbitLeg> & Pick<LegInfo, 'id'>)[] = run.orbit?.legs ?? progress.steps.filter(Boolean).map(s => ({ id: s.leg!, name: s.leg!, ...(s.child ? { child: { id: s.child, state: s.ended ?? 'on its way', signed: null } } : {}) }))
+  const legs: (Partial<OrbitLeg> & Pick<LegInfo, 'id'>)[] =
+    run.orbit?.legs ??
+    progress.steps.filter(Boolean).map(s => ({
+      id: s.leg!,
+      name: s.leg!,
+      ...(s.child ? { child: { id: s.child, state: s.ended ?? 'on its way', signed: null } } : {}),
+    }))
   if (!legs.length) return null
   return (
     <section className="sheet">
@@ -254,9 +369,19 @@ function Legs({ run, progress }: { run: Run; progress: Progress }) {
       <ul className="rows">
         {legs.map(l => (
           <li key={l.id}>
-            <div><b>{l.name}</b>{l.carries && <span className="tag gold">carries the dollar</span>}</div>
-            <span>{isOurs(l.why) ? 'dropped by us' : l.result ?? l.child?.state}{l.why ? `: ${l.why.replace(OUR_SIDE, '')}` : ''}</span>
-            {l.child && run.orbit && <Link className="tx" to={`/receipt/${l.child.id}`}>Receipt</Link>}
+            <div>
+              <b>{l.name}</b>
+              {l.carries && <span className="tag gold">carries the dollar</span>}
+            </div>
+            <span>
+              {isOurs(l.why) ? 'dropped by us' : (l.result ?? l.child?.state)}
+              {l.why ? `: ${l.why.replace(OUR_SIDE, '')}` : ''}
+            </span>
+            {l.child && run.orbit && (
+              <Link className="tx" to={`/receipt/${l.child.id}`}>
+                Receipt
+              </Link>
+            )}
           </li>
         ))}
       </ul>
@@ -273,22 +398,67 @@ function PublicDollar() {
     <section className="sheet">
       <h2>The public dollar</h2>
       <p>One dollar goes round by itself, all day. Nobody presses anything.</p>
-      {error && <Trouble again={again}>{data ? 'We lost touch, so this may be old. ' : ''}{error}</Trouble>}
+      {error && (
+        <Trouble again={again}>
+          {data ? 'We lost touch, so this may be old. ' : ''}
+          {error}
+        </Trouble>
+      )}
       {!data && !error && <Waiting>Asking where it is</Waiting>}
-      {data?.onHold && <Trouble>Laps are on hold, because money did not add up: {data.onHold.why}. None leaves until a person has looked.</Trouble>}
+      {data?.onHold && (
+        <Trouble>Laps are on hold, because money did not add up: {data.onHold.why}. None leaves until a person has looked.</Trouble>
+      )}
       {data && (
         <>
           <dl className="facts">
             <Fact name="Last came home">{data.lastHome ? ago(data.lastHome, now) : 'Not yet'}</Fact>
             <Fact name="Came home as">{last ? coins(last.returned) : 'Not known'}</Fact>
-            <Fact name="Next lap">{data.travelling ? 'Flying now' : data.onHold ? 'On hold' : data.settingUp ? 'After setting up' : next === null ? 'Not planned' : next > 0 ? `in ${howLong(next)}` : 'any moment now'}</Fact>
+            <Fact name="Next lap">
+              {data.travelling
+                ? 'Flying now'
+                : data.onHold
+                  ? 'On hold'
+                  : data.settingUp
+                    ? 'After setting up'
+                    : next === null
+                      ? 'Not planned'
+                      : next > 0
+                        ? `in ${howLong(next)}`
+                        : 'any moment now'}
+            </Fact>
             <Fact name="Waiting to fly">{data.waiting}</Fact>
           </dl>
-          {data.laps.length === 0 ? <p>No laps here yet. The first one starts by itself.</p> : (
+          {data.laps.length === 0 ? (
+            <p>No laps here yet. The first one starts by itself.</p>
+          ) : (
             <>
               <h3>{data.laps.length === 1 ? 'The first lap' : `The last ${data.laps.length} laps`}</h3>
-              <ul className="dots">{data.laps.toReversed().map(l => <li key={l.id}><Link className={l.how} to={`/fly/${l.id}`} aria-label={`${HOW[l.how]}, ${ago(l.at, now)}`} title={`${HOW[l.how]}, ${ago(l.at, now)}`} /></li>)}</ul>
-              <p className="key"><span><i className="home" />came home</span><span><i className="stopped" />stopped</span><span><i />flying, or our own fault</span></p>
+              <ul className="dots">
+                {data.laps.toReversed().map(l => (
+                  <li key={l.id}>
+                    <Link
+                      className={l.how}
+                      to={`/fly/${l.id}`}
+                      aria-label={`${HOW[l.how]}, ${ago(l.at, now)}`}
+                      title={`${HOW[l.how]}, ${ago(l.at, now)}`}
+                    />
+                  </li>
+                ))}
+              </ul>
+              <p className="key">
+                <span>
+                  <i className="home" />
+                  came home
+                </span>
+                <span>
+                  <i className="stopped" />
+                  stopped
+                </span>
+                <span>
+                  <i />
+                  flying, or our own fault
+                </span>
+              </p>
             </>
           )}
         </>
@@ -297,14 +467,21 @@ function PublicDollar() {
   )
 }
 const HOW = { home: 'Came home', stopped: 'Stopped', 'our fault': 'Dropped by us', flying: 'Flying' }
-export const Fact = ({ name, children }: { name: string; children: ReactNode }) => <div><dt>{name}</dt><dd>{children}</dd></div>
+export const Fact = ({ name, children }: { name: string; children: ReactNode }) => (
+  <div>
+    <dt>{name}</dt>
+    <dd>{children}</dd>
+  </div>
+)
 
 function Trips({ trips, error, again }: { trips: JourneyInfo[] | null; error: string | null; again: () => void }) {
   const history = useLoad(halley.routes, 20_000)
   const { start, busy, error: failed } = useStart()
   const past = (route: string) => {
     const h = history.data?.find(r => r.route === route)
-    return h?.tried ? `${h.completed} of the last ${h.tried} finished${h.seconds ? `, usually in ${howLong(h.seconds)}` : ''}` : 'Not flown here yet'
+    return h?.tried
+      ? `${h.completed} of the last ${h.tried} finished${h.seconds ? `, usually in ${howLong(h.seconds)}` : ''}`
+      : 'Not flown here yet'
   }
   return (
     <section className="sheet">
@@ -316,13 +493,25 @@ function Trips({ trips, error, again }: { trips: JourneyInfo[] | null; error: st
       {trips && (
         <ul className="rows trips">
           <li className="first">
-            <div><h3>The Full Orbit</h3><p>One dollar through all four apps in turn, off to another network and back, with eight more trials beside it.</p><small>{past('R10')}</small></div>
-            <button className="b" disabled={busy !== null} onClick={() => start('R10', halley.startOrbit.bind(halley, undefined))}>{busy === 'R10' ? 'Starting' : 'Start one'}</button>
+            <div>
+              <h3>The Full Orbit</h3>
+              <p>One dollar through all four apps in turn, off to another network and back, with eight more trials beside it.</p>
+              <small>{past('R10')}</small>
+            </div>
+            <button className="b" disabled={busy !== null} onClick={() => start('R10', halley.startOrbit.bind(halley, undefined))}>
+              {busy === 'R10' ? 'Starting' : 'Start one'}
+            </button>
           </li>
           {trips.map(t => (
             <li key={t.id}>
-              <div><h3>{t.name}</h3><p>{t.about}</p><small>{past(t.id)}</small></div>
-              <button className="b two" disabled={busy !== null} onClick={() => start(t.id, () => halley.startJourney(t.id))}>{busy === t.id ? 'Starting' : 'Send one'}</button>
+              <div>
+                <h3>{t.name}</h3>
+                <p>{t.about}</p>
+                <small>{past(t.id)}</small>
+              </div>
+              <button className="b two" disabled={busy !== null} onClick={() => start(t.id, () => halley.startJourney(t.id))}>
+                {busy === t.id ? 'Starting' : 'Send one'}
+              </button>
             </li>
           ))}
         </ul>

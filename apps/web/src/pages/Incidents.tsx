@@ -8,11 +8,29 @@ import { Trouble, Waiting } from '../parts/States.tsx'
 import { useSky } from '../sky/Sky.tsx'
 
 const PAST = [
-  { name: 'february', tab: 'February 2026', day: '22 February 2026', speed: 30, about: 'Somebody emptied a small market for a treasury coin, USTRY, and set a false price. A lending pool believed it, and lent out far too much.' },
-  { name: 'august', tab: 'August 2026', day: '25 August 2026', speed: 1200, about: 'The Comet pool of BLND and USDC was drained in hundreds of small steps, over about 13 hours.' },
+  {
+    name: 'february',
+    tab: 'February 2026',
+    day: '22 February 2026',
+    speed: 30,
+    about:
+      'Somebody emptied a small market for a treasury coin, USTRY, and set a false price. A lending pool believed it, and lent out far too much.',
+  },
+  {
+    name: 'august',
+    tab: 'August 2026',
+    day: '25 August 2026',
+    speed: 1200,
+    about: 'The Comet pool of BLND and USDC was drained in hundreds of small steps, over about 13 hours.',
+  },
 ] as const
 const SPEEDS = [10, 30, 60, 300, 1200, 3600]
-const ORIGIN: Record<RuleReplay['origin'], string> = { 'common practice': 'what most apps do', 'what the pool did': 'what the pool did', ours: 'ours, set before we looked', afterwards: 'ours, made afterwards' }
+const ORIGIN: Record<RuleReplay['origin'], string> = {
+  'common practice': 'what most apps do',
+  'what the pool did': 'what the pool did',
+  ours: 'ours, set before we looked',
+  afterwards: 'ours, made afterwards',
+}
 const SAYS = { ok: 'fine', alarm: 'stop', 'cannot tell': 'cannot tell' }
 
 export default function Incidents() {
@@ -62,17 +80,56 @@ export default function Incidents() {
     <main className="page">
       <section className="lead">
         <div ref={lead}>
-          <div className="switch" role="group" aria-label="Which incident">{PAST.map(p => <button key={p.name} aria-pressed={p === past} onClick={() => change(p.name)}>{p.tab}</button>)}</div>
-          {error && !data ? <><h1>What went wrong.</h1><Trouble again={again}>{error}</Trouble></> : !replay ? <><h1>What went wrong.</h1><Waiting>Playing back {past.day} from Stellar's own records</Waiting></> : (
+          <div className="switch" role="group" aria-label="Which incident">
+            {PAST.map(p => (
+              <button key={p.name} aria-pressed={p === past} onClick={() => change(p.name)}>
+                {p.tab}
+              </button>
+            ))}
+          </div>
+          {error && !data ? (
+            <>
+              <h1>What went wrong.</h1>
+              <Trouble again={again}>{error}</Trouble>
+            </>
+          ) : !replay ? (
+            <>
+              <h1>What went wrong.</h1>
+              <Waiting>Playing back {past.day} from Stellar's own records</Waiting>
+            </>
+          ) : (
             <>
               <h1 className={says?.state === 'alarm' ? 'alarm' : ''}>{says?.state === 'alarm' ? stop : calm}</h1>
-              <p className="fact clock">{clock(time * 1000)} UTC, {past.day}</p>
+              <p className="fact clock">
+                {clock(time * 1000)} UTC, {past.day}
+              </p>
               <Lost losses={data.losses} at={time} />
               <Player replay={replay} losses={data.losses} time={time} seek={t => (setPlaying(false), setAt(t))} lap={lap} />
               <div className="go">
-                <button className="b" onClick={play}>{playing ? 'Pause' : time >= replay.to ? 'Play again' : 'Play'}</button>
-                <label className="b two speed">Speed<select value={speed} onChange={e => setSpeed(Number(e.target.value))}>{SPEEDS.map(s => <option key={s} value={s}>{s}x</option>)}</select></label>
-                {replay.firstLoss && <button className="b two" onClick={() => { setPlaying(false); setAt(replay.firstLoss! - 1) }}>First loss</button>}
+                <button className="b" onClick={play}>
+                  {playing ? 'Pause' : time >= replay.to ? 'Play again' : 'Play'}
+                </button>
+                <label className="b two speed">
+                  Speed
+                  <select value={speed} onChange={e => setSpeed(Number(e.target.value))}>
+                    {SPEEDS.map(s => (
+                      <option key={s} value={s}>
+                        {s}x
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {replay.firstLoss && (
+                  <button
+                    className="b two"
+                    onClick={() => {
+                      setPlaying(false)
+                      setAt(replay.firstLoss! - 1)
+                    }}
+                  >
+                    First loss
+                  </button>
+                )}
               </div>
             </>
           )}
@@ -84,8 +141,25 @@ export default function Incidents() {
             <section className="sheet">
               <h2>Who would have stopped it</h2>
               <p>{past.about} Halley did not exist then. This is a replay, and nothing is sent.</p>
-              <ul className="rules">{replay.rules.map(r => <Rule key={r.id} rule={r} replay={replay} time={time} />)}</ul>
-              <p className="key"><span><i className="strip-ok" />fine</span><span><i className="strip-alarm" />stop</span><span><i className="strip-unsure" />cannot tell</span></p>
+              <ul className="rules">
+                {replay.rules.map(r => (
+                  <Rule key={r.id} rule={r} replay={replay} time={time} />
+                ))}
+              </ul>
+              <p className="key">
+                <span>
+                  <i className="strip-ok" />
+                  fine
+                </span>
+                <span>
+                  <i className="strip-alarm" />
+                  stop
+                </span>
+                <span>
+                  <i className="strip-unsure" />
+                  cannot tell
+                </span>
+              </p>
             </section>
             <Moments name={past.name} moments={data.scenarios} />
           </>
@@ -102,25 +176,67 @@ const firstStop = (r: Replay) => r.rules.find(x => x.id === 'lap')?.stretches.fi
 function Lost({ losses, at }: { losses: Loss[]; at: number }) {
   const { count, usdc, xlm } = lostBy(losses, at)
   if (!count) return <p>Nothing has been lost yet.</p>
-  return <p>Lost so far: {[usdc && `${coins(usdc, 0)} USDC`, xlm && `${coins(xlm, 0)} XLM`].filter(Boolean).join(' and ')}, in {count} {count === 1 ? 'step' : 'steps'}.</p>
+  return (
+    <p>
+      Lost so far: {[usdc && `${coins(usdc, 0)} USDC`, xlm && `${coins(xlm, 0)} XLM`].filter(Boolean).join(' and ')}, in {count}{' '}
+      {count === 1 ? 'step' : 'steps'}.
+    </p>
+  )
 }
 
 /** One thin line of what a rule said, second by second. */
 const Strip = memo(function Strip({ rule, from, to }: { rule: RuleReplay; from: number; to: number }) {
   return (
     <svg className="strip" viewBox="0 0 1000 10" preserveAspectRatio="none" aria-hidden="true">
-      {rule.stretches.map(s => <rect key={s.from} className={s.state === 'ok' ? 'ok' : s.state === 'alarm' ? 'alarmed' : 'unsure'} x={((s.from - from) / (to - from)) * 1000} width={Math.max(0.8, ((s.to - s.from) / (to - from)) * 1000)} height="10" />)}
+      {rule.stretches.map(s => (
+        <rect
+          key={s.from}
+          className={s.state === 'ok' ? 'ok' : s.state === 'alarm' ? 'alarmed' : 'unsure'}
+          x={((s.from - from) / (to - from)) * 1000}
+          width={Math.max(0.8, ((s.to - s.from) / (to - from)) * 1000)}
+          height="10"
+        />
+      ))}
     </svg>
   )
 })
 
-function Player({ replay: { from, to }, losses, time, seek, lap }: { replay: Replay; losses: Loss[]; time: number; seek: (to: number) => void; lap: RuleReplay | undefined }) {
+function Player({
+  replay: { from, to },
+  losses,
+  time,
+  seek,
+  lap,
+}: {
+  replay: Replay
+  losses: Loss[]
+  time: number
+  seek: (to: number) => void
+  lap: RuleReplay | undefined
+}) {
   return (
     <div className="player">
       {lap && <Strip rule={lap} from={from} to={to} />}
-      <svg className="losses" viewBox="0 0 1000 10" preserveAspectRatio="none" aria-hidden="true">{losses.map((l, i) => <rect key={i} x={((l.at - from) / (to - from)) * 1000} width="1.2" height="10" />)}</svg>
-      <input type="range" min={from} max={to} step="1" value={Math.round(time)} aria-label="Time in the incident" aria-valuetext={`${clock(time * 1000)} UTC`} onChange={e => seek(Number(e.target.value))} />
-      <p className="ends"><span>{clock(from * 1000)}</span><span>The small marks below the line are losses</span><span>{clock(to * 1000)}</span></p>
+      <svg className="losses" viewBox="0 0 1000 10" preserveAspectRatio="none" aria-hidden="true">
+        {losses.map((l, i) => (
+          <rect key={i} x={((l.at - from) / (to - from)) * 1000} width="1.2" height="10" />
+        ))}
+      </svg>
+      <input
+        type="range"
+        min={from}
+        max={to}
+        step="1"
+        value={Math.round(time)}
+        aria-label="Time in the incident"
+        aria-valuetext={`${clock(time * 1000)} UTC`}
+        onChange={e => seek(Number(e.target.value))}
+      />
+      <p className="ends">
+        <span>{clock(from * 1000)}</span>
+        <span>The small marks below the line are losses</span>
+        <span>{clock(to * 1000)}</span>
+      </p>
     </div>
   )
 }
@@ -131,11 +247,26 @@ function Rule({ rule: r, replay, time }: { rule: RuleReplay; replay: Replay; tim
   const all = r.atLosses.refused + r.atLosses.allowed + r.atLosses.unsure
   return (
     <li>
-      <div className="rule-top"><h3>{r.name}</h3><span className="tag">{ORIGIN[r.origin]}</span><b className={says?.state === 'alarm' ? 'alarm' : ''}>{says ? SAYS[says.state] : ''}</b></div>
-      <div className="with-line"><Strip rule={r} from={replay.from} to={replay.to} /><i style={{ left: `${((time - replay.from) / (replay.to - replay.from)) * 100}%` }} /></div>
-      <p>{says && <>Since {clock(says.from * 1000)}: {says.why}.</>}</p>
+      <div className="rule-top">
+        <h3>{r.name}</h3>
+        <span className="tag">{ORIGIN[r.origin]}</span>
+        <b className={says?.state === 'alarm' ? 'alarm' : ''}>{says ? SAYS[says.state] : ''}</b>
+      </div>
+      <div className="with-line">
+        <Strip rule={r} from={replay.from} to={replay.to} />
+        <i style={{ left: `${((time - replay.from) / (replay.to - replay.from)) * 100}%` }} />
+      </div>
+      <p>
+        {says && (
+          <>
+            Since {clock(says.from * 1000)}: {says.why}.
+          </>
+        )}
+      </p>
       <small>
-        {r.firstAlarm ? `First said stop ${early === null || early === undefined ? 'later' : early > 0 ? `${howLong(early)} before the first loss` : `${howLong(-early)} after the first loss`}. ` : 'Never said stop. '}
+        {r.firstAlarm
+          ? `First said stop ${early === null || early === undefined ? 'later' : early > 0 ? `${howLong(early)} before the first loss` : `${howLong(-early)} after the first loss`}. `
+          : 'Never said stop. '}
         Just before each loss it said stop {r.atLosses.refused} of {all} times.
       </small>
     </li>
@@ -162,8 +293,15 @@ function Moments({ name, moments }: { name: string; moments: { id: string; title
       <ul className="rows">
         {moments.map(m => (
           <li key={m.id}>
-            <div><h3>{m.title}</h3><small>{clock(m.at * 1000)} UTC{m.changed ? `. We changed one thing: ${m.changed}` : ', exactly as recorded'}</small></div>
-            <button className="b two" disabled={state.busy !== null} onClick={() => fork(m.id)}>{state.busy === m.id ? 'Building' : 'Rebuild it'}</button>
+            <div>
+              <h3>{m.title}</h3>
+              <small>
+                {clock(m.at * 1000)} UTC{m.changed ? `. We changed one thing: ${m.changed}` : ', exactly as recorded'}
+              </small>
+            </div>
+            <button className="b two" disabled={state.busy !== null} onClick={() => fork(m.id)}>
+              {state.busy === m.id ? 'Building' : 'Rebuild it'}
+            </button>
           </li>
         ))}
       </ul>
@@ -189,13 +327,27 @@ function Now() {
         <ul className="rows">
           {data.slice(0, most).map(i => (
             <li key={i.id}>
-              <div><h3>{i.title}</h3><small>{WHERE[i.network]}. Began {ago(i.started, now)}{i.ended ? `, over ${ago(i.ended, now)}` : ''}</small></div>
-              <b className={i.ended || i.severity === 'lost sight' || unsure(i) ? '' : 'alarm'}>{i.ended ? 'Over' : unsure(i) ? 'Cannot tell now' : sentence(i.severity).slice(0, -1)}</b>
+              <div>
+                <h3>{i.title}</h3>
+                <small>
+                  {WHERE[i.network]}. Began {ago(i.started, now)}
+                  {i.ended ? `, over ${ago(i.ended, now)}` : ''}
+                </small>
+              </div>
+              <b className={i.ended || i.severity === 'lost sight' || unsure(i) ? '' : 'alarm'}>
+                {i.ended ? 'Over' : unsure(i) ? 'Cannot tell now' : sentence(i.severity).slice(0, -1)}
+              </b>
             </li>
           ))}
         </ul>
       )}
-      {data && data.length > most && <div className="go"><button className="b two small" onClick={() => setMost(most + 20)}>Show older ones</button></div>}
+      {data && data.length > most && (
+        <div className="go">
+          <button className="b two small" onClick={() => setMost(most + 20)}>
+            Show older ones
+          </button>
+        </div>
+      )}
     </section>
   )
 }
@@ -209,8 +361,15 @@ function Sources({ name }: { name: string }) {
       {error && <Trouble again={again}>{error}</Trouble>}
       {of && (
         <>
-          <p>{of.ledgers.count.toLocaleString('en-US')} of Stellar's own ledgers, from {of.ledgers.first} to {of.ledgers.last}, taken from its public archive. Anyone can fetch them again and compare.</p>
-          <ul className="notes">{of.notes.map(n => <li key={n}>{n}</li>)}</ul>
+          <p>
+            {of.ledgers.count.toLocaleString('en-US')} of Stellar's own ledgers, from {of.ledgers.first} to {of.ledgers.last}, taken from
+            its public archive. Anyone can fetch them again and compare.
+          </p>
+          <ul className="notes">
+            {of.notes.map(n => (
+              <li key={n}>{n}</li>
+            ))}
+          </ul>
         </>
       )}
     </section>

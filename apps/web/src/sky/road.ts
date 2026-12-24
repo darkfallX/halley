@@ -17,7 +17,10 @@ const LAST = TAU * 2 + 1.6
 export const onRing = (angle: number, radius: number) => new Vector3(Math.sin(angle) * radius, Math.cos(angle) * radius, 0)
 const ahead = new Vector3(Math.cos(LEAVE), -Math.sin(LEAVE), 0)
 const behind = ahead.clone().negate()
-export const MOON_AT = ahead.clone().multiplyScalar(64).addScaledVector(onRing(LEAVE, 1), ORBIT - LOW)
+export const MOON_AT = ahead
+  .clone()
+  .multiplyScalar(64)
+  .addScaledVector(onRing(LEAVE, 1), ORBIT - LOW)
 
 const points: { at: Vector3; far: number }[] = []
 let length = 0

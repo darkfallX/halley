@@ -42,21 +42,86 @@ export function App() {
   const status = useLoad(halley.status, 5_000)
   return (
     <StatusContext value={status}>
-      <a className="skip" href="#content">Skip to the words</a>
+      <a className="skip" href="#content">
+        Skip to the words
+      </a>
       <Sky />
       <Bar />
       <div id="content">
         <Suspense fallback={<Waiting>Opening the page</Waiting>}>
           <Routes>
-            <Route path="/" element={<Page name={null}><Story /></Page>} />
-            <Route path="/fly/:id?" element={<Page name="Follow the dollar"><Fly /></Page>} />
-            <Route path="/size" element={<Page name="How much can go?"><Size /></Page>} />
-            <Route path="/plan/:id" element={<Page name="Your plan"><Plan /></Page>} />
-            <Route path="/break/:id?" element={<Page name="Break it"><Break /></Page>} />
-            <Route path="/receipt/:id" element={<Page name="The receipt"><Receipt /></Page>} />
-            <Route path="/incidents" element={<Page name="Incidents"><Incidents /></Page>} />
-            <Route path="/build" element={<Page name="Build with it"><Build /></Page>} />
-            <Route path="*" element={<Page name="Not found"><Lost /></Page>} />
+            <Route
+              path="/"
+              element={
+                <Page name={null}>
+                  <Story />
+                </Page>
+              }
+            />
+            <Route
+              path="/fly/:id?"
+              element={
+                <Page name="Follow the dollar">
+                  <Fly />
+                </Page>
+              }
+            />
+            <Route
+              path="/size"
+              element={
+                <Page name="How much can go?">
+                  <Size />
+                </Page>
+              }
+            />
+            <Route
+              path="/plan/:id"
+              element={
+                <Page name="Your plan">
+                  <Plan />
+                </Page>
+              }
+            />
+            <Route
+              path="/break/:id?"
+              element={
+                <Page name="Break it">
+                  <Break />
+                </Page>
+              }
+            />
+            <Route
+              path="/receipt/:id"
+              element={
+                <Page name="The receipt">
+                  <Receipt />
+                </Page>
+              }
+            />
+            <Route
+              path="/incidents"
+              element={
+                <Page name="Incidents">
+                  <Incidents />
+                </Page>
+              }
+            />
+            <Route
+              path="/build"
+              element={
+                <Page name="Build with it">
+                  <Build />
+                </Page>
+              }
+            />
+            <Route
+              path="*"
+              element={
+                <Page name="Not found">
+                  <Lost />
+                </Page>
+              }
+            />
           </Routes>
         </Suspense>
       </div>

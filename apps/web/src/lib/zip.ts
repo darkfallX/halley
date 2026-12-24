@@ -22,7 +22,18 @@ export function zip(files: Record<string, string>): Blob {
   for (const [path, content] of Object.entries(files)) {
     const [name, data] = [text.encode(path), text.encode(content)]
     // Version 2.0, names in UTF-8, not squeezed, and the first day a zip file can hold.
-    const shared: [2 | 4, number][] = [[2, 20], [2, 0x800], [2, 0], [2, 0], [2, 0x21], [4, crc32(data)], [4, data.length], [4, data.length], [2, name.length], [2, 0]]
+    const shared: [2 | 4, number][] = [
+      [2, 20],
+      [2, 0x800],
+      [2, 0],
+      [2, 0],
+      [2, 0x21],
+      [4, crc32(data)],
+      [4, data.length],
+      [4, data.length],
+      [2, name.length],
+      [2, 0],
+    ]
     const head = row([[4, 0x04034b50], ...shared])
     parts.push(head, name, data)
     index.push(row([[4, 0x02014b50], [2, 20], ...shared, [2, 0], [2, 0], [2, 0], [4, 0], [4, at]]), name)
@@ -30,5 +41,21 @@ export function zip(files: Record<string, string>): Blob {
   }
   const size = index.reduce((n, p) => n + p.length, 0)
   const count = Object.keys(files).length
-  return new Blob([...parts, ...index, row([[4, 0x06054b50], [2, 0], [2, 0], [2, count], [2, count], [4, size], [4, at], [2, 0]])], { type: 'application/zip' })
+  return new Blob(
+    [
+      ...parts,
+      ...index,
+      row([
+        [4, 0x06054b50],
+        [2, 0],
+        [2, 0],
+        [2, count],
+        [2, count],
+        [4, size],
+        [4, at],
+        [2, 0],
+      ]),
+    ],
+    { type: 'application/zip' },
+  )
 }

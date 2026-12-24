@@ -4,11 +4,21 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 /** One client for the whole site, so that one session covers everything a visitor starts. */
 export const halley = new Halley()
 
-export type Loaded<T> = { data: T | null; /** Why the newest try failed. `data` is then the last good answer. */ error: string | null; /** The server answered: there is no such thing. Asking again would not help. */ lost: boolean; again: () => void }
+export type Loaded<T> = {
+  data: T | null /** Why the newest try failed. `data` is then the last good answer. */
+  error: string | null /** The server answered: there is no such thing. Asking again would not help. */
+  lost: boolean
+  again: () => void
+}
 
 /** Loads something, and keeps it fresh if `every` is given. Hidden tabs do not ask. */
 export function useLoad<T>(load: () => Promise<T>, every: number | null = null, key = ''): Loaded<T> {
-  const [state, setState] = useState<{ key: string; data: T | null; error: string | null; lost: boolean }>({ key, data: null, error: null, lost: false })
+  const [state, setState] = useState<{ key: string; data: T | null; error: string | null; lost: boolean }>({
+    key,
+    data: null,
+    error: null,
+    lost: false,
+  })
   const latest = useRef(load)
   latest.current = load
   const [round, setRound] = useState(0)

@@ -1,6 +1,26 @@
 import {
-  AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, CanvasTexture, Color, type Curve, Group, Mesh, Points, PointsMaterial, ImageBitmapLoader, RepeatWrapping, SRGBColorSpace, ShaderMaterial,
-  SphereGeometry, Sprite, SpriteMaterial, Texture, TubeGeometry, Vector2, Vector3,
+  AdditiveBlending,
+  BackSide,
+  BufferAttribute,
+  BufferGeometry,
+  CanvasTexture,
+  Color,
+  type Curve,
+  Group,
+  Mesh,
+  Points,
+  PointsMaterial,
+  ImageBitmapLoader,
+  RepeatWrapping,
+  SRGBColorSpace,
+  ShaderMaterial,
+  SphereGeometry,
+  Sprite,
+  SpriteMaterial,
+  Texture,
+  TubeGeometry,
+  Vector2,
+  Vector3,
 } from 'three'
 import { EARTH, MOON, MOON_AT } from './road.ts'
 
@@ -64,26 +84,33 @@ void main() {
 
 /** The thin edge of air, blue by day and copper where the sun is low. */
 function makeAir() {
-  return new Mesh(new SphereGeometry(EARTH * 1.13, 96, 64), new ShaderMaterial({
-    transparent: true, depthWrite: false, side: BackSide,
-    uniforms: { sun: { value: SUN }, day },
-    vertexShader: WORLD,
-    fragmentShader: `uniform vec3 sun; uniform float day; varying vec3 w;
+  return new Mesh(
+    new SphereGeometry(EARTH * 1.13, 96, 64),
+    new ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: BackSide,
+      uniforms: { sun: { value: SUN }, day },
+      vertexShader: WORLD,
+      fragmentShader: `uniform vec3 sun; uniform float day; varying vec3 w;
 void main() {
   vec3 way = normalize(w - cameraPosition), near = cameraPosition + way * max(0., -dot(cameraPosition, way));
   float high = (length(near) - ${EARTH.toFixed(1)}) / .2, height = dot(normalize(near), sun);
   float lit = mix(smoothstep(-.42, .3, height), .75, day);
   vec3 c = mix(vec3(1., .5, .24), vec3(.16, .46, 1.), smoothstep(-.22, .2, mix(height, 1., day)));
   gl_FragColor = vec4(c * .9, exp(-max(high, 0.)) * lit * .9);${FINISH}`,
-  }))
+    }),
+  )
 }
 
 /** The picture of the Moon is small, so fine grain is added up close. */
 function makeMoon(ground: Texture) {
-  const globe = new Mesh(new SphereGeometry(MOON, 128, 96), new ShaderMaterial({
-    uniforms: { ground: { value: ground }, sun: { value: new Vector3(0.75, -0.55, 0.3).normalize() }, day },
-    vertexShader: WORLD,
-    fragmentShader: `uniform sampler2D ground; uniform vec3 sun; uniform float day; varying vec3 n; varying vec2 v;
+  const globe = new Mesh(
+    new SphereGeometry(MOON, 128, 96),
+    new ShaderMaterial({
+      uniforms: { ground: { value: ground }, sun: { value: new Vector3(0.75, -0.55, 0.3).normalize() }, day },
+      vertexShader: WORLD,
+      fragmentShader: `uniform sampler2D ground; uniform vec3 sun; uniform float day; varying vec3 n; varying vec2 v;
 float dice(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
 float grain(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(dice(i), dice(i + vec2(1, 0)), f.x), mix(dice(i + vec2(0, 1)), dice(i + 1.), f.x), f.y); }
 void main() {
@@ -91,7 +118,8 @@ void main() {
   float rough = grain(p) * .5 + grain(p * 2.3) * .3 + grain(p * 5.1) * .2;
   float lit = mix(smoothstep(-.12, 1.05, dot(normalize(n), sun)), .9, day);
   gl_FragColor = vec4(pow(texture2D(ground, v).rgb, vec3(1.9)) * (.78 + rough * .85) * (.02 + lit), 1.);${FINISH}`,
-  }))
+    }),
+  )
   globe.rotation.set(1.1, -1.3, 0)
   const moon = new Group()
   moon.position.copy(MOON_AT)
@@ -115,18 +143,49 @@ function glow(stops: [number, string][]) {
 /** Stars and the Sun. Hidden in the light theme. */
 function makeNight() {
   const night = new Group()
-  const map = glow([[0, '#fff'], [0.35, '#fff'], [1, '#fff0']])
-  for (const [count, size, opacity] of [[1500, 1.7, 0.6], [170, 3, 0.95]] as const) {
+  const map = glow([
+    [0, '#fff'],
+    [0.35, '#fff'],
+    [1, '#fff0'],
+  ])
+  for (const [count, size, opacity] of [
+    [1500, 1.7, 0.6],
+    [170, 3, 0.95],
+  ] as const) {
     const places = new Float32Array(count * 3)
-    for (let i = 0; i < count; i++) new Vector3().randomDirection().multiplyScalar(900).toArray(places, i * 3)
+    for (let i = 0; i < count; i++)
+      new Vector3()
+        .randomDirection()
+        .multiplyScalar(900)
+        .toArray(places, i * 3)
     const shape = new BufferGeometry()
     shape.setAttribute('position', new BufferAttribute(places, 3))
-    night.add(new Points(shape, new PointsMaterial({ size, sizeAttenuation: false, map, transparent: true, opacity, color: 0xe6eeff, depthWrite: false })))
+    night.add(
+      new Points(
+        shape,
+        new PointsMaterial({ size, sizeAttenuation: false, map, transparent: true, opacity, color: 0xe6eeff, depthWrite: false }),
+      ),
+    )
   }
-  const halo = glow([[0, 'rgba(255,246,226,.85)'], [0.08, 'rgba(255,226,180,.42)'], [0.3, 'rgba(255,190,120,.12)'], [1, 'rgba(255,160,90,0)']])
-  const disc = glow([[0, '#ffffff'], [0.42, '#fffaf0'], [0.6, 'rgba(255,240,214,.5)'], [1, 'rgba(255,220,170,0)']])
-  for (const [size, face] of [[330, halo], [62, disc]] as const) {
-    const sun = new Sprite(new SpriteMaterial({ map: face, transparent: true, depthWrite: false, blending: AdditiveBlending, toneMapped: false }))
+  const halo = glow([
+    [0, 'rgba(255,246,226,.85)'],
+    [0.08, 'rgba(255,226,180,.42)'],
+    [0.3, 'rgba(255,190,120,.12)'],
+    [1, 'rgba(255,160,90,0)'],
+  ])
+  const disc = glow([
+    [0, '#ffffff'],
+    [0.42, '#fffaf0'],
+    [0.6, 'rgba(255,240,214,.5)'],
+    [1, 'rgba(255,220,170,0)'],
+  ])
+  for (const [size, face] of [
+    [330, halo],
+    [62, disc],
+  ] as const) {
+    const sun = new Sprite(
+      new SpriteMaterial({ map: face, transparent: true, depthWrite: false, blending: AdditiveBlending, toneMapped: false }),
+    )
     sun.position.copy(SUN).multiplyScalar(800)
     sun.scale.setScalar(size)
     night.add(sun)
@@ -138,22 +197,27 @@ function makeNight() {
 export function makeLine(curve: Curve<Vector3>, steps: number, closed: boolean) {
   const thin = 0.01
   const uniforms = { colour: { value: new Color() }, strength: { value: 0.8 }, width: { value: 0.001 }, cut: { value: new Vector2(-9, 0) } }
-  const line = new Mesh(new TubeGeometry(curve, steps, thin, 5, closed), new ShaderMaterial({
-    transparent: true, depthWrite: false, uniforms,
-    vertexShader: `uniform float width; varying float t, z;
+  const line = new Mesh(
+    new TubeGeometry(curve, steps, thin, 5, closed),
+    new ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms,
+      vertexShader: `uniform float width; varying float t, z;
 void main() {
   t = uv.x;
   vec3 middle = position - normal * ${thin};
   z = -(modelViewMatrix * vec4(middle, 1.)).z;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(middle + normal * max(z, .6) * width, 1.);
 }`,
-    fragmentShader: `uniform vec3 colour; uniform vec2 cut; uniform float strength; varying float t, z;
+      fragmentShader: `uniform vec3 colour; uniform vec2 cut; uniform float strength; varying float t, z;
 void main() {
   float d = abs(t - cut.x);
   if (min(d, 1. - d) < cut.y) discard;
   gl_FragColor = vec4(colour, strength * smoothstep(.4, 3., z) * (1. - smoothstep(26., 60., z) * .6));
 }`,
-  }))
+    }),
+  )
   return { line, uniforms }
 }
 

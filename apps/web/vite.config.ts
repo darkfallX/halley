@@ -14,11 +14,16 @@ function squeeze(): Plugin {
     configResolved: config => void (folder = join(config.root, config.build.outDir)),
     async closeBundle() {
       const names = (await readdir(folder, { recursive: true })).filter(name => /\.(js|css|html|svg)$/.test(name))
-      await Promise.all(names.map(async name => {
-        const file = join(folder, name)
-        const text = await readFile(file)
-        await Promise.all([promisify(brotliCompress)(text).then(small => writeFile(`${file}.br`, small)), promisify(gzip)(text, { level: 9 }).then(small => writeFile(`${file}.gz`, small))])
-      }))
+      await Promise.all(
+        names.map(async name => {
+          const file = join(folder, name)
+          const text = await readFile(file)
+          await Promise.all([
+            promisify(brotliCompress)(text).then(small => writeFile(`${file}.br`, small)),
+            promisify(gzip)(text, { level: 9 }).then(small => writeFile(`${file}.gz`, small)),
+          ])
+        }),
+      )
     },
   }
 }

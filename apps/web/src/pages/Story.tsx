@@ -42,7 +42,11 @@ export function Story() {
         const away = off / innerHeight
         const seen = ease(1 - clamp((Math.abs(away) - 0.16) / 0.36))
         const words = part.firstElementChild as HTMLElement
-        if (!calm) Object.assign(words.style, { opacity: String(seen), transform: `translateY(${-off * 0.86}px) scale(${1 - Math.abs(clamp(away, -1, 1)) * 0.05})` })
+        if (!calm)
+          Object.assign(words.style, {
+            opacity: String(seen),
+            transform: `translateY(${-off * 0.86}px) scale(${1 - Math.abs(clamp(away, -1, 1)) * 0.05})`,
+          })
         words.style.pointerEvents = seen < 0.4 ? 'none' : ''
       }
       if (Math.abs(sceneAt(parts.current) - BREAK) > 0.7) setBroken(false)
@@ -50,7 +54,8 @@ export function Story() {
     // The words move while the page does, so the browser misses them when the Tab key goes there. We take it to the right place.
     const meet = ({ target }: FocusEvent) => {
       const part = parts.current.find(p => p.contains(target as Node))
-      if (part && (target as Element).matches(':focus-visible')) requestAnimationFrame(() => scrollTo({ top: middle(part) - innerHeight / 2 }))
+      if (part && (target as Element).matches(':focus-visible'))
+        requestAnimationFrame(() => scrollTo({ top: middle(part) - innerHeight / 2 }))
     }
     const page = main.current!
     follow()
@@ -81,12 +86,24 @@ function Words({ scene: s, first = false, children }: { scene: Scene; first?: bo
     <>
       {s.big && <div className="big">{s.big}</div>}
       <Title>{s.title}</Title>
-      {s.text.map(t => <p key={t}>{t}</p>)}
+      {s.text.map(t => (
+        <p key={t}>{t}</p>
+      ))}
       {s.fact && <p className="fact">{s.fact}</p>}
       {s.code && <code>{s.code}</code>}
       {s.links && (
         <div className="go">
-          {s.links.map(l => (l.to.startsWith('#') ? <a key={l.to} className={l.quiet ? 'b two' : 'b'} href={l.to}>{l.say}</a> : <Link key={l.to} className={l.quiet ? 'b two' : 'b'} to={l.to}>{l.say}</Link>))}
+          {s.links.map(l =>
+            l.to.startsWith('#') ? (
+              <a key={l.to} className={l.quiet ? 'b two' : 'b'} href={l.to}>
+                {l.say}
+              </a>
+            ) : (
+              <Link key={l.to} className={l.quiet ? 'b two' : 'b'} to={l.to}>
+                {l.say}
+              </Link>
+            ),
+          )}
         </div>
       )}
       {children}
@@ -104,7 +121,16 @@ function Snap({ scene, broken, setBroken }: { scene: Scene; broken: boolean; set
     const timer = setInterval(() => setSeconds(s => Math.min(NAMED_AFTER, s + 1)), 85)
     return () => clearInterval(timer)
   }, [broken])
-  if (!broken) return <Words scene={scene}><div className="go"><button className="b" onClick={() => setBroken(true)}>Break Pool C</button></div></Words>
+  if (!broken)
+    return (
+      <Words scene={scene}>
+        <div className="go">
+          <button className="b" onClick={() => setBroken(true)}>
+            Break Pool C
+          </button>
+        </div>
+      </Words>
+    )
   if (seconds < NAMED_AFTER)
     return (
       <>
@@ -117,10 +143,16 @@ function Snap({ scene, broken, setBroken }: { scene: Scene; broken: boolean; set
     <div aria-live="polite">
       <h2 className="alarm">Stopped at Pool C.</h2>
       <p className="fact">It paid 10% less than it promised.</p>
-      <p>Halley named it 23 seconds after it broke. The stop was written on Stellar, and our treasury refused to trade until it was mended.</p>
+      <p>
+        Halley named it 23 seconds after it broke. The stop was written on Stellar, and our treasury refused to trade until it was mended.
+      </p>
       <div className="go">
-        <Link className="b" to="/break">Break one for real</Link>
-        <button className="b two" onClick={() => setBroken(false)}>Mend it</button>
+        <Link className="b" to="/break">
+          Break one for real
+        </Link>
+        <button className="b two" onClick={() => setBroken(false)}>
+          Mend it
+        </button>
       </div>
     </div>
   )

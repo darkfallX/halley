@@ -20,7 +20,8 @@ export function fit(report: CapacityReport, atoms: bigint): Fit {
     const tried = c.points.map(p => BigInt(p.amount))
     const top = tried.reduce((a, b) => (a > b ? a : b), 0n)
     const failed = c.firstFailing !== null && atoms >= BigInt(c.firstFailing)
-    if (point?.verdict === 'unknown' || (!inside && !failed && point?.verdict !== 'fail' && (atoms > top || c.certainty === 'incomplete'))) unsure = true
+    if (point?.verdict === 'unknown' || (!inside && !failed && point?.verdict !== 'fail' && (atoms > top || c.certainty === 'incomplete')))
+      unsure = true
   }
   if (maybe) return { answer: 'between', through: maybe }
   return { answer: unsure ? 'cannot tell' : 'does not fit', through: null }
@@ -28,7 +29,10 @@ export function fit(report: CapacityReport, atoms: bigint): Fit {
 
 /** The place that takes the most. */
 export function roomiest(report: CapacityReport): CapacityCandidate | null {
-  return report.candidates.reduce<CapacityCandidate | null>((best, c) => (c.largestPassing && (!best || BigInt(c.largestPassing) > BigInt(best.largestPassing!)) ? c : best), null)
+  return report.candidates.reduce<CapacityCandidate | null>(
+    (best, c) => (c.largestPassing && (!best || BigInt(c.largestPassing) > BigInt(best.largestPassing!)) ? c : best),
+    null,
+  )
 }
 
 /** How big to draw the coin: it just touches the ring at the limit, and grows slowly, as an amount spans six zeros. */

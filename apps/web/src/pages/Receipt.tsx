@@ -21,18 +21,30 @@ function useChecks(files: Files | null) {
     void (async () => {
       try {
         // Somebody else's copy of Halley signs with its own key. We say so, because then you are trusting whoever runs it.
-        const own = await halley.addresses().then(a => a.evidenceKey, () => HALLEY.key)
+        const own = await halley.addresses().then(
+          a => a.evidenceKey,
+          () => HALLEY.key,
+        )
         const signed = await checkFiles(files, own === HALLEY.key ? [HALLEY] : [HALLEY, { name: THIS_COPY, key: own }])
         const list = claims(files)
         if (gone) return
         setState({ ...NOTHING, signed, claims: list })
         const looked = new Map<string, Looked>()
-        await inTurn(list, 6, c => (gone ? Promise.resolve('no answer' as const) : lookUp(c)), (c, r) => {
-          looked.set(c.hash, r)
-          if (!gone) setState(old => ({ ...old, looked: new Map(looked) }))
-        })
+        await inTurn(
+          list,
+          6,
+          c => (gone ? Promise.resolve('no answer' as const) : lookUp(c)),
+          (c, r) => {
+            looked.set(c.hash, r)
+            if (!gone) setState(old => ({ ...old, looked: new Map(looked) }))
+          },
+        )
       } catch {
-        if (!gone) setState({ ...NOTHING, problem: 'This browser cannot check this kind of signature. Try a newer one, or use the command line tool.' })
+        if (!gone)
+          setState({
+            ...NOTHING,
+            problem: 'This browser cannot check this kind of signature. Try a newer one, or use the command line tool.',
+          })
       }
     })()
     return () => void (gone = true)
@@ -74,21 +86,66 @@ export default function Receipt() {
     <main className="page">
       <section className="lead">
         <div ref={lead}>
-          {real.error ? <NotHere of={real} what="receipt"><Link className="b" to="/fly">Find the dollar</Link></NotHere> : !files ? <><h1>The receipt.</h1><Waiting>Getting the signed files</Waiting></> : (
+          {real.error ? (
+            <NotHere of={real} what="receipt">
+              <Link className="b" to="/fly">
+                Find the dollar
+              </Link>
+            </NotHere>
+          ) : !files ? (
+            <>
+              <h1>The receipt.</h1>
+              <Waiting>Getting the signed files</Waiting>
+            </>
+          ) : (
             <>
               <div aria-live="polite">
-                <h1 className={wrong ? 'alarm' : ''}>{checks.problem ? 'We cannot check it here.' : wrong ? 'Something was changed.' : done ? (silent ? 'Good so far.' : 'It all adds up.') : 'Checking it here.'}</h1>
-                <p>{checks.problem ?? (forged ? 'You changed one digit in one file. The check caught it.' : 'Your own browser is doing this. It asks the public record, not us.')}</p>
+                <h1 className={wrong ? 'alarm' : ''}>
+                  {checks.problem
+                    ? 'We cannot check it here.'
+                    : wrong
+                      ? 'Something was changed.'
+                      : done
+                        ? silent
+                          ? 'Good so far.'
+                          : 'It all adds up.'
+                        : 'Checking it here.'}
+                </h1>
+                <p>
+                  {checks.problem ??
+                    (forged
+                      ? 'You changed one digit in one file. The check caught it.'
+                      : 'Your own browser is doing this. It asks the public record, not us.')}
+                </p>
               </div>
               <ul className="tally">
-                <li><b>{goodSignatures}/{parts.length || '…'}</b>signatures</li>
-                <li><b>{goodFiles}/{all.length || '…'}</b>files unchanged</li>
-                <li><b>{agree}/{checks.claims.length}</b>transactions found</li>
+                <li>
+                  <b>
+                    {goodSignatures}/{parts.length || '…'}
+                  </b>
+                  signatures
+                </li>
+                <li>
+                  <b>
+                    {goodFiles}/{all.length || '…'}
+                  </b>
+                  files unchanged
+                </li>
+                <li>
+                  <b>
+                    {agree}/{checks.claims.length}
+                  </b>
+                  transactions found
+                </li>
               </ul>
               {silent > 0 && <p className="hint">{silent} could not be looked up just now, which says nothing about them.</p>}
               <div className="go">
-                <button className="b" onClick={save}>Download it</button>
-                <button className="b two" onClick={() => (forged ? setForged(null) : forge())}>{forged ? 'Put it back' : 'Try to cheat'}</button>
+                <button className="b" onClick={save}>
+                  Download it
+                </button>
+                <button className="b two" onClick={() => (forged ? setForged(null) : forge())}>
+                  {forged ? 'Put it back' : 'Try to cheat'}
+                </button>
               </div>
             </>
           )}
@@ -99,11 +156,22 @@ export default function Receipt() {
           {about.data && about.data.parts.length > 0 && <Parts of={about.data} />}
           <section className="sheet">
             <h2>Transactions</h2>
-            {checks.claims.length === 0 ? <p>{checks.signed ? 'This one sent nothing on Stellar.' : 'Reading the files.'}</p> : (
+            {checks.claims.length === 0 ? (
+              <p>{checks.signed ? 'This one sent nothing on Stellar.' : 'Reading the files.'}</p>
+            ) : (
               <ul className="ledger">
                 {checks.claims.map(c => {
                   const r = checks.looked.get(c.hash)
-                  return <li key={c.hash} className={r === 'differs' || r === 'not found' ? 'alarm' : ''}><Tx href={explorer[c.network](c.hash)}>{short(c.hash)}</Tx><span>{c.network === 'testnet' ? 'Stellar' : 'Arc'}{c.ok === false ? ', undone' : ''}</span><b>{r ?? 'looking'}</b></li>
+                  return (
+                    <li key={c.hash} className={r === 'differs' || r === 'not found' ? 'alarm' : ''}>
+                      <Tx href={explorer[c.network](c.hash)}>{short(c.hash)}</Tx>
+                      <span>
+                        {c.network === 'testnet' ? 'Stellar' : 'Arc'}
+                        {c.ok === false ? ', undone' : ''}
+                      </span>
+                      <b>{r ?? 'looking'}</b>
+                    </li>
+                  )
                 })}
               </ul>
             )}
@@ -112,11 +180,26 @@ export default function Receipt() {
             <h2>Files</h2>
             {parts.map(p => (
               <details key={p.folder} open={p.folder === '' || !p.signature || Object.values(p.files).some(v => v !== 'good')}>
-                <summary>{p.folder ? p.folder.replace(/\/$/, '') : 'The whole thing'}<span className={p.signature ? '' : 'alarm'}>{p.signature ? `signed by ${p.signature}` : 'the signature is wrong'}</span></summary>
-                <ul className="ledger">{Object.entries(p.files).map(([name, v]) => <li key={name} className={v === 'good' ? '' : 'alarm'}><span>{name}</span><b>{v === 'good' ? 'unchanged' : v === 'extra' ? 'not signed for' : v}</b></li>)}</ul>
+                <summary>
+                  {p.folder ? p.folder.replace(/\/$/, '') : 'The whole thing'}
+                  <span className={p.signature ? '' : 'alarm'}>{p.signature ? `signed by ${p.signature}` : 'the signature is wrong'}</span>
+                </summary>
+                <ul className="ledger">
+                  {Object.entries(p.files).map(([name, v]) => (
+                    <li key={name} className={v === 'good' ? '' : 'alarm'}>
+                      <span>{name}</span>
+                      <b>{v === 'good' ? 'unchanged' : v === 'extra' ? 'not signed for' : v}</b>
+                    </li>
+                  ))}
+                </ul>
               </details>
             ))}
-            <p className="hint">{parts.some(p => p.signature === THIS_COPY) ? 'This was made by your copy of Halley, with a key that only it has. Its transactions are on the public record all the same.' : 'Our key is built into this page. It is also in config/testnet/manifest.json in the code.'} The command line tool checks the amounts too.</p>
+            <p className="hint">
+              {parts.some(p => p.signature === THIS_COPY)
+                ? 'This was made by your copy of Halley, with a key that only it has. Its transactions are on the public record all the same.'
+                : 'Our key is built into this page. It is also in config/testnet/manifest.json in the code.'}{' '}
+              The command line tool checks the amounts too.
+            </p>
           </section>
         </div>
       )}
@@ -127,6 +210,14 @@ export default function Receipt() {
 const Parts = ({ of }: { of: Evidence }) => (
   <section className="sheet">
     <h2>Its parts</h2>
-    <ul className="chips">{of.parts.map(p => <li key={p.id}><Link className="b two small" to={`/receipt/${p.id}`}>{p.name}</Link></li>)}</ul>
+    <ul className="chips">
+      {of.parts.map(p => (
+        <li key={p.id}>
+          <Link className="b two small" to={`/receipt/${p.id}`}>
+            {p.name}
+          </Link>
+        </li>
+      ))}
+    </ul>
   </section>
 )

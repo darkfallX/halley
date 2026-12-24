@@ -12,7 +12,12 @@ export function Timeline({ moments, live }: { moments: Moment[]; live: boolean }
       {list.map((m, i) => (
         <li key={`${m.at}${i}`} className={m.what}>
           <time dateTime={m.at}>{clock(m.at)}</time>
-          <div><small>{m.what === 'fault' ? 'Broken on purpose' : m.what === 'restore' ? 'Mended' : WHO[m.who]}</small><p>{m.text}. {m.hash && <Tx href={explorer.testnet(m.hash)}>See it</Tx>}</p></div>
+          <div>
+            <small>{m.what === 'fault' ? 'Broken on purpose' : m.what === 'restore' ? 'Mended' : WHO[m.who]}</small>
+            <p>
+              {m.text}. {m.hash && <Tx href={explorer.testnet(m.hash)}>See it</Tx>}
+            </p>
+          </div>
         </li>
       ))}
     </ol>

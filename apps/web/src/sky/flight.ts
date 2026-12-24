@@ -1,4 +1,17 @@
-import { ACESFilmicToneMapping, CatmullRomCurve3, Curve, DirectionalLight, Mesh, MeshBasicMaterial, Object3D, PerspectiveCamera, Scene, TorusGeometry, Vector3, WebGLRenderer } from 'three'
+import {
+  ACESFilmicToneMapping,
+  CatmullRomCurve3,
+  Curve,
+  DirectionalLight,
+  Mesh,
+  MeshBasicMaterial,
+  Object3D,
+  PerspectiveCamera,
+  Scene,
+  TorusGeometry,
+  Vector3,
+  WebGLRenderer,
+} from 'three'
 import { breath, makeCoin } from './coin.ts'
 import { type Controls, clamp, ease, mix, still } from './controls.ts'
 import { ORBIT, TAU, leaves, onRing, returns, road } from './road.ts'
@@ -55,7 +68,13 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
 
   function views() {
     const list = route.stops.length > 1 ? route.stops : [route.stops[0]!, route.stops[0]!]
-    const through = (from: number) => new CatmullRomCurve3(list.map(s => new Vector3().fromArray(wide ? s.wide : s.slim, from)), false, 'catmullrom', 0.5)
+    const through = (from: number) =>
+      new CatmullRomCurve3(
+        list.map(s => new Vector3().fromArray(wide ? s.wide : s.slim, from)),
+        false,
+        'catmullrom',
+        0.5,
+      )
     ;[stands, looks] = [through(0), through(3)]
   }
   function setRoute(next: RouteName) {
@@ -107,7 +126,7 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
     renderer.initTexture(p)
   }
   await breath()
-  scene.traverse(thing => (thing.userData.culled = thing.frustumCulled, (thing.frustumCulled = false)))
+  scene.traverse(thing => ((thing.userData.culled = thing.frustumCulled), (thing.frustumCulled = false)))
   renderer.render(scene, camera)
   renderer.render(studio, eye)
   scene.traverse(thing => (thing.frustumCulled = thing.userData.culled as boolean))
@@ -120,7 +139,17 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
   // Only the front page opens with the coin flying in.
   let intro = calm || name !== 'story' || u > 0.02 || scrollY > 50 ? 1 : 0
   let [before, slow, frames, running, fade] = [performance.now(), 0, 0, 0, 1]
-  const [at, way, up, baseAt, baseWay, baseUp, stand, look, spot] = Array.from({ length: 9 }, () => new Vector3()) as [Vector3, Vector3, Vector3, Vector3, Vector3, Vector3, Vector3, Vector3, Vector3]
+  const [at, way, up, baseAt, baseWay, baseUp, stand, look, spot] = Array.from({ length: 9 }, () => new Vector3()) as [
+    Vector3,
+    Vector3,
+    Vector3,
+    Vector3,
+    Vector3,
+    Vector3,
+    Vector3,
+    Vector3,
+    Vector3,
+  ]
   const upFrom = (w: Vector3, into: Vector3) => into.set(-w.y, w.x, 0)
 
   /** Draws less finely on a computer that cannot keep up. */
@@ -173,7 +202,8 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
     const base = between(s => s.far)
     let goalFar = base
     const broken = rings.find(r => r.gate.bad)
-    if (broken) goalFar += (broken.far - 0.72 - route.stops[broken.stop]!.far) * ease(clamp(gap * 1.1)) * clamp(1 - Math.abs(u - broken.stop) * 2.2)
+    if (broken)
+      goalFar += (broken.far - 0.72 - route.stops[broken.stop]!.far) * ease(clamp(gap * 1.1)) * clamp(1 - Math.abs(u - broken.stop) * 2.2)
     const arrived = 1 - (1 - intro) ** 3
     goalFar -= (1 - arrived) * 7
     rush += (clamp(Math.abs(goalFar - far) / Math.max(dt, 0.001) / 22) - rush) * 0.12
@@ -205,7 +235,8 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
     }
     if (stand.length() < 2.3) stand.setLength(2.3)
     stand.y = Math.max(stand.y, 0.3)
-    const inWorld = (from: Vector3, into: Vector3) => into.copy(baseAt).addScaledVector(baseWay, from.x).addScaledVector(baseUp, from.y).addScaledVector(OUT, from.z)
+    const inWorld = (from: Vector3, into: Vector3) =>
+      into.copy(baseAt).addScaledVector(baseWay, from.x).addScaledVector(baseUp, from.y).addScaledVector(OUT, from.z)
     inWorld(stand, camera.position)
     camera.up.copy(baseUp)
     camera.lookAt(inWorld(look, spot))
@@ -230,7 +261,14 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
     coin.matrix.multiplyMatrices(camera.matrixWorldInverse, pose.matrix)
     eye.projectionMatrix.copy(camera.projectionMatrix)
     eye.projectionMatrixInverse.copy(camera.projectionMatrixInverse)
-    trail.draw({ far, eye: camera.position, up, radius: COIN * Math.min(size, 1.3), long: (4.6 + rush * 9) * Math.min(size, 1.3) * mix(0.35, 1, pace), clock })
+    trail.draw({
+      far,
+      eye: camera.position,
+      up,
+      radius: COIN * Math.min(size, 1.3),
+      long: (4.6 + rush * 9) * Math.min(size, 1.3) * mix(0.35, 1, pace),
+      clock,
+    })
 
     lineUp(now, u)
     renderer.clear()
@@ -284,7 +322,8 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
     const ceiling = gate.below ? 0 : (controls.words(stop)?.getBoundingClientRect().bottom ?? 0)
     const shown = wanted && fade > 0.9 && spot.z < 1 && Math.abs(spot.x) < 0.97 && Math.abs(spot.y) < 0.9 && y + 2 > ceiling
     label.style.opacity = shown ? '1' : '0'
-    if (shown) label.style.transform = `translate(${clamp(x, label.offsetWidth / 2 + 12, width - label.offsetWidth / 2 - 12)}px, ${y}px) translate(-50%, 0)`
+    if (shown)
+      label.style.transform = `translate(${clamp(x, label.offsetWidth / 2 + 12, width - label.offsetWidth / 2 - 12)}px, ${y}px) translate(-50%, 0)`
   }
 
   running = requestAnimationFrame(frame)

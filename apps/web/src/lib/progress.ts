@@ -16,7 +16,15 @@ export type StepNow = {
   ended?: string
   left?: string | null
 }
-export type Progress = { state: RunState; steps: StepNow[]; /** The step that is going on. -1 before the first. */ now: number; startedAt: string | null; at: string | null; done: boolean; /** Why it ended, if Halley said so. */ reason: string | null }
+export type Progress = {
+  state: RunState
+  steps: StepNow[] /** The step that is going on. -1 before the first. */
+  now: number
+  startedAt: string | null
+  at: string | null
+  done: boolean /** Why it ended, if Halley said so. */
+  reason: string | null
+}
 
 export const fresh: Progress = { state: 'REQUESTED', steps: [], now: -1, startedAt: null, at: null, done: false, reason: null }
 
