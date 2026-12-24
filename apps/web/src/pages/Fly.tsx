@@ -1,23 +1,23 @@
 import { type JourneyInfo, type LegInfo, type OrbitLeg, type Run } from '@orbit/sdk'
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { halley, plainly, sentence, useLoad, useNow, useStatus } from '../lib/api.ts'
+import { halley, isLost, plainly, sentence, useLoad, useNow, useStatus } from '../lib/api.ts'
 import { plan } from '../lib/flightplan.ts'
 import { ago, coins, explorer, howLong } from '../lib/format.ts'
 import { type Progress, type StepNow, fresh, isOver, learn } from '../lib/progress.ts'
-import { Trouble, Tx, Waiting } from '../parts/States.tsx'
+import { NotHere, Trouble, Tx, Waiting } from '../parts/States.tsx'
 import { useSky } from '../sky/Sky.tsx'
 
-type Live = { progress: Progress; run: Run | null; error: string | null; again: () => void }
+type Live = { progress: Progress; run: Run | null; error: string | null; lost: boolean; again: () => void }
 
 /** Follows one run from its first event to its last, wherever we join. */
 function useRun(id: string | undefined): Live {
-  const [state, setState] = useState<{ id: string | undefined; progress: Progress; run: Run | null; error: string | null }>({ id, progress: fresh, run: null, error: null })
+  const [state, setState] = useState<{ id: string | undefined; progress: Progress; run: Run | null; error: string | null; lost: boolean }>({ id, progress: fresh, run: null, error: null, lost: false })
   const [round, setRound] = useState(0)
   useEffect(() => {
     if (!id) return
     let gone = false
-    setState({ id, progress: fresh, run: null, error: null })
+    setState({ id, progress: fresh, run: null, error: null, lost: false })
     const save = (change: Partial<typeof state>) => gone || setState(old => ({ ...old, ...change }))
     void (async () => {
       try {
@@ -30,12 +30,12 @@ function useRun(id: string | undefined): Live {
         }
         save({ run: await halley.run(id) })
       } catch (error) {
-        save({ error: plainly(error) })
+        save({ error: plainly(error), lost: isLost(error) })
       }
     })()
     return () => void (gone = true)
   }, [id, round])
-  const current = state.id === id ? state : { progress: fresh, run: null, error: null }
+  const current = state.id === id ? state : { progress: fresh, run: null, error: null, lost: false }
   return { ...current, again: () => setRound(n => n + 1) }
 }
 
@@ -110,9 +110,10 @@ function Send() {
   )
 }
 
-function Following({ live: { progress: p, run, error, again }, trip }: { live: Live; trip: JourneyInfo | undefined }) {
+function Following({ live, trip }: { live: Live; trip: JourneyInfo | undefined }) {
+  const { progress: p, run, error, again } = live
   const now = useNow(!p.done, 500)
-  if (error && !run) return <><h1>We cannot find it.</h1><Trouble again={again}>{error}</Trouble><div className="go"><Link className="b" to="/fly">Send a new one</Link></div></>
+  if (error && !run) return <NotHere of={{ ...live, data: null }} what="lap"><Link className="b" to="/fly">Send a new one</Link></NotHere>
   if (!run) return <><h1>Looking for it.</h1><Waiting>Asking Halley where this dollar is</Waiting></>
   const seconds = p.startedAt ? (Date.parse(p.done && p.at ? p.at : new Date(now).toISOString()) - Date.parse(p.startedAt)) / 1000 : 0
   return (
@@ -124,7 +125,7 @@ function Following({ live: { progress: p, run, error, again }, trip }: { live: L
       {p.done && (
         <div className="go">
           <Link className="b" to="/fly">Send another</Link>
-          <Link className="b two" to={`/receipt/${run.id}`}>See the receipt</Link>
+          {(run.report ?? run.journey ?? run.orbit) && <Link className="b two" to={`/receipt/${run.id}`}>See the receipt</Link>}
         </div>
       )}
     </>
@@ -205,14 +206,27 @@ function Ended({ run, p, seconds }: { run: Run; p: Progress; seconds: number }) 
   }
   const stop = report?.stoppedAt
   const failed = journey?.steps.find(s => s.result === 'failed')
-  const leg = orbit?.legs.find(l => l.result === 'stopped' || l.result === 'could not finish')
+  const leg = orbit?.legs.find(l => l.result === 'stopped')
   const where = stop?.fault === 'route' ? stop.venueName : failed?.app ?? leg?.name
+  if (!where) return <Dropped run={run} p={p} />
   return (
     <>
-      <h1 className="alarm">{where ? `Stopped at ${where}.` : 'It did not finish.'}</h1>
-      <p className="fact">{sentence(stop?.reason ?? failed?.why ?? leg?.why ?? journey?.problem ?? 'We do not know why yet. The receipt has everything we saw')}</p>
-      {stop?.fault === 'ours' && <p>This was our own fault. It says nothing about the pools.</p>}
+      <h1 className="alarm">Stopped at {where}.</h1>
+      <p className="fact">{sentence(stop?.reason ?? failed?.why ?? leg?.why ?? 'it did not go through')}</p>
       {report && <p>{coins(report.accounting.returned)} came home, and {coins(report.accounting.leftOver)} is still in the other coin.</p>}
+    </>
+  )
+}
+
+/** It ended because of us. Red is only for a dollar that something out there stopped. */
+function Dropped({ run: { report, journey, orbit, route }, p }: { run: Run; p: Progress }) {
+  const why = report?.stoppedAt?.reason ?? journey?.problem ?? orbit?.legs.find(l => l.why)?.why ?? p.reason
+  const passed = p.steps.filter(isOver).length
+  return (
+    <>
+      <h1>We dropped this one.</h1>
+      <p className="fact">{why ? sentence(why) : 'It ended before anything could stop it.'}</p>
+      <p>That is our own fault, and says nothing about the {route === 'R01' ? 'pools' : 'apps'}. {!passed ? 'It never left, so nothing was spent.' : route === 'R01' ? 'What it was carrying is still in our own test account.' : ''}</p>
     </>
   )
 }
@@ -269,8 +283,8 @@ function PublicDollar() {
           {data.laps.length === 0 ? <p>No laps yet. The first one starts by itself.</p> : (
             <>
               <h3>The last {data.laps.length} laps</h3>
-              <ul className="dots">{data.laps.toReversed().map(l => <li key={l.id}><Link className={l.state} to={`/fly/${l.id}`} aria-label={`${lapWord(l.state)}, ${ago(l.at, now)}`} title={`${lapWord(l.state)}, ${ago(l.at, now)}`} /></li>)}</ul>
-              <p className="key"><span><i className="COMPLETED" />came home</span><span><i className="PARTIAL" />stopped</span><span><i />flying, or our own fault</span></p>
+              <ul className="dots">{data.laps.toReversed().map(l => <li key={l.id}><Link className={l.how} to={`/fly/${l.id}`} aria-label={`${HOW[l.how]}, ${ago(l.at, now)}`} title={`${HOW[l.how]}, ${ago(l.at, now)}`} /></li>)}</ul>
+              <p className="key"><span><i className="home" />came home</span><span><i className="stopped" />stopped</span><span><i />flying, or our own fault</span></p>
             </>
           )}
         </>
@@ -278,7 +292,7 @@ function PublicDollar() {
     </section>
   )
 }
-const lapWord = (state: string) => (state === 'COMPLETED' ? 'Came home' : state === 'PARTIAL' || state === 'BLOCKED' ? 'Stopped' : state === 'FAILED' || state === 'RECOVERY_REQUIRED' ? 'Our own fault' : 'Flying')
+const HOW = { home: 'Came home', stopped: 'Stopped', 'our fault': 'Dropped by us', flying: 'Flying' }
 export const Fact = ({ name, children }: { name: string; children: ReactNode }) => <div><dt>{name}</dt><dd>{children}</dd></div>
 
 function Trips({ trips, error, again }: { trips: JourneyInfo[] | null; error: string | null; again: () => void }) {
