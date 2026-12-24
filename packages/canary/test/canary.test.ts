@@ -230,6 +230,7 @@ const cases: [string, () => ReturnType<typeof flight>, string[]][] = [
   ['a look from the future', () => flight(rules(), { evidence: { at: START + 1_000 } }), ['evidence']],
   ['an unsafe market', () => flight(rules(), { evidence: { safe: false, why: 'it would lose 4%' } }), ['market']],
   ['a market nobody could read', () => flight(rules(), { evidence: { safe: false, returned: null, problems: ['Horizon: no answer'] } }), ['evidence', 'market']],
+  ['a market that would pay less than the payment allows', () => flight(rules(), { evidence: { returned: '9699999' } }), ['market']],
   ['changed code', () => flight(rules(), { evidence: { changed: ['reflector'] } }), ['code']],
   ['a changed list of coins', () => flight(rules({ manifest: 'bb'.repeat(32) })), ['manifest']],
   ['other rules than the plan was made for', () => flight(rules(), { plan: { campaign: 'cc'.repeat(32) } }), ['campaign']],
