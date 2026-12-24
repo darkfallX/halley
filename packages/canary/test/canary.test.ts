@@ -228,6 +228,7 @@ const cases: [string, () => ReturnType<typeof flight>, string[]][] = [
   ['a longer deadline than any campaign may give', () => flight(rules({}, { secondsToLand: 9_999 }), { plan: { notAfter: START / 1_000 + 121 } }), ['deadline']],
   ['an old look at the market', () => flight(rules(), { evidence: { at: START - 31_000 } }), ['evidence']],
   ['a look from the future', () => flight(rules(), { evidence: { at: START + 1_000 } }), ['evidence']],
+  ['a payment with the wrong number', () => flight(rules(), { plan: { sequence: '105' } }), ['balance']],
   ['an unsafe market', () => flight(rules(), { evidence: { safe: false, why: 'it would lose 4%' } }), ['market']],
   ['a market nobody could read', () => flight(rules(), { evidence: { safe: false, returned: null, problems: ['Horizon: no answer'] } }), ['evidence', 'market']],
   ['a market that would pay less than the payment allows', () => flight(rules(), { evidence: { returned: '9699999' } }), ['market']],
@@ -275,7 +276,8 @@ it('one rule that says no is enough for the signer too, whoever asks it', () => 
   const ask = (change: Partial<Parameters<Signer['sign']>[0]> = {}) => () => f.signer.sign({ bytes: write(f.plan), plan: f.plan, campaign: f.campaign, grants: f.grants, now, ...change })
   expect(ask()).toThrow('no money has been set aside')
   books.write(now, () => ({ type: 'lap', lap: planDigest(f.plan), plan: f.plan, kind: 'one lap' }))
-  expect(ask({ grants: [] })).toThrow('has not signed')
+  expect(ask({ grants: [f.grants[1]!] })).toThrow('the approver has not signed these rules')
+  expect(ask({ grants: [f.grants[0]!] })).toThrow('the operator has not signed this exact lap')
   expect(ask({ campaign: { ...f.campaign, enabled: false } })).toThrow('switched off')
   expect(ask({ now: now + 61_000 })).toThrow('out of date')
   expect(ask({ bytes: write({ ...f.plan, destination: thief.publicKey() }) })).toThrow('the receiver is')
@@ -291,8 +293,19 @@ it('one rule that says no is enough for the signer too, whoever asks it', () => 
 it('notices every change to the finished payment', () => {
   const plan = planFor(rules(), saw())
   expect(review(write(plan), plan)).toEqual([])
-  const changes: Partial<Plan>[] = [{ destination: thief.publicKey() }, { amount: '20000000' }, { floor: '1' }, { maxFee: '999999' }, { notAfter: plan.notAfter + 999 }, { sequence: '7' }, { account: thief.publicKey() }, { route: 'C02' }, { issuers: { ...issuers, USDC: thief.publicKey() } }]
-  for (const change of changes) expect([change, review(write({ ...plan, ...change }), plan).length > 0]).toEqual([change, true])
+  const changes: [Partial<Plan>, string[]][] = [
+    [{ destination: thief.publicKey() }, ['the receiver']],
+    [{ amount: '20000000' }, ['the amount sent']],
+    [{ floor: '1' }, ['the least that must arrive']],
+    [{ maxFee: '999999' }, ['the highest fee']],
+    [{ notAfter: plan.notAfter + 999 }, ['the last moment it can land']],
+    [{ sequence: '7' }, ['the sequence number']],
+    [{ account: thief.publicKey() }, ['the account']],
+    [{ route: 'C02' }, ['the path']],
+    [{ issuers: { ...issuers, USDC: thief.publicKey() } }, ['the coin sent', 'the coin received']],
+  ]
+  // The note holds the plan's fingerprint, so it changes with anything else.
+  for (const [change, what] of changes) expect(review(write({ ...plan, ...change }), plan).map(w => w.split(' is ')[0])).toEqual([...['the account', 'the sequence number', 'the highest fee', 'the last moment it can land'].filter(w => what.includes(w)), 'the note', ...what.filter(w => !['the account', 'the sequence number', 'the highest fee', 'the last moment it can land'].includes(w))])
 
   const usdc = new Asset('USDC', issuers.USDC)
   const build = (more: (b: TransactionBuilder) => TransactionBuilder, op: object = {}) =>
@@ -304,6 +317,7 @@ it('notices every change to the finished payment', () => {
   expect(review(build(b => b).toXDR(), plan)).toEqual([])
   expect(review(build(b => b.addOperation(Operation.accountMerge({ destination: thief.publicKey() }))).toXDR(), plan)).toContain('the number of steps is 2, and the plan says 1')
   expect(review(build(b => b, { source: thief.publicKey() }).toXDR(), plan)[0]).toContain("the step's own account")
+  expect(review(build(b => Object.assign(b, { timebounds: { minTime: 1, maxTime: plan.notAfter } })).toXDR(), plan)).toEqual(['the first moment it can land is 1, and the plan says 0'])
   expect(review(build(b => b.setLedgerbounds(1, 9)).toXDR(), plan)).toEqual(['it carries something that the plan does not'])
   expect(review(build(b => b.setExtraSigners([thief.publicKey()])).toXDR(), plan)).toEqual(['it carries something that the plan does not'])
   const signed = build(b => b)
@@ -432,6 +446,42 @@ it('does not call a lap dead when the provider has forgotten that far back', asy
   net.oldest = now / 1_000 - 7 * 86_400
   await expect(recover(f)).rejects.toThrow('no longer remembers that far back')
   expect(books.read().laps[0]!.state).toBe('submitted')
+})
+
+it('never takes the same lap twice, and starts nothing while an old one is unsettled', async () => {
+  const f = flight()
+  const id = planDigest(f.plan)
+  books.write(now, () => ({ type: 'lap', lap: id, plan: f.plan, kind: 'one lap' }))
+  books.move(now, id, 'expired')
+  expect(await refused(f)).toEqual(['repeat'])
+  const old = flight(rules({ id: 'left-behind' }))
+  books.write(now, () => ({ type: 'lap', lap: planDigest(old.plan), plan: old.plan, kind: 'one lap' }))
+  now += 601_000
+  expect(await refused(flight(rules({ id: 'next' }, { lapsAtOnce: 2, openExposure: '20000000' })))).toEqual(['unresolved'])
+})
+
+it('stops when the record of a lap is strange in any way', async () => {
+  const strange: [Partial<Found>, Partial<Holdings>, string][] = [
+    [{ feePaid: '1001' }, { spendableXlm: String(20n * DOLLAR - 1_001n) }, 'the fee was 1001, over the most we offered'],
+    [{ returned: null }, { usdc: String(4n * DOLLAR) }, 'the network did not say how much came home'],
+    [{ returned: '9699999' }, { usdc: String(4n * DOLLAR + 9_699_999n) }, 'less came home than the payment allowed'],
+    [{}, { spendableXlm: String(20n * DOLLAR - 101n) }, "the account's XLM changed by -101, and the lap explains -100"],
+  ]
+  for (const [found, after, why] of strange) {
+    books = new Books(join(mkdtempSync(join(tmpdir(), 'halley-canary-')), 'books.jsonl'))
+    Object.assign(net, { usdc: 5n * DOLLAR, xlm: 20n * DOLLAR, sequence: 100n, landed: new Map() })
+    const f = flight()
+    const odd: Rail = {
+      ...f.rail,
+      holdings: async who => ({ ...(await f.rail.holdings(who)), ...(net.landed.size ? after : {}) }),
+      find: async hash => {
+        const answer = await f.rail.find(hash)
+        return { ...answer, found: answer.found && { ...answer.found, ...found } }
+      },
+    }
+    expect((await fly({ ...f, rail: odd })).state).toBe('confirmed')
+    expect(books.read().stopped).toBe(why)
+  }
 })
 
 it('a stop keeps a signed payment from being sent, and its deadline ends it', async () => {
