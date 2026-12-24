@@ -1,0 +1,13 @@
+# Only what the program needs goes in. Keys, databases and notes stay out.
+*
+!apps
+!packages
+!config
+!datasets
+!evidence
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tsconfig.json
+**/node_modules
+**/dist
