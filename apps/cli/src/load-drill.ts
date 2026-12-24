@@ -4,7 +4,7 @@
  * Then: node apps/cli/src/load-drill.ts --server http://127.0.0.1:8799 [--viewers 200] [--laps 30] [--seconds 60]
  */
 import { parseArgs } from 'node:util'
-import { FINISHED, Halley, type RunState } from '@orbit/sdk'
+import { FINISHED, type RunState } from '@orbit/sdk'
 
 const { values } = parseArgs({ options: { server: { type: 'string', default: 'http://127.0.0.1:8799' }, viewers: { type: 'string', default: '200' }, laps: { type: 'string', default: '30' }, seconds: { type: 'string', default: '60' } } })
 const server = values.server
@@ -59,8 +59,9 @@ async function sender(n: number) {
     if (!id && performance.now() - began > 900_000) return count('never got a place')
     if (!id) await wait(5_000)
   }
-  let state: RunState = 'REQUESTED'
-  for await (const event of new Halley(server).watch(id)) if (event.kind === 'run.state') state = event.body.to as RunState
+  // The live page ends by itself when the lap does. This is kept out of the table, because it lasts as long as the lap.
+  await (await fetch(`${server}/v1/runs/${id}/events`, { headers: from(n) })).text()
+  const { state } = JSON.parse(await ask('the result', `/v1/runs/${id}`, n)) as { state: RunState }
   if (!FINISHED.includes(state)) return count('lost sight of it')
   if (state === 'COMPLETED') lapTimes.push((performance.now() - began) / 1_000)
   count(state === 'COMPLETED' ? 'home' : state)
