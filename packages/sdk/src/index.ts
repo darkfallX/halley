@@ -139,7 +139,8 @@ export type Status = {
   lastLap: Run | null
   /** Most recent lap that brought the dollar home. */
   lastHome: string | null
-  laps: { state: RunState; at: string; id: string }[]
+  /** `how` tells a real stop from a lap that we dropped ourselves. */
+  laps: { state: RunState; at: string; id: string; how: 'home' | 'stopped' | 'our fault' | 'flying' }[]
   everyMinutes: number | null
   waiting: number
   readyAccounts: number

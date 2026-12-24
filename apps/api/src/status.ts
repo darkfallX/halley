@@ -6,13 +6,19 @@ import { FINISHED, type Mirror, type Observation, type Run, type Status } from '
 export const PUBLIC_LAP = 'public-lap'
 type Settings = { store: Store; everyMinutes: number | null; readyAccounts: () => number; watchSeconds?: number | null }
 
+function how({ state, report }: Pick<RunRow, 'state' | 'report'>): Status['laps'][number]['how'] {
+  if (state === 'COMPLETED') return 'home'
+  if (!FINISHED.includes(state)) return 'flying'
+  return (report as Run['report'])?.stoppedAt?.fault === 'route' ? 'stopped' : 'our fault'
+}
+
 /** Is the dollar home, travelling or stopped? */
 export async function statusOf(o: Settings): Promise<Status> {
   const { store } = o
   const laps = await store.latestRuns(PUBLIC_LAP, 50)
   const [newest] = laps
   // A lap that failed on our side says nothing about the route, so it changes nothing here.
-  const verdict = laps.find(r => r.state === 'COMPLETED' || (r.report as Run['report'])?.stoppedAt?.fault === 'route')
+  const verdict = laps.find(r => ['home', 'stopped'].includes(how(r)))
   const last = verdict ? await store.run(verdict.id) : null
   const fresh = verdict && o.everyMinutes && Date.now() - verdict.created_at.getTime() < 2 * o.everyMinutes * 60_000
   const travelling = !!newest && !FINISHED.includes(newest.state)
@@ -24,7 +30,7 @@ export async function statusOf(o: Settings): Promise<Status> {
     travelling,
     lastLap: last && view(last, last.steps),
     lastHome: laps.find(r => r.state === 'COMPLETED')?.created_at.toISOString() ?? null,
-    laps: laps.map(r => ({ id: r.id, state: r.state, at: r.created_at.toISOString() })),
+    laps: laps.map(r => ({ id: r.id, state: r.state, how: how(r), at: r.created_at.toISOString() })),
     everyMinutes: o.everyMinutes,
     waiting: await store.runsWaiting(['R01']),
     readyAccounts: o.readyAccounts(),
