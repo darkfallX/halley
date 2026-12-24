@@ -9,6 +9,7 @@ import { sha256 } from '@orbit/domain'
 import { ORIGINAL } from '@orbit/setup'
 import { connect } from '@orbit/stellar'
 import type { Manifest } from '@orbit/routes'
+import { fingerprintInAnyOrder } from './wasm.ts'
 
 const { values } = parseArgs({ options: { built: { type: 'boolean' } } })
 const m = JSON.parse(await readFile(ORIGINAL, 'utf8')) as Manifest
@@ -20,17 +21,15 @@ const say = (ok: boolean, text: string) => {
 }
 
 for (const name of (await readdir('config/testnet/code')).map(f => f.replace('.wasm', ''))) {
-  const [kept, built] = await Promise.all(
-    [`config/testnet/code/${name}.wasm`, `target/wasm32v1-none/release/${name.replaceAll('-', '_')}.wasm`].map(f =>
-      readFile(f).then(sha256, () => null),
-    ),
-  )
-  say(kept === code[name], `${name}: the file we keep has the fingerprint in the list, ${code[name]?.slice(0, 12)}`)
-  if (values.built)
-    say(
-      built === code[name],
-      `${name}: ${built ? 'a fresh build of the source is the same, byte for byte' : 'there is no fresh build. Run: pnpm contracts:build'}`,
-    )
+  const kept = await readFile(`config/testnet/code/${name}.wasm`)
+  say(sha256(kept) === code[name], `${name}: the file we keep has the fingerprint in the list, ${code[name]?.slice(0, 12)}`)
+  if (!values.built) continue
+  const built = await readFile(`target/wasm32v1-none/release/${name.replaceAll('-', '_')}.wasm`).catch(() => null)
+  if (!built) say(false, `${name}: there is no fresh build. Run: pnpm contracts:build`)
+  else if (built.equals(kept)) say(true, `${name}: a fresh build of the source is the same, byte for byte`)
+  else if (fingerprintInAnyOrder(built) === fingerprintInAnyOrder(kept))
+    say(true, `${name}: a fresh build has exactly the same functions, stored in another order. Rust orders them differently on each system`)
+  else say(false, `${name}: a fresh build of the source is different`)
 }
 if (!values.built) {
   const chain = await connect()
