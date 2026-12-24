@@ -1,5 +1,5 @@
 import { type KeyObject, generateKeyPairSync } from 'node:crypto'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Asset, Keypair, StrKey } from '@stellar/stellar-sdk'
@@ -7,7 +7,7 @@ import { afterEach, beforeEach, expect, it } from 'vitest'
 import { sealBundle } from '@orbit/evidence'
 import { ROLES, type loadKeys, publicKeyOf } from '@orbit/keys'
 import type { Chain } from '@orbit/stellar'
-import { ORIGINAL, STEPS, isOurs, setUp, signerOf } from '../src/index.ts'
+import { ORIGINAL, STEPS, isOurs, setAside, setUp, signerOf, wasWiped } from '../src/index.ts'
 
 const newKeys = () => ({ ...Object.fromEntries(ROLES.map(r => [r, Keypair.random()])), evidence: generateKeyPairSync('ed25519').privateKey, arc: '0x' }) as unknown as Awaited<ReturnType<typeof loadKeys>>
 const original = JSON.parse(await readFile(ORIGINAL, 'utf8'))
@@ -18,14 +18,14 @@ beforeEach(async () => void (progress = join((folder = await mkdtemp(join(tmpdir
 afterEach(() => rm(folder, { recursive: true }))
 
 /** A network that only counts. It gives every new contract its own address, and can fail at one point. */
-function network(failAt = Infinity) {
+function network(failAt = Infinity, has = { code: true, soroswap: true }) {
   let [sent, made] = [0, 0]
   const send = async () => {
     if (++sent === failAt) throw new Error('the line went dead')
     return { hash: `hash ${sent}`, value: StrKey.encodeContract(Buffer.alloc(32, ++made)) }
   }
   const pair = StrKey.encodeContract(Buffer.alloc(32, 200))
-  const chain = { fund: async () => {}, send, sendClassic: send, read: async () => pair, code: async () => 'ab'.repeat(32) } as unknown as Chain
+  const chain = { fund: async () => {}, send, sendClassic: send, read: async () => pair, code: async () => (has.soroswap ? 'ab'.repeat(32) : null), hasCode: async () => has.code } as unknown as Chain
   return { chain, sent: () => sent }
 }
 
@@ -43,6 +43,26 @@ it('makes everything once, and reports as many steps as it promised', async () =
   const second = network()
   expect({ ...(await setUp({ chain: second.chain, keys, stored: original.code, progress })), deployedAt: '' }).toEqual({ ...m, deployedAt: '' })
   expect(second.sent()).toBe(0)
+})
+
+it('puts our code back after Stellar has wiped its test network, even while Soroswap is still missing', async () => {
+  const [usual, wiped] = [network(), network(Infinity, { code: false, soroswap: false })]
+  await setUp({ chain: usual.chain, keys: newKeys(), stored: original.code, progress: join(folder, 'usual.json') })
+  const m = await setUp({ chain: wiped.chain, keys: newKeys(), stored: original.code, progress })
+  expect(m.connected).toBeUndefined()
+  // Eleven pieces of code more, and seven things less: five contracts and two rules that only Soroswap needs.
+  expect(wiped.sent()).toBe(usual.sent() + 11 - 7)
+})
+
+it('knows a wiped network from a slow provider, and keeps the old records', async () => {
+  const at = (ledger: number) => ({ ledger: async () => ledger }) as unknown as Chain
+  expect(await wasWiped(at(500), 6_000_000)).toBe(true)
+  expect(await wasWiped(at(5_999_990), 6_000_000)).toBe(false)
+  expect(await wasWiped(at(500), null)).toBe(false)
+  await writeFile(join(folder, 'lab.json'), 'old addresses')
+  expect(await setAside(folder)).toEqual(['lab.json'])
+  const [kept] = (await readdir(folder)).filter(name => name.startsWith('lab.json.wiped-'))
+  expect(await readFile(join(folder, kept!), 'utf8')).toBe('old addresses')
 })
 
 it('goes on from where it stopped', async () => {

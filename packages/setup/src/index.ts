@@ -1,8 +1,10 @@
 import type { KeyObject } from 'node:crypto'
-import { readFile } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
+import { readFile, rename } from 'node:fs/promises'
 import { type Bundle, verifyBundle } from '@orbit/evidence'
 import { publicKeyOf } from '@orbit/keys'
 import type { Manifest } from '@orbit/routes'
+import type { Chain } from '@orbit/stellar'
 
 export { STEPS, setUp } from './setup.ts'
 
@@ -20,6 +22,24 @@ const own = (file = OWN) => read(file).catch(error => {
 export const readManifest = async () => (await own()) ?? (await read(ORIGINAL))
 /** True if these addresses were made with these keys, so that we can really use them. */
 export const isOurs = (m: Manifest, keys: { evidence: KeyObject }) => m.evidenceKey === publicKeyOf(keys.evidence)
+
+/**
+ * Stellar wipes its test network a few times a year, and starts counting ledgers from the beginning. So if the newest
+ * one is far behind a payment of ours that has settled, everything we made there is gone.
+ */
+export const wasWiped = async (chain: Chain, lastSettled: number | null) => lastSettled !== null && (await chain.ledger()) < lastSettled - 1_000
+
+/** Puts everything about the old network aside, so that a new start can be made. Nothing is deleted, and the keys stay in use. */
+export async function setAside(folder = '.data'): Promise<string[]> {
+  const when = new Date().toISOString().slice(0, 19).replaceAll(':', '-')
+  const moved: string[] = []
+  for (const name of ['db', 'db.left.jsonl', 'lab.json', 'deploy-progress.json']) {
+    if (!existsSync(`${folder}/${name}`)) continue
+    await rename(`${folder}/${name}`, `${folder}/${name}.wiped-${when}`)
+    moved.push(name)
+  }
+  return moved
+}
 
 /** Whose receipt is this? The original's, or this copy's. Anything else is checked against the original, and fails. */
 export async function signerOf(files: Bundle, ownFile?: string): Promise<Manifest> {

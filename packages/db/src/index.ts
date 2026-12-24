@@ -221,6 +221,11 @@ export class Store {
     })
   }
 
+  /** The newest ledger in which a payment of ours settled. */
+  async lastSettled(): Promise<number | null> {
+    return (await this.db.query<{ ledger: number | null }>('select max(ledger)::int ledger from attempts')).rows[0]!.ledger
+  }
+
   settleAttempt(id: string, seq: number, hash: string, outcome: 'success' | 'failed' | 'expired', ledger?: number) {
     return this.#commit(async tx => {
       const done = await tx.query(`update attempts set outcome = $4, ledger = $5 where run_id = $1 and seq = $2 and tx_hash = $3 and outcome = 'pending' returning 1`, [id, seq, hash, outcome, ledger ?? null])

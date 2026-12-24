@@ -5,7 +5,7 @@ import { type Kit, Looks, PaidReports, XLM } from '@orbit/journeys'
 import { type KnownCoin, ReadOnlyNetwork, type Watch, capacity } from '@orbit/mirror'
 import { type Manifest, labCapacity } from '@orbit/routes'
 import type { Status } from '@orbit/sdk'
-import { OWN, STEPS, isOurs, readManifest, setUp } from '@orbit/setup'
+import { OWN, STEPS, isOurs, readManifest, setAside, setUp, wasWiped } from '@orbit/setup'
 import { TESTNET, connect, patient } from '@orbit/stellar'
 import { Alerter } from './alerts.ts'
 import { Engine } from './engine.ts'
@@ -29,11 +29,18 @@ const network = new ReadOnlyNetwork(watch, fetch)
 globalThis.fetch = patient(fetch, { harmless: [TESTNET.rpc, TESTNET.backupRpc].map(url => new URL(url).host) })
 
 await mkdir('.data', { recursive: true })
-const store = await openStore('.data/db').catch((error: Error) => {
+const open = () => openStore('.data/db').catch((error: Error) => {
   console.error(error.message)
   process.exit(1)
 })
+let store = await open()
 const [keys, chain] = [await loadKeys(), await connect()]
+if (await wasWiped(chain, await store.lastSettled())) {
+  await store.close()
+  await setAside()
+  console.log('Stellar has wiped its test network. The old records are kept in .data, with the date in their names. Starting again on the new one.')
+  store = await open()
+}
 // Trips and experiments ask another provider, so that they can never slow the public lap down.
 const labChain = await connect(TESTNET.backupRpc).catch(() => chain)
 const { coins } = JSON.parse(await readFile('config/mainnet/coins.json', 'utf8')) as { coins: KnownCoin[] }
@@ -43,7 +50,8 @@ const reports = new PaidReports({ store, chain: labChain, payTo: keys.seller.pub
 const kit: Kit = { shop: `http://127.0.0.1:${port}`, seller: keys.seller, looks, reports, evidenceKey: publicKeyOf(keys.evidence), feeders: [keys.feeder1, keys.feeder2], sponsor: keys.sponsor, traveller: keys.traveller, arcKey: keys.arc, real: new ReadOnlyNetwork(watch, fetch), coins }
 const readyTarget = number('READY_ACCOUNTS', 3)
 const written = await readManifest()
-let manifest: Manifest | null = isOurs(written, keys) ? written : null
+// Ours, and still there: after a wipe, the addresses are only a memory.
+let manifest: Manifest | null = isOurs(written, keys) && (await chain.code(written.guard)) ? written : null
 let engine: Engine | null = null
 let settingUp: Status['settingUp'] = null
 // Only for hearing alerts on this same computer. Never set it on a public server.
