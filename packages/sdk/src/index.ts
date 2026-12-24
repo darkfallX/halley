@@ -31,6 +31,10 @@ export type JourneyStep = {
   tx: JourneyTx | null
   why: string | null
 }
+/** How a problem begins when nothing out there was to blame. */
+export const OUR_SIDE = 'On our side: '
+export const isOurs = (problem: string | null | undefined) => !!problem?.startsWith(OUR_SIDE)
+
 export type JourneyReport = {
   runId: string
   route: string

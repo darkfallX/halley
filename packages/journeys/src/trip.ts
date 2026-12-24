@@ -1,7 +1,7 @@
 import type { Keypair, xdr } from '@stellar/stellar-sdk'
 import type { Store } from '@orbit/db'
 import { type Manifest, transact } from '@orbit/routes'
-import type { JourneyInfo, JourneyReport, JourneyStep, JourneyTx, Move, Proof } from '@orbit/sdk'
+import { type JourneyInfo, type JourneyReport, type JourneyStep, type JourneyTx, type Move, OUR_SIDE, type Proof } from '@orbit/sdk'
 import { type Chain, Refused, TESTNET } from '@orbit/stellar'
 import { AppFault } from './fault.ts'
 import { type Coin, coinId } from './money.ts'
@@ -112,7 +112,7 @@ export class Trip {
       steps: this.steps,
       dollar: this.#carried ?? null,
       limits: this.limits,
-      problem: problem ? `${problem instanceof AppFault || problem instanceof Refused ? '' : 'On our side: '}${this.clean(plainError(problem))}` : null,
+      problem: problem ? `${problem instanceof AppFault || problem instanceof Refused ? '' : OUR_SIDE}${this.clean(plainError(problem))}` : null,
     }
     if (!lost) await this.store.release(this.id)
     await this.store.moveRun(this.id, state, { missing: report.missing.length, problem: report.problem })
@@ -285,7 +285,7 @@ export class Step {
 
 const moves = (watch: Watch[], changed: bigint[]): Move[] => watch.flatMap(([who, coin], i) => (changed[i] ? [{ who, coin: coinId(coin), atoms: changed[i].toString() }] : []))
 const text = (facts: Record<string, unknown>) => Object.fromEntries(Object.entries(facts).map(([k, v]) => [k, typeof v === 'string' ? v : JSON.stringify(v, (_, x) => (typeof x === 'bigint' ? x.toString() : x))]))
-export const plainError = (error: unknown) => (error instanceof Error ? error.message : JSON.stringify(error)).slice(0, 400)
+export const plainError = (error: unknown) => (error instanceof Error ? error.message : JSON.stringify(error)).replace(/^(TypeError: )?fetch failed$/, 'we lost our own connection').slice(0, 400)
 
 /** Why something was refused: a contract's code, or 0 if it was allowed. A broken connection is not a refusal, so it is thrown. */
 export async function reasonFor(ask: () => Promise<unknown>): Promise<number | string> {
