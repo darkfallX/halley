@@ -1,0 +1,203 @@
+{
+  "what": "The real-money code flown on Stellar's test network. Test money only: our own test dollar, traded against our own offers.",
+  "at": "2026-12-24T17:07:43.128Z",
+  "network": "testnet",
+  "passed": true,
+  "steps": [
+    {
+      "what": "Switched off",
+      "passed": true,
+      "result": "Refused: real money is switched off",
+      "hash": null,
+      "ledger": null
+    },
+    {
+      "what": "A limit of zero",
+      "passed": true,
+      "result": "Refused: the limit for the amount is zero",
+      "hash": null,
+      "ledger": null
+    },
+    {
+      "what": "Out of date",
+      "passed": true,
+      "result": "Refused: the campaign has expired; the payment is out of date, or would stay good for too long",
+      "hash": null,
+      "ledger": null
+    },
+    {
+      "what": "Two dollars, when one was approved",
+      "passed": true,
+      "result": "Refused: the amount would be 20000000, over the limit of 10000000; the money out at once would be 20000000, over the limit of 10000000",
+      "hash": null,
+      "ledger": null
+    },
+    {
+      "what": "Paid to somebody else",
+      "passed": true,
+      "result": "Refused: the plan pays somebody else",
+      "hash": null,
+      "ledger": null
+    },
+    {
+      "what": "Approved by a stranger",
+      "passed": true,
+      "result": "Refused: the approver has not signed these rules; the operator has not signed this exact lap",
+      "hash": null,
+      "ledger": null
+    },
+    {
+      "what": "Rules for the real network",
+      "passed": true,
+      "result": "Refused: the plan, the signer and the connection are not for the same network",
+      "hash": null,
+      "ledger": null
+    },
+    {
+      "what": "One approved lap",
+      "passed": true,
+      "result": "reconciled: 1 test dollar out, 0.9982749 home, fee 100 stroops",
+      "hash": "d2c1fff0674750d830265963ece1bbd2b6c65f9599035d2a0be9cea8d260e99f",
+      "ledger": 6421687
+    },
+    {
+      "what": "The same approval, used again",
+      "passed": true,
+      "result": "Refused: this campaign was for one lap, and it has been used",
+      "hash": null,
+      "ledger": null
+    },
+    {
+      "what": "Repeating laps with no wait between them",
+      "passed": true,
+      "result": "Refused: it is too soon after the last lap",
+      "hash": null,
+      "ledger": null
+    },
+    {
+      "what": "A crash just after sending",
+      "passed": true,
+      "result": "Left as \"submitted\", then followed home: reconciled, 0.9982749 home",
+      "hash": "de8ab2ac9893b8803cbfa395d56bd20bb56a6b2e935f4af1a510e40e692b793e",
+      "ledger": 6421699
+    },
+    {
+      "what": "The market falls 8% after the last check",
+      "passed": true,
+      "result": "failed: Stellar undid it, no dollar lost, fee 100 stroops",
+      "hash": "149bfdac1c33476a8be11ef8dc6712f2e7407d030fb6da44b6d43ef92a0533bc",
+      "ledger": 6421701
+    },
+    {
+      "what": "Another lap in that fallen market",
+      "passed": true,
+      "result": "Refused: the market does not look safe now: too little would come home; the market would pay back less than the rules allow",
+      "hash": null,
+      "ledger": null
+    },
+    {
+      "what": "Stopped by hand",
+      "passed": true,
+      "result": "Refused: the market does not look safe now: too little would come home; the market would pay back less than the rules allow; a stop is in force: the file .data\\real-money\\practice-2026-12-24T17-07-43.128Z\\STOP is there",
+      "hash": null,
+      "ledger": null
+    },
+    {
+      "what": "A used approval, after the books were deleted",
+      "passed": true,
+      "result": "Refused: the market does not look safe now: too little would come home; the market would pay back less than the rules allow; the account has sent something that is not in the books",
+      "hash": null,
+      "ledger": null
+    },
+    {
+      "what": "The books and the account agree",
+      "passed": true,
+      "result": "Lost to the market 0.0034502 test dollars, fees 300 stroops",
+      "hash": null,
+      "ledger": null
+    }
+  ],
+  "laps": [
+    {
+      "what": "One approved lap",
+      "id": "057337014bb2742d83c77d60576daec58fd8676c95827241ffc8d0ca5607026d",
+      "state": "reconciled",
+      "plan": {
+        "network": "testnet",
+        "campaign": "fad98242ba6776de2214346022f63dac3f13d22e585e30832a11bb07768f42a1",
+        "route": "C01",
+        "account": "GDWAV4UGNZYYE4RNGCAWDEVBAZ3RXKB66A5QONTKOJUMUVQXGDVSZVVU",
+        "destination": "GDWAV4UGNZYYE4RNGCAWDEVBAZ3RXKB66A5QONTKOJUMUVQXGDVSZVVU",
+        "issuers": {
+          "USDC": "GCJ3BVK2YT4QWBFQPYQ5YHZ2LRCKQY3M56Y7V4TFUIVCGGUENWP2E3UT",
+          "EURC": "GCJ3BVK2YT4QWBFQPYQ5YHZ2LRCKQY3M56Y7V4TFUIVCGGUENWP2E3UT",
+          "XLM": null
+        },
+        "amount": "10000000",
+        "floor": "9900000",
+        "maxFee": "100000",
+        "sequence": "27580914175311873",
+        "notAfter": 1798132142,
+        "evidence": "80bfbc54a47bcfc439bacbfeb5fb2ba1b12e065c60bb0353fab2becb2454133f"
+      },
+      "hash": "d2c1fff0674750d830265963ece1bbd2b6c65f9599035d2a0be9cea8d260e99f",
+      "ledger": 6421687,
+      "feePaid": "100",
+      "returned": "9982749"
+    },
+    {
+      "what": "A crash just after sending",
+      "id": "667b9750d2ef8259ec6390e892d430f5ffa05f39e92f997c219d3f343f6694d3",
+      "state": "reconciled",
+      "plan": {
+        "network": "testnet",
+        "campaign": "ac75f964f7edcb561d90129516c6d8ea4018888d71688dbe122929149cdea125",
+        "route": "C01",
+        "account": "GDWAV4UGNZYYE4RNGCAWDEVBAZ3RXKB66A5QONTKOJUMUVQXGDVSZVVU",
+        "destination": "GDWAV4UGNZYYE4RNGCAWDEVBAZ3RXKB66A5QONTKOJUMUVQXGDVSZVVU",
+        "issuers": {
+          "USDC": "GCJ3BVK2YT4QWBFQPYQ5YHZ2LRCKQY3M56Y7V4TFUIVCGGUENWP2E3UT",
+          "EURC": "GCJ3BVK2YT4QWBFQPYQ5YHZ2LRCKQY3M56Y7V4TFUIVCGGUENWP2E3UT",
+          "XLM": null
+        },
+        "amount": "10000000",
+        "floor": "9900000",
+        "maxFee": "100000",
+        "sequence": "27580914175311874",
+        "notAfter": 1798132206,
+        "evidence": "66538be3401d5ea4e29bb3525d8019de1cb2491b9f04b55e895e39420a46ddbd"
+      },
+      "hash": "de8ab2ac9893b8803cbfa395d56bd20bb56a6b2e935f4af1a510e40e692b793e",
+      "ledger": 6421699,
+      "feePaid": "100",
+      "returned": "9982749"
+    },
+    {
+      "what": "The market falls 8% after the last check",
+      "id": "64184b6dae4617f475899f36f7d54faf4a75e92ea7167c2d559d9cec0c448da8",
+      "state": "failed",
+      "plan": {
+        "network": "testnet",
+        "campaign": "1e7ac11b6fe778ca6516a34a4fe92782020cad18bbda5a90ff2c7b572216fc95",
+        "route": "C01",
+        "account": "GDWAV4UGNZYYE4RNGCAWDEVBAZ3RXKB66A5QONTKOJUMUVQXGDVSZVVU",
+        "destination": "GDWAV4UGNZYYE4RNGCAWDEVBAZ3RXKB66A5QONTKOJUMUVQXGDVSZVVU",
+        "issuers": {
+          "USDC": "GCJ3BVK2YT4QWBFQPYQ5YHZ2LRCKQY3M56Y7V4TFUIVCGGUENWP2E3UT",
+          "EURC": "GCJ3BVK2YT4QWBFQPYQ5YHZ2LRCKQY3M56Y7V4TFUIVCGGUENWP2E3UT",
+          "XLM": null
+        },
+        "amount": "10000000",
+        "floor": "9900000",
+        "maxFee": "100000",
+        "sequence": "27580914175311875",
+        "notAfter": 1798132210,
+        "evidence": "31d411b4f07cfd5813e4bbf0222066e8a749d35401712d6c6d278acbadee2011"
+      },
+      "hash": "149bfdac1c33476a8be11ef8dc6712f2e7407d030fb6da44b6d43ef92a0533bc",
+      "ledger": 6421701,
+      "feePaid": "100",
+      "returned": null
+    }
+  ]
+}
