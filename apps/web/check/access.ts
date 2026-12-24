@@ -30,12 +30,19 @@ async function walk(browser: Browser, where: string) {
   for (let presses = 0; presses < 150; presses++) {
     await browser.key('Tab')
     const stop = await browser.run<{ key: string; name: string; problem: string | null } | null>(`(async () => {
-      await new Promise(requestAnimationFrame)
+      // The page may glide to it. Where it comes to rest is what counts.
+      for (let still = 0, at = -1, tries = 0; still < 6 && tries < 180; tries++) {
+        await new Promise(requestAnimationFrame)
+        still = scrollY === at ? still + 1 : 0
+        at = scrollY
+      }
       const e = document.activeElement
       if (!e || e === document.body) return null
       const all = [...document.querySelectorAll('*')], r = e.getBoundingClientRect(), s = getComputedStyle(e)
       const name = (e.getAttribute('aria-label') || e.labels?.[0]?.textContent || e.textContent || e.title || '').trim().slice(0, 40)
-      const problem = !name ? 'has no name' : r.width < 1 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth ? 'is not on the screen' : s.outlineStyle === 'none' || parseFloat(s.outlineWidth) < 2 ? 'does not show that it is chosen' : null
+      let seen = 1
+      for (let up = e; up; up = up.parentElement) seen *= Number(getComputedStyle(up).opacity)
+      const problem = !name ? 'has no name' : r.width < 1 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth ? 'is not on the screen' : seen < 0.6 ? 'is too faint to see' : s.outlineStyle === 'none' || parseFloat(s.outlineWidth) < 2 ? 'does not show that it is chosen' : null
       return { key: String(all.indexOf(e)), name: name || e.outerHTML.slice(0, 80), problem }
     })()`)
     if (!stop || seen.has(stop.key)) break
