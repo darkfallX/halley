@@ -20,6 +20,16 @@ docker run -p 8787:8787 -v halley:/app/.data halley
 ```
 The image has no keys. It makes its own test accounts on the first start, which takes a minute or two.
 
+It used 190 to 400 MB of memory here, and the database grew by under 100 MB in two days. Half a gigabyte of memory and a few of disk are enough to begin with.
+
+**On Railway**, which builds the image from the repository:
+1. New project, from this GitHub repository. It finds the `Dockerfile` by itself.
+2. Add a volume to the service, mounted at `/app/.data`.
+3. Variables: `TRUST_PROXY=1`, and `RAILWAY_RUN_UID=0`, because Railway's volumes belong to root.
+4. Settings, Networking, Generate Domain. Then set the health check path to `/v1/status`.
+
+We have not run it there yet. The same image was tried on GitHub's computers: it started with an empty disk, sent a dollar home, and remembered it after a restart.
+
 ## While it runs
 | Look at | How | Good |
 |---|---|---|

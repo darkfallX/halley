@@ -14,6 +14,5 @@ RUN mkdir -p .data && chown node:node .data
 USER node
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=8787
 EXPOSE 8787
-VOLUME /app/.data
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s CMD node -e "fetch('http://127.0.0.1:'+process.env.PORT+'/v1/status').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
 CMD ["node", "apps/api/src/main.ts"]
