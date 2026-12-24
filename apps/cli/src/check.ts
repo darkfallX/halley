@@ -330,7 +330,12 @@ const CLAIMS: [string, string[]][] = [
   ],
   [
     'A server that goes silent, blank or too busy for a while does not cost a lap, and is never blamed on the route',
-    ['asks again when a server takes the question', 'keeps asking through a long silence', 'outlasts a server that says'],
+    [
+      'asks again when a server takes the question',
+      'keeps asking through a long silence',
+      'outlasts any mix of silence',
+      'outlasts a server that says',
+    ],
   ],
   [
     'When public servers do not answer, a receipt is "cannot tell", never "false"',
