@@ -9,7 +9,13 @@
     "enabled": true,
     "rules": {
       "style": { "noNonNullAssertion": "off", "noDescendingSpecificity": "off", "useTemplate": "off" },
-      "suspicious": { "noAssignInExpressions": "off", "useIterableCallbackReturn": "off", "noExplicitAny": "off", "noImplicitAnyLet": "off", "noArrayIndexKey": "off" },
+      "suspicious": {
+        "noAssignInExpressions": "off",
+        "useIterableCallbackReturn": "off",
+        "noExplicitAny": "off",
+        "noImplicitAnyLet": "off",
+        "noArrayIndexKey": "off"
+      },
       "complexity": { "useMathMinMax": "off", "noCommaOperator": "off", "noImportantStyles": "off" },
       "correctness": { "useExhaustiveDependencies": "off" },
       "a11y": { "useButtonType": "off", "useSemanticElements": "off", "noNoninteractiveTabindex": "off" }
