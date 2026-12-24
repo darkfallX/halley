@@ -131,6 +131,15 @@ it('will not mix networks: plan, signer and connection must agree', async () => 
   expect(await refused(flight(rules(), { plan: { network: 'mainnet' } }))).toEqual(['network'])
 })
 
+it('will not use rules for one network on a plan for another', async () => {
+  const campaign = rules({ network: 'mainnet' })
+  const evidence = saw()
+  const plan = planFor(campaign, evidence, { network: 'testnet' })
+  const grants = [yes('campaign', campaignDigest(campaign), approver), yes('lap', planDigest(plan), operator)]
+  const no = deny({ campaign, trust, grants, manifest, plan, evidence, holdings: await rail().holdings(account.publicKey()), books: books.read(), now })
+  expect(no.map(r => r.rule)).toEqual(['network'])
+})
+
 it('is a sealed package: no network, no key store, and nothing but the command line uses it', async () => {
   const text = (await Promise.all((await readdir('packages/canary/src')).map(f => readFile(`packages/canary/src/${f}`, 'utf8')))).join('\n')
   expect([...new Set([...text.matchAll(/from '([^.'][^']*)'/g)].map(m => m[1]))].sort()).toEqual(['@orbit/domain', '@stellar/stellar-sdk', 'node:fs', 'node:path'])
@@ -209,6 +218,7 @@ const cases: [string, () => ReturnType<typeof flight>, string[]][] = [
   ['a zero loss limit', () => flight(rules({}, { dailyLoss: '0' })), ['loss']],
   ['a zero fee limit', () => flight(rules({}, { feePerLap: '0' })), ['fee']],
   ['too much money', () => flight(rules(), { plan: { amount: '10000001', floor: '9700001' }, evidence: { amount: '10000001' } }), ['amount', 'exposure']],
+  ['an amount of nothing', () => flight(rules(), { plan: { amount: '0', floor: '0' }, evidence: { amount: '0' } }), ['amount']],
   ['a bigger loss than allowed', () => flight(rules(), { plan: { floor: '9699999' } }), ['floor']],
   ['a bigger fee than allowed', () => flight(rules(), { plan: { maxFee: '1001' } }), ['fee']],
   ['another receiver', () => flight(rules(), { plan: { destination: thief.publicKey() } }), ['receiver']],
