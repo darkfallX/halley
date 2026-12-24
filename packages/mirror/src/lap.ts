@@ -37,7 +37,8 @@ export const soroswap = (look: Look, from: Coin, to: Coin): StopPlan => {
 type PathRecord = { source_amount: string; destination_amount: string; path: { asset_code?: string; asset_issuer?: string }[] } & Partial<Record<`${'source' | 'destination'}_asset_${'code' | 'issuer'}`, string>>
 const nameOf = (code: string, issuer: string | null) => (issuer ? `${code}:${issuer}` : 'XLM')
 
-export const stellarDex = (look: Look, from: Coin, to: Coin): StopPlan => {
+/** With `direct`, only a trade straight from one coin to the other counts, even if a detour pays more. */
+export const stellarDex = (look: Look, from: Coin, to: Coin, direct = false): StopPlan => {
   const { horizon, assets } = look.network.watch
   const [source, target] = [assets[from].issuer, assets[to].issuer]
   const list = (code: Coin, issuer: string | null) => (issuer ? `${code}:${issuer}` : 'native')
@@ -63,7 +64,7 @@ export const stellarDex = (look: Look, from: Coin, to: Coin): StopPlan => {
     to,
     basis: 'quoted',
     async quote(amount, used) {
-      const all = await paths('strict-send', { ...exact('source', from, source), source_amount: formatUnits(amount, 7), destination_assets: list(to, target) })
+      const all = (await paths('strict-send', { ...exact('source', from, source), source_amount: formatUnits(amount, 7), destination_assets: list(to, target) })).filter(o => !direct || !o.via.length)
       // A second trade in the same direction would get a worse price than this quote says. Coming back the
       // other way is fine: it meets different orders, and in a pool the first trade moved the price our way.
       const best = all.filter(o => !o.markets.some(m => used.has(m))).sort((a, b) => (a.received > b.received ? -1 : 1))[0]
@@ -114,7 +115,12 @@ export const LAPS: { id: string; name: string; oneFormula: boolean; stops: (look
   { id: 'R03', name: 'Out through a Soroswap pool, home on the Stellar DEX', oneFormula: false, stops: l => [soroswap(l, 'USDC', 'EURC'), stellarDex(l, 'EURC', 'USDC')] },
   { id: 'R04', name: 'Into Blend and back', oneFormula: true, stops: l => [blend(l, 'USDC')] },
 ]
-export const lapCandidates = (look: Look): Candidate[] => LAPS.map(l => ({ id: l.id, name: l.name, oneFormula: l.oneFormula, stops: l.stops(look) }))
+/** Round trips that fit in one payment. Each stop is a single trade, because the payment must name its whole path. */
+export const ONE_PAYMENT_LAPS: typeof LAPS = [
+  { id: 'C01', name: 'Out into XLM and home', oneFormula: false, stops: l => [stellarDex(l, 'USDC', 'XLM', true), stellarDex(l, 'XLM', 'USDC', true)] },
+  { id: 'C02', name: 'Out through euros and XLM, and home', oneFormula: false, stops: l => [stellarDex(l, 'USDC', 'EURC', true), stellarDex(l, 'EURC', 'XLM', true), stellarDex(l, 'XLM', 'USDC', true)] },
+]
+export const lapCandidates = (look: Look, laps = LAPS): Candidate[] => laps.map(l => ({ id: l.id, name: l.name, oneFormula: l.oneFormula, stops: l.stops(look) }))
 
 export function judge(prices: Prices, limits: { stopLossBps: number; lapLossBps: number }): Judge {
   const fair = (from: string, to: string, amount: bigint) => {

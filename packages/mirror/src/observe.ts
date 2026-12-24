@@ -9,7 +9,7 @@ import type { Coin } from './watch.ts'
 export const COINS: Coin[] = ['USDC', 'EURC', 'XLM']
 
 /** Looks at everything once. It always gives back a record, even when we could see nothing. */
-export async function observe(network: ReadOnlyNetwork, routes: string[] = LAPS.map(r => r.id), now = Date.now()): Promise<Observation> {
+export async function observe(network: ReadOnlyNetwork, routes: string[] = LAPS.map(r => r.id), now = Date.now(), laps = LAPS): Promise<Observation> {
   const { watch } = network
   const blank: Observation = { network: 'mainnet', kind: 'read-only', at: new Date(now).toISOString(), provider: null, skippedProviders: [], ledgers: null, prices: {}, issuers: {}, laps: [], changedCode: [], problems: [], inputs: [] }
   let look: Look
@@ -36,21 +36,21 @@ export async function observe(network: ReadOnlyNetwork, routes: string[] = LAPS.
     look.ledgers.push(horizon.history_latest_ledger)
   }
   const rules = judge(prices, watch.limits)
-  const wanted = lapCandidates(look).filter(r => routes.includes(r.id)).flatMap(lap => watch.amounts.map(amount => ({ lap, amount: parseUnits(amount, 7) })))
-  let laps = await Promise.all(wanted.map(async w => ({ route: w.lap.id, name: w.lap.name, ...(await trip(w.lap.stops, w.amount, rules)) })))
+  const wanted = lapCandidates(look, laps).filter(r => routes.includes(r.id)).flatMap(lap => watch.amounts.map(amount => ({ lap, amount: parseUnits(amount, 7) })))
+  let trips = await Promise.all(wanted.map(async w => ({ route: w.lap.id, name: w.lap.name, ...(await trip(w.lap.stops, w.amount, rules)) })))
 
   const ledgers = { from: Math.min(...look.ledgers), to: Math.max(...look.ledgers) }
   if (ledgers.to - ledgers.from > watch.limits.ledgerSkew) {
     // Answers from different moments cannot be added up into one trip.
     problems.push(`our answers are ${ledgers.to - ledgers.from} ledgers apart`)
-    laps = laps.map(l => ({ ...l, state: 'stale' satisfies PaperState, returned: null, lossBps: null, stoppedAt: null, reason: 'no_answer', why: 'our data did not line up' }))
+    trips = trips.map(l => ({ ...l, state: 'stale' satisfies PaperState, returned: null, lossBps: null, stoppedAt: null, reason: 'no_answer', why: 'our data did not line up' }))
   }
   return {
     ...blank,
     ledgers,
     prices: Object.fromEntries(COINS.map(c => [c, plain(prices[c])])),
     issuers: Object.fromEntries(issuers),
-    laps,
+    laps: trips,
     changedCode: contracts.filter(([, c]) => c.id in code && code[c.id] !== c.code).map(([name]) => name),
     problems,
     inputs: look.inputs,
