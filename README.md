@@ -7,7 +7,8 @@ Halley sends a dollar through exchanges on Stellar and expects it back. Every la
 ## Status: early build. Laps use test money only
 | Works today | Not built yet |
 |---|---|
-| A dollar goes round and comes home, about 23 seconds a lap | A web page and a public link |
+| A dollar goes round and comes home, about 23 seconds a lap | A public link. For now you run it on your own computer |
+| A website where you follow the dollar, send your own, break a pool and check every receipt. No wallet and no account | |
 | Laps run by themselves on a schedule | |
 | When we broke a pool in secret, Halley named the right one 13 seconds later | |
 | A Full Orbit: one test dollar through four real apps in turn, with eight more trials beside it, in about five minutes and under one receipt | |
@@ -36,10 +37,25 @@ Halley sends a dollar through exchanges on Stellar and expects it back. Every la
 | R09 | Who may hold a restricted asset, and who can get out | Stellar's asset controls. Ondo, Etherfuse and Franklin Templeton funds, read-only |
 
 ## See it for yourself
-Needs Node 22.18 or newer and pnpm 10.
+Needs Node 22.18 or newer and pnpm 10. No Rust, no wallet and no key.
 
 ```sh
-pnpm install          # compiles one library, which is published as source only. See pnpm-workspace.yaml
+pnpm install     # compiles one library, which is published as source only. See pnpm-workspace.yaml
+pnpm start       # then open http://127.0.0.1:8787
+```
+
+The first start takes a minute or two longer. Our keys are not in the code, so your copy makes its own test accounts and pools with free test money, from the contract code that is already on the network. You can look round meanwhile, and the page shows how far it is. After that a public lap runs every 5 minutes, and you can:
+
+- **Follow** the dollar, send your own, or send one through real apps
+- ask **how much** can safely go, up to 1,000,000, on our test pools or the real network
+- **break** one of twelve things, and watch what happens with and without Halley
+- replay two real **incidents**, second by second
+- open any **receipt**. Your own browser checks it, and you can try to cheat
+
+## Check it without the website
+These need no server. Most look things up on Stellar's public records.
+
+```sh
 pnpm orbit mirror     # what would happen to a real dollar right now. Sends nothing
 pnpm orbit capacity --from USDC --to EURC --amount 2500     # how much could safely go right now. Sends nothing
 pnpm orbit replay --dataset february     # a real incident, and what each safety rule would have said. Needs no network
@@ -52,13 +68,10 @@ pnpm orbit verify --bundle evidence/7ea12679-2ebd-498a-b7b8-29c868fa6699
 
 The last command checks our first lap against Stellar's public records. You can also [open its first trade in an explorer](https://stellar.expert/explorer/testnet/tx/f29dcad7c794244e1ffea22a44c25a9b6fdb1e32fdf25a4da4fe5ae85dafcc14).
 
-To run your own lap, deploy your own copy first. That needs Rust 1.99.1 and Stellar CLI 30 or newer.
+With `pnpm start` running, do what the website does from a second terminal:
 
 ```sh
-pnpm contracts:build
-pnpm testnet:deploy
-pnpm start          # the server, with a public lap every 5 minutes
-pnpm orbit run      # in a second terminal: one lap, watched live
+pnpm orbit run      # one lap, watched live
 pnpm orbit experiment --scenario poor-execution     # break something on purpose
 pnpm orbit journey --route R03     # one trip through a real app
 pnpm orbit full     # the Full Orbit
@@ -67,7 +80,11 @@ pnpm orbit plan --from USDC --to XLM --amount 100     # your own amount, at toda
 
 The API describes itself at `/v1/openapi.json`.
 
+To change the contracts you need Rust 1.99.1 and Stellar CLI 30 or newer. Then `pnpm contracts:build` and `pnpm testnet:deploy`.
+
 ## More
 - [What has been proven, and its limits](docs/evidence-register.md)
 - [Contract addresses](config/testnet/manifest.json)
 - [Commands and layout](docs/commands.md)
+
+Pictures of the Earth, the Moon and the stars: NASA. Clouds: Solar System Scope, CC BY 4.0.
