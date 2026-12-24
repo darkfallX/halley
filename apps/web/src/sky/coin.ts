@@ -78,18 +78,25 @@ function relief(back: boolean) {
 /** Turns height into slopes for the light to catch, and makes low places a little darker, as on a coin that was handled. */
 function maps(back: boolean) {
   const height = relief(back)
-  const at = (x: number, y: number) => height[(clampPixel(y) * N + clampPixel(x)) * 4]!
   const [slopes, colours] = [pen(canvas()), pen(canvas())]
   const [slope, colour] = [slopes.createImageData(N, N), colours.createImageData(N, N)]
+  const [s, c] = [slope.data, colour.data]
   for (let y = 0; y < N; y++)
     for (let x = 0; x < N; x++) {
       const i = (y * N + x) * 4
-      const dx = (at(x - 2, y) - at(x + 2, y)) / 26 + ((x - MIDDLE) / N) * 0.34
-      const dy = (at(x, y + 2) - at(x, y - 2)) / 26 - ((y - MIDDLE) / N) * 0.34
-      const long = Math.hypot(dx, dy, 1)
-      slope.data.set([((dx / long) * 0.5 + 0.5) * 255, ((dy / long) * 0.5 + 0.5) * 255, (0.5 / long + 0.5) * 255, 255], i)
+      const [left, right] = [height[i - Math.min(x, 2) * 4]!, height[i + Math.min(N - 1 - x, 2) * 4]!]
+      const [above, below] = [height[i - Math.min(y, 2) * N * 4]!, height[i + Math.min(N - 1 - y, 2) * N * 4]!]
+      const dx = (left - right) / 26 + ((x - MIDDLE) / N) * 0.34
+      const dy = (below - above) / 26 - ((y - MIDDLE) / N) * 0.34
+      const long = Math.sqrt(dx * dx + dy * dy + 1)
+      s[i] = ((dx / long) * 0.5 + 0.5) * 255
+      s[i + 1] = ((dy / long) * 0.5 + 0.5) * 255
+      s[i + 2] = (0.5 / long + 0.5) * 255
       const up = Math.min(1, Math.max(0, (height[i]! - 70) / 110))
-      colour.data.set([255 * (0.93 + 0.07 * up), 186 + 42 * up, 74 + 66 * up, 255], i)
+      c[i] = 255 * (0.93 + 0.07 * up)
+      c[i + 1] = 186 + 42 * up
+      c[i + 2] = 74 + 66 * up
+      s[i + 3] = c[i + 3] = 255
     }
   slopes.putImageData(slope, 0, 0)
   colours.putImageData(colour, 0, 0)
@@ -98,7 +105,6 @@ function maps(back: boolean) {
   normalMap.anisotropy = map.anisotropy = 8
   return { normalMap, map }
 }
-const clampPixel = (n: number) => (n < 0 ? 0 : n > N - 1 ? N - 1 : n)
 
 /** What the gold reflects: warm lamps above and in front, the blue of the Earth below. */
 function surroundings(renderer: WebGLRenderer) {
@@ -126,18 +132,18 @@ function surroundings(renderer: WebGLRenderer) {
   return texture
 }
 
-/** A struck gold coin, one unit in radius, whose front looks along +z. The lettering is redrawn once its font has arrived. */
-export function makeCoin(renderer: WebGLRenderer) {
+/** A struck gold coin, one unit in radius, whose front looks along +z. It waits for the font of its lettering. */
+export async function makeCoin(renderer: WebGLRenderer) {
+  await document.fonts.load('800 100px Nunito').catch(() => [])
   const coin = new Group()
   const gold = { metalness: 1, roughness: 0.23, envMap: surroundings(renderer), envMapIntensity: 1.15 }
   const edge = new MeshStandardMaterial({ ...gold, color: 0xffcf63, roughness: 0.22, side: DoubleSide })
-  const faces = [false, true].map(back => {
+  for (const back of [false, true]) {
     const face = new Mesh(new CircleGeometry(0.905, 96), new MeshStandardMaterial({ ...gold, ...maps(back) }))
     face.position.z = back ? -0.085 : 0.085
     face.rotation.y = back ? Math.PI : 0
     coin.add(face)
-    return face
-  })
+  }
   const half = [[0.9, 0.084], [0.915, 0.112], [0.935, 0.121], [0.965, 0.121], [0.985, 0.11], [1, 0.09]] as const
   const rim = new Mesh(new LatheGeometry([...half.map(([r, z]) => new Vector2(r, z)), ...half.toReversed().map(([r, z]) => new Vector2(r, -z))], 160), edge)
   const ridges = new CylinderGeometry(1.004, 1.004, 0.165, 360, 1, true)
@@ -152,13 +158,5 @@ export function makeCoin(renderer: WebGLRenderer) {
     part.rotation.x = Math.PI / 2
     coin.add(part)
   }
-  void document.fonts.load('800 100px Nunito').then(() => {
-    for (const [i, face] of faces.entries()) {
-      face.material.map?.dispose()
-      face.material.normalMap?.dispose()
-      Object.assign(face.material, maps(i === 1))
-      face.material.needsUpdate = true
-    }
-  })
   return coin
 }
