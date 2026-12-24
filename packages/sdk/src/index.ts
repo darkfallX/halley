@@ -103,6 +103,8 @@ export type OrbitReport = {
 }
 /** What there is to check about a run, a plan or an experiment, and about each of its parts. */
 export type Evidence = { id: string; kind: 'run' | 'plan' | 'experiment'; name: string; state: string; signed: string | null; parts: Evidence[] }
+/** Signed files that came with this copy of Halley. */
+export type RecordedEvidence = Pick<Evidence, 'id' | 'kind' | 'name'>
 /** One real coin, seen read-only. Null means that we could not find out. */
 export type CoinLook = {
   code: string
@@ -441,6 +443,8 @@ export class Halley {
   async startOrbit(key: string = crypto.randomUUID()): Promise<{ id: string; created: boolean }> {
     return this.#send('/v1/runs', { route: 'R10' }, { authorization: `Bearer ${await this.#pass()}`, 'idempotency-key': key })
   }
+  /** What can be checked straight away, before anything has run here. */
+  recorded = async () => (await this.#get<{ recorded: RecordedEvidence[] }>('/v1/evidence')).recorded
   evidence = (id: string) => this.#get<Evidence>(`/v1/evidence/${id}`)
   /** Every signed file. The parts of a Full Orbit are in folders named after each leg. */
   evidenceFiles = (id: string) => this.#get<Record<string, string>>(`/v1/evidence/${id}/bundle`)
