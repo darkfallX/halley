@@ -310,3 +310,27 @@ All on the test network, with test money, through our own server.
 - Test prices are not real. Changing the test dollar gave back more than one, so the extra was set aside and never carried on.
 - "Your own amount" copies the offers for that one amount, not the whole market behind them.
 - Alerts have only been heard on the same computer, because the server is not hosted yet.
+
+### The website, and a copy that sets itself up, 24 Dec 2026
+
+The website shows what the API says. It holds no figures of its own.
+
+| Check | Found | How |
+|---|---|---|
+| A new copy, with none of our keys and no Rust | Made its own 11 accounts, 3 pools and other contracts in about 1 minute 45 seconds, from code already on the network. The first dollar then came home | A fresh clone, `pnpm install`, `pnpm start` |
+| The Full Orbit on that copy | 12 of 12 in about five minutes. 1 set off and 0.742101 came home. The bridge's delivery fee took most of the rest. 233 of 233 checks agreed | `pnpm orbit full`, then `full verify` |
+| A pool that cheats, on that copy | 7 of 7 checks | `pnpm orbit experiment --scenario poor-execution` |
+| Whose receipt it is | The copy accepts its own receipts and ours, and says which is which. Our checker refuses the copy's signature | Tried both ways |
+| The Full Orbit started from a phone-sized page | 12 of 12. 1 set off and 0.872562 came home. The downloaded receipt opened cleanly, with 233 of 233 checks agreeing | Clicked through at 375 pixels wide |
+| Your own amount, from the page | 2,500 planned, approved and traded. 2,486.2979 arrived | Clicked through |
+| No 3D graphics, less motion, keyboard only, server gone | Still pictures; a calm page; every control reachable; "Signal lost" with a way to try again | Tried each |
+| Tests | 204 of 204 pass | `pnpm test` |
+
+**Bugs found by running it**
+- A fresh copy could show old results but not send a dollar, because the committed addresses belong to our keys. It now makes its own.
+- A few seconds without internet broke four trips of a Full Orbit, and the page blamed the guard. Requests that never left are now sent again, and our own faults are named as ours.
+
+**Limits**
+- The phone sizes were tried in a desktop browser, not on a real phone.
+- The website is not hosted yet, so there is no public link.
+- A copy's receipt is signed by that copy. It proves nothing about who runs it, but its transactions are on the public record.
