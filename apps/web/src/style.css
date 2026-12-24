@@ -112,8 +112,8 @@ input[aria-invalid='true'] { border-color: var(--red); }
 .dots a { display: grid; place-items: center; width: 24px; height: 24px; }
 .dots a::before, .key i { content: ''; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--soft); }
 .dots a:hover::before { transform: scale(1.35); }
-.dots .COMPLETED::before, .key .COMPLETED { background: var(--gold); border-color: var(--gold); }
-.dots .PARTIAL::before, .dots .BLOCKED::before, .key .PARTIAL { background: var(--red); border-color: var(--red); }
+.dots .home::before, .key .home { background: var(--gold); border-color: var(--gold); }
+.dots .stopped::before, .key .stopped { background: var(--red); border-color: var(--red); }
 .key { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 15px; margin: 0; max-width: none; }
 .key span { display: flex; align-items: center; gap: 8px; }
 .rows { list-style: none; padding: 0; margin: 18px 0 0; }
@@ -185,9 +185,27 @@ footer p { max-width: 90ch; font-size: 15px; }
   .sheet { border-radius: 26px; }
   .next { flex-direction: column; align-items: flex-start; }
   .timeline li { grid-template-columns: 1fr; }
+  /* A table becomes a list: one place at a time, each answer beside its question. */
+  thead { display: none; }
+  table, tbody, tr, tbody th, td { display: block; }
+  tr { padding: 14px 0; border-top: 1px solid var(--edge); }
+  tbody th, td { padding: 4px 0; border: 0; }
+  tbody th { font-size: 19px; }
+  td { display: flex; justify-content: space-between; gap: 18px; text-align: right; }
+  td::before { content: attr(data-of); flex: none; color: var(--soft); text-align: left; }
+  td b { white-space: normal; }
+  .ask { gap: 8px 10px; margin: 4px 0 8px; }
+  .ask input { width: 170px; }
+  .ask .b { order: 1; }
+  .ask label:not(:first-child) { order: 2; }
   .sky-shade { background: linear-gradient(180deg, var(--bg) 34%, transparent 62%); }
   .sky-still { background-image: url('/sky/still-dark-tall.webp'); }
   [data-theme='light'] .sky-still { background-image: url('/sky/still-light-tall.webp'); }
+}
+/* Small phones: leave room for the dollar. */
+@media (max-width: 820px) and (max-height: 720px) {
+  .lead { padding-top: 76px; }
+  .ask label:not(:first-child) > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
