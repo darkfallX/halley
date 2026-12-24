@@ -15,7 +15,10 @@ parentPort!.on('message', async (ledger: number) => {
     const earlier = await readFile(path, 'utf8').catch(() => null)
     if (earlier) return parentPort!.postMessage(JSON.parse(earlier))
     const { transactions, ...closed } = await openLedger(await ledgerFile(ledger, folder))
-    const kept = transactions.map(t => Buffer.from(t.toXDR())).filter(bytes => marks.some(m => bytes.includes(Buffer.from(m)))).map(bytes => bytes.toString('base64'))
+    const kept = transactions
+      .map(t => Buffer.from(t.toXDR()))
+      .filter(bytes => marks.some(m => bytes.includes(Buffer.from(m))))
+      .map(bytes => bytes.toString('base64'))
     await writeFile(path, JSON.stringify({ closed, kept }))
     parentPort!.postMessage({ closed, kept })
   } catch (error) {

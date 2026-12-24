@@ -42,24 +42,40 @@ function tradesOf(coin: Asset, where: Where, result: xdr.OperationResult | undef
   if (result?.type !== 'opInner') return []
   const { tr } = result
   const claims =
-    tr.type === 'manageBuyOffer' && tr.manageBuyOfferResult.type === 'manageBuyOfferSuccess' ? tr.manageBuyOfferResult.success.offersClaimed
-    : tr.type === 'manageSellOffer' && tr.manageSellOfferResult.type === 'manageSellOfferSuccess' ? tr.manageSellOfferResult.success.offersClaimed
-    : tr.type === 'createPassiveSellOffer' && tr.createPassiveSellOfferResult.type === 'manageSellOfferSuccess' ? tr.createPassiveSellOfferResult.success.offersClaimed
-    : tr.type === 'pathPaymentStrictSend' && tr.pathPaymentStrictSendResult.type === 'pathPaymentStrictSendSuccess' ? tr.pathPaymentStrictSendResult.success.offers
-    : tr.type === 'pathPaymentStrictReceive' && tr.pathPaymentStrictReceiveResult.type === 'pathPaymentStrictReceiveSuccess' ? tr.pathPaymentStrictReceiveResult.success.offers
-    : []
+    tr.type === 'manageBuyOffer' && tr.manageBuyOfferResult.type === 'manageBuyOfferSuccess'
+      ? tr.manageBuyOfferResult.success.offersClaimed
+      : tr.type === 'manageSellOffer' && tr.manageSellOfferResult.type === 'manageSellOfferSuccess'
+        ? tr.manageSellOfferResult.success.offersClaimed
+        : tr.type === 'createPassiveSellOffer' && tr.createPassiveSellOfferResult.type === 'manageSellOfferSuccess'
+          ? tr.createPassiveSellOfferResult.success.offersClaimed
+          : tr.type === 'pathPaymentStrictSend' && tr.pathPaymentStrictSendResult.type === 'pathPaymentStrictSendSuccess'
+            ? tr.pathPaymentStrictSendResult.success.offers
+            : tr.type === 'pathPaymentStrictReceive' && tr.pathPaymentStrictReceiveResult.type === 'pathPaymentStrictReceiveSuccess'
+              ? tr.pathPaymentStrictReceiveResult.success.offers
+              : []
   return claims.flatMap(claim => {
-    const c = claim.type === 'claimAtomTypeOrderBook' ? claim.orderBook : claim.type === 'claimAtomTypeLiquidityPool' ? claim.liquidityPool : null
+    const c =
+      claim.type === 'claimAtomTypeOrderBook' ? claim.orderBook : claim.type === 'claimAtomTypeLiquidityPool' ? claim.liquidityPool : null
     if (!c || c.amountSold <= 0n || c.amountBought <= 0n) return []
     const [sold, bought] = [Asset.fromOperation(c.assetSold), Asset.fromOperation(c.assetBought)]
-    if (sold.equals(coin) && bought.equals(USDC)) return [{ kind: 'trade', ...where, amount: `${c.amountSold}`, paid: `${c.amountBought}` } as const]
-    if (sold.equals(USDC) && bought.equals(coin)) return [{ kind: 'trade', ...where, amount: `${c.amountBought}`, paid: `${c.amountSold}` } as const]
+    if (sold.equals(coin) && bought.equals(USDC))
+      return [{ kind: 'trade', ...where, amount: `${c.amountSold}`, paid: `${c.amountBought}` } as const]
+    if (sold.equals(USDC) && bought.equals(coin))
+      return [{ kind: 'trade', ...where, amount: `${c.amountBought}`, paid: `${c.amountSold}` } as const]
     return []
   })
 }
 
 const entryOf = (c: xdr.LedgerEntryChange) =>
-  c.type === 'ledgerEntryCreated' ? c.created : c.type === 'ledgerEntryUpdated' ? c.updated : c.type === 'ledgerEntryState' ? c.state : c.type === 'ledgerEntryRestored' ? c.restored : null
+  c.type === 'ledgerEntryCreated'
+    ? c.created
+    : c.type === 'ledgerEntryUpdated'
+      ? c.updated
+      : c.type === 'ledgerEntryState'
+        ? c.state
+        : c.type === 'ledgerEntryRestored'
+          ? c.restored
+          : null
 
 function offerOf(coin: Asset, where: Where, entry: xdr.LedgerEntry | null, gone = false): Offer | null {
   if (entry?.data.type !== 'offer') return null
@@ -68,7 +84,14 @@ function offerOf(coin: Asset, where: Where, entry: xdr.LedgerEntry | null, gone 
   const side = selling.equals(coin) && buying.equals(USDC) ? 'sell' : selling.equals(USDC) && buying.equals(coin) ? 'buy' : null
   if (!side) return null
   const [n, d] = [BigInt(o.price.n), BigInt(o.price.d)]
-  return { kind: 'offer', ...where, id: `${o.offerId}`, side, amount: gone ? '0' : `${o.amount}`, price: `${side === 'sell' ? mulDivFloor(PRICE, n, d) : mulDivFloor(PRICE, d, n)}` }
+  return {
+    kind: 'offer',
+    ...where,
+    id: `${o.offerId}`,
+    side,
+    amount: gone ? '0' : `${o.amount}`,
+    price: `${side === 'sell' ? mulDivFloor(PRICE, n, d) : mulDivFloor(PRICE, d, n)}`,
+  }
 }
 
 function dataOf(entry: xdr.LedgerEntry | null): Data | null {
@@ -77,12 +100,22 @@ function dataOf(entry: xdr.LedgerEntry | null): Data | null {
   if (d.contract.type !== 'scAddressTypeContract') return null
   const contract = StrKey.encodeContract(Buffer.from(d.contract.contractId.value))
   const instance = d.key.type === 'scvLedgerKeyContractInstance'
-  if (instance) return { contract, key: null, value: contract === REFLECTOR && d.val.type === 'scvContractInstance' ? d.val.instance.storage : null, instance }
+  if (instance)
+    return {
+      contract,
+      key: null,
+      value: contract === REFLECTOR && d.val.type === 'scvContractInstance' ? d.val.instance.storage : null,
+      instance,
+    }
   return { contract, key: scValToNative(d.key), value: scValToNative(d.val), instance }
 }
 
 function eventsOf(operation: xdr.OperationMetaV2) {
-  return operation.events.flatMap(e => (e.contractId && e.body.type === 'v0' ? [{ contract: StrKey.encodeContract(Buffer.from(e.contractId.value)), topics: e.body.v0.topics, data: e.body.v0.data }] : []))
+  return operation.events.flatMap(e =>
+    e.contractId && e.body.type === 'v0'
+      ? [{ contract: StrKey.encodeContract(Buffer.from(e.contractId.value)), topics: e.body.v0.topics, data: e.body.v0.data }]
+      : [],
+  )
 }
 
 /** February: the USTRY market, Reflector's price for it, and what was borrowed from the YieldBlox pool. */
@@ -105,7 +138,8 @@ export class February {
         if (change.type === 'ledgerEntryState' && entry) {
           before = entry
           // First sight of an offer that was last touched before our record begins: it was there all along.
-          if (offer && !this.#known.has(offer.id) && entry.lastModifiedLedgerSeq < this.#start) out.opening.push({ ...offer, ledger: entry.lastModifiedLedgerSeq, tx: '' })
+          if (offer && !this.#known.has(offer.id) && entry.lastModifiedLedgerSeq < this.#start)
+            out.opening.push({ ...offer, ledger: entry.lastModifiedLedgerSeq, tx: '' })
           if (offer) this.#known.add(offer.id)
           continue
         }
@@ -119,13 +153,20 @@ export class February {
         else if (typeof data.key === 'bigint' && typeof data.value === 'bigint') rounds.push([data.key, data.value])
       }
       // Reflector files each price under its time and the coin's place in its list.
-      for (const [key, price] of rounds) if (Number(key & 0xffffffffffffffffn) === place) out.facts.push({ kind: 'feed', ...where, round: Number((key >> 64n) / 1000n), price: `${price}` })
+      for (const [key, price] of rounds)
+        if (Number(key & 0xffffffffffffffffn) === place)
+          out.facts.push({ kind: 'feed', ...where, round: Number((key >> 64n) / 1000n), price: `${price}` })
       for (const e of eventsOf(operation)) {
         if (e.contract !== YIELDBLOX) continue
         const [what, token] = e.topics.map(scValToNative) as [string, string]
         if (what !== 'borrow') continue
         const amount = `${(scValToNative(e.data) as bigint[])[0]}`
-        out.losses.push({ ...where, what: 'borrowed from the YieldBlox pool', usdc: token === contractOf(USDC) ? amount : '0', xlm: token === Asset.native().contractId(Networks.PUBLIC) ? amount : '0' })
+        out.losses.push({
+          ...where,
+          what: 'borrowed from the YieldBlox pool',
+          usdc: token === contractOf(USDC) ? amount : '0',
+          xlm: token === Asset.native().contractId(Networks.PUBLIC) ? amount : '0',
+        })
       }
     }
     return out
@@ -154,7 +195,16 @@ export class August {
         const data = dataOf(entryOf(change))
         if (!data || data.instance || !Array.isArray(data.key)) continue
         const [name, owner] = data.key as [string, string?]
-        const slot = data.contract === COMET && name === 'TotalShares' ? 'shares' : name !== 'Balance' || owner !== COMET ? null : data.contract === contractOf(USDC) ? 'usdc' : data.contract === contractOf(BLND) ? 'coin' : null
+        const slot =
+          data.contract === COMET && name === 'TotalShares'
+            ? 'shares'
+            : name !== 'Balance' || owner !== COMET
+              ? null
+              : data.contract === contractOf(USDC)
+                ? 'usdc'
+                : data.contract === contractOf(BLND)
+                  ? 'coin'
+                  : null
         if (!slot) continue
         const amount = slot === 'shares' ? (data.value as bigint) : (data.value as { amount: bigint }).amount
         if (change.type === 'ledgerEntryState') before[slot] = amount
@@ -165,7 +215,11 @@ export class August {
       }
       if (!changed) continue
       for (const slot of ['usdc', 'coin', 'shares'] as const) this.#pool[slot] ??= before[slot]
-      const holds = (p: typeof before): Holds => ({ usdc: p.usdc?.toString() ?? null, coin: p.coin?.toString() ?? null, shares: p.shares?.toString() ?? null })
+      const holds = (p: typeof before): Holds => ({
+        usdc: p.usdc?.toString() ?? null,
+        coin: p.coin?.toString() ?? null,
+        shares: p.shares?.toString() ?? null,
+      })
       if (!this.#opened) {
         out.opening.push({ kind: 'pool', ...where, ...holds(before), tx: '' })
         this.#opened = true

@@ -100,7 +100,17 @@ export type RuleResult = {
   /** For a monitor that only looks now and then: out of every possible starting second, how many caught it. */
   looking: { every: number; starts: number; beforeFirstLoss: number; ever: number; typicalDelay: number | null }[]
 }
-export type Replay = { dataset: string; record: string; from: number; to: number; delay: number; losses: number; firstLoss: number | null; rules: RuleResult[]; digest: string }
+export type Replay = {
+  dataset: string
+  record: string
+  from: number
+  to: number
+  delay: number
+  losses: number
+  firstLoss: number | null
+  rules: RuleResult[]
+  digest: string
+}
 
 export const LOOKS = [5, 60, 300, 3_600]
 
@@ -119,15 +129,25 @@ export async function replay({ data, digest: record }: Sealed, o: { delay?: numb
         const world = player.seek(l.at - 1)
         said.push((await rule.judge(l.before ? { ...world, pool: l.before } : world)).state)
       }
-      const sum = (key: 'usdc' | 'xlm', from: number) => data.losses.reduce((n, l) => (l.at >= from ? n + BigInt(l[key]) : n), 0n).toString()
+      const sum = (key: 'usdc' | 'xlm', from: number) =>
+        data.losses.reduce((n, l) => (l.at >= from ? n + BigInt(l[key]) : n), 0n).toString()
       return {
         id: rule.id,
         name: rule.name,
         origin: rule.origin,
         stretches,
         firstAlarm: first && { at: first.from, why: first.why, beforeFirstLoss: firstLoss === null ? null : firstLoss - first.from },
-        atLosses: { refused: said.filter(s => s === 'alarm').length, allowed: said.filter(s => s === 'ok').length, unsure: said.filter(s => s === 'cannot tell').length },
-        lost: { usdcAfterAlarm: sum('usdc', first?.from ?? Infinity), usdc: sum('usdc', 0), xlmAfterAlarm: sum('xlm', first?.from ?? Infinity), xlm: sum('xlm', 0) },
+        atLosses: {
+          refused: said.filter(s => s === 'alarm').length,
+          allowed: said.filter(s => s === 'ok').length,
+          unsure: said.filter(s => s === 'cannot tell').length,
+        },
+        lost: {
+          usdcAfterAlarm: sum('usdc', first?.from ?? Infinity),
+          usdc: sum('usdc', 0),
+          xlmAfterAlarm: sum('xlm', first?.from ?? Infinity),
+          xlm: sum('xlm', 0),
+        },
         looking: (o.looks ?? LOOKS).map(every => look(alarms, every, startOf(data), firstLoss)),
       }
     }),
@@ -163,7 +183,16 @@ export const TINY_TRADE = 61_340_269
 export function withoutTrades({ data, digest: parent }: Sealed, ledger: number): Sealed & { parent: string; changed: string } {
   const changed = `What if the trades in ledger ${ledger} had not happened?`
   const facts = data.facts.filter(f => !(f.kind === 'trade' && f.ledger === ledger))
-  return { ...seal({ ...data, title: `${changed} ${data.title}`, facts, notes: [`This is not what happened. Changed from record ${parent}.`, ...data.notes] }), parent, changed }
+  return {
+    ...seal({
+      ...data,
+      title: `${changed} ${data.title}`,
+      facts,
+      notes: [`This is not what happened. Changed from record ${parent}.`, ...data.notes],
+    }),
+    parent,
+    changed,
+  }
 }
 
 /** One dollar with no protection: buys the coin at this second at whatever price is on offer, then sells it as soon as somebody will take it. */

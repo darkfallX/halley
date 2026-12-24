@@ -1,7 +1,27 @@
 import { describe, expect, it } from 'vitest'
-import { type Dataset, type Fact, Playback, carelessDollar, endOf, judgeAll, load, replay, rulesFor, scenarios, seal, startOf, TINY_TRADE, twice, withoutTrades } from '../src/index.ts'
+import {
+  type Fact,
+  Playback,
+  carelessDollar,
+  endOf,
+  judgeAll,
+  load,
+  replay,
+  rulesFor,
+  scenarios,
+  seal,
+  startOf,
+  TINY_TRADE,
+  twice,
+  withoutTrades,
+} from '../src/index.ts'
 
-const [february, august, calmFebruary, calmAugust] = await Promise.all([load('february'), load('august'), load('february-ordinary'), load('august-ordinary')])
+const [february, august, calmFebruary, calmAugust] = await Promise.all([
+  load('february'),
+  load('august'),
+  load('february-ordinary'),
+  load('august-ordinary'),
+])
 const time = (text: string) => Date.parse(`${text}Z`) / 1_000
 
 describe('February, from the original ledgers', () => {
@@ -9,8 +29,15 @@ describe('February, from the original ledgers', () => {
   it('holds the known facts', () => {
     const odd = data.facts.filter(f => f.kind === 'trade' && BigInt(f.paid) > 50n * BigInt(f.amount))
     expect(odd).toMatchObject([{ ledger: 61_340_263, amount: '501003', paid: '53475699', at: time('2026-02-22T00:10:21') }])
-    expect(data.facts.filter(f => f.kind === 'feed' && f.price.startsWith('106737')).map(f => [f.ledger, f.at])).toEqual([[61_340_315, time('2026-02-22T00:15:22')], [61_340_367, time('2026-02-22T00:20:27')]])
-    expect(data.losses.map(l => [l.ledger, l.usdc, l.xlm])).toEqual([[61_340_371, '140000000000', '0'], [61_340_384, '10001967040837', '0'], [61_340_408, '0', '612492783064502']])
+    expect(data.facts.filter(f => f.kind === 'feed' && f.price.startsWith('106737')).map(f => [f.ledger, f.at])).toEqual([
+      [61_340_315, time('2026-02-22T00:15:22')],
+      [61_340_367, time('2026-02-22T00:20:27')],
+    ])
+    expect(data.losses.map(l => [l.ledger, l.usdc, l.xlm])).toEqual([
+      [61_340_371, '140000000000', '0'],
+      [61_340_384, '10001967040837', '0'],
+      [61_340_408, '0', '612492783064502'],
+    ])
   })
 
   it('a dollar spent while the normal sellers were gone would have come home as about a cent', () => {
@@ -29,7 +56,7 @@ describe('February, from the original ledgers', () => {
     expect(of('lap').firstAlarm!.beforeFirstLoss).toBeGreaterThan(600)
   })
 
-  it('what we assumed about the pool\'s own rule does not decide the result', async () => {
+  it("what we assumed about the pool's own rule does not decide the result", async () => {
     for (const bps of [100, 1_000, 5_000]) {
       const stretches = await judgeAll(data, twice(bps), 0)
       expect(data.losses.map(l => stretches.find(s => s.from < l.at && l.at <= s.to)!.state)).toEqual(['ok', 'ok', 'ok'])
@@ -52,7 +79,11 @@ describe('August, from the original ledgers', () => {
   it('holds the known facts', () => {
     expect(data.losses[0]).toMatchObject({ ledger: 64_112_340, at: time('2026-08-25T03:51:02'), usdc: '463722449406' })
     expect(data.losses).toHaveLength(391)
-    expect(data.facts.filter(f => f.kind === 'pool')[0]).toMatchObject({ ledger: 64_112_340, usdc: '7318587067844', coin: '738813768735538' })
+    expect(data.facts.filter(f => f.kind === 'pool')[0]).toMatchObject({
+      ledger: 64_112_340,
+      usdc: '7318587067844',
+      coin: '738813768735538',
+    })
   })
   it('nothing warned before the first loss', async () => {
     const { rules } = await replay(august)
@@ -68,11 +99,14 @@ describe('what we did not see', () => {
   const held = new Set(data.ledgers.map(l => l[0]))
   it('is forgotten at the first ledger we do not hold, not carried forward', () => {
     const player = new Playback(data, 0)
-    for (const [ledger, closed] of data.ledgers) if (!held.has(ledger + 1) && closed < endOf(data)) expect(player.seek(closed + 1).pool, String(ledger)).toBeNull()
+    for (const [ledger, closed] of data.ledgers)
+      if (!held.has(ledger + 1) && closed < endOf(data)) expect(player.seek(closed + 1).pool, String(ledger)).toBeNull()
   })
   it('is never filled in from before a gap', () => {
     // Trades never touch the number of shares, so after a gap it must be missing until a transaction shows it.
-    const afterGap = data.facts.filter((f, i) => f.kind === 'pool' && !held.has(f.ledger - 1) && data.facts.findIndex(x => x.kind === 'pool' && x.ledger === f.ledger) === i)
+    const afterGap = data.facts.filter(
+      (f, i) => f.kind === 'pool' && !held.has(f.ledger - 1) && data.facts.findIndex(x => x.kind === 'pool' && x.ledger === f.ledger) === i,
+    )
     expect(afterGap.length).toBeGreaterThan(100)
     expect(afterGap.some(f => f.kind === 'pool' && f.shares === null)).toBe(true)
   })
@@ -83,7 +117,18 @@ describe('nothing is known early', () => {
     for (const { data } of [february, august]) {
       const cuts = Array.from({ length: 12 }, (_, i) => data.facts[Math.floor((data.facts.length * i) / 12)]!.at)
       for (const cut of cuts) {
-        const facts = data.facts.map((f): Fact => (f.at <= cut ? f : f.kind === 'trade' ? { ...f, paid: '1' } : f.kind === 'feed' ? { ...f, price: '1' } : f.kind === 'pool' ? { ...f, usdc: '1' } : { ...f, amount: '0' }))
+        const facts = data.facts.map(
+          (f): Fact =>
+            f.at <= cut
+              ? f
+              : f.kind === 'trade'
+                ? { ...f, paid: '1' }
+                : f.kind === 'feed'
+                  ? { ...f, price: '1' }
+                  : f.kind === 'pool'
+                    ? { ...f, usdc: '1' }
+                    : { ...f, amount: '0' },
+        )
         const [real, lied] = [new Playback(data).seek(cut), new Playback({ ...data, facts }).seek(cut)]
         expect(lied, String(cut)).toEqual(real)
         for (const r of rulesFor(data)) expect(await r.judge(lied)).toEqual(await r.judge(real))
@@ -96,7 +141,8 @@ describe('nothing is known early', () => {
     expect(new Playback(february.data, 5).seek(at + 5).trade!.ledger).toBe(61_340_263)
   })
   it('the losses are never among the facts', () => {
-    for (const { data } of [february, august]) expect(data.facts.some(f => 'what' in f || !['trade', 'offer', 'feed', 'pool'].includes(f.kind))).toBe(false)
+    for (const { data } of [february, august])
+      expect(data.facts.some(f => 'what' in f || !['trade', 'offer', 'feed', 'pool'].includes(f.kind))).toBe(false)
   })
 })
 
@@ -125,7 +171,9 @@ describe('the clock', () => {
 it('on ordinary days our two-source rule is almost always quiet for USTRY', async () => {
   const { rules } = await replay(calmFebruary)
   const incident = [time('2026-02-22T00:10:00'), time('2026-02-22T00:31:00')]
-  const alarms = rules.find(r => r.id === 'sources')!.stretches.filter(s => s.state === 'alarm' && (s.to < incident[0]! || s.from > incident[1]!))
+  const alarms = rules
+    .find(r => r.id === 'sources')!
+    .stretches.filter(s => s.state === 'alarm' && (s.to < incident[0]! || s.from > incident[1]!))
   expect(alarms.map(a => a.to - a.from)).toEqual([12]) // one real 6% wobble that lasted 12 seconds
   expect(calmAugust.data.losses).toEqual([])
 })
@@ -138,7 +186,12 @@ it('a changed record is refused', async () => {
 
 it('turns real moments into tests for our contracts, with prices from the record', () => {
   const cases = [...scenarios(february), ...scenarios(august)]
-  expect(Object.fromEntries(cases.map(c => [c.id === 'normal' ? `${c.id} ${c.at}` : c.id, c.expected.code]))).toMatchObject({ 'empty-market': 14, 'false-price': 13, 'all-poisoned': 0, 'first-wave-over': 14 })
+  expect(Object.fromEntries(cases.map(c => [c.id === 'normal' ? `${c.id} ${c.at}` : c.id, c.expected.code]))).toMatchObject({
+    'empty-market': 14,
+    'false-price': 13,
+    'all-poisoned': 0,
+    'first-wave-over': 14,
+  })
   expect(cases.filter(c => c.id === 'normal').map(c => c.expected.code)).toEqual([0, 0])
   expect(cases.every(c => c.record === february.digest || c.record === august.digest)).toBe(true)
   expect(cases.filter(c => c.basis === 'what if').every(c => c.changed)).toBe(true)

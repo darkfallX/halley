@@ -43,7 +43,8 @@ export const tradePrice = (t: Trade) => mulDivFloor(BigInt(t.paid), PRICE, BigIn
 /** Four fifths of this pool's value is BLND and one fifth is USDC, so its price is not simply one amount over the other. */
 export const poolPrice = (p: Holds | null) => (p?.usdc && p.coin ? mulDivFloor(BigInt(p.usdc) * 4n, PRICE, BigInt(p.coin)) : null)
 /** What stands behind one share. Honest trading can only raise it, whatever the price does. */
-export const shareValue = (p: Holds | null) => (p?.usdc && p.coin && p.shares ? (Number(p.usdc) ** 0.2 * Number(p.coin) ** 0.8) / Number(p.shares) : null)
+export const shareValue = (p: Holds | null) =>
+  p?.usdc && p.coin && p.shares ? (Number(p.usdc) ** 0.2 * Number(p.coin) ** 0.8) / Number(p.shares) : null
 
 const freshFeed = (w: World) => {
   const feed = w.feeds.at(-1)
@@ -87,10 +88,21 @@ export function bookTrade(w: World, give: bigint, sell: boolean) {
 /** Would a dollar sent through this market right now come home? The same check Halley runs on live markets. */
 export async function dollarLap(w: World, amount = DOLLAR, protectedTrip = true) {
   const feed = freshFeed(w)
-  const fair: Judge['fair'] = (from, _to, n) => (!feed ? null : from === 'USDC' ? mulDivFloor(n, PRICE, BigInt(feed.price)) : mulDivFloor(n, BigInt(feed.price), PRICE))
-  const stop = (from: string, to: string): StopPlan => ({ venue: 'Stellar DEX', from, to, basis: 'calculated', quote: n => ({ received: bookTrade(w, n, from !== 'USDC'), via: [] }) })
+  const fair: Judge['fair'] = (from, _to, n) =>
+    !feed ? null : from === 'USDC' ? mulDivFloor(n, PRICE, BigInt(feed.price)) : mulDivFloor(n, BigInt(feed.price), PRICE)
+  const stop = (from: string, to: string): StopPlan => ({
+    venue: 'Stellar DEX',
+    from,
+    to,
+    basis: 'calculated',
+    quote: n => ({ received: bookTrade(w, n, from !== 'USDC'), via: [] }),
+  })
   const limit = (bps: number) => (protectedTrip ? bps : Number.MAX_SAFE_INTEGER)
-  return trip([stop('USDC', 'USTRY'), stop('USTRY', 'USDC')], amount, { fair, stopLossBps: limit(STOP_LOSS_BPS), tripLossBps: limit(TRIP_LOSS_BPS) })
+  return trip([stop('USDC', 'USTRY'), stop('USTRY', 'USDC')], amount, {
+    fair,
+    stopLossBps: limit(STOP_LOSS_BPS),
+    tripLossBps: limit(TRIP_LOSS_BPS),
+  })
 }
 
 const trust = (what: string, known: (w: World) => boolean): Rule => ({
@@ -107,14 +119,21 @@ export const twice = (withinBps: number): Rule => ({
   judge: w => {
     const [a, b] = w.feeds
     if (!a || !b || !freshFeed(w)) return unsure('the feed has not given two prices yet')
-    return apart(BigInt(a.price), BigInt(b.price)) > withinBps ? alarm(`the feed jumped from ${usd(BigInt(a.price))} to ${usd(BigInt(b.price))}`) : ok(`the feed said ${usd(BigInt(b.price))} twice in a row`)
+    return apart(BigInt(a.price), BigInt(b.price)) > withinBps
+      ? alarm(`the feed jumped from ${usd(BigInt(a.price))} to ${usd(BigInt(b.price))}`)
+      : ok(`the feed said ${usd(BigInt(b.price))} twice in a row`)
   },
 })
 
 const FEBRUARY: Rule[] = [
   trust('the newest price from the feed', w => freshFeed(w) !== null),
   twice(1_000),
-  { id: 'sources', name: 'Two sources must agree', origin: 'ours', judge: w => compareSources('the feed', freshFeed(w) && BigInt(freshFeed(w)!.price), freshTrade(w)) },
+  {
+    id: 'sources',
+    name: 'Two sources must agree',
+    origin: 'ours',
+    judge: w => compareSources('the feed', freshFeed(w) && BigInt(freshFeed(w)!.price), freshTrade(w)),
+  },
   {
     id: 'lap',
     name: 'Would a dollar come home?',
@@ -129,7 +148,12 @@ const FEBRUARY: Rule[] = [
 
 const AUGUST: Rule[] = [
   trust("the pool's own price", w => poolPrice(w.pool) !== null),
-  { id: 'sources', name: 'Two sources must agree', origin: 'ours', judge: w => compareSources('the pool', poolPrice(w.pool), freshTrade(w)) },
+  {
+    id: 'sources',
+    name: 'Two sources must agree',
+    origin: 'ours',
+    judge: w => compareSources('the pool', poolPrice(w.pool), freshTrade(w)),
+  },
   {
     id: 'lap',
     name: 'Would a dollar come home?',
@@ -152,7 +176,9 @@ const AUGUST: Rule[] = [
       const value = shareValue(w.pool)
       if (!value) return unsure('we have not seen everything the pool holds')
       const fell = 1 - value / w.bestShare
-      return fell > 0.005 ? alarm(`each share has lost ${(fell * 100).toFixed(1)}% of what stands behind it`) : ok('each share is backed as well as before')
+      return fell > 0.005
+        ? alarm(`each share has lost ${(fell * 100).toFixed(1)}% of what stands behind it`)
+        : ok('each share is backed as well as before')
     },
   },
 ]

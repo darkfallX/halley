@@ -45,7 +45,14 @@ export async function download(ledger: number, fetcher: typeof fetch = fetch): P
   }
 }
 
-export type Closed = { ledger: number; at: number; hash: string; previous: string; file: string; transactions: xdr.TransactionResultMetaV1[] }
+export type Closed = {
+  ledger: number
+  at: number
+  hash: string
+  previous: string
+  file: string
+  transactions: xdr.TransactionResultMetaV1[]
+}
 
 /**
  * Opens a file and checks it against itself. The network's fingerprint covers the header, and the header covers every
@@ -59,12 +66,25 @@ export async function openLedger(bytes: Uint8Array): Promise<Closed> {
   if (sha256(head.header.toXDR()) !== hex(head.hash)) throw new Error('the ledger does not match its own fingerprint')
   const count = Buffer.alloc(4)
   count.writeUInt32BE(txProcessing.length)
-  if (sha256(Buffer.concat([count, ...txProcessing.map(t => t.result.toXDR())])) !== hex(head.header.txSetResultHash)) throw new Error('the results do not match the ledger')
-  return { ledger: head.header.ledgerSeq, at: Number(head.header.scpValue.closeTime), hash: hex(head.hash), previous: hex(head.header.previousLedgerHash), file: sha256(bytes), transactions: txProcessing }
+  if (sha256(Buffer.concat([count, ...txProcessing.map(t => t.result.toXDR())])) !== hex(head.header.txSetResultHash))
+    throw new Error('the results do not match the ledger')
+  return {
+    ledger: head.header.ledgerSeq,
+    at: Number(head.header.scpValue.closeTime),
+    hash: hex(head.hash),
+    previous: hex(head.header.previousLedgerHash),
+    file: sha256(bytes),
+    transactions: txProcessing,
+  }
 }
 
 /** Opens many ledgers, several at once, and gives them back in order with only the transactions that contain one of the marks. */
-export async function* openMany(ledgers: number[], folder: string, marks: Uint8Array[], cores = Math.max(1, Math.min(6, availableParallelism() - 2))): AsyncGenerator<Closed> {
+export async function* openMany(
+  ledgers: number[],
+  folder: string,
+  marks: Uint8Array[],
+  cores = Math.max(1, Math.min(6, availableParallelism() - 2)),
+): AsyncGenerator<Closed> {
   type Answer = { closed: Omit<Closed, 'transactions'>; kept: string[] } | { failed: string }
   const answers = ledgers.map(() => Promise.withResolvers<Answer>())
   for (const a of answers) a.promise.catch(() => {})

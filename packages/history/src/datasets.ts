@@ -8,7 +8,11 @@ import { August, BLND, February, MARKS, type Reading, USDC, USTRY } from './read
 const HORIZON = 'https://horizon.stellar.org'
 const REFLECTOR_POSTS_FROM = 'GC2M2UTZ57GSENZBTPMLPB6QSAL2USIPHMXSUCT2I3V24GYWF3EI6RFA'
 /** The accounts behind the losses after 04:44 UTC on 25 August. Their own transactions lead us to the right ledgers. */
-const AUGUST_ACCOUNTS = ['GCENJ4XBLXCPENO7HOIKD2DBAOBUOFZWS2DRHMCCDKC3PQYNSSGHWYHC', 'GA5GLFGVHYWDDPGL2WUF3PNGFQML6MWZQWL46NAU4L52GSDMJJD725DM', 'GCGUW2BV5R5DUFGF5RQLV2M3VJPLOVOLBQFCNVEJRYFVH2IMLN7NHMGD']
+const AUGUST_ACCOUNTS = [
+  'GCENJ4XBLXCPENO7HOIKD2DBAOBUOFZWS2DRHMCCDKC3PQYNSSGHWYHC',
+  'GA5GLFGVHYWDDPGL2WUF3PNGFQML6MWZQWL46NAU4L52GSDMJJD725DM',
+  'GCGUW2BV5R5DUFGF5RQLV2M3VJPLOVOLBQFCNVEJRYFVH2IMLN7NHMGD',
+]
 
 type Range = { from: number; to: number }
 type Spec = {
@@ -30,14 +34,21 @@ export const SPECS = {
   february: {
     title: 'The false USTRY price and the YieldBlox pool, 22 February 2026',
     every: [{ from: 61_340_140, to: 61_340_560 }],
-    notes: [...COMMON, 'Offers that were open the whole time and never touched leave no record, so we cannot see them. A better one than the best we list would have been traded first.', 'Only direct offers between USTRY and USDC are followed, not routes through other coins.'],
+    notes: [
+      ...COMMON,
+      'Offers that were open the whole time and never touched leave no record, so we cannot see them. A better one than the best we list would have been traded first.',
+      'Only direct offers between USTRY and USDC are followed, not routes through other coins.',
+    ],
     anchors: [61_340_261, 61_340_263, 61_340_274, 61_340_315, 61_340_367, 61_340_371, 61_340_384, 61_340_408],
     reader: start => new February(start),
   },
   'february-ordinary': {
     title: 'USTRY for about a day before and after, for comparison',
     every: [],
-    picked: { why: 'every ledger where Reflector posted prices', find: () => ledgersOf([REFLECTOR_POSTS_FROM], { from: 61_324_000, to: 61_356_000 }) },
+    picked: {
+      why: 'every ledger where Reflector posted prices',
+      find: () => ledgersOf([REFLECTOR_POSTS_FROM], { from: 61_324_000, to: 61_356_000 }),
+    },
     trades: { asset: USTRY, from: 61_324_000, to: 61_356_000 },
     notes: ['Holds feed prices and trades only. There is no order book here, so the dollar lap cannot be judged.'],
     anchors: [61_340_315],
@@ -46,16 +57,24 @@ export const SPECS = {
   august: {
     title: 'The Comet BLND/USDC pool, 25 August 2026',
     every: [{ from: 64_112_220, to: 64_112_880 }],
-    picked: { why: 'every later ledger that day with a transaction from the accounts behind the losses', find: () => ledgersOf(AUGUST_ACCOUNTS, { from: 64_112_881, to: 64_122_000 }) },
+    picked: {
+      why: 'every later ledger that day with a transaction from the accounts behind the losses',
+      find: () => ledgersOf(AUGUST_ACCOUNTS, { from: 64_112_881, to: 64_122_000 }),
+    },
     trades: { asset: BLND, from: 64_112_881, to: 64_122_000 },
-    notes: [...COMMON, 'After 04:44 we hold only the ledgers with a loss or a transaction from the same accounts. Between them we cannot see the pool, so the rules say "cannot tell". Open-market trades there come from Stellar\'s own API.'],
+    notes: [
+      ...COMMON,
+      'After 04:44 we hold only the ledgers with a loss or a transaction from the same accounts. Between them we cannot see the pool, so the rules say "cannot tell". Open-market trades there come from Stellar\'s own API.',
+    ],
     anchors: [64_112_340, 64_112_425, 64_112_521],
     reader: () => new August(),
   },
   'august-ordinary': {
     title: 'The Comet pool the day before, for comparison',
     every: [{ from: 64_103_500, to: 64_103_899 }],
-    notes: ['About 40 minutes, in which the pool changed once, by a small deposit. It says nothing about how often the pool rules raise a false alarm.'],
+    notes: [
+      'About 40 minutes, in which the pool changed once, by a small deposit. It says nothing about how often the pool rules raise a false alarm.',
+    ],
     anchors: [],
     reader: () => new August(),
   },
@@ -101,7 +120,8 @@ async function tradesBetween({ asset, from, to }: Range & { asset: Asset }): Pro
     const ledger = Number(BigInt(t.paging_token.split('-')[0]) >> 32n)
     if (ledger > to) break
     const [amount, paid] = [parseUnits(t.base_amount, 7), parseUnits(t.counter_amount, 7)]
-    if (amount > 0n && paid > 0n) out.push({ kind: 'trade', at: Date.parse(t.ledger_close_time) / 1_000, ledger, tx: '', amount: `${amount}`, paid: `${paid}` })
+    if (amount > 0n && paid > 0n)
+      out.push({ kind: 'trade', at: Date.parse(t.ledger_close_time) / 1_000, ledger, tx: '', amount: `${amount}`, paid: `${paid}` })
   }
   return out
 }
@@ -118,7 +138,11 @@ export async function build(name: Name, folder: string, log: (text: string) => v
     schema: 1,
     name,
     title: spec.title,
-    source: { archive: ARCHIVE, other: spec.picked || spec.trades ? [HORIZON] : [], network: 'Public Global Stellar Network ; September 2015' },
+    source: {
+      archive: ARCHIVE,
+      other: spec.picked || spec.trades ? [HORIZON] : [],
+      network: 'Public Global Stellar Network ; September 2015',
+    },
     coverage: { every: spec.every, picked: spec.picked ? { why: spec.picked.why, count: picked.length } : null },
     notes: spec.notes,
     opening: [],
@@ -128,7 +152,8 @@ export async function build(name: Name, folder: string, log: (text: string) => v
   }
   let before: Closed | null = null
   for await (const closed of openMany(wanted, folder, name.startsWith('february') ? MARKS.february : MARKS.august)) {
-    if (before && closed.ledger === before.ledger + 1 && closed.previous !== before.hash) throw new Error(`ledger ${closed.ledger} does not follow the one before it`)
+    if (before && closed.ledger === before.ledger + 1 && closed.previous !== before.hash)
+      throw new Error(`ledger ${closed.ledger} does not follow the one before it`)
     const found = reader.read(closed)
     data.opening.push(...found.opening)
     data.facts.push(...found.facts)
@@ -165,10 +190,19 @@ export async function verify(name: Name, o: { sample?: number; folder?: string }
   const sealed = JSON.parse(await readFile(`${o.folder ?? 'datasets'}/${name}.json`, 'utf8')) as Sealed
   const { data } = sealed
   checks.push({ what: 'The record has not been changed', ok: seal(data).digest === sealed.digest, detail: sealed.digest.slice(0, 16) })
-  const inOrder = data.facts.every((f, i) => i === 0 || f.at >= data.facts[i - 1]!.at) && data.ledgers.every((l, i) => i === 0 || l[0] > data.ledgers[i - 1]![0])
-  checks.push({ what: 'Everything is in the order it happened', ok: inOrder, detail: `${data.facts.length} facts, ${data.ledgers.length} ledgers` })
+  const inOrder =
+    data.facts.every((f, i) => i === 0 || f.at >= data.facts[i - 1]!.at) &&
+    data.ledgers.every((l, i) => i === 0 || l[0] > data.ledgers[i - 1]![0])
+  checks.push({
+    what: 'Everything is in the order it happened',
+    ok: inOrder,
+    detail: `${data.facts.length} facts, ${data.ledgers.length} ledgers`,
+  })
   const held = new Set(data.ledgers.map(l => l[0]))
-  const missing = data.coverage.every.reduce((n, r) => n + Array.from({ length: r.to - r.from + 1 }, (_, i) => r.from + i).filter(l => !held.has(l)).length, 0)
+  const missing = data.coverage.every.reduce(
+    (n, r) => n + Array.from({ length: r.to - r.from + 1 }, (_, i) => r.from + i).filter(l => !held.has(l)).length,
+    0,
+  )
   checks.push({ what: 'No ledger is missing where we claim to hold them all', ok: missing === 0, detail: `${missing} missing` })
   // The ledgers that matter most are named in our code. If the record chose them, a forger could steer us away.
   const size = o.sample ?? 4
@@ -181,14 +215,25 @@ export async function verify(name: Name, o: { sample?: number; folder?: string }
     }
     const closed = await openLedger(await download(ledger))
     const theirs = (await (await fetch(`${HORIZON}/ledgers/${ledger}`)).json()) as { hash?: string }
-    checks.push({ what: `Ledger ${ledger}: the archive and Stellar's own API agree with our record`, ok: closed.hash === row[2] && theirs.hash === row[2] && closed.file === row[3], detail: row[2].slice(0, 16) })
+    checks.push({
+      what: `Ledger ${ledger}: the archive and Stellar's own API agree with our record`,
+      ok: closed.hash === row[2] && theirs.hash === row[2] && closed.file === row[3],
+      detail: row[2].slice(0, 16),
+    })
     const again = SPECS[name].reader(ledger).read(closed)
     const ordinary = name === 'february-ordinary'
     const theirsNow = [...again.facts.filter(f => !ordinary || f.kind === 'feed'), ...(ordinary ? [] : again.losses)]
-    const ours = [...data.facts.filter(f => f.ledger === ledger && (!ordinary || f.kind === 'feed')), ...data.losses.filter(l => l.ledger === ledger)]
+    const ours = [
+      ...data.facts.filter(f => f.ledger === ledger && (!ordinary || f.kind === 'feed')),
+      ...data.losses.filter(l => l.ledger === ledger),
+    ]
     const added = ours.filter(f => !theirsNow.some(t => agrees(f, t)))
     const lost = theirsNow.filter(t => !ours.some(f => agrees(f, t)))
-    checks.push({ what: `Ledger ${ledger}: reading it again gives the same facts`, ok: added.length + lost.length === 0, detail: `${theirsNow.length} found` })
+    checks.push({
+      what: `Ledger ${ledger}: reading it again gives the same facts`,
+      ok: added.length + lost.length === 0,
+      detail: `${theirsNow.length} found`,
+    })
   }
   return checks
 }

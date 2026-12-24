@@ -27,14 +27,44 @@ export type Scenario = {
 }
 
 const date = (d: string) => Date.parse(`${d}Z`) / 1_000
-type Moment = { id: string; title: string; at: number; buys: boolean; dollars: bigint; whatIf?: { changed: string; sources?: 'both from the feed'; venueAt?: number } }
+type Moment = {
+  id: string
+  title: string
+  at: number
+  buys: boolean
+  dollars: bigint
+  whatIf?: { changed: string; sources?: 'both from the feed'; venueAt?: number }
+}
 // Always one dollar. Our test pool is small, and a bigger trade would move its price more than the incident did.
 const MOMENTS: Record<string, Moment[]> = {
   february: [
     { id: 'normal', title: 'A normal minute, before anything happened', at: date('2026-02-22T00:09:00'), buys: true, dollars: 1n },
-    { id: 'empty-market', title: 'The normal sellers have left. Buying costs about 100 times too much', at: date('2026-02-22T00:10:15'), buys: true, dollars: 1n },
-    { id: 'false-price', title: 'Just before the first loan. The feed repeats the false price', at: date('2026-02-22T00:20:49'), buys: false, dollars: 1n },
-    { id: 'all-poisoned', title: 'If both price sources had copied the false price while the normal sellers were gone', at: date('2026-02-22T00:20:49'), buys: true, dollars: 1n, whatIf: { changed: 'Both sources use the feed, and the market is as it was at 00:10:15', sources: 'both from the feed', venueAt: date('2026-02-22T00:10:15') } },
+    {
+      id: 'empty-market',
+      title: 'The normal sellers have left. Buying costs about 100 times too much',
+      at: date('2026-02-22T00:10:15'),
+      buys: true,
+      dollars: 1n,
+    },
+    {
+      id: 'false-price',
+      title: 'Just before the first loan. The feed repeats the false price',
+      at: date('2026-02-22T00:20:49'),
+      buys: false,
+      dollars: 1n,
+    },
+    {
+      id: 'all-poisoned',
+      title: 'If both price sources had copied the false price while the normal sellers were gone',
+      at: date('2026-02-22T00:20:49'),
+      buys: true,
+      dollars: 1n,
+      whatIf: {
+        changed: 'Both sources use the feed, and the market is as it was at 00:10:15',
+        sources: 'both from the feed',
+        venueAt: date('2026-02-22T00:10:15'),
+      },
+    },
   ],
   august: [
     { id: 'normal', title: 'Just before the first loss', at: date('2026-08-25T03:51:01'), buys: false, dollars: 1n },
