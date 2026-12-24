@@ -1,4 +1,5 @@
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
+import { join, relative } from 'node:path'
 import { dirname } from 'node:path'
 import { formatUnits } from '@orbit/domain'
 import type { Bundle } from '@orbit/evidence'
@@ -49,7 +50,7 @@ function print(r: OrbitReport) {
 
 export async function checkFull(folder: string | undefined) {
   if (!folder) throw new Error('say which one with --bundle evidence/orbits/<number>')
-  const names = (await readdir(folder, { recursive: true, withFileTypes: true })).filter(f => f.isFile()).map(f => `${f.parentPath}/${f.name}`.replaceAll('\\', '/').slice(folder.replaceAll('\\', '/').replace(/\/$/, '').length + 1))
+  const names = (await readdir(folder, { recursive: true, withFileTypes: true })).filter(f => f.isFile()).map(f => relative(folder, join(f.parentPath, f.name)).replaceAll('\\', '/'))
   const files: Bundle = Object.fromEntries(await Promise.all(names.map(async n => [n, await readFile(`${folder}/${n}`, 'utf8')] as const)))
   const manifest = await signerOf(files)
   const rows = await verifyOrbit(files, manifest.evidenceKey, async (leg, inside) => {
