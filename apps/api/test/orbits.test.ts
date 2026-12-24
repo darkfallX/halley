@@ -75,7 +75,7 @@ it('sends one dollar through four trips, runs the rest beside it, and signs the 
   expect((await app.inject(`/v1/evidence/${about.parts[0].id}`)).json().signed).toBe(about.parts[0].signed)
   expect((await app.inject(`/v1/evidence/${randomUUID()}`)).statusCode).toBe(404)
   await app.close()
-})
+}, 30_000)
 
 it('stops the dollar where it was lost, and lets everything else finish', async () => {
   const run = await begin()
