@@ -47,10 +47,18 @@ export function Story() {
       }
       if (Math.abs(sceneAt(parts.current) - BREAK) > 0.7) setBroken(false)
     }
+    // The words move while the page does, so the browser misses them when the Tab key goes there. We take it to the right place.
+    const meet = ({ target }: FocusEvent) => {
+      const part = parts.current.find(p => p.contains(target as Node))
+      if (part && (target as Element).matches(':focus-visible')) requestAnimationFrame(() => scrollTo({ top: middle(part) - innerHeight / 2 }))
+    }
+    const page = main.current!
     follow()
+    page.addEventListener('focusin', meet)
     addEventListener('scroll', follow, { passive: true })
     addEventListener('resize', follow)
     return () => {
+      page.removeEventListener('focusin', meet)
       removeEventListener('scroll', follow)
       removeEventListener('resize', follow)
     }
