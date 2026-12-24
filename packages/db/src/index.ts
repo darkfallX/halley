@@ -5,6 +5,7 @@ import { Alerts } from './alerts.ts'
 import { type Left, backUp, writeDown } from './backup.ts'
 import { Conflict, takeTurn } from './common.ts'
 import { claim } from './lock.ts'
+import { operations } from './operations.ts'
 import { Plans } from './plans.ts'
 import { MIGRATIONS } from './schema.ts'
 
@@ -12,6 +13,7 @@ export { Conflict, LimitReached } from './common.ts'
 export { type AlertRow, type Delivery, type DeliveryRow, shown as shownAlert } from './alerts.ts'
 export type { PlanRow } from './plans.ts'
 export { backups, restore } from './backup.ts'
+export type { OperationsReport, Times } from './operations.ts'
 
 export type RunRequest = { network: string; actor: string; idempotencyKey: string; route: string; params: Record<string, unknown>; steps: string[]; /** The run this one is a part of. */ parent?: string }
 export type RunEvent = { seq: number; kind: string; at: string; body: Record<string, unknown> }
@@ -303,6 +305,11 @@ export class Store {
   /** A whole copy of the database, made while it keeps working. */
   backUp(into: string, keep: number) {
     return backUp(this.db, into, keep)
+  }
+
+  /** How everything has been running since then. */
+  operations(from: Date, everyMinutes: number | null, to?: Date) {
+    return operations(this.db, from, everyMinutes, to)
   }
 
   /** Saved before the money leaves, so that it can never be lost sight of. */
