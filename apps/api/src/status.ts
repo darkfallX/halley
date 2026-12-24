@@ -4,7 +4,13 @@ import { confirm } from '@orbit/mirror'
 import { FINISHED, type Mirror, type Observation, type Run, type Status } from '@orbit/sdk'
 
 export const PUBLIC_LAP = 'public-lap'
-type Settings = { store: Store; everyMinutes: number | null; readyAccounts: () => number; watchSeconds?: number | null; settingUp?: () => Status['settingUp'] }
+type Settings = {
+  store: Store
+  everyMinutes: number | null
+  readyAccounts: () => number
+  watchSeconds?: number | null
+  settingUp?: () => Status['settingUp']
+}
 
 function how({ state, report }: Pick<RunRow, 'state' | 'report'>): Status['laps'][number]['how'] {
   if (state === 'COMPLETED') return 'home'
@@ -56,7 +62,13 @@ export async function mirrorOf(o: Settings): Promise<Mirror> {
     current,
     routes: known.map(lap => {
       const states = seen.toReversed().map(s => s.body.laps.find(l => key(l) === key(lap))?.state ?? 'unknown')
-      return { route: lap.route, name: lap.name, amount: lap.amount, now: current ? states.at(-1)! : 'stale', confirmed: current ? confirm(states) : 'unknown' }
+      return {
+        route: lap.route,
+        name: lap.name,
+        amount: lap.amount,
+        now: current ? states.at(-1)! : 'stale',
+        confirmed: current ? confirm(states) : 'unknown',
+      }
     }),
     looks,
     since: since?.toISOString() ?? null,

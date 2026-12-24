@@ -24,19 +24,54 @@ export function alertRoutes(app: FastifyInstance, { store, key, allow, limits, r
 
   app.get<{ Querystring: { open?: string; network?: string; before?: string; limit?: string } }>(
     '/v1/incidents',
-    { schema: { summary: 'What has stopped, what would stop, and when we ourselves lost sight. Newest first.', querystring: { type: 'object', additionalProperties: false, properties: { open: { type: 'string', enum: ['true', 'false'] }, network: NETWORK, before: { type: 'string', format: 'date-time' }, limit: { type: 'string', pattern: '^([1-9][0-9]?|100)$' } } } } },
-    async ({ query }) => ({ incidents: (await store.alerts.list({ open: query.open === undefined ? undefined : query.open === 'true', network: query.network, before: query.before, limit: Number(query.limit ?? 50) })).map(shownAlert) }),
+    {
+      schema: {
+        summary: 'What has stopped, what would stop, and when we ourselves lost sight. Newest first.',
+        querystring: {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            open: { type: 'string', enum: ['true', 'false'] },
+            network: NETWORK,
+            before: { type: 'string', format: 'date-time' },
+            limit: { type: 'string', pattern: '^([1-9][0-9]?|100)$' },
+          },
+        },
+      },
+    },
+    async ({ query }) => ({
+      incidents: (
+        await store.alerts.list({
+          open: query.open === undefined ? undefined : query.open === 'true',
+          network: query.network,
+          before: query.before,
+          limit: Number(query.limit ?? 50),
+        })
+      ).map(shownAlert),
+    }),
   )
 
   app.post<{ Body: { url: string; network?: string } }>(
     '/v1/subscriptions',
-    { schema: { summary: 'Hear about it at your own web address. We first send it a word to repeat, so that nobody can sign up an address that is not theirs.', body: { type: 'object', required: ['url'], additionalProperties: false, properties: { url: { type: 'string', maxLength: 500 }, network: NETWORK } } } },
+    {
+      schema: {
+        summary:
+          'Hear about it at your own web address. We first send it a word to repeat, so that nobody can sign up an address that is not theirs.',
+        body: {
+          type: 'object',
+          required: ['url'],
+          additionalProperties: false,
+          properties: { url: { type: 'string', maxLength: 500 }, network: NETWORK },
+        },
+      },
+    },
     async (request, reply) => {
       if (!(await sessionOf(request.headers.authorization))) return refuse(reply, 401, 'NO_SESSION', 'start a session first')
       const tries = (asked.get(visitorOf(request.ip)) ?? 0) + 1
       asked.set(visitorOf(request.ip), tries)
       if (tries > limits.subscriptionsPerHour) return refuse(reply, 429, 'TOO_MANY_TRIES', 'too many tries from here this hour')
-      if ((await store.alerts.subscribers()) >= limits.subscribersMost) return refuse(reply, 503, 'BUSY', 'we cannot take more addresses right now')
+      if ((await store.alerts.subscribers()) >= limits.subscribersMost)
+        return refuse(reply, 503, 'BUSY', 'we cannot take more addresses right now')
       try {
         await greet(request.body.url, key, allow)
       } catch (error) {
@@ -55,12 +90,30 @@ export function alertRoutes(app: FastifyInstance, { store, key, allow, limits, r
     if (!found) refuse(reply, 404, 'NO_SUCH_SUBSCRIPTION', 'there is no such subscription, or that is not its token')
     return found
   }
-  app.get('/v1/subscriptions/:id', { schema: { summary: 'What we sent you, and what could not be delivered. Needs the token you were given.', params: ID } }, async (request, reply) => {
-    const found = await mine(request, reply)
-    if (!found) return reply
-    const sent = await store.alerts.deliveries(found.id)
-    return { id: found.id, url: found.url, network: found.network, active: found.active, deliveries: sent.map(d => ({ id: d.id, kind: d.kind, state: d.state, attempts: d.attempts, lastError: d.last_error, at: d.created_at.toISOString(), incident: (d.body as { incident: { id: string } }).incident.id })) } satisfies Subscription
-  })
+  app.get(
+    '/v1/subscriptions/:id',
+    { schema: { summary: 'What we sent you, and what could not be delivered. Needs the token you were given.', params: ID } },
+    async (request, reply) => {
+      const found = await mine(request, reply)
+      if (!found) return reply
+      const sent = await store.alerts.deliveries(found.id)
+      return {
+        id: found.id,
+        url: found.url,
+        network: found.network,
+        active: found.active,
+        deliveries: sent.map(d => ({
+          id: d.id,
+          kind: d.kind,
+          state: d.state,
+          attempts: d.attempts,
+          lastError: d.last_error,
+          at: d.created_at.toISOString(),
+          incident: (d.body as { incident: { id: string } }).incident.id,
+        })),
+      } satisfies Subscription
+    },
+  )
   app.delete('/v1/subscriptions/:id', { schema: { summary: 'Stop, and forget your address', params: ID } }, async (request, reply) => {
     const found = await mine(request, reply)
     if (!found) return reply
@@ -69,7 +122,18 @@ export function alertRoutes(app: FastifyInstance, { store, key, allow, limits, r
   })
   app.post<{ Params: { id: string }; Body: { incident: string } }>(
     '/v1/subscriptions/:id/seen',
-    { schema: { summary: 'Say that you have seen an incident. You get no more reminders, but you still hear when it is over.', params: ID, body: { type: 'object', required: ['incident'], additionalProperties: false, properties: { incident: { type: 'string', format: 'uuid' } } } } },
+    {
+      schema: {
+        summary: 'Say that you have seen an incident. You get no more reminders, but you still hear when it is over.',
+        params: ID,
+        body: {
+          type: 'object',
+          required: ['incident'],
+          additionalProperties: false,
+          properties: { incident: { type: 'string', format: 'uuid' } },
+        },
+      },
+    },
     async (request, reply) => {
       const found = await mine(request, reply)
       return found ? { seen: await store.alerts.seen(found.id, request.body.incident) } : reply
@@ -77,7 +141,14 @@ export function alertRoutes(app: FastifyInstance, { store, key, allow, limits, r
   )
 }
 
-type Settings = { store: Store; key: KeyObject; allow?: Allow; everyMinutes: number | null; watchSeconds: number | null; readyAccounts: () => number }
+type Settings = {
+  store: Store
+  key: KeyObject
+  allow?: Allow
+  everyMinutes: number | null
+  watchSeconds: number | null
+  readyAccounts: () => number
+}
 /** Compares what we see with what we last said, and tells whoever asked. It can move no money. */
 export class Alerter {
   readonly #o: Settings
@@ -103,7 +174,9 @@ export class Alerter {
   async look() {
     const { store, key, allow, watchSeconds } = this.#o
     const [status, mirror] = [await statusOf(this.#o), await mirrorOf(this.#o)]
-    const { opened, closed } = await store.alerts.apply(signals(status, mirror, { upSeconds: (Date.now() - this.#began) / 1_000, watchSeconds }))
+    const { opened, closed } = await store.alerts.apply(
+      signals(status, mirror, { upSeconds: (Date.now() - this.#began) / 1_000, watchSeconds }),
+    )
     for (const what of opened) console.log(`alert: ${what} started`)
     for (const what of closed) console.log(`alert: ${what} is over`)
     await sendDue(store, key, allow)

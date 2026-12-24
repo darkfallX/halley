@@ -21,7 +21,9 @@ it('serves the page with a policy that only lets it talk to us and the public re
   expect(await siteRoutes(app, folder)).toBe(true)
   const page = await app.inject('/')
   expect(page.statusCode).toBe(200)
-  expect(page.headers['content-security-policy']).toContain("connect-src 'self' https://horizon-testnet.stellar.org https://rpc.testnet.arc.io;")
+  expect(page.headers['content-security-policy']).toContain(
+    "connect-src 'self' https://horizon-testnet.stellar.org https://rpc.testnet.arc.io;",
+  )
   expect(page.headers['cache-control']).toBe('no-cache')
   expect((await app.inject('/assets/app-1.js')).headers['cache-control']).toContain('immutable')
   expect((await app.inject('/../package.json')).statusCode).toBe(404)
@@ -32,7 +34,11 @@ it('sends the small copy to a browser that can read it, under the same policy', 
   const app = Fastify()
   await siteRoutes(app, folder)
   const page = await app.inject({ url: '/', headers: { 'accept-encoding': 'br' } })
-  expect(page.headers).toMatchObject({ 'content-encoding': 'br', 'cache-control': 'no-cache', 'content-type': expect.stringContaining('text/html') })
+  expect(page.headers).toMatchObject({
+    'content-encoding': 'br',
+    'cache-control': 'no-cache',
+    'content-type': expect.stringContaining('text/html'),
+  })
   expect(page.headers['content-security-policy']).toContain("default-src 'self'")
   await app.close()
 })

@@ -31,24 +31,44 @@ const network = new ReadOnlyNetwork(watch, fetch)
 globalThis.fetch = patient(fetch, { harmless: [TESTNET.rpc, TESTNET.backupRpc].map(url => new URL(url).host) })
 
 await mkdir('.data', { recursive: true })
-const open = () => openStore('.data/db').catch((error: Error) => {
-  console.error(error.message)
-  process.exit(1)
-})
+const open = () =>
+  openStore('.data/db').catch((error: Error) => {
+    console.error(error.message)
+    process.exit(1)
+  })
 let store = await open()
 const [keys, chain] = [await loadKeys(), await connect()]
 if (await wasWiped(chain, await store.lastSettled())) {
   await store.close()
   await setAside()
-  console.log('Stellar has wiped its test network. The old records are kept in .data, with the date in their names. Starting again on the new one.')
+  console.log(
+    'Stellar has wiped its test network. The old records are kept in .data, with the date in their names. Starting again on the new one.',
+  )
   store = await open()
 }
 // Trips and experiments ask another provider, so that they can never slow the public lap down.
 const labChain = await connect(TESTNET.backupRpc).catch(() => chain)
 const { coins } = JSON.parse(await readFile('config/mainnet/coins.json', 'utf8')) as { coins: KnownCoin[] }
-const looks = new Looks({ store, chain: labChain, seller: keys.seller, newest: async () => (await store.observations<object>('mainnet', 1))[0] ?? null })
+const looks = new Looks({
+  store,
+  chain: labChain,
+  seller: keys.seller,
+  newest: async () => (await store.observations<object>('mainnet', 1))[0] ?? null,
+})
 const reports = new PaidReports({ store, chain: labChain, payTo: keys.seller.publicKey(), key: keys.evidence })
-const kit: Kit = { shop: `http://127.0.0.1:${port}`, seller: keys.seller, looks, reports, evidenceKey: publicKeyOf(keys.evidence), feeders: [keys.feeder1, keys.feeder2], sponsor: keys.sponsor, traveller: keys.traveller, arcKey: keys.arc, real: new ReadOnlyNetwork(watch, fetch), coins }
+const kit: Kit = {
+  shop: `http://127.0.0.1:${port}`,
+  seller: keys.seller,
+  looks,
+  reports,
+  evidenceKey: publicKeyOf(keys.evidence),
+  feeders: [keys.feeder1, keys.feeder2],
+  sponsor: keys.sponsor,
+  traveller: keys.traveller,
+  arcKey: keys.arc,
+  real: new ReadOnlyNetwork(watch, fetch),
+  coins,
+}
 const readyTarget = settings.readyAccounts
 const written = await readManifest()
 // Ours, and still there: after a wipe, the addresses are only a memory.
@@ -63,8 +83,18 @@ const app = await buildServer({
     await engine.wakeFeeds()
     return labCapacity(from, to, question, { live: { chain, manifest }, maxLossBps })
   },
-  alerts, shop: { looks, reports }, store, addresses: () => (engine ? manifest : null), settingUp: () => settingUp, wake: () => engine?.wake(), readyAccounts: () => engine?.readyAccounts ?? 0, everyMinutes, watchSeconds, trustProxy: settings.trustProxy,
-  site: 'apps/web/dist', evidence: 'evidence',
+  alerts,
+  shop: { looks, reports },
+  store,
+  addresses: () => (engine ? manifest : null),
+  settingUp: () => settingUp,
+  wake: () => engine?.wake(),
+  readyAccounts: () => engine?.readyAccounts ?? 0,
+  everyMinutes,
+  watchSeconds,
+  trustProxy: settings.trustProxy,
+  site: 'apps/web/dist',
+  evidence: 'evidence',
   funds: async () => ({ account: keys.admin.publicKey(), xlm: (await chain.balance(XLM.contract, keys.admin.publicKey())).toString() }),
 })
 
@@ -82,7 +112,11 @@ watcher?.start()
 const alerter = new Alerter({ store, ...alerts, everyMinutes, watchSeconds, readyAccounts: () => engine?.readyAccounts ?? 0 })
 alerter.start()
 // The database runs inside this program, so only this program can copy it while it works.
-const backUp = () => store.backUp('.data/backups', 8).then(path => console.log(`saved a copy of the database: ${path}`), (error: Error) => console.error('backup:', error.message))
+const backUp = () =>
+  store.backUp('.data/backups', 8).then(
+    path => console.log(`saved a copy of the database: ${path}`),
+    (error: Error) => console.error('backup:', error.message),
+  )
 if (backUpHours) setInterval(backUp, backUpHours * 3_600_000).unref()
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
@@ -101,11 +135,16 @@ let problem: string | null = null
 while (!manifest) {
   settingUp = { done, of: STEPS, problem }
   try {
-    const made = await setUp({ chain, keys, stored: written.code, onStep: (name, _result, count) => {
-      done = Math.max(done, count)
-      settingUp = { done, of: STEPS, problem: null }
-      console.log(`setting up ${count}/${STEPS}: ${name}`)
-    } })
+    const made = await setUp({
+      chain,
+      keys,
+      stored: written.code,
+      onStep: (name, _result, count) => {
+        done = Math.max(done, count)
+        settingUp = { done, of: STEPS, problem: null }
+        console.log(`setting up ${count}/${STEPS}: ${name}`)
+      },
+    })
     await writeFile(OWN, JSON.stringify(made, null, 2) + '\n')
     manifest = made
   } catch (error) {

@@ -14,7 +14,8 @@ export function readSettings(env: Record<string, string | undefined>): Settings 
   const number = (name: string, fallback: number, most: number, whole = true) => {
     const text = env[name]?.trim()
     const value = text ? Number(text) : fallback
-    if (!Number.isFinite(value) || value < 0 || value > most || (whole && !Number.isInteger(value))) throw new Error(`${name} must be a ${whole ? 'whole ' : ''}number from 0 to ${most}, and it is "${text}"`)
+    if (!Number.isFinite(value) || value < 0 || value > most || (whole && !Number.isInteger(value)))
+      throw new Error(`${name} must be a ${whole ? 'whole ' : ''}number from 0 to ${most}, and it is "${text}"`)
     return value
   }
   const flag = (name: string) => {
@@ -33,6 +34,7 @@ export function readSettings(env: Record<string, string | undefined>): Settings 
     localAlerts: flag('LOCAL_ALERTS'),
   }
   // Otherwise a stranger could make this server send messages to machines behind it.
-  if (settings.localAlerts && !['127.0.0.1', '::1', 'localhost'].includes(settings.host)) throw new Error(`LOCAL_ALERTS=1 is only for a server that listens on this computer, and HOST is "${settings.host}"`)
+  if (settings.localAlerts && !['127.0.0.1', '::1', 'localhost'].includes(settings.host))
+    throw new Error(`LOCAL_ALERTS=1 is only for a server that listens on this computer, and HOST is "${settings.host}"`)
   return settings
 }

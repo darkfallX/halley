@@ -6,18 +6,32 @@ import { readSettings } from '../src/settings.ts'
 it('needs no settings, and the example file holds exactly the defaults', async () => {
   const example = parseEnv(await readFile('.env.example', 'utf8'))
   expect(readSettings(example)).toEqual(readSettings({}))
-  expect(readSettings({})).toEqual({ host: '127.0.0.1', port: 8787, everyMinutes: 5, watchSeconds: 60, backUpHours: 6, readyAccounts: 3, trustProxy: false, localAlerts: false })
+  expect(readSettings({})).toEqual({
+    host: '127.0.0.1',
+    port: 8787,
+    everyMinutes: 5,
+    watchSeconds: 60,
+    backUpHours: 6,
+    readyAccounts: 3,
+    trustProxy: false,
+    localAlerts: false,
+  })
   const used = [...(await readFile('apps/api/src/settings.ts', 'utf8')).matchAll(/(?:env\.|number\('|flag\(')([A-Z_]+)/g)].map(m => m[1])
   expect(Object.keys(example).sort()).toEqual([...new Set(used)].sort())
 })
 it('turns parts off with a zero', () => {
-  expect(readSettings({ LAP_EVERY_MINUTES: '0', WATCH_EVERY_SECONDS: '0', BACKUP_EVERY_HOURS: '0' })).toMatchObject({ everyMinutes: null, watchSeconds: null, backUpHours: null })
+  expect(readSettings({ LAP_EVERY_MINUTES: '0', WATCH_EVERY_SECONDS: '0', BACKUP_EVERY_HOURS: '0' })).toMatchObject({
+    everyMinutes: null,
+    watchSeconds: null,
+    backUpHours: null,
+  })
 })
 it('will not start on a setting that is wrong or unsafe', () => {
   expect(() => readSettings({ PORT: 'http' })).toThrow('PORT must be a whole number')
   expect(() => readSettings({ PORT: '70000' })).toThrow('PORT')
   expect(() => readSettings({ LAP_EVERY_MINUTES: '-1' })).toThrow('LAP_EVERY_MINUTES')
   expect(() => readSettings({ TRUST_PROXY: 'yes' })).toThrow('TRUST_PROXY must be 0 or 1')
-  for (const host of ['0.0.0.0', '::', '192.168.1.4']) expect(() => readSettings({ LOCAL_ALERTS: '1', HOST: host })).toThrow('only for a server that listens on this computer')
+  for (const host of ['0.0.0.0', '::', '192.168.1.4'])
+    expect(() => readSettings({ LOCAL_ALERTS: '1', HOST: host })).toThrow('only for a server that listens on this computer')
   expect(readSettings({ LOCAL_ALERTS: '1' }).localAlerts).toBe(true)
 })

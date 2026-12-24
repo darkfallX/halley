@@ -19,7 +19,9 @@ const POLICY = [
 export async function siteRoutes(app: FastifyInstance, folder: string) {
   const root = resolve(folder)
   if (!existsSync(join(root, 'index.html'))) {
-    app.get('/', { schema: { hide: true } }, async (_request, reply) => reply.type('text/plain').send('The website has not been built yet. Run: pnpm build\nThe API is ready at /v1/status\n'))
+    app.get('/', { schema: { hide: true } }, async (_request, reply) =>
+      reply.type('text/plain').send('The website has not been built yet. Run: pnpm build\nThe API is ready at /v1/status\n'),
+    )
     return false
   }
   await app.register(files, {
@@ -29,7 +31,10 @@ export async function siteRoutes(app: FastifyInstance, folder: string) {
     setHeaders(reply, path) {
       const named = path.replaceAll('\\', '/').replace(/\.(br|gz)$/, '')
       // Built files carry a fingerprint in their name, so they never change.
-      reply.header('cache-control', named.includes('/assets/') ? 'public, max-age=31536000, immutable' : named.endsWith('.html') ? 'no-cache' : 'public, max-age=86400')
+      reply.header(
+        'cache-control',
+        named.includes('/assets/') ? 'public, max-age=31536000, immutable' : named.endsWith('.html') ? 'no-cache' : 'public, max-age=86400',
+      )
       if (named.endsWith('.html')) reply.header('content-security-policy', POLICY)
     },
   })

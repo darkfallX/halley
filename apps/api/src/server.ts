@@ -6,7 +6,18 @@ import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify'
 import type { Allow } from '@orbit/alerts'
 import { Conflict, LimitReached, type Store } from '@orbit/db'
 import { formatUnits, parseUnits } from '@orbit/domain'
-import { CHANNEL_CODE, JOURNEYS, LOOK_ONCE, LOOK_ON_TAB, type Looks, type PaidReports, REPORT_PRICE, USDC, WAIT, infoOf as journeyInfo } from '@orbit/journeys'
+import {
+  CHANNEL_CODE,
+  JOURNEYS,
+  LOOK_ONCE,
+  LOOK_ON_TAB,
+  type Looks,
+  type PaidReports,
+  REPORT_PRICE,
+  USDC,
+  WAIT,
+  infoOf as journeyInfo,
+} from '@orbit/journeys'
 import { SCENARIOS, infoOf } from '@orbit/lab'
 import { LEGS } from '@orbit/full-orbit'
 import { evidenceRoutes } from './evidence.ts'
@@ -21,7 +32,16 @@ import { type Manifest, R01_STEPS } from '@orbit/routes'
 import { NAMES, type Name, type Replay, type Sealed, load, replay, scenarios } from '@orbit/history'
 import { type Question, NoAnswer } from '@orbit/market'
 import { Refused } from '@orbit/stellar'
-import { type Crossing, type CapacityQuestion, type CapacityReport, type Experiment, FINISHED, type RouteHistory, type RunEvent, type Status } from '@orbit/sdk'
+import {
+  type Crossing,
+  type CapacityQuestion,
+  type CapacityReport,
+  type Experiment,
+  FINISHED,
+  type RouteHistory,
+  type RunEvent,
+  type Status,
+} from '@orbit/sdk'
 
 export { PUBLIC_LAP } from './status.ts'
 export type ServerOptions = {
@@ -52,11 +72,38 @@ export type ServerOptions = {
   trustProxy?: boolean
 }
 export type Limits = typeof LIMITS
-const LIMITS = { lapsPerSession: 5, sessionMinutes: 60, sessionsPerHour: 20, waiting: 20, lapsPerDay: 2_000, journeysWaiting: 5, journeysPerDay: 150, plansWaiting: 8, plansPerDay: 300, orbitsWaiting: 3, orbitsPerDay: 40, subscribersMost: 200, subscriptionsPerHour: 10, approvalSeconds: 120, experimentsWaiting: 5, experimentsPerDay: 200, questionsPerHour: 60, purchasesPerHour: 300, freshAnswersPerHour: 40, answerSeconds: 60, streams: 500, streamsPerVisitor: 50, /** How long visitors share one answer. */ statusMs: 1_000, mirrorMs: 5_000, routesMs: 10_000 }
+const LIMITS = {
+  lapsPerSession: 5,
+  sessionMinutes: 60,
+  sessionsPerHour: 20,
+  waiting: 20,
+  lapsPerDay: 2_000,
+  journeysWaiting: 5,
+  journeysPerDay: 150,
+  plansWaiting: 8,
+  plansPerDay: 300,
+  orbitsWaiting: 3,
+  orbitsPerDay: 40,
+  subscribersMost: 200,
+  subscriptionsPerHour: 10,
+  approvalSeconds: 120,
+  experimentsWaiting: 5,
+  experimentsPerDay: 200,
+  questionsPerHour: 60,
+  purchasesPerHour: 300,
+  freshAnswersPerHour: 40,
+  answerSeconds: 60,
+  streams: 500,
+  streamsPerVisitor: 50,
+  /** How long visitors share one answer. */ statusMs: 1_000,
+  mirrorMs: 5_000,
+  routesMs: 10_000,
+}
 /** Browsers must not guess what a file is, and must not tell others which page a visitor came from. */
 const SAFE = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' }
 /** One household has a whole range of IPv6 addresses, so the range counts as one visitor. */
-export const visitorOf = (ip: string) => (ip.includes(':') && !ip.startsWith('::ffff:') ? `${ip.split('::')[0]!.split(':').slice(0, 4).join(':')}::/64` : ip)
+export const visitorOf = (ip: string) =>
+  ip.includes(':') && !ip.startsWith('::ffff:') ? `${ip.split('::')[0]!.split(':').slice(0, 4).join(':')}::/64` : ip
 const MAX_UNITS = 1_000n * 10_000_000n
 export const ID = { type: 'object', required: ['id'], properties: { id: { type: 'string', format: 'uuid' } } } as const
 
@@ -64,13 +111,28 @@ export async function buildServer(o: ServerOptions) {
   const { store } = o
   const limits = { ...LIMITS, ...o.limits }
   // Without a time limit, a visitor could hold a connection open for ever by sending a request very slowly.
-  const app = Fastify({ trustProxy: o.trustProxy ?? false, bodyLimit: 4_096, requestTimeout: 30_000, forceCloseConnections: true, ajv: { customOptions: { removeAdditional: false, coerceTypes: false } } })
-  await app.register(swagger, { openapi: { info: { title: 'Halley', version: '0.1.0', description: 'One dollar, in permanent orbit around Stellar. If it stops, you know exactly where. Test network only.' } } })
+  const app = Fastify({
+    trustProxy: o.trustProxy ?? false,
+    bodyLimit: 4_096,
+    requestTimeout: 30_000,
+    forceCloseConnections: true,
+    ajv: { customOptions: { removeAdditional: false, coerceTypes: false } },
+  })
+  await app.register(swagger, {
+    openapi: {
+      info: {
+        title: 'Halley',
+        version: '0.1.0',
+        description: 'One dollar, in permanent orbit around Stellar. If it stops, you know exactly where. Test network only.',
+      },
+    },
+  })
 
   app.addHook('onRequest', async (_request, reply) => void reply.headers(SAFE))
   // The website's files were made small when it was built. Long answers are made small here.
   app.addHook('onSend', async (request, reply, payload) => {
-    if (typeof payload !== 'string' || payload.length < 4_096 || !/\bgzip\b/.test(String(request.headers['accept-encoding']))) return payload
+    if (typeof payload !== 'string' || payload.length < 4_096 || !/\bgzip\b/.test(String(request.headers['accept-encoding'])))
+      return payload
     reply.header('content-encoding', 'gzip').header('vary', 'accept-encoding').removeHeader('content-length')
     return promisify(gzip)(payload)
   })
@@ -78,7 +140,8 @@ export async function buildServer(o: ServerOptions) {
   app.setErrorHandler((error: Error & { statusCode?: number; validation?: unknown }, _request, reply) => {
     if (error instanceof Conflict) return refuse(reply, 409, error.code, error.message)
     if (error instanceof LimitReached) return refuse(reply, 429, 'SESSION_USED_UP', error.message)
-    if (error.statusCode && error.statusCode < 500) return refuse(reply, error.statusCode, error.validation ? 'BAD_REQUEST' : 'REFUSED', error.message)
+    if (error.statusCode && error.statusCode < 500)
+      return refuse(reply, error.statusCode, error.validation ? 'BAD_REQUEST' : 'REFUSED', error.message)
     console.error(error)
     return refuse(reply, 500, 'INTERNAL', 'something went wrong on our side')
   })
@@ -104,11 +167,23 @@ export async function buildServer(o: ServerOptions) {
 
   app.get('/v1/openapi.json', { schema: { hide: true } }, async () => app.swagger())
 
-  app.get('/v1/status', { schema: { summary: 'Is the dollar home, travelling or stopped?' } }, shared(limits.statusMs, () => statusOf(o)))
-  app.get('/v1/addresses', { schema: { summary: 'The contracts this copy uses on the test network, and the key it signs receipts with' } }, (_request, reply) => {
-    return o.addresses() ?? refuse(reply, 503, 'SETTING_UP', 'this copy is still making its own test pools')
-  })
-  app.get('/v1/mirror', { schema: { summary: 'What would happen to a real dollar right now? Read-only: nothing is ever sent.' } }, shared(limits.mirrorMs, () => mirrorOf(o)))
+  app.get(
+    '/v1/status',
+    { schema: { summary: 'Is the dollar home, travelling or stopped?' } },
+    shared(limits.statusMs, () => statusOf(o)),
+  )
+  app.get(
+    '/v1/addresses',
+    { schema: { summary: 'The contracts this copy uses on the test network, and the key it signs receipts with' } },
+    (_request, reply) => {
+      return o.addresses() ?? refuse(reply, 503, 'SETTING_UP', 'this copy is still making its own test pools')
+    },
+  )
+  app.get(
+    '/v1/mirror',
+    { schema: { summary: 'What would happen to a real dollar right now? Read-only: nothing is ever sent.' } },
+    shared(limits.mirrorMs, () => mirrorOf(o)),
+  )
 
   app.post<{ Body: CapacityQuestion }>(
     '/v1/capacity',
@@ -123,7 +198,9 @@ export async function buildServer(o: ServerOptions) {
             network: { type: 'string', enum: ['mainnet', 'testnet'] },
             from: { type: 'string', enum: ['USDC', 'EURC', 'XLM', 'ODUSD', 'ODEUR'] },
             to: { type: 'string', enum: ['USDC', 'EURC', 'XLM', 'ODUSD', 'ODEUR'] },
-            ...Object.fromEntries(['amount', 'receive', 'atLeast'].map(name => [name, { type: 'string', pattern: '^[0-9]{1,10}(\\.[0-9]{1,7})?$' }])),
+            ...Object.fromEntries(
+              ['amount', 'receive', 'atLeast'].map(name => [name, { type: 'string', pattern: '^[0-9]{1,10}(\\.[0-9]{1,7})?$' }]),
+            ),
             maxLossBps: { type: 'integer', minimum: 1, maximum: 300 },
           },
         },
@@ -143,14 +220,24 @@ export async function buildServer(o: ServerOptions) {
         return refuse(reply, 400, 'BAD_AMOUNT', 'that is not an amount we can use')
       }
       if (question.atLeast && !question.amount) return refuse(reply, 400, 'BAD_AMOUNT', 'a minimum needs an amount to go with it')
-      if (network === 'testnet' && !o.addresses()) return refuse(reply, 503, 'SETTING_UP', 'this copy is still making its own test pools. Try again in a minute')
-      const key = JSON.stringify([network, from, to, maxLossBps ?? null, amounts.amount ?? null, amounts.receive ?? null, amounts.atLeast ?? null])
+      if (network === 'testnet' && !o.addresses())
+        return refuse(reply, 503, 'SETTING_UP', 'this copy is still making its own test pools. Try again in a minute')
+      const key = JSON.stringify([
+        network,
+        from,
+        to,
+        maxLossBps ?? null,
+        amounts.amount ?? null,
+        amounts.receive ?? null,
+        amounts.atLeast ?? null,
+      ])
       const recent = await store.recentCapacity<CapacityReport>(key, limits.answerSeconds)
       if (recent) return { id: recent.id, digest: recent.digest, report: recent.body }
       // The same question asked twice at once is worked out once.
       let work = measuring.get(key)
       if (!work) {
-        if (measured >= limits.freshAnswersPerHour) return refuse(reply, 503, 'BUSY', 'we have asked the network a lot this hour, please try again later')
+        if (measured >= limits.freshAnswersPerHour)
+          return refuse(reply, 503, 'BUSY', 'we have asked the network a lot this hour, please try again later')
         measured++
         work = (async () => {
           const report = await o.measure!(network, from, to, question, maxLossBps)
@@ -169,10 +256,16 @@ export async function buildServer(o: ServerOptions) {
     },
   )
 
-  app.get<{ Params: { id: string } }>('/v1/capacity/:id', { schema: { summary: 'An answer given earlier', params: ID } }, async (request, reply) => {
-    const found = await store.capacity<CapacityReport>(request.params.id)
-    return found ? { id: found.id, digest: found.digest, report: found.body } : refuse(reply, 404, 'NO_SUCH_ANSWER', 'there is no such answer')
-  })
+  app.get<{ Params: { id: string } }>(
+    '/v1/capacity/:id',
+    { schema: { summary: 'An answer given earlier', params: ID } },
+    async (request, reply) => {
+      const found = await store.capacity<CapacityReport>(request.params.id)
+      return found
+        ? { id: found.id, digest: found.digest, report: found.body }
+        : refuse(reply, 404, 'NO_SUCH_ANSWER', 'there is no such answer')
+    },
+  )
 
   // The records never change while we run, so each is read once and each question about one is worked out once.
   const records = new Map<Name, Promise<Sealed>>()
@@ -181,20 +274,47 @@ export async function buildServer(o: ServerOptions) {
   const DATASET = { type: 'string', enum: NAMES }
 
   app.get('/v1/datasets', { schema: { summary: 'The recorded incidents, where they came from and what they leave out' } }, async () => ({
-    datasets: await Promise.all(NAMES.map(async name => {
-      const { digest, data } = await record(name)
-      return { name, title: data.title, digest, source: data.source, coverage: data.coverage, notes: data.notes, facts: data.facts.length, losses: data.losses.length, ledgers: { first: data.ledgers[0]![0], last: data.ledgers.at(-1)![0], count: data.ledgers.length } }
-    })),
+    datasets: await Promise.all(
+      NAMES.map(async name => {
+        const { digest, data } = await record(name)
+        return {
+          name,
+          title: data.title,
+          digest,
+          source: data.source,
+          coverage: data.coverage,
+          notes: data.notes,
+          facts: data.facts.length,
+          losses: data.losses.length,
+          ledgers: { first: data.ledgers[0]![0], last: data.ledgers.at(-1)![0], count: data.ledgers.length },
+        }
+      }),
+    ),
   }))
 
-  app.get<{ Params: { name: Name } }>('/v1/datasets/:name', { schema: { summary: 'One whole record, so that you can check it or replay it yourself', params: { type: 'object', required: ['name'], properties: { name: DATASET } } } }, request => record(request.params.name))
+  app.get<{ Params: { name: Name } }>(
+    '/v1/datasets/:name',
+    {
+      schema: {
+        summary: 'One whole record, so that you can check it or replay it yourself',
+        params: { type: 'object', required: ['name'], properties: { name: DATASET } },
+      },
+    },
+    request => record(request.params.name),
+  )
 
   app.post<{ Body: { dataset: Name; delay?: number } }>(
     '/v1/replays',
     {
       schema: {
-        summary: 'Plays an incident back and says what each rule would have said, and when. The same question always gives the same answer.',
-        body: { type: 'object', required: ['dataset'], additionalProperties: false, properties: { dataset: DATASET, delay: { type: 'integer', enum: [0, 5, 30, 60, 300], default: 5 } } },
+        summary:
+          'Plays an incident back and says what each rule would have said, and when. The same question always gives the same answer.',
+        body: {
+          type: 'object',
+          required: ['dataset'],
+          additionalProperties: false,
+          properties: { dataset: DATASET, delay: { type: 'integer', enum: [0, 5, 30, 60, 300], default: 5 } },
+        },
       },
     },
     async request => {
@@ -202,46 +322,79 @@ export async function buildServer(o: ServerOptions) {
       const sealed = await record(dataset)
       const key = `${dataset} ${delay}`
       if (!replays.has(key)) replays.set(key, replay(sealed, { delay }))
-      return { replay: await replays.get(key), scenarios: scenarios(sealed), losses: sealed.data.losses.map(({ at, what, usdc, xlm }) => ({ at, what, usdc, xlm })) }
+      return {
+        replay: await replays.get(key),
+        scenarios: scenarios(sealed),
+        losses: sealed.data.losses.map(({ at, what, usdc, xlm }) => ({ at, what, usdc, xlm })),
+      }
     },
   )
 
-  app.post('/v1/sessions', { schema: { summary: 'Get a short-lived pass to start laps. No account or wallet.' } }, async (request, reply) => {
-    const seen = (visits.get(visitorOf(request.ip)) ?? 0) + 1
-    if (seen > limits.sessionsPerHour) return refuse(reply, 429, 'TOO_MANY_SESSIONS', 'too many sessions from here this hour')
-    visits.set(visitorOf(request.ip), seen)
-    const token = randomBytes(24).toString('base64url')
-    await store.createSession(randomUUID(), token, limits.lapsPerSession, limits.sessionMinutes)
-    return reply.code(201).send({ token, laps: limits.lapsPerSession, minutes: limits.sessionMinutes })
-  })
+  app.post(
+    '/v1/sessions',
+    { schema: { summary: 'Get a short-lived pass to start laps. No account or wallet.' } },
+    async (request, reply) => {
+      const seen = (visits.get(visitorOf(request.ip)) ?? 0) + 1
+      if (seen > limits.sessionsPerHour) return refuse(reply, 429, 'TOO_MANY_SESSIONS', 'too many sessions from here this hour')
+      visits.set(visitorOf(request.ip), seen)
+      const token = randomBytes(24).toString('base64url')
+      await store.createSession(randomUUID(), token, limits.lapsPerSession, limits.sessionMinutes)
+      return reply.code(201).send({ token, laps: limits.lapsPerSession, minutes: limits.sessionMinutes })
+    },
+  )
 
   // Each request here can make us ask the network or the payment service, so they are counted too.
   const maySell = (request: FastifyRequest, reply: FastifyReply) => {
     if (!o.shop) return void refuse(reply, 503, 'BUSY', 'the shop is closed here')
     const seen = (purchases.get(visitorOf(request.ip)) ?? 0) + 1
     purchases.set(visitorOf(request.ip), seen)
-    return seen > limits.purchasesPerHour ? void refuse(reply, 429, 'TOO_MANY_PURCHASES', 'too many requests to the shop from here this hour') : o.shop
+    return seen > limits.purchasesPerHour
+      ? void refuse(reply, 429, 'TOO_MANY_PURCHASES', 'too many requests to the shop from here this hour')
+      : o.shop
   }
   app.get('/v1/paid', { schema: { summary: 'What programs can buy here with test USDC, and how' } }, async (_request, reply) => {
     if (!o.shop) return refuse(reply, 503, 'BUSY', 'the shop is closed here')
     const { payTo } = o.shop.reports.terms
     const price = (atoms: bigint) => formatUnits(atoms, 7)
     return {
-      network: 'stellar:testnet', coin: USDC.contract, paidTo: payTo,
+      network: 'stellar:testnet',
+      coin: USDC.contract,
+      paidTo: payTo,
       sells: [
         { what: 'A signed capacity report', at: 'POST /v1/paid/reports', with: 'x402', price: price(REPORT_PRICE) },
         { what: 'One live look at the real network', at: 'GET /v1/paid/looks', with: 'MPP charge', price: price(LOOK_ONCE) },
-        { what: 'Live looks on a tab', at: 'GET /v1/paid/looks/{channel}', with: 'MPP channel', price: price(LOOK_ON_TAB), channel: { code: CHANNEL_CODE, to: payTo, leastWaitInLedgers: WAIT } },
+        {
+          what: 'Live looks on a tab',
+          at: 'GET /v1/paid/looks/{channel}',
+          with: 'MPP channel',
+          price: price(LOOK_ON_TAB),
+          channel: { code: CHANNEL_CODE, to: payTo, leastWaitInLedgers: WAIT },
+        },
       ],
     }
   })
   app.post<{ Body: { order: string; report: string } }>(
     '/v1/paid/reports',
-    { schema: { summary: 'Buy a signed copy of a capacity report over x402. Choose your own order number, and ask again with it if an answer gets lost: it is charged once.', body: { type: 'object', required: ['order', 'report'], additionalProperties: false, properties: { order: { type: 'string', format: 'uuid' }, report: { type: 'string', format: 'uuid' } } } } },
+    {
+      schema: {
+        summary:
+          'Buy a signed copy of a capacity report over x402. Choose your own order number, and ask again with it if an answer gets lost: it is charged once.',
+        body: {
+          type: 'object',
+          required: ['order', 'report'],
+          additionalProperties: false,
+          properties: { order: { type: 'string', format: 'uuid' }, report: { type: 'string', format: 'uuid' } },
+        },
+      },
+    },
     async (request, reply) => {
       const shop = maySell(request, reply)
       if (!shop) return reply
-      const { status, headers, body } = await shop.reports.sell({ ...request.body, url: `${request.protocol}://${request.host}${request.url}`, payment: request.headers['payment-signature'] as string | undefined })
+      const { status, headers, body } = await shop.reports.sell({
+        ...request.body,
+        url: `${request.protocol}://${request.host}${request.url}`,
+        payment: request.headers['payment-signature'] as string | undefined,
+      })
       return reply.code(status).headers(headers).send(body)
     },
   )
@@ -251,50 +404,107 @@ export async function buildServer(o: ServerOptions) {
     if (!shop) return reply
     try {
       const { authorization } = request.headers
-      const answer = await work(shop.looks, new Request(`${request.protocol}://${request.host}${request.url}`, authorization ? { headers: { authorization } } : {}))
+      const answer = await work(
+        shop.looks,
+        new Request(`${request.protocol}://${request.host}${request.url}`, authorization ? { headers: { authorization } } : {}),
+      )
       if (!answer) return refuse(reply, 503, 'NOTHING_TO_SELL', 'there is no live look right now, and nothing was charged')
-      return reply.code(answer.status).headers(Object.fromEntries(answer.headers)).send(await answer.text())
+      return reply
+        .code(answer.status)
+        .headers(Object.fromEntries(answer.headers))
+        .send(await answer.text())
     } catch (error) {
       if (error instanceof Refused) return refuse(reply, 400, 'NOT_OUR_CHANNEL', error.message)
       throw error
     }
   }
-  app.get('/v1/paid/looks', { schema: { summary: 'Buy one live look at the real network over MPP' } }, (request, reply) => sell(request, reply, (looks, asked) => looks.once(asked)))
+  app.get('/v1/paid/looks', { schema: { summary: 'Buy one live look at the real network over MPP' } }, (request, reply) =>
+    sell(request, reply, (looks, asked) => looks.once(asked)),
+  )
   const CHANNEL = { type: 'object', required: ['channel'], properties: { channel: { type: 'string', pattern: '^C[A-Z2-7]{55}$' } } }
-  app.get<{ Params: { channel: string } }>('/v1/paid/looks/:channel', { schema: { summary: 'Take one live look on your own tab, a Stellar payment channel', params: CHANNEL } }, (request, reply) => sell(request, reply, (looks, asked) => looks.onTab(asked, request.params.channel)))
-  app.get<{ Params: { channel: string } }>('/v1/paid/tabs/:channel', { schema: { summary: 'What has been promised on a tab, and whether it is closed', params: CHANNEL } }, async (request, reply) => (o.shop ? o.shop.looks.state(request.params.channel) : refuse(reply, 503, 'BUSY', 'the shop is closed here')))
+  app.get<{ Params: { channel: string } }>(
+    '/v1/paid/looks/:channel',
+    { schema: { summary: 'Take one live look on your own tab, a Stellar payment channel', params: CHANNEL } },
+    (request, reply) => sell(request, reply, (looks, asked) => looks.onTab(asked, request.params.channel)),
+  )
+  app.get<{ Params: { channel: string } }>(
+    '/v1/paid/tabs/:channel',
+    { schema: { summary: 'What has been promised on a tab, and whether it is closed', params: CHANNEL } },
+    async (request, reply) => (o.shop ? o.shop.looks.state(request.params.channel) : refuse(reply, 503, 'BUSY', 'the shop is closed here')),
+  )
 
-  app.get('/v1/routes', { schema: { summary: 'How every route has done lately, whoever ran it' } }, shared(limits.routesMs, async () => {
-    const ran = await store.history(20)
-    const names = [['R01', 'One lap through our own pools'], ...JOURNEYS.map(j => [j.id, j.name]), ['R10', 'Full Orbit']]
-    return {
-      routes: names.map(([route, name]) => {
-        const runs = ran.filter(r => r.route === route)
-        const good = runs.filter(r => r.state === 'COMPLETED')
-        const times = good.map(r => r.seconds).sort((a, b) => a - b)
-        return { route, name, tried: runs.length, completed: good.length, seconds: times[Math.floor(times.length / 2)] ?? null, lastCompleted: good[0]?.created_at.toISOString() ?? null, runs: runs.map(r => ({ id: r.id, state: r.state, at: r.created_at.toISOString(), seconds: r.seconds })) } as RouteHistory
-      }),
-    }
-  }))
+  app.get(
+    '/v1/routes',
+    { schema: { summary: 'How every route has done lately, whoever ran it' } },
+    shared(limits.routesMs, async () => {
+      const ran = await store.history(20)
+      const names = [['R01', 'One lap through our own pools'], ...JOURNEYS.map(j => [j.id, j.name]), ['R10', 'Full Orbit']]
+      return {
+        routes: names.map(([route, name]) => {
+          const runs = ran.filter(r => r.route === route)
+          const good = runs.filter(r => r.state === 'COMPLETED')
+          const times = good.map(r => r.seconds).sort((a, b) => a - b)
+          return {
+            route,
+            name,
+            tried: runs.length,
+            completed: good.length,
+            seconds: times[Math.floor(times.length / 2)] ?? null,
+            lastCompleted: good[0]?.created_at.toISOString() ?? null,
+            runs: runs.map(r => ({ id: r.id, state: r.state, at: r.created_at.toISOString(), seconds: r.seconds })),
+          } as RouteHistory
+        }),
+      }
+    }),
+  )
 
   const journeys = JOURNEYS.map(j => j.id)
-  app.get('/v1/journeys', { schema: { summary: 'The trips through real apps, step by step' } }, async () => ({ journeys: JOURNEYS.map(journeyInfo) }))
-
-  app.get('/v1/crossings', { schema: { summary: 'Every dollar that crossed to another network, and whether it has arrived' } }, async () => ({
-    crossings: (await store.crossings('all')).toReversed().slice(0, 100).map(c => ({ run: c.run_id, direction: c.direction, amount: formatUnits(BigInt(c.amount), 7), recipient: c.recipient, state: c.state, left: c.source_tx, arrived: c.delivered_tx, at: c.created_at.toISOString() }) satisfies Crossing),
+  app.get('/v1/journeys', { schema: { summary: 'The trips through real apps, step by step' } }, async () => ({
+    journeys: JOURNEYS.map(journeyInfo),
   }))
+
+  app.get(
+    '/v1/crossings',
+    { schema: { summary: 'Every dollar that crossed to another network, and whether it has arrived' } },
+    async () => ({
+      crossings: (await store.crossings('all'))
+        .toReversed()
+        .slice(0, 100)
+        .map(
+          c =>
+            ({
+              run: c.run_id,
+              direction: c.direction,
+              amount: formatUnits(BigInt(c.amount), 7),
+              recipient: c.recipient,
+              state: c.state,
+              left: c.source_tx,
+              arrived: c.delivered_tx,
+              at: c.created_at.toISOString(),
+            }) satisfies Crossing,
+        ),
+    }),
+  )
 
   app.post<{ Body: { route: string; amount?: string } }>(
     '/v1/runs',
     {
       schema: {
-        summary: 'Send a test dollar round (R01), through one real app (R02 to R09), or through all of them (R10). Repeating the same Idempotency-Key gives back the same lap.',
-        headers: { type: 'object', required: ['idempotency-key'], properties: { 'idempotency-key': { type: 'string', minLength: 8, maxLength: 100 } } },
+        summary:
+          'Send a test dollar round (R01), through one real app (R02 to R09), or through all of them (R10). Repeating the same Idempotency-Key gives back the same lap.',
+        headers: {
+          type: 'object',
+          required: ['idempotency-key'],
+          properties: { 'idempotency-key': { type: 'string', minLength: 8, maxLength: 100 } },
+        },
         body: {
           type: 'object',
           required: ['route'],
           additionalProperties: false,
-          properties: { route: { type: 'string', enum: ['R01', ...journeys, 'R10'] }, amount: { type: 'string', pattern: '^[0-9]{1,4}(\\.[0-9]{1,7})?$' } },
+          properties: {
+            route: { type: 'string', enum: ['R01', ...journeys, 'R10'] },
+            amount: { type: 'string', pattern: '^[0-9]{1,4}(\\.[0-9]{1,7})?$' },
+          },
         },
       },
     },
@@ -303,22 +513,35 @@ export async function buildServer(o: ServerOptions) {
       if (!session) return refuse(reply, 401, 'NO_SESSION', 'start a session first')
       const { route } = request.body
       const start = async (params: Record<string, string>, steps: string[]) => {
-        const made = await store.createRun(randomUUID(), { network: 'testnet', actor: session.id, idempotencyKey: request.headers['idempotency-key'] as string, route, params, steps }, session.id)
+        const made = await store.createRun(
+          randomUUID(),
+          { network: 'testnet', actor: session.id, idempotencyKey: request.headers['idempotency-key'] as string, route, params, steps },
+          session.id,
+        )
         o.wake()
         return reply.code(made.created ? 202 : 200).send(made)
       }
       if (route === 'R10') {
         if (request.body.amount) return refuse(reply, 400, 'BAD_AMOUNT', 'a Full Orbit always starts with one dollar')
-        if ((await store.runsWaiting(['R10'])) >= limits.orbitsWaiting || (await store.runsToday(['R10'])) >= limits.orbitsPerDay) return refuse(reply, 503, 'BUSY', 'too many Full Orbits are waiting, please try again later')
-        return start({}, LEGS.map(l => l.id))
+        if ((await store.runsWaiting(['R10'])) >= limits.orbitsWaiting || (await store.runsToday(['R10'])) >= limits.orbitsPerDay)
+          return refuse(reply, 503, 'BUSY', 'too many Full Orbits are waiting, please try again later')
+        return start(
+          {},
+          LEGS.map(l => l.id),
+        )
       }
       const journey = JOURNEYS.find(j => j.id === route)
       if (journey) {
         if (request.body.amount) return refuse(reply, 400, 'BAD_AMOUNT', 'this trip has its own fixed amounts')
-        if ((await store.runsWaiting(journeys)) >= limits.journeysWaiting || (await store.runsToday(journeys)) >= limits.journeysPerDay) return refuse(reply, 503, 'BUSY', 'too many trips are waiting, please try again later')
-        return start({}, journey.steps.map(s => s.name))
+        if ((await store.runsWaiting(journeys)) >= limits.journeysWaiting || (await store.runsToday(journeys)) >= limits.journeysPerDay)
+          return refuse(reply, 503, 'BUSY', 'too many trips are waiting, please try again later')
+        return start(
+          {},
+          journey.steps.map(s => s.name),
+        )
       }
-      if (await store.held('R01')) return refuse(reply, 503, 'ON_HOLD', 'money did not add up in an earlier lap, so no lap leaves until a person has looked')
+      if (await store.held('R01'))
+        return refuse(reply, 503, 'ON_HOLD', 'money did not add up in an earlier lap, so no lap leaves until a person has looked')
       let atoms: bigint
       try {
         atoms = parseUnits(request.body.amount ?? '1', 7)
@@ -326,114 +549,165 @@ export async function buildServer(o: ServerOptions) {
         return refuse(reply, 400, 'BAD_AMOUNT', 'that is not an amount we can use')
       }
       if (atoms < 10_000n || atoms > MAX_UNITS) return refuse(reply, 400, 'BAD_AMOUNT', 'choose an amount from 0.001 to 1000')
-      if ((await store.runsWaiting(['R01'])) >= limits.waiting || (await store.runsToday(['R01'])) >= limits.lapsPerDay) return refuse(reply, 503, 'BUSY', 'too many laps are waiting, please try again soon')
+      if ((await store.runsWaiting(['R01'])) >= limits.waiting || (await store.runsToday(['R01'])) >= limits.lapsPerDay)
+        return refuse(reply, 503, 'BUSY', 'too many laps are waiting, please try again soon')
       return start({ atoms: atoms.toString() }, R01_STEPS)
     },
   )
 
-  app.get('/v1/scenarios', { schema: { summary: 'The things we can break on purpose, and what should happen each time' } }, async () => ({ scenarios: SCENARIOS.map(infoOf) }))
+  app.get('/v1/scenarios', { schema: { summary: 'The things we can break on purpose, and what should happen each time' } }, async () => ({
+    scenarios: SCENARIOS.map(infoOf),
+  }))
 
   app.post<{ Body: { scenario: string } }>(
     '/v1/experiments',
     {
       schema: {
-        summary: 'Break something on purpose, on test contracts made just for this. Takes a few minutes. Repeating the same Idempotency-Key gives back the same experiment.',
-        headers: { type: 'object', required: ['idempotency-key'], properties: { 'idempotency-key': { type: 'string', minLength: 8, maxLength: 100 } } },
-        body: { type: 'object', required: ['scenario'], additionalProperties: false, properties: { scenario: { type: 'string', enum: SCENARIOS.map(s => s.id) } } },
+        summary:
+          'Break something on purpose, on test contracts made just for this. Takes a few minutes. Repeating the same Idempotency-Key gives back the same experiment.',
+        headers: {
+          type: 'object',
+          required: ['idempotency-key'],
+          properties: { 'idempotency-key': { type: 'string', minLength: 8, maxLength: 100 } },
+        },
+        body: {
+          type: 'object',
+          required: ['scenario'],
+          additionalProperties: false,
+          properties: { scenario: { type: 'string', enum: SCENARIOS.map(s => s.id) } },
+        },
       },
     },
     async (request, reply) => {
       const session = await sessionOf(request.headers.authorization)
       if (!session) return refuse(reply, 401, 'NO_SESSION', 'start a session first')
       const { waiting, today } = await store.experimentCounts()
-      if (waiting >= limits.experimentsWaiting || today >= limits.experimentsPerDay) return refuse(reply, 503, 'BUSY', 'too many experiments are waiting, please try again later')
-      const made = await store.createExperiment(randomUUID(), session.id, request.headers['idempotency-key'] as string, request.body.scenario)
+      if (waiting >= limits.experimentsWaiting || today >= limits.experimentsPerDay)
+        return refuse(reply, 503, 'BUSY', 'too many experiments are waiting, please try again later')
+      const made = await store.createExperiment(
+        randomUUID(),
+        session.id,
+        request.headers['idempotency-key'] as string,
+        request.body.scenario,
+      )
       o.wake()
       return reply.code(made.created ? 202 : 200).send(made)
     },
   )
 
-  app.get<{ Params: { id: string } }>('/v1/experiments/:id', { schema: { summary: 'What has happened so far, and what it showed', params: ID } }, async (request, reply) => {
-    const found = await store.experiment(request.params.id)
-    if (!found) return refuse(reply, 404, 'NO_SUCH_EXPERIMENT', 'there is no such experiment')
-    const { id, scenario, state, created_at, timeline, report } = found
-    return { id, scenario, state, createdAt: created_at.toISOString(), timeline, report } as Experiment
-  })
+  app.get<{ Params: { id: string } }>(
+    '/v1/experiments/:id',
+    { schema: { summary: 'What has happened so far, and what it showed', params: ID } },
+    async (request, reply) => {
+      const found = await store.experiment(request.params.id)
+      if (!found) return refuse(reply, 404, 'NO_SUCH_EXPERIMENT', 'there is no such experiment')
+      const { id, scenario, state, created_at, timeline, report } = found
+      return { id, scenario, state, createdAt: created_at.toISOString(), timeline, report } as Experiment
+    },
+  )
 
-  app.get<{ Params: { id: string } }>('/v1/experiments/:id/evidence', { schema: { summary: 'The signed files of a finished experiment', params: ID } }, async (request, reply) => {
-    return (await store.experiment(request.params.id))?.bundle ?? refuse(reply, 404, 'NO_EVIDENCE', 'this experiment has no evidence yet')
-  })
+  app.get<{ Params: { id: string } }>(
+    '/v1/experiments/:id/evidence',
+    { schema: { summary: 'The signed files of a finished experiment', params: ID } },
+    async (request, reply) => {
+      return (await store.experiment(request.params.id))?.bundle ?? refuse(reply, 404, 'NO_EVIDENCE', 'this experiment has no evidence yet')
+    },
+  )
 
   if (o.alerts) alertRoutes(app, { ...o.alerts, store, limits, refuse, sessionOf })
   operationsRoutes(app, o)
   evidenceRoutes(app, store, refuse, o.evidence ? new Recorded(o.evidence) : undefined)
   planRoutes(app, { store, limits, refuse, sessionOf, record, wake: o.wake })
 
-  app.get<{ Params: { id: string } }>('/v1/runs/:id', { schema: { summary: 'Where one lap is now', params: ID } }, async (request, reply) => {
-    const run = await store.run(request.params.id)
-    return run ? view(run, run.steps) : refuse(reply, 404, 'NO_SUCH_RUN', 'there is no such lap')
-  })
+  app.get<{ Params: { id: string } }>(
+    '/v1/runs/:id',
+    { schema: { summary: 'Where one lap is now', params: ID } },
+    async (request, reply) => {
+      const run = await store.run(request.params.id)
+      return run ? view(run, run.steps) : refuse(reply, 404, 'NO_SUCH_RUN', 'there is no such lap')
+    },
+  )
 
-  app.post<{ Params: { id: string } }>('/v1/runs/:id/cancel', { schema: { summary: 'Stop your own lap or trip before it starts. A Full Orbit starts nothing more, and finishes what is on its way.', params: ID } }, async (request, reply) => {
-    const session = await sessionOf(request.headers.authorization)
-    if (!session) return refuse(reply, 401, 'NO_SESSION', 'start a session first')
-    const what = await store.cancelRun(request.params.id, session.id)
-    return what ? { cancelled: what } : refuse(reply, 409, 'TOO_LATE', 'this is not yours, or it is already on its way, and a dollar is never dropped half way')
-  })
+  app.post<{ Params: { id: string } }>(
+    '/v1/runs/:id/cancel',
+    {
+      schema: {
+        summary: 'Stop your own lap or trip before it starts. A Full Orbit starts nothing more, and finishes what is on its way.',
+        params: ID,
+      },
+    },
+    async (request, reply) => {
+      const session = await sessionOf(request.headers.authorization)
+      if (!session) return refuse(reply, 401, 'NO_SESSION', 'start a session first')
+      const what = await store.cancelRun(request.params.id, session.id)
+      return what
+        ? { cancelled: what }
+        : refuse(reply, 409, 'TOO_LATE', 'this is not yours, or it is already on its way, and a dollar is never dropped half way')
+    },
+  )
 
-  app.get<{ Params: { id: string } }>('/v1/runs/:id/receipt', { schema: { summary: 'The signed receipt, as a set of files', params: ID } }, async (request, reply) => {
-    return (await store.bundle(request.params.id)) ?? refuse(reply, 404, 'NO_RECEIPT', 'this lap has no receipt yet')
-  })
+  app.get<{ Params: { id: string } }>(
+    '/v1/runs/:id/receipt',
+    { schema: { summary: 'The signed receipt, as a set of files', params: ID } },
+    async (request, reply) => {
+      return (await store.bundle(request.params.id)) ?? refuse(reply, 404, 'NO_RECEIPT', 'this lap has no receipt yet')
+    },
+  )
 
   const watching = new Map<string, number>()
-  app.get<{ Params: { id: string } }>('/v1/runs/:id/events', { schema: { summary: 'Live events. Send Last-Event-ID to continue where you left off.', params: ID } }, async (request, reply) => {
-    const { id } = request.params
-    if (!(await store.run(id))) return refuse(reply, 404, 'NO_SUCH_RUN', 'there is no such lap')
-    if (reply.raw.destroyed) return reply.hijack() // the visitor left while we were looking
-    const visitor = visitorOf(request.ip)
-    const open = watching.get(visitor) ?? 0
-    if (open >= limits.streamsPerVisitor || [...watching.values()].reduce((sum, n) => sum + n, 0) >= limits.streams) return refuse(reply, 503, 'TOO_MANY_STREAMS', 'too many live pages are open, please close one or try again soon')
-    watching.set(visitor, open + 1)
-    const asked = Number(request.headers['last-event-id'] ?? -1)
-    let last = Number.isSafeInteger(asked) && asked >= -1 ? asked : -1
-    reply.hijack()
-    const out = reply.raw
-    out.writeHead(200, { ...SAFE, 'content-type': 'text/event-stream', 'cache-control': 'no-store', 'x-accel-buffering': 'no' })
+  app.get<{ Params: { id: string } }>(
+    '/v1/runs/:id/events',
+    { schema: { summary: 'Live events. Send Last-Event-ID to continue where you left off.', params: ID } },
+    async (request, reply) => {
+      const { id } = request.params
+      if (!(await store.run(id))) return refuse(reply, 404, 'NO_SUCH_RUN', 'there is no such lap')
+      if (reply.raw.destroyed) return reply.hijack() // the visitor left while we were looking
+      const visitor = visitorOf(request.ip)
+      const open = watching.get(visitor) ?? 0
+      if (open >= limits.streamsPerVisitor || [...watching.values()].reduce((sum, n) => sum + n, 0) >= limits.streams)
+        return refuse(reply, 503, 'TOO_MANY_STREAMS', 'too many live pages are open, please close one or try again soon')
+      watching.set(visitor, open + 1)
+      const asked = Number(request.headers['last-event-id'] ?? -1)
+      let last = Number.isSafeInteger(asked) && asked >= -1 ? asked : -1
+      reply.hijack()
+      const out = reply.raw
+      out.writeHead(200, { ...SAFE, 'content-type': 'text/event-stream', 'cache-control': 'no-store', 'x-accel-buffering': 'no' })
 
-    let again = true
-    let sending = false
-    const send = async () => {
-      again = true
-      if (sending) return
-      sending = true
-      try {
-        while (again && !out.writableEnded) {
-          again = false
-          for (const event of (await store.events(id, last)) as RunEvent[]) {
-            last = event.seq
-            out.write(`id: ${event.seq}\nevent: ${event.kind}\ndata: ${JSON.stringify(event)}\n\n`)
+      let again = true
+      let sending = false
+      const send = async () => {
+        again = true
+        if (sending) return
+        sending = true
+        try {
+          while (again && !out.writableEnded) {
+            again = false
+            for (const event of (await store.events(id, last)) as RunEvent[]) {
+              last = event.seq
+              out.write(`id: ${event.seq}\nevent: ${event.kind}\ndata: ${JSON.stringify(event)}\n\n`)
+            }
+            // The final state can arrive before the last events are read, so check after sending.
+            if (!again && FINISHED.includes((await store.run(id))!.state) && !(await store.events(id, last)).length) out.end()
           }
-          // The final state can arrive before the last events are read, so check after sending.
-          if (!again && FINISHED.includes((await store.run(id))!.state) && !(await store.events(id, last)).length) out.end()
+        } catch (error) {
+          console.error(error)
+          out.end() // the visitor's client reconnects from the last event it saw
+        } finally {
+          sending = false
         }
-      } catch (error) {
-        console.error(error)
-        out.end() // the visitor's client reconnects from the last event it saw
-      } finally {
-        sending = false
       }
-    }
-    const beat = setInterval(() => out.write(': still here\n\n'), 15_000)
-    store.changes.on(id, send)
-    out.on('close', () => {
-      clearInterval(beat)
-      store.changes.off(id, send)
-      const left = watching.get(visitor)! - 1
-      if (left) watching.set(visitor, left)
-      else watching.delete(visitor)
-    })
-    await send()
-  })
+      const beat = setInterval(() => out.write(': still here\n\n'), 15_000)
+      store.changes.on(id, send)
+      out.on('close', () => {
+        clearInterval(beat)
+        store.changes.off(id, send)
+        const left = watching.get(visitor)! - 1
+        if (left) watching.set(visitor, left)
+        else watching.delete(visitor)
+      })
+      await send()
+    },
+  )
 
   return app
 }

@@ -25,10 +25,36 @@ const measure: NonNullable<Parameters<typeof buildServer>[0]['measure']> = async
 beforeAll(async () => void (store = await openStore()), 60_000)
 afterAll(() => store.close())
 beforeEach(async () => {
-  await store.db.exec('truncate deliveries, seen_alerts, subscriptions, alerts, crossings, runs, steps, attempts, events, outbox, leases, sessions, observations, capacity_reports, experiments')
+  await store.db.exec(
+    'truncate deliveries, seen_alerts, subscriptions, alerts, crossings, runs, steps, attempts, events, outbox, leases, sessions, observations, capacity_reports, experiments',
+  )
   woken = measured = 0
   lab = JSON.parse(await readFile('config/testnet/manifest.json', 'utf8'))
-  app = await buildServer({ store, addresses: () => lab, settingUp: () => (lab ? null : { done: 3, of: 38, problem: null }), wake: () => woken++, readyAccounts: () => 0, everyMinutes: 5, watchSeconds: 60, measure, alerts: { key: evidence.privateKey, allow: { local: true } }, limits: { subscriptionsPerHour: 6, questionsPerHour: 12, freshAnswersPerHour: 3, lapsPerSession: 2, sessionsPerHour: 3, waiting: 3, experimentsWaiting: 2, plansWaiting: 2, streamsPerVisitor: 2, statusMs: 0, mirrorMs: 0, routesMs: 0 } })
+  app = await buildServer({
+    store,
+    addresses: () => lab,
+    settingUp: () => (lab ? null : { done: 3, of: 38, problem: null }),
+    wake: () => woken++,
+    readyAccounts: () => 0,
+    everyMinutes: 5,
+    watchSeconds: 60,
+    measure,
+    alerts: { key: evidence.privateKey, allow: { local: true } },
+    limits: {
+      subscriptionsPerHour: 6,
+      questionsPerHour: 12,
+      freshAnswersPerHour: 3,
+      lapsPerSession: 2,
+      sessionsPerHour: 3,
+      waiting: 3,
+      experimentsWaiting: 2,
+      plansWaiting: 2,
+      streamsPerVisitor: 2,
+      statusMs: 0,
+      mirrorMs: 0,
+      routesMs: 0,
+    },
+  })
 })
 afterEach(() => app.close())
 
@@ -36,7 +62,8 @@ const session = async () => (await app.inject({ method: 'POST', url: '/v1/sessio
 const start = (token: string, key: string, body: object = { route: 'R01' }) =>
   app.inject({ method: 'POST', url: '/v1/runs', headers: { authorization: `Bearer ${token}`, 'idempotency-key': key }, payload: body })
 const steps = ['out', 'home', 'refusal']
-const publicLap = (id: string, key: string) => store.createRun(id, { network: 'testnet', actor: PUBLIC_LAP, idempotencyKey: key, route: 'R01', params: { atoms: '10000000' }, steps })
+const publicLap = (id: string, key: string) =>
+  store.createRun(id, { network: 'testnet', actor: PUBLIC_LAP, idempotencyKey: key, route: 'R01', params: { atoms: '10000000' }, steps })
 const finish = async (id: string, to: 'COMPLETED' | 'PARTIAL', report: object | null) => {
   for (const state of ['VALIDATING', 'PLANNED', 'READY', 'RUNNING', 'RECONCILING', to] as const) await store.moveRun(id, state)
   if (report) await store.saveResult(id, report, { 'manifest.json': '{}' })
@@ -55,7 +82,8 @@ it('a double click starts one lap and costs one lap', async () => {
 it('refuses strangers, bad input and more laps than allowed', async () => {
   expect((await start('nonsense', 'key-00001')).statusCode).toBe(401)
   const token = await session()
-  for (const amount of ['0', '0.0001', '1001', '-1', '1e3', '01', '1.00000001', 5, null]) expect((await start(token, 'key-00002', { route: 'R01', amount })).statusCode, String(amount)).toBe(400)
+  for (const amount of ['0', '0.0001', '1001', '-1', '1e3', '01', '1.00000001', 5, null])
+    expect((await start(token, 'key-00002', { route: 'R01', amount })).statusCode, String(amount)).toBe(400)
   expect((await start(token, 'key-00002', { route: 'R01', destination: 'GABC' })).statusCode).toBe(400)
   expect((await start(token, 'key-00002', { route: 'R99' })).statusCode).toBe(400)
   expect((await start(token, 'short')).statusCode).toBe(400)
@@ -70,7 +98,12 @@ it('limits sessions per visitor and the length of the queue', async () => {
   const [a, b] = [await session(), await session()]
   await session()
   expect((await app.inject({ method: 'POST', url: '/v1/sessions' })).statusCode).toBe(429)
-  for (const [token, key] of [[a, 'key-00001'], [a, 'key-00002'], [b, 'key-00003']] as const) expect((await start(token, key)).statusCode).toBe(202)
+  for (const [token, key] of [
+    [a, 'key-00001'],
+    [a, 'key-00002'],
+    [b, 'key-00003'],
+  ] as const)
+    expect((await start(token, key)).statusCode).toBe(202)
   expect((await start(b, 'key-00004')).statusCode).toBe(503)
 })
 
@@ -112,7 +145,8 @@ it('keeps only so many live pages open for one visitor, and frees the place when
 })
 
 it('tells browsers not to guess, on every kind of answer', async () => {
-  for (const url of ['/v1/status', '/v1/nothing-here', '/v1/runs/not-an-id']) expect((await app.inject(url)).headers).toMatchObject({ 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' })
+  for (const url of ['/v1/status', '/v1/nothing-here', '/v1/runs/not-an-id'])
+    expect((await app.inject(url)).headers).toMatchObject({ 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' })
 })
 
 it('makes a long answer small for whoever can read it that way, and changes nothing in it', async () => {
@@ -136,14 +170,27 @@ it('tells an outside watchdog the truth, and reports how the laps have been runn
   await publicLap('late', 'slot-1')
   await finish('late', 'COMPLETED', { stoppedAt: null, accounting: { networkFees: '450000', principalDelta: '-100000' } })
   const report = (await app.inject('/v1/operations?hours=1')).json()
-  expect(report).toMatchObject({ laps: { started: 1, home: 1, failures: [] }, cost: { feesPerLap: '450000', lostPerLap: '100000' }, funds: null, readyAccounts: 0 })
-  for (const bad of ['hours=0', 'hours=169', 'hours=all', 'from=yesterday', `from=${new Date(Date.now() - 1_000).toISOString()}`]) expect((await app.inject(`/v1/operations?${bad}`)).statusCode, bad).toBe(400)
+  expect(report).toMatchObject({
+    laps: { started: 1, home: 1, failures: [] },
+    cost: { feesPerLap: '450000', lostPerLap: '100000' },
+    funds: null,
+    readyAccounts: 0,
+  })
+  for (const bad of ['hours=0', 'hours=169', 'hours=all', 'from=yesterday', `from=${new Date(Date.now() - 1_000).toISOString()}`])
+    expect((await app.inject(`/v1/operations?${bad}`)).statusCode, bad).toBe(400)
 })
 
 it('says that it is not ready when a transaction never gets an answer', async () => {
   await publicLap('stuck', 'slot-1')
-  for (const s of ['OBSERVED', 'QUOTED', 'SIMULATED', 'POLICY_CHECKED', 'RESERVED', 'AUTHORIZED'] as const) await store.moveStep('stuck', 0, s)
-  await store.recordAttempt('stuck', 0, { network: 'testnet', hash: 'aa', source: 'acc', generation: (await store.lease('acc', 'stuck', 60))!, validUntil: 1 })
+  for (const s of ['OBSERVED', 'QUOTED', 'SIMULATED', 'POLICY_CHECKED', 'RESERVED', 'AUTHORIZED'] as const)
+    await store.moveStep('stuck', 0, s)
+  await store.recordAttempt('stuck', 0, {
+    network: 'testnet',
+    hash: 'aa',
+    source: 'acc',
+    generation: (await store.lease('acc', 'stuck', 60))!,
+    validUntil: 1,
+  })
   expect((await app.inject('/v1/ready')).statusCode).toBe(200)
   await store.db.exec(`update events set created_at = now() - interval '6 minutes'`)
   const answer = await app.inject('/v1/ready')
@@ -188,7 +235,49 @@ it('says so while a new copy is still making its own test pools', async () => {
 
 it('publishes its own description and hides nothing behind it', async () => {
   const paths = Object.keys((await app.inject('/v1/openapi.json')).json().paths)
-  expect(paths.sort()).toEqual(['/v1/addresses', '/v1/capacity', '/v1/capacity/{id}', '/v1/comparisons', '/v1/crossings', '/v1/datasets', '/v1/datasets/{name}', '/v1/evidence', '/v1/evidence/{id}', '/v1/evidence/{id}/bundle', '/v1/experiments', '/v1/experiments/{id}', '/v1/experiments/{id}/evidence', '/v1/incidents', '/v1/journeys', '/v1/mirror', '/v1/operations', '/v1/paid', '/v1/paid/looks', '/v1/paid/looks/{channel}', '/v1/paid/reports', '/v1/paid/tabs/{channel}', '/v1/plans', '/v1/plans/{id}', '/v1/plans/{id}/approve', '/v1/plans/{id}/execute', '/v1/ready', '/v1/replays', '/v1/replays/{name}/fork', '/v1/routes', '/v1/runs', '/v1/runs/{id}', '/v1/runs/{id}/cancel', '/v1/runs/{id}/events', '/v1/runs/{id}/receipt', '/v1/scenarios', '/v1/sessions', '/v1/status', '/v1/subscriptions', '/v1/subscriptions/{id}', '/v1/subscriptions/{id}/seen'])
+  expect(paths.sort()).toEqual([
+    '/v1/addresses',
+    '/v1/capacity',
+    '/v1/capacity/{id}',
+    '/v1/comparisons',
+    '/v1/crossings',
+    '/v1/datasets',
+    '/v1/datasets/{name}',
+    '/v1/evidence',
+    '/v1/evidence/{id}',
+    '/v1/evidence/{id}/bundle',
+    '/v1/experiments',
+    '/v1/experiments/{id}',
+    '/v1/experiments/{id}/evidence',
+    '/v1/incidents',
+    '/v1/journeys',
+    '/v1/mirror',
+    '/v1/operations',
+    '/v1/paid',
+    '/v1/paid/looks',
+    '/v1/paid/looks/{channel}',
+    '/v1/paid/reports',
+    '/v1/paid/tabs/{channel}',
+    '/v1/plans',
+    '/v1/plans/{id}',
+    '/v1/plans/{id}/approve',
+    '/v1/plans/{id}/execute',
+    '/v1/ready',
+    '/v1/replays',
+    '/v1/replays/{name}/fork',
+    '/v1/routes',
+    '/v1/runs',
+    '/v1/runs/{id}',
+    '/v1/runs/{id}/cancel',
+    '/v1/runs/{id}/events',
+    '/v1/runs/{id}/receipt',
+    '/v1/scenarios',
+    '/v1/sessions',
+    '/v1/status',
+    '/v1/subscriptions',
+    '/v1/subscriptions/{id}',
+    '/v1/subscriptions/{id}/seen',
+  ])
   expect((await app.inject('/v1/runs/00000000-0000-4000-8000-000000000000/receipt')).statusCode).toBe(404)
   expect((await app.inject('/v1/runs/not-an-id')).statusCode).toBe(400)
 })
@@ -198,32 +287,67 @@ it('shows what the watcher saw, and stops vouching for it once it is old', async
   expect(await mirror()).toMatchObject({ latest: null, current: false, routes: [], looks: 0 })
   const look = (secondsAgo: number, states: string[]) => {
     const at = new Date(Date.now() - secondsAgo * 1_000).toISOString()
-    return store.saveObservation('mainnet', at, { at, laps: states.map((state, i) => ({ route: `R0${i + 2}`, name: 'x', amount: '10000000', state })) })
+    return store.saveObservation('mainnet', at, {
+      at,
+      laps: states.map((state, i) => ({ route: `R0${i + 2}`, name: 'x', amount: '10000000', state })),
+    })
   }
-  for (const [ago, state] of [[240, 'healthy'], [180, 'healthy'], [120, 'healthy'], [60, 'unavailable']] as const) await look(ago, [state, 'healthy'])
-  expect((await mirror()).routes).toMatchObject([{ route: 'R02', now: 'unavailable', confirmed: 'good' }, { route: 'R03', now: 'healthy', confirmed: 'good' }])
+  for (const [ago, state] of [
+    [240, 'healthy'],
+    [180, 'healthy'],
+    [120, 'healthy'],
+    [60, 'unavailable'],
+  ] as const)
+    await look(ago, [state, 'healthy'])
+  expect((await mirror()).routes).toMatchObject([
+    { route: 'R02', now: 'unavailable', confirmed: 'good' },
+    { route: 'R03', now: 'healthy', confirmed: 'good' },
+  ])
   await look(1, ['unavailable', 'healthy'])
   expect((await mirror()).routes[0]).toMatchObject({ now: 'unavailable', confirmed: 'bad' })
   await look(0, []) // one look saw nothing at all
   expect((await mirror()).routes[1]).toMatchObject({ now: 'unknown', confirmed: 'good' })
   await store.db.exec(`update observations set observed_at = observed_at - interval '10 minutes'`)
-  expect(await mirror()).toMatchObject({ current: false, routes: [{ now: 'stale', confirmed: 'unknown' }, { now: 'stale', confirmed: 'unknown' }] })
+  expect(await mirror()).toMatchObject({
+    current: false,
+    routes: [
+      { now: 'stale', confirmed: 'unknown' },
+      { now: 'stale', confirmed: 'unknown' },
+    ],
+  })
 })
 
 it('answers how much can go, once per question, and keeps the answer', async () => {
-  const ask = (body: object) => app.inject({ method: 'POST', url: '/v1/capacity', payload: { network: 'testnet', from: 'ODUSD', to: 'ODEUR', ...body } })
+  const ask = (body: object) =>
+    app.inject({ method: 'POST', url: '/v1/capacity', payload: { network: 'testnet', from: 'ODUSD', to: 'ODEUR', ...body } })
   const [a, b] = await Promise.all([ask({ amount: '10000' }), ask({ amount: '10000' })])
   expect([a.statusCode, b.statusCode, measured]).toEqual([200, 200, 1])
-  expect(a.json().report).toMatchObject({ best: 'B', candidates: [{ id: 'B', asked: { verdict: 'pass', returned: '98715803439' } }, { id: 'A', asked: { verdict: 'fail', reason: 'below_floor' } }] })
+  expect(a.json().report).toMatchObject({
+    best: 'B',
+    candidates: [
+      { id: 'B', asked: { verdict: 'pass', returned: '98715803439' } },
+      { id: 'A', asked: { verdict: 'fail', reason: 'below_floor' } },
+    ],
+  })
   expect((await ask({ amount: '10000' })).json().id).toBe(a.json().id)
   expect((await app.inject(`/v1/capacity/${a.json().id}`)).json()).toEqual(a.json())
   expect((await app.inject('/v1/capacity/00000000-0000-4000-8000-000000000000')).statusCode).toBe(404)
-  for (const bad of [{ amount: '0' }, { amount: '-1' }, { amount: 5 }, { amount: '1.00000001' }, { atLeast: '5' }, { maxLossBps: 9000 }, { to: 'DOGE' }]) expect((await ask(bad)).statusCode, JSON.stringify(bad)).toBe(400)
+  for (const bad of [
+    { amount: '0' },
+    { amount: '-1' },
+    { amount: 5 },
+    { amount: '1.00000001' },
+    { atLeast: '5' },
+    { maxLossBps: 9000 },
+    { to: 'DOGE' },
+  ])
+    expect((await ask(bad)).statusCode, JSON.stringify(bad)).toBe(400)
   expect((await ask({ from: 'USDC' })).json().code).toBe('NO_SUCH_ROUTE')
 })
 
 it('says it cannot tell when the network is out of reach, and does not flood it', async () => {
-  const ask = (amount: string) => app.inject({ method: 'POST', url: '/v1/capacity', payload: { network: 'mainnet', from: 'USDC', to: 'EURC', amount } })
+  const ask = (amount: string) =>
+    app.inject({ method: 'POST', url: '/v1/capacity', payload: { network: 'mainnet', from: 'USDC', to: 'EURC', amount } })
   expect((await ask('1')).json()).toMatchObject({ code: 'NO_ANSWER' })
   await ask('2')
   await ask('3')
@@ -242,14 +366,20 @@ it('replays an incident, and always gives the same answer', async () => {
   expect(a.json().replay).toMatchObject({ dataset: 'february', losses: 3, record: list[0].digest })
   expect(a.json().scenarios.length).toBeGreaterThan(2)
   expect((await app.inject('/v1/datasets/february')).json().digest).toBe(list[0].digest)
-  for (const bad of [{}, { dataset: 'march' }, { dataset: 'february', delay: 7 }, { dataset: '../../.data/keys' }]) expect((await ask(bad)).statusCode).toBe(400)
+  for (const bad of [{}, { dataset: 'march' }, { dataset: 'february', delay: 7 }, { dataset: '../../.data/keys' }])
+    expect((await ask(bad)).statusCode).toBe(400)
   expect((await app.inject('/v1/datasets/march')).statusCode).toBe(400)
 })
 
 it('starts an experiment once per key, and only from the list', async () => {
   const token = await session()
   const begin = (pass: string, key: string, scenario = 'poor-execution') =>
-    app.inject({ method: 'POST', url: '/v1/experiments', headers: { authorization: `Bearer ${pass}`, 'idempotency-key': key }, payload: { scenario } })
+    app.inject({
+      method: 'POST',
+      url: '/v1/experiments',
+      headers: { authorization: `Bearer ${pass}`, 'idempotency-key': key },
+      payload: { scenario },
+    })
   expect((await app.inject('/v1/scenarios')).json().scenarios).toHaveLength(12)
   expect((await begin('nobody', 'key-00000')).statusCode).toBe(401)
   expect((await begin(token, 'key-00001', 'drain-the-public-pool')).statusCode).toBe(400)
@@ -259,7 +389,13 @@ it('starts an experiment once per key, and only from the list', async () => {
   expect([again.statusCode, again.json()]).toEqual([200, { id: first.json().id, created: false }])
   expect((await begin(token, 'key-00001', 'slow-bridge')).statusCode).toBe(409)
   const { id } = first.json()
-  expect((await app.inject(`/v1/experiments/${id}`)).json()).toMatchObject({ id, scenario: 'poor-execution', state: 'waiting', timeline: [], report: null })
+  expect((await app.inject(`/v1/experiments/${id}`)).json()).toMatchObject({
+    id,
+    scenario: 'poor-execution',
+    state: 'waiting',
+    timeline: [],
+    report: null,
+  })
   expect((await app.inject(`/v1/experiments/${id}/evidence`)).statusCode).toBe(404)
 
   // One worker takes it, and nobody else can.
@@ -267,7 +403,10 @@ it('starts an experiment once per key, and only from the list', async () => {
   expect(await store.claimExperiment()).toBeNull()
   await store.addMoment(id, { text: 'one' })
   await store.addMoment(id, { text: 'two' })
-  expect((await app.inject(`/v1/experiments/${id}`)).json()).toMatchObject({ state: 'running', timeline: [{ text: 'one' }, { text: 'two' }] })
+  expect((await app.inject(`/v1/experiments/${id}`)).json()).toMatchObject({
+    state: 'running',
+    timeline: [{ text: 'one' }, { text: 'two' }],
+  })
 
   expect((await begin(token, 'key-00002')).statusCode).toBe(202)
   expect((await begin(await session(), 'key-00003')).statusCode).toBe(503)
@@ -291,26 +430,42 @@ it('starts a trip through a real app, and keeps it apart from the laps', async (
 
 it('sells nothing, and charges nobody, when the shop is closed', async () => {
   const channel = `C${'A'.repeat(55)}`
-  for (const url of ['/v1/paid', '/v1/paid/looks', `/v1/paid/looks/${channel}`, `/v1/paid/tabs/${channel}`]) expect((await app.inject(url)).statusCode, url).toBe(503)
+  for (const url of ['/v1/paid', '/v1/paid/looks', `/v1/paid/looks/${channel}`, `/v1/paid/tabs/${channel}`])
+    expect((await app.inject(url)).statusCode, url).toBe(503)
   expect((await app.inject('/v1/paid/looks/nonsense')).statusCode).toBe(400)
   const id = '00000000-0000-4000-8000-000000000000'
   expect((await app.inject({ method: 'POST', url: '/v1/paid/reports', payload: { order: id, report: id } })).statusCode).toBe(503)
 })
 
-const post = (url: string, token: string, payload: object = {}, key = 'plan-key-1') => app.inject({ method: 'POST', url, headers: { authorization: `Bearer ${token}`, 'idempotency-key': key }, payload })
+const post = (url: string, token: string, payload: object = {}, key = 'plan-key-1') =>
+  app.inject({ method: 'POST', url, headers: { authorization: `Bearer ${token}`, 'idempotency-key': key }, payload })
 it('goes from a public answer to an approved trade, and approves nothing else', async () => {
   const token = await session()
-  const answer = (await app.inject({ method: 'POST', url: '/v1/capacity', payload: { network: 'testnet', from: 'ODUSD', to: 'ODEUR', amount: '10000' } })).json()
+  const answer = (
+    await app.inject({ method: 'POST', url: '/v1/capacity', payload: { network: 'testnet', from: 'ODUSD', to: 'ODEUR', amount: '10000' } })
+  ).json()
   const made = await post('/v1/plans', token, { capacity: answer.id, first: 'A' })
   expect(made.statusCode).toBe(202)
   const { id } = made.json()
   expect((await post('/v1/plans', token, { capacity: answer.id, first: 'A' })).json()).toEqual({ id, created: false })
-  expect((await app.inject(`/v1/plans/${id}`)).json()).toMatchObject({ state: 'waiting', offers: [], report: null, terms: { first: 'A', basis: { kind: 'capacity', report: answer.id, digest: answer.digest } } })
+  expect((await app.inject(`/v1/plans/${id}`)).json()).toMatchObject({
+    state: 'waiting',
+    offers: [],
+    report: null,
+    terms: { first: 'A', basis: { kind: 'capacity', report: answer.id, digest: answer.digest } },
+  })
   expect((await post(`/v1/plans/${id}/approve`, token, { digest: 'x', place: 'B' })).json().code).toBe('NOT_APPROVED')
 
   // The worker asks the guard, and offers what it allowed.
   await store.plans.claim()
-  await store.plans.offer(id, [{ place: 'A', name: 'Pool A', code: 14, why: 'x', receives: '90661089388', atLeast: null }, { place: 'B', name: 'Pool B', code: 0, why: null, receives: '98715803439', atLeast: '98222224421' }] as never, true)
+  await store.plans.offer(
+    id,
+    [
+      { place: 'A', name: 'Pool A', code: 14, why: 'x', receives: '90661089388', atLeast: null },
+      { place: 'B', name: 'Pool B', code: 0, why: null, receives: '98715803439', atLeast: '98222224421' },
+    ] as never,
+    true,
+  )
   const { offerDigest, state } = (await app.inject(`/v1/plans/${id}`)).json()
   expect(state).toBe('your turn')
   expect((await post(`/v1/plans/${id}/execute`, token)).statusCode).toBe(409)
@@ -318,26 +473,40 @@ it('goes from a public answer to an approved trade, and approves nothing else', 
   expect((await post(`/v1/plans/${id}/approve`, await session(), { digest: offerDigest, place: 'B' })).statusCode).toBe(409)
   expect((await post(`/v1/plans/${id}/approve`, 'nobody', { digest: offerDigest, place: 'B' })).statusCode).toBe(401)
   expect((await post(`/v1/plans/${id}/approve`, token, { digest: offerDigest, place: 'B', atLeast: '1' })).statusCode).toBe(400)
-  expect((await post(`/v1/plans/${id}/approve`, token, { digest: offerDigest, place: 'B' })).json()).toMatchObject({ place: 'B', atLeast: '98222224421' })
+  expect((await post(`/v1/plans/${id}/approve`, token, { digest: offerDigest, place: 'B' })).json()).toMatchObject({
+    place: 'B',
+    atLeast: '98222224421',
+  })
   expect((await post(`/v1/plans/${id}/execute`, token)).statusCode).toBe(202)
   expect((await post(`/v1/plans/${id}/execute`, token)).statusCode).toBe(409)
 
   expect((await app.inject('/v1/comparisons')).json()).toEqual({ comparisons: [] })
   await store.finishExperiment(id, 'as expected', { plan: { choice: { place: 'B' } } }, null)
-  expect((await app.inject('/v1/comparisons')).json().comparisons).toMatchObject([{ id, first: { place: 'Pool A', code: 14 }, used: { place: 'Pool B', code: 0 }, better: '8054714051' }])
+  expect((await app.inject('/v1/comparisons')).json().comparisons).toMatchObject([
+    { id, first: { place: 'Pool A', code: 14 }, used: { place: 'Pool B', code: 0 }, better: '8054714051' },
+  ])
 })
 it('turns moments from both incidents into plans, and refuses anything it cannot rebuild', async () => {
   const token = await session()
   const fork = await post('/v1/replays/february/fork', token, { moment: 'empty-market' }, 'fork-key-1')
   expect(fork.statusCode).toBe(202)
-  expect((await app.inject(`/v1/plans/${fork.json().id}`)).json().terms).toMatchObject({ first: 'then', basis: { kind: 'moment', dataset: 'february' } })
-  for (const [body, code] of [[{ dataset: 'february', moment: 'tomorrow' }, 400], [{ dataset: 'february' }, 400], [{ amount: '5', dataset: 'august', moment: 'normal' }, 400], [{ amount: '0' }, 400], [{ capacity: '00000000-0000-4000-8000-000000000000' }, 404]] as const) {
+  expect((await app.inject(`/v1/plans/${fork.json().id}`)).json().terms).toMatchObject({
+    first: 'then',
+    basis: { kind: 'moment', dataset: 'february' },
+  })
+  for (const [body, code] of [
+    [{ dataset: 'february', moment: 'tomorrow' }, 400],
+    [{ dataset: 'february' }, 400],
+    [{ amount: '5', dataset: 'august', moment: 'normal' }, 400],
+    [{ amount: '0' }, 400],
+    [{ capacity: '00000000-0000-4000-8000-000000000000' }, 404],
+  ] as const) {
     expect([body, (await post('/v1/plans', token, body, 'other-key')).statusCode]).toEqual([body, code])
   }
   expect((await post('/v1/replays/august/fork', token, { moment: 'first-loss' }, 'fork-key-2')).statusCode).toBe(202)
   expect((await post('/v1/plans', await session(), {}, 'third-key')).statusCode).toBe(503) // two are open already
 })
-it('cancels your own lap before it starts, and nobody else\'s', async () => {
+it("cancels your own lap before it starts, and nobody else's", async () => {
   const [mine, theirs] = [await session(), await session()]
   const { id } = (await start(mine, 'key-00001')).json()
   expect((await post(`/v1/runs/${id}/cancel`, theirs)).statusCode).toBe(409)
@@ -364,14 +533,27 @@ it('signs up an address that repeats the word, tells it once, and forgets it whe
     honest = false
     expect((await post('/v1/subscriptions', token, { url })).json().code).toBe('ADDRESS_NOT_CONFIRMED')
     honest = true
-    for (const bad of ['http://10.0.0.1/', 'https://127.0.0.1/', 'https://localhost/', 'https://[::1]/', 'ftp://x']) expect((await post('/v1/subscriptions', token, { url: bad })).json().code).toBe('ADDRESS_NOT_CONFIRMED')
+    for (const bad of ['http://10.0.0.1/', 'https://127.0.0.1/', 'https://localhost/', 'https://[::1]/', 'ftp://x'])
+      expect((await post('/v1/subscriptions', token, { url: bad })).json().code).toBe('ADDRESS_NOT_CONFIRMED')
     expect((await post('/v1/subscriptions', token, { url })).statusCode).toBe(429)
     expect((await post('/v1/subscriptions', 'nobody', { url })).statusCode).toBe(401)
     const id = '00000000-0000-4000-8000-000000000009'
     await store.alerts.subscribe(id, 'secret', url, 'testnet')
 
-    const signal = { key: 'testnet/R01', network: 'testnet', place: 'The public dollar', size: '1', severity: 'stopped', title: 'It stopped', detail: {} }
-    for (const good of [false, false, null, true, true]) await store.alerts.apply([{ ...signal, good }, { ...signal, key: 'mainnet/R02', network: 'mainnet', good }])
+    const signal = {
+      key: 'testnet/R01',
+      network: 'testnet',
+      place: 'The public dollar',
+      size: '1',
+      severity: 'stopped',
+      title: 'It stopped',
+      detail: {},
+    }
+    for (const good of [false, false, null, true, true])
+      await store.alerts.apply([
+        { ...signal, good },
+        { ...signal, key: 'mainnet/R02', network: 'mainnet', good },
+      ])
     await sendDue(store, evidence.privateKey, { local: true })
     await sendDue(store, evidence.privateKey, { local: true })
     expect(heard.map(h => h.body.what).sort()).toEqual(['over', 'started'])
@@ -380,7 +562,9 @@ it('signs up an address that repeats the word, tells it once, and forgets it whe
     expect((await app.inject('/v1/incidents?open=true')).json()).toEqual({ incidents: [] })
     expect((await app.inject(`/v1/subscriptions/${id}`)).statusCode).toBe(404)
     const own = { headers: { authorization: 'Bearer secret' } }
-    expect((await app.inject({ url: `/v1/subscriptions/${id}`, ...own })).json().deliveries.map((d: { state: string }) => d.state)).toEqual(['sent', 'sent'])
+    expect((await app.inject({ url: `/v1/subscriptions/${id}`, ...own })).json().deliveries.map((d: { state: string }) => d.state)).toEqual(
+      ['sent', 'sent'],
+    )
     expect((await app.inject({ method: 'DELETE', url: `/v1/subscriptions/${id}`, ...own })).json()).toEqual({ forgotten: true })
     expect((await app.inject({ url: `/v1/subscriptions/${id}`, ...own })).statusCode).toBe(404)
   } finally {
@@ -396,14 +580,29 @@ it('shows how each route has done lately', async () => {
   await publicLap('c', 'k3') // still waiting, so it has no result to show
   const { routes } = (await app.inject('/v1/routes')).json()
   expect(routes).toHaveLength(10)
-  expect(routes[0]).toMatchObject({ route: 'R01', tried: 2, completed: 1, seconds: 0, runs: [{ id: 'b', state: 'PARTIAL' }, { id: 'a', state: 'COMPLETED' }] })
+  expect(routes[0]).toMatchObject({
+    route: 'R01',
+    tried: 2,
+    completed: 1,
+    seconds: 0,
+    runs: [
+      { id: 'b', state: 'PARTIAL' },
+      { id: 'a', state: 'COMPLETED' },
+    ],
+  })
   expect(routes[9]).toMatchObject({ route: 'R10', tried: 0, completed: 0, seconds: null, lastCompleted: null })
 })
 
 it('sends no dollar while the books do not add up, and says why', async () => {
   await store.hold('R01', 'some lap', 'one unit is missing')
   const { token } = (await app.inject({ method: 'POST', url: '/v1/sessions' })).json()
-  const ask = () => app.inject({ method: 'POST', url: '/v1/runs', headers: { authorization: `Bearer ${token}`, 'idempotency-key': 'while on hold' }, payload: { route: 'R01' } })
+  const ask = () =>
+    app.inject({
+      method: 'POST',
+      url: '/v1/runs',
+      headers: { authorization: `Bearer ${token}`, 'idempotency-key': 'while on hold' },
+      payload: { route: 'R01' },
+    })
   expect(await ask()).toMatchObject({ statusCode: 503 })
   expect((await app.inject('/v1/status')).json().onHold).toMatchObject({ run: 'some lap', why: 'one unit is missing' })
   expect((await app.inject('/v1/ready')).json().problems).toContain('laps are on hold: one unit is missing')

@@ -21,7 +21,8 @@ const evidenceKey = publicKey.export({ type: 'spki', format: 'der' }).toString('
 const keys = { sponsor: Keypair.random(), evidence: privateKey }
 const registry = { health: 1, measured_ledger: 90, expires_ledger: 900, digest: randomBytes(32) }
 const chain = { read: async () => ({ ...registry }), ledger: async () => 100 } as unknown as Chain
-const signedFiles = (id: string, name: string, report: object) => sealBundle({ runId: id, network: 'testnet' }, { [name]: canonical(report) }, privateKey)
+const signedFiles = (id: string, name: string, report: object) =>
+  sealBundle({ runId: id, network: 'testnet' }, { [name]: canonical(report) }, privateKey)
 
 /** Does the legs' work at once: `stops` is the leg where the dollar is lost. */
 function worker(o: { stops?: string; after?: (leg: string) => void | Promise<void> } = {}) {
@@ -29,7 +30,11 @@ function worker(o: { stops?: string; after?: (leg: string) => void | Promise<voi
   const brought: Record<string, string> = {}
   let busy: Promise<void> = Promise.resolve()
   const work = async () => {
-    for (let run = await store.claimRun(['R01', ...LEGS.map(l => l.route)]); run; run = await store.claimRun(['R01', ...LEGS.map(l => l.route)])) {
+    for (
+      let run = await store.claimRun(['R01', ...LEGS.map(l => l.route)]);
+      run;
+      run = await store.claimRun(['R01', ...LEGS.map(l => l.route)])
+    ) {
       const leg = LEGS.find(l => l.route === run!.route)!
       started.push(leg.id)
       const dollar = dollarFor(keys.sponsor, run)
@@ -38,9 +43,25 @@ function worker(o: { stops?: string; after?: (leg: string) => void | Promise<voi
       const good = leg.id !== o.stops
       const state = good ? ('COMPLETED' as const) : ('PARTIAL' as const)
       for (const to of ['PLANNED', 'READY', 'RUNNING', 'RECONCILING', state] as const) await store.moveRun(run.id, to)
-      const trip = { state, name: leg.name, missing: [], problem: good ? null : 'it broke', steps: [], dollar: dollar && { account: dollar.account.publicKey(), arrived: `${arrived}`, left: good ? `${arrived! - 1n}` : null, setAside: '0' } }
+      const trip = {
+        state,
+        name: leg.name,
+        missing: [],
+        problem: good ? null : 'it broke',
+        steps: [],
+        dollar: dollar && {
+          account: dollar.account.publicKey(),
+          arrived: `${arrived}`,
+          left: good ? `${arrived! - 1n}` : null,
+          setAside: '0',
+        },
+      }
       const lap = { state, legs: [], refusal: null, stoppedAt: null }
-      await store.saveResult(run.id, leg.route === 'R01' ? lap : trip, signedFiles(run.id, leg.route === 'R01' ? 'report.json' : 'journey.json', leg.route === 'R01' ? lap : trip))
+      await store.saveResult(
+        run.id,
+        leg.route === 'R01' ? lap : trip,
+        signedFiles(run.id, leg.route === 'R01' ? 'report.json' : 'journey.json', leg.route === 'R01' ? lap : trip),
+      )
       await o.after?.(leg.id)
     }
     for (let plan = await store.plans.claim(); plan; plan = await store.plans.claim()) {
@@ -56,7 +77,13 @@ const begin = async () => {
   return (await store.claimRun(['R10']))!
 }
 const options = { chain, manifest, keys, stopping: () => false, pause: 5, waitForNews: 0, waitForReceipt: 50 }
-const reported = async (run: RunRow) => (await store.run(run.id))!.report as { state: string; counts: object; dollar: { ended: string | null; stoppedAt: string | null } | null; legs: { result: string; why: string }[] }
+const reported = async (run: RunRow) =>
+  (await store.run(run.id))!.report as {
+    state: string
+    counts: object
+    dollar: { ended: string | null; stoppedAt: string | null } | null
+    legs: { result: string; why: string }[]
+  }
 
 it('sends one dollar through four trips, runs the rest beside it, and signs the whole', async () => {
   const run = await begin()
@@ -64,12 +91,22 @@ it('sends one dollar through four trips, runs the rest beside it, and signs the 
   await conduct(run, { ...options, store, wake: w.wake })
   expect(w.started.filter(id => LEGS.find(l => l.id === id)!.carries)).toEqual(['exchange', 'choose', 'lend', 'cross'])
   expect(w.brought).toEqual({ exchange: '0', choose: '9999999', lend: '9999998', cross: '9999997' })
-  expect(await reported(run)).toMatchObject({ state: 'COMPLETED', counts: { eligible: 12, attempted: 12, completed: 12 }, dollar: { ended: '9999996', stoppedAt: null }, health: { good: true } })
+  expect(await reported(run)).toMatchObject({
+    state: 'COMPLETED',
+    counts: { eligible: 12, attempted: 12, completed: 12 },
+    dollar: { ended: '9999996', stoppedAt: null },
+    health: { good: true },
+  })
   expect((await store.run(run.id))!.steps.every(s => s.state === 'CHECKED')).toBe(true)
 
   const app = await buildServer({ store, addresses: () => manifest, wake: () => {}, readyAccounts: () => 0, everyMinutes: null })
   const about = (await app.inject(`/v1/evidence/${run.id}`)).json()
-  expect([about.name, about.state, about.parts.length, about.parts.every((p: { signed: string }) => p.signed)]).toEqual(['R10', 'COMPLETED', 12, true])
+  expect([about.name, about.state, about.parts.length, about.parts.every((p: { signed: string }) => p.signed)]).toEqual([
+    'R10',
+    'COMPLETED',
+    12,
+    true,
+  ])
   const files = (await app.inject(`/v1/evidence/${run.id}/bundle`)).json()
   expect((await verifyOrbit(files, evidenceKey, async () => [])).filter(r => r.verdict !== 'verified')).toEqual([])
   expect((await app.inject(`/v1/evidence/${about.parts[0].id}`)).json().signed).toBe(about.parts[0].signed)
@@ -81,12 +118,21 @@ it('stops the dollar where it was lost, and lets everything else finish', async 
   const run = await begin()
   const w = worker({ stops: 'choose' })
   await conduct(run, { ...options, store, wake: w.wake })
-  expect(await reported(run)).toMatchObject({ state: 'PARTIAL', counts: { attempted: 10, completed: 9 }, dollar: { ended: null, stoppedAt: 'choose' } })
+  expect(await reported(run)).toMatchObject({
+    state: 'PARTIAL',
+    counts: { attempted: 10, completed: 9 },
+    dollar: { ended: null, stoppedAt: 'choose' },
+  })
   expect(w.started).not.toContain('lend')
 })
 
 it('starts nothing while the public dollar has stopped, or when nobody can tell', async () => {
-  for (const [read, why] of [[async () => ({ ...registry, health: 2 }), 'has stopped'], [async () => ({ ...registry, expires_ledger: 99 }), 'too old'], [async () => null, 'no public lap'], [async () => Promise.reject(new Refused('x')), 'could not read']] as const) {
+  for (const [read, why] of [
+    [async () => ({ ...registry, health: 2 }), 'has stopped'],
+    [async () => ({ ...registry, expires_ledger: 99 }), 'too old'],
+    [async () => null, 'no public lap'],
+    [async () => Promise.reject(new Refused('x')), 'could not read'],
+  ] as const) {
     const run = await begin()
     const w = worker()
     await conduct(run, { ...options, store, chain: { ...chain, read } as never, wake: w.wake })

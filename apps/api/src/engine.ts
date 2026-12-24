@@ -6,7 +6,19 @@ import { type Kit, JOURNEYS, finishCrossings, runJourney, sealJourney } from '@o
 import type { loadKeys } from '@orbit/keys'
 import { SCENARIOS, experiment, runPlan, sealExperiment } from '@orbit/lab'
 import type { ExperimentReport, Offer, PlanTerms } from '@orbit/sdk'
-import { type Manifest, FeedKeeper, R01_STEPS, abandon, beginRecovery, openAccount, payRent, publishLap, rebalance, runLap, sealLap } from '@orbit/routes'
+import {
+  type Manifest,
+  FeedKeeper,
+  R01_STEPS,
+  abandon,
+  beginRecovery,
+  openAccount,
+  payRent,
+  publishLap,
+  rebalance,
+  runLap,
+  sealLap,
+} from '@orbit/routes'
 import type { Chain } from '@orbit/stellar'
 import { conduct, dollarFor } from './orbits.ts'
 import { PUBLIC_LAP } from './server.ts'
@@ -20,9 +32,23 @@ const LAPS_AT_ONCE = 3
 const PLANS_AT_ONCE = 6
 const TIME_TO_CHOOSE = 10 * 60_000
 /** Trips in one lane take turns. The lanes run side by side. */
-const LANES = { bridge: ['R05'], dollar: ['R02', 'R03', 'R04'], agent: ['R08'], others: JOURNEYS.map(j => j.id).filter(id => !['R02', 'R03', 'R04', 'R05', 'R08'].includes(id)) }
+const LANES = {
+  bridge: ['R05'],
+  dollar: ['R02', 'R03', 'R04'],
+  agent: ['R08'],
+  others: JOURNEYS.map(j => j.id).filter(id => !['R02', 'R03', 'R04', 'R05', 'R08'].includes(id)),
+}
 
-type Options = { store: Store; chain: Chain; /** Another connection for experiments and trips, so that they do not slow the laps down. */ labChain?: Chain; manifest: Manifest; keys: Awaited<ReturnType<typeof loadKeys>>; everyMinutes: number | null; readyTarget: number; /** For the trips through real apps. */ kit: Kit }
+type Options = {
+  store: Store
+  chain: Chain /** Another connection for experiments and trips, so that they do not slow the laps down. */
+  labChain?: Chain
+  manifest: Manifest
+  keys: Awaited<ReturnType<typeof loadKeys>>
+  everyMinutes: number | null
+  readyTarget: number /** For the trips through real apps. */
+  kit: Kit
+}
 
 /** Runs waiting laps, starts the public one on a schedule, and keeps the lab in working order. */
 export class Engine {
@@ -62,19 +88,30 @@ export class Engine {
     const dropped = await store.dropInterruptedExperiments()
     if (dropped) console.log(`closed ${dropped} experiment(s) left by the last worker`)
     // Laps use new accounts, so they can begin at once. Trips share accounts, and wait until the last payment of each is settled.
-    void finished.then(async found => {
-      if (found.length) console.log(`settled ${found.length} payment(s) left by the last worker`)
-      // Money between two networks is finished first, in the bridge's own lane, so that no new crossing starts meanwhile.
-      this.#away.set('bridge', finishCrossings(store, this.#trips, keys.traveller).then(
-        done => done.length ? console.log(`finished ${done.length} crossing(s) left by the last worker`) : undefined, complain('bridge'),
-      ).finally(() => this.#away.delete('bridge')))
-      this.#recovered = true
-      this.wake()
-    }).catch(complain('recovery'))
-    const upkeep = () => payRent(chain, manifest, keys.admin).then(n => n && console.log(`paid storage rent for ${n} entries`), complain('rent'))
+    void finished
+      .then(async found => {
+        if (found.length) console.log(`settled ${found.length} payment(s) left by the last worker`)
+        // Money between two networks is finished first, in the bridge's own lane, so that no new crossing starts meanwhile.
+        this.#away.set(
+          'bridge',
+          finishCrossings(store, this.#trips, keys.traveller)
+            .then(
+              done => (done.length ? console.log(`finished ${done.length} crossing(s) left by the last worker`) : undefined),
+              complain('bridge'),
+            )
+            .finally(() => this.#away.delete('bridge')),
+        )
+        this.#recovered = true
+        this.wake()
+      })
+      .catch(complain('recovery'))
+    const upkeep = () =>
+      payRent(chain, manifest, keys.admin).then(n => n && console.log(`paid storage rent for ${n} entries`), complain('rent'))
     await upkeep()
     const collect = async () => {
-      await kit.reports.catchUp().then(done => done.forEach(o => console.log(`order ${o.order} was left half paid. It is now ${o.state}`)), complain('orders'))
+      await kit.reports
+        .catchUp()
+        .then(done => done.forEach(o => console.log(`order ${o.order} was left half paid. It is now ${o.state}`)), complain('orders'))
       await kit.looks.closeIdle().then(n => n && console.log(`closed ${n} tab(s) that nobody was using`), complain('tabs'))
     }
     await kit.looks.open().then(collect, complain('shop'))
@@ -100,7 +137,13 @@ export class Engine {
     this.#breaking ??= this.#experiments().finally(() => (this.#breaking = null))
     if (this.#recovered) this.#orbiting ??= this.#orbits().finally(() => (this.#orbiting = null))
     // The bridge can wait minutes for the other side, so it never holds up the other trips.
-    if (this.#recovered) for (const [lane, routes] of Object.entries(LANES)) if (!this.#away.has(lane)) this.#away.set(lane, this.#next(routes, run => this.#journey(run)).finally(() => this.#away.delete(lane)))
+    if (this.#recovered)
+      for (const [lane, routes] of Object.entries(LANES))
+        if (!this.#away.has(lane))
+          this.#away.set(
+            lane,
+            this.#next(routes, run => this.#journey(run)).finally(() => this.#away.delete(lane)),
+          )
     while (this.#plans.size < PLANS_AT_ONCE) {
       const plan: Promise<void> = this.#planning().finally(() => this.#plans.delete(plan))
       this.#plans.add(plan)
@@ -115,7 +158,14 @@ export class Engine {
   async #schedule(minutes: number) {
     if (await this.#o.store.held('R01')) return
     const slot = Math.floor(Date.now() / (minutes * 60_000))
-    const made = await this.#o.store.createRun(randomUUID(), { network: 'testnet', actor: PUBLIC_LAP, idempotencyKey: `every-${minutes}-${slot}`, route: 'R01', params: { atoms: ONE.toString() }, steps: R01_STEPS })
+    const made = await this.#o.store.createRun(randomUUID(), {
+      network: 'testnet',
+      actor: PUBLIC_LAP,
+      idempotencyKey: `every-${minutes}-${slot}`,
+      route: 'R01',
+      params: { atoms: ONE.toString() },
+      steps: R01_STEPS,
+    })
     if (made.created) this.wake()
   }
 
@@ -133,7 +183,10 @@ export class Engine {
     const publicLap = run.actor === PUBLIC_LAP
     try {
       if (publicLap) await rebalance(chain, manifest, keys.admin)
-      const { account, held } = this.#ready.pop() ?? { account: await openAccount(chain, manifest, keys.admin, ACCOUNT_FLOAT), held: ACCOUNT_FLOAT }
+      const { account, held } = this.#ready.pop() ?? {
+        account: await openAccount(chain, manifest, keys.admin, ACCOUNT_FLOAT),
+        held: ACCOUNT_FLOAT,
+      }
       this.#fill()
       const report = await runLap({ chain, store, manifest, feeds: this.#feeds, account, id: run.id, atoms: BigInt(run.params.atoms!) })
       const bundle = sealLap(manifest, report, await store.events(run.id), keys.evidence)
@@ -141,7 +194,8 @@ export class Engine {
       const left = held + BigInt(report.accounting.principalDelta)
       if (report.state === 'COMPLETED' && left >= ACCOUNT_NEEDS) this.#ready.unshift({ account, held: left })
       // Only the public lap speaks for the route, and a fault of ours is not news about the route.
-      if (publicLap && report.stoppedAt?.fault !== 'ours') await publishLap(chain, manifest, report, bundle, [keys.reporter1, keys.reporter2, keys.reporter3])
+      if (publicLap && report.stoppedAt?.fault !== 'ours')
+        await publishLap(chain, manifest, report, bundle, [keys.reporter1, keys.reporter2, keys.reporter3])
     } catch (error) {
       complain(`lap ${run.id}`)(error)
       await abandon(store, run.id, 'our worker hit a problem')
@@ -152,7 +206,14 @@ export class Engine {
     const { store, manifest, keys, kit } = this.#o
     const chain = this.#trips
     try {
-      const report = await runJourney(JOURNEYS.find(j => j.id === run.route)!, { chain, store, manifest, id: run.id, kit, dollar: dollarFor(keys.sponsor, run) })
+      const report = await runJourney(JOURNEYS.find(j => j.id === run.route)!, {
+        chain,
+        store,
+        manifest,
+        id: run.id,
+        kit,
+        dollar: dollarFor(keys.sponsor, run),
+      })
       await store.saveResult(run.id, report, sealJourney(report, await store.events(run.id), keys.evidence))
       if (report.problem) complain(`trip ${run.route}`)(report.problem)
     } catch (error) {
@@ -193,7 +254,9 @@ export class Engine {
     try {
       for (let next = await plans.claim(); next; next = this.#stopping ? null : await plans.claim()) {
         const { id, plan, unattended } = next
-        await this.#inTheLab(id, 'plan', lab => runPlan(plan as PlanTerms, { ...lab, choose: offers => this.#decision(id, offers, unattended) }))
+        await this.#inTheLab(id, 'plan', lab =>
+          runPlan(plan as PlanTerms, { ...lab, choose: offers => this.#decision(id, offers, unattended) }),
+        )
       }
     } catch (error) {
       complain('plans')(error)
@@ -201,7 +264,18 @@ export class Engine {
   }
 
   /** Runs one experiment and keeps its story, its result and its signed files. */
-  async #inTheLab(id: string, name: string, work: (lab: { id: string; chain: Chain; adminChain: Chain; manifest: Manifest; keys: Options['keys']; onMoment: (m: object) => void }) => Promise<ExperimentReport>) {
+  async #inTheLab(
+    id: string,
+    name: string,
+    work: (lab: {
+      id: string
+      chain: Chain
+      adminChain: Chain
+      manifest: Manifest
+      keys: Options['keys']
+      onMoment: (m: object) => void
+    }) => Promise<ExperimentReport>,
+  ) {
     const { store, chain, manifest, keys } = this.#o
     // Saved one after the other, so the story keeps its order.
     let saving = Promise.resolve()
