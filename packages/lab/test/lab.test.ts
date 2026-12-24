@@ -1,6 +1,6 @@
 import { generateKeyPairSync, randomBytes } from 'node:crypto'
 import { readFile, readdir } from 'node:fs/promises'
-import { Keypair, Operation, StrKey } from '@stellar/stellar-sdk'
+import { Keypair, type Operation, StrKey } from '@stellar/stellar-sdk'
 import { expect, it } from 'vitest'
 import { verifyBundle } from '@orbit/evidence'
 import type { Manifest } from '@orbit/routes'

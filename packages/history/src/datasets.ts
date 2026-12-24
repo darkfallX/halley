@@ -3,7 +3,7 @@ import { digest, parseUnits } from '@orbit/domain'
 import type { Asset } from '@stellar/stellar-sdk'
 import { ARCHIVE, type Closed, download, openLedger, openMany } from './archive.ts'
 import type { Dataset, Fact, Sealed } from './facts.ts'
-import { August, BLND, February, MARKS, PRICE, type Reading, USDC, USTRY } from './read.ts'
+import { August, BLND, February, MARKS, type Reading, USDC, USTRY } from './read.ts'
 
 const HORIZON = 'https://horizon.stellar.org'
 const REFLECTOR_POSTS_FROM = 'GC2M2UTZ57GSENZBTPMLPB6QSAL2USIPHMXSUCT2I3V24GYWF3EI6RFA'

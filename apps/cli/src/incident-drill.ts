@@ -5,11 +5,11 @@
  */
 import { readManifest } from '@orbit/setup'
 import { randomBytes } from 'node:crypto'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { formatUnits } from '@orbit/domain'
 import { type Scenario, guardPrice, load, scenarios } from '@orbit/history'
 import { loadKeys } from '@orbit/keys'
-import { type Manifest, openAccount } from '@orbit/routes'
+import { openAccount } from '@orbit/routes'
 import { address, bytes, call, connect, i128, intent, list, struct, symbol, u32, u64 } from '@orbit/stellar'
 import { Address, Operation, type xdr } from '@stellar/stellar-sdk'
 

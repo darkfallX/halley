@@ -1,6 +1,6 @@
 import { bridge } from './bridge.ts'
 import { currency } from './currency.ts'
-import { type Journey } from './journey.ts'
+import type { Journey } from './journey.ts'
 import { lending } from './lending.ts'
 import { liquidity } from './liquidity.ts'
 import { privacy } from './privacy.ts'

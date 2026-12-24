@@ -4,11 +4,11 @@
  */
 import { readManifest } from '@orbit/setup'
 import { randomBytes } from 'node:crypto'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { constantProductOut, formatUnits, parseUnits } from '@orbit/domain'
 import { loadKeys } from '@orbit/keys'
 import { DEPTH_V1 } from '@orbit/market'
-import { FeedKeeper, type Manifest, labCapacity, openAccount } from '@orbit/routes'
+import { FeedKeeper, labCapacity, openAccount } from '@orbit/routes'
 import { Refused, address, bytes, call, connect, i128, intent, list, struct, symbol, u32, u64 } from '@orbit/stellar'
 import { Address, type Keypair, Operation } from '@stellar/stellar-sdk'
 

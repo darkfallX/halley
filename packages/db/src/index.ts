@@ -192,7 +192,7 @@ export class Store {
       if (run?.state === 'REQUESTED') {
         await this.#moveRun(tx, id, 'VALIDATING', {})
         await this.#moveRun(tx, id, 'BLOCKED', { reason: 'cancelled before it started' })
-      } else if (!run || run.route !== 'R10' || RUN_NEXT[run.state].length === 0) return null
+      } else if (run?.route !== 'R10' || RUN_NEXT[run.state].length === 0) return null
       await tx.query('update runs set cancelled = true where id = $1', [id])
       return run.state === 'REQUESTED' ? 'closed' : 'starts nothing more'
     })

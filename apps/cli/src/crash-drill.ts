@@ -4,10 +4,9 @@
  */
 import { readManifest } from '@orbit/setup'
 import { randomUUID } from 'node:crypto'
-import { readFile } from 'node:fs/promises'
 import { openStore } from '@orbit/db'
 import { loadKeys } from '@orbit/keys'
-import { FeedKeeper, R01_STEPS, openAccount, runLap, type Manifest } from '@orbit/routes'
+import { FeedKeeper, R01_STEPS, openAccount, runLap, } from '@orbit/routes'
 import { Chain, connect, type Signed } from '@orbit/stellar'
 import { TransactionBuilder } from '@stellar/stellar-sdk'
 

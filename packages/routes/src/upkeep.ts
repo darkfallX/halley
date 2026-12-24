@@ -1,4 +1,4 @@
-import { Keypair } from '@stellar/stellar-sdk'
+import type { Keypair } from '@stellar/stellar-sdk'
 import { type Chain, address, call, i128, u64 } from '@orbit/stellar'
 import type { Manifest } from './manifest.ts'
 

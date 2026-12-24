@@ -5,7 +5,7 @@ import { halley, useLoad } from '../lib/api.ts'
 import { type Claim, type Files, HALLEY, type Looked, type Signed, checkFiles, claims, inTurn, lookUp } from '../lib/check.ts'
 import { explorer, short } from '../lib/format.ts'
 import { zip } from '../lib/zip.ts'
-import { NotHere, Trouble, Tx, Waiting } from '../parts/States.tsx'
+import { NotHere, Tx, Waiting } from '../parts/States.tsx'
 import { useSky } from '../sky/Sky.tsx'
 
 type Checked = { signed: Signed[] | null; claims: Claim[]; looked: Map<string, Looked>; problem: string | null }

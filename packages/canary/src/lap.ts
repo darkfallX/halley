@@ -1,7 +1,7 @@
 import type { Campaign, Grant, Network, Trust } from './campaign.ts'
 import { type Books, type Lap, isOpen } from './books.ts'
 import { Denied, type Evidence, type Holdings, deny } from './gate.ts'
-import { type Plan, planDigest, review, write } from './payment.ts'
+import { type Plan, planDigest, write } from './payment.ts'
 import type { Signer } from './signer.ts'
 
 export type Found = { ok: boolean; ledger: number; feePaid: string; returned: string | null }

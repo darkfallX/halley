@@ -119,7 +119,7 @@ const names = [...tests]
 const contracts = stages.find(s => s.name === 'Contract tests')!.result
 const rows = CLAIMS.map(([claim, parts]) => {
   const looked = parts.map(part => names.filter(([name]) => name.includes(part)))
-  const missing = parts.filter((part, i) => !looked[i]!.length)
+  const missing = parts.filter((_part, i) => !looked[i]!.length)
   // Contract tests are named like_this. Without Rust they are left out, and the line says so.
   const lacking = contracts === 'not run' ? missing.filter(m => /^\w+$/.test(m) && m.includes('_')) : []
   const broken = looked.flat().filter(([, ok]) => !ok).map(([name]) => name)

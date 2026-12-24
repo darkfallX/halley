@@ -4,8 +4,7 @@
  * Needs a running server with public laps.
  */
 import { readManifest } from '@orbit/setup'
-import { readFile } from 'node:fs/promises'
-import { FeedKeeper, type Manifest } from '@orbit/routes'
+import { FeedKeeper, } from '@orbit/routes'
 import { Halley, type Status } from '@orbit/sdk'
 import { address, call, connect, intent, symbol, u32 } from '@orbit/stellar'
 import { loadKeys } from '@orbit/keys'

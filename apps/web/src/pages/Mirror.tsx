@@ -1,4 +1,4 @@
-import { type PaperLap } from '@orbit/sdk'
+import type { PaperLap } from '@orbit/sdk'
 import { halley, sentence, useLoad, useNow } from '../lib/api.ts'
 import { ago, coins, percent } from '../lib/format.ts'
 import { Trouble, Waiting } from '../parts/States.tsx'

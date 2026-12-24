@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { Keypair, TransactionBuilder } from '@stellar/stellar-sdk'
 import {
-  Books, type Campaign, type Denial, type Evidence, type Holdings, type HorizonAccount, NOBODY, type Plan, ROUTES, Signer, campaignDigest, deny, evidenceDigest, floorOf, holdingsOf, isOpen, planDigest, readCampaign,
+  Books, type Campaign, type Denial, type Evidence, type Holdings, type HorizonAccount, NOBODY, type Plan, ROUTES, Signer, campaignDigest, deny, evidenceDigest, floorOf, holdingsOf, planDigest, readCampaign,
   review, totals, write,
 } from '@orbit/canary'
 import { digest, formatUnits, parseUnits } from '@orbit/domain'

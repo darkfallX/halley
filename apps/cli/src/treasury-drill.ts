@@ -1,7 +1,6 @@
 /** Drill: the treasury must trade what the last lap covered, and refuse anything larger. */
 import { readManifest } from '@orbit/setup'
-import { readFile } from 'node:fs/promises'
-import { FeedKeeper, type Manifest } from '@orbit/routes'
+import { FeedKeeper, } from '@orbit/routes'
 import { address, call, connect, intent, symbol } from '@orbit/stellar'
 import { loadKeys } from '@orbit/keys'
 

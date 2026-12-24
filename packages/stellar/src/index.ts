@@ -7,7 +7,7 @@ import {
   Operation,
   SorobanDataBuilder,
   StrKey,
-  Transaction,
+  type Transaction,
   TransactionBuilder,
   nativeToScVal,
   rpc,

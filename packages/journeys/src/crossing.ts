@@ -3,7 +3,7 @@ import { http, createPublicClient, defineChain, encodeFunctionData, erc20Abi, ke
 import { privateKeyToAccount } from 'viem/accounts'
 import type { CrossingRow, Store } from '@orbit/db'
 import type { JourneyTx, Move } from '@orbit/sdk'
-import { type Chain, address, bytes, call } from '@orbit/stellar'
+import { type Chain, bytes, call } from '@orbit/stellar'
 import type { Keypair } from '@stellar/stellar-sdk'
 import { AppFault } from './fault.ts'
 

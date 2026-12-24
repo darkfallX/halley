@@ -29,7 +29,7 @@ export async function verifyExperiment(bundle: Bundle, m: Pick<Manifest, 'eviden
   const shouldFail = new Set(report.checks.filter(c => c.proof === 'failed on-chain').map(c => c.hash))
   for (const hash of new Set([...report.timeline, ...report.checks].flatMap(x => x.hash ?? []))) {
     const found = await horizon<{ successful: boolean }>(hash)
-    add(`${hash.slice(0, 10)} ${shouldFail.has(hash) ? 'failed' : 'went through'}`, !shouldFail.has(hash), found && found.successful)
+    add(`${hash.slice(0, 10)} ${shouldFail.has(hash) ? 'failed' : 'went through'}`, !shouldFail.has(hash), found?.successful)
   }
   for (const c of report.checks) {
     if (!c.hash) continue

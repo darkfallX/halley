@@ -17,7 +17,7 @@ export function holdingsOf(a: HorizonAccount, usdcIssuer: string, at: number, th
     usdc: String(free(usdc)),
     spendableXlm: String(xlm > 0n ? xlm : 0n),
     sequence: a.sequence,
-    frozen: !usdc || usdc.is_authorized !== true,
+    frozen: usdc?.is_authorized !== true,
     othersCanSign: a.signers.some(s => s.key !== a.account_id && s.weight > 0),
   }
 }

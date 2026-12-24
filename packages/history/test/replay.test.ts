@@ -3,7 +3,6 @@ import { type Dataset, type Fact, Playback, carelessDollar, endOf, judgeAll, loa
 
 const [february, august, calmFebruary, calmAugust] = await Promise.all([load('february'), load('august'), load('february-ordinary'), load('august-ordinary')])
 const time = (text: string) => Date.parse(`${text}Z`) / 1_000
-const rule = (d: Dataset, id: string) => rulesFor(d).find(r => r.id === id)!
 
 describe('February, from the original ledgers', () => {
   const { data } = february

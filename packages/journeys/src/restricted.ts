@@ -1,4 +1,4 @@
-import { Asset, AuthClawbackEnabledFlag, AuthRequiredFlag, AuthRevocableFlag, Keypair, Operation } from '@stellar/stellar-sdk'
+import { Asset, AuthClawbackEnabledFlag, AuthRequiredFlag, AuthRevocableFlag, type Keypair, Operation } from '@stellar/stellar-sdk'
 import { lookAtCoins } from '@orbit/mirror'
 import { TESTNET } from '@orbit/stellar'
 import type { Journey } from './journey.ts'
