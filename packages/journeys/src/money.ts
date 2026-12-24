@@ -2,7 +2,7 @@ import { Asset, Keypair, Operation, type xdr } from '@stellar/stellar-sdk'
 import { formatUnits, parseUnits } from '@orbit/domain'
 import { type Chain, TESTNET } from '@orbit/stellar'
 import { AppFault } from './fault.ts'
-import type { Step } from './trip.ts'
+import type { Step, Trip } from './trip.ts'
 
 /** Everything here has seven decimals. */
 export const ONE = 10_000_000n
@@ -19,8 +19,9 @@ export const coinId = (c: Coin) => (c.issuer ? `${c.code}:${c.issuer}` : 'XLM')
 export const asset = (c: Coin) => (c.issuer ? new Asset(c.code, c.issuer) : Asset.native())
 
 /** A new test account. Nobody keeps its key, and nothing in it has value. */
-export async function newAccount(chain: Chain, ...holds: Coin[]): Promise<Keypair> {
-  const account = Keypair.random()
+export const newAccount = (chain: Chain, ...holds: Coin[]) => ready(chain, Keypair.random(), ...holds)
+/** Doing this twice to the same account does no harm. */
+async function ready(chain: Chain, account: Keypair, ...holds: Coin[]): Promise<Keypair> {
   await chain.fund(account.publicKey())
   if (holds.length) await chain.sendClassic([account], holds.map(c => Operation.changeTrust({ asset: asset(c) })))
   return account
@@ -38,6 +39,21 @@ export async function horizon<T>(path: string): Promise<T | null> {
       await new Promise(done => setTimeout(done, 400 * 2 ** tries))
     }
   }
+}
+
+/** The first step of a trip: one test dollar, handed over by the trip before, or bought new. */
+export async function takeDollar(trip: Trip, ...alsoHolds: Coin[]): Promise<{ who: Keypair; atoms: bigint }> {
+  const given = trip.dollar
+  const who = given ? await ready(trip.chain, given.account, USDC, ...alsoHolds) : await newAccount(trip.chain, USDC, ...alsoHolds)
+  const atoms = await trip.step('dollar', async step => {
+    if (!given?.atoms) return buyExactly(step, who, USDC, ONE).then(() => ONE)
+    const held = await trip.chain.balance(USDC.contract, who.publicKey())
+    await step.see({ handedOver: `${units(given.atoms)} USDC`, account: who.publicKey(), setAsideEarlier: `${units(held - given.atoms)} USDC` })
+    step.check('the dollar from the trip before is here', true, held >= given.atoms, 'read')
+    return given.atoms
+  })
+  trip.arrived(who.publicKey(), atoms)
+  return { who, atoms }
 }
 
 type RawAsset = { asset_type: string; asset_code?: string; asset_issuer?: string }
