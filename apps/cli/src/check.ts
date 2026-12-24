@@ -69,7 +69,8 @@ await stage('Every receipt in this copy, against public records (a few minutes)'
   const inside = async (place: string) => (await readdir(`evidence/${place}`, { withFileTypes: true })).filter(e => e.isDirectory()).map(e => `evidence/${place ? `${place}/` : ''}${e.name}`)
   const laps = (await inside('')).filter(f => /[0-9a-f-]{36}$/.test(f)).map(f => ['verify', f])
   const others = (await Promise.all([['experiments', 'experiment verify'], ['plans', 'experiment verify'], ['journeys', 'journey verify'], ['orbits', 'full verify']].map(async ([place, how]) => (await inside(place!)).map(f => [how!, f])))).flat()
-  const waiting = [...laps, ...others]
+  const realMoney = (await readdir('evidence/real-money')).map(f => ['mainnet verify', `evidence/real-money/${f}`])
+  const waiting = [...laps, ...others, ...realMoney]
   const [all, bad] = [waiting.length, [] as string[]]
   // Two at a time, so that the public servers are asked politely.
   await Promise.all([0, 1].map(async () => {
@@ -97,6 +98,9 @@ const CLAIMS: [string, string[]][] = [
   ['The Failure Lab breaks only what it made, and never passes by accident', ['breaks only what it made itself', 'never says "as expected" unless', 'covers all 12 faults', 'nothing_with_a_fault_switch_can_exist_off']],
   ['When we lose sight of the real network, we say so, and never call it healthy or broken', ['switches to a backup', 'the answer is unknown, not bad', "apart from our own lost connection", 'stops vouching for it once it is old', 'never settles a price from one source']],
   ['Nothing here can send to the real network, or sign for it', ['refuses to send even a perfectly good', 'has no way to sign', 'asks only read-only questions', 'cannot be reached from the code that watches the real network']],
+  ['Real money ships switched off, and one switch does not turn it on', ['ships switched off', 'stays off when only the switch', 'has no signer for the real network', 'no file in this project can both name the real network and send', 'is a sealed package']],
+  ['A real-money lap that is switched off, over a limit, out of date, not approved or changed never flies', ['says no to ', 'needs three different people', 'notices every change to the finished payment', 'will not take a look at the market that was changed', 'one rule that says no is enough']],
+  ['Lost, edited or shared books cannot hide a loss or free a used approval', ['notices when the books were deleted', 'refuses to go on with books', 'two programs cannot both take the last', 'counts losses for a day and for good', 'calls a payment dead only when', 'no longer remembers that far back']],
   ['Our Soroswap adapter pays what Soroswap says, and never keeps coins', ['quotes_exactly_what_soroswaps_own_router', 'never_holds_the_coins', 'refuses_a_bad_price_a_short_payment']],
   ['A dollar that left for another network is delivered once, and never sent again', ['finishes a crossing by delivering it once', 'leaves a crossing alone', 'forgets a crossing that never left', 'keeps the digit that cannot cross', 'never writes off a payment']],
   ['A program that pays is charged once, however often it asks', ['charges once, however often', 'finds a payment whose answer was lost', 'never lets one payment buy two', 'paying_twice_for_one_order']],
