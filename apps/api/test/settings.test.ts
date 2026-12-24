@@ -14,6 +14,7 @@ it('needs no settings, and the example file holds exactly the defaults', async (
     backUpHours: 6,
     readyAccounts: 3,
     trustProxy: false,
+    visitorHeader: null,
     localAlerts: false,
   })
   const used = [...(await readFile('apps/api/src/settings.ts', 'utf8')).matchAll(/(?:env\.|number\('|flag\(')([A-Z_]+)/g)].map(m => m[1])
@@ -30,6 +31,7 @@ it('will not start on a setting that is wrong or unsafe', () => {
   expect(() => readSettings({ PORT: 'http' })).toThrow('PORT must be a whole number')
   expect(() => readSettings({ PORT: '70000' })).toThrow('PORT')
   expect(() => readSettings({ LAP_EVERY_MINUTES: '-1' })).toThrow('LAP_EVERY_MINUTES')
+  expect(() => readSettings({ VISITOR_HEADER: 'x real ip' })).toThrow('VISITOR_HEADER must be the name of a header')
   expect(() => readSettings({ TRUST_PROXY: 'yes' })).toThrow('TRUST_PROXY must be 0 or 1')
   for (const host of ['0.0.0.0', '::', '192.168.1.4'])
     expect(() => readSettings({ LOCAL_ALERTS: '1', HOST: host })).toThrow('only for a server that listens on this computer')

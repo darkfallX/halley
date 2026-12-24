@@ -93,6 +93,7 @@ const app = await buildServer({
   everyMinutes,
   watchSeconds,
   trustProxy: settings.trustProxy,
+  visitorHeader: settings.visitorHeader,
   site: 'apps/web/dist',
   evidence: 'evidence',
   funds: async () => ({ account: keys.admin.publicKey(), xlm: (await chain.balance(XLM.contract, keys.admin.publicKey())).toString() }),

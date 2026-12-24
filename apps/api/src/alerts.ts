@@ -3,7 +3,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { type Allow, NotAllowed, greet, sendDue, signals } from '@orbit/alerts'
 import { type Store, shownAlert } from '@orbit/db'
 import type { Subscription } from '@orbit/sdk'
-import { ID, type Limits, visitorOf } from './server.ts'
+import { ID, type Limits } from './server.ts'
 import { mirrorOf, statusOf } from './status.ts'
 
 type Tools = {
@@ -13,10 +13,11 @@ type Tools = {
   limits: Limits
   refuse: (reply: FastifyReply, status: number, code: string, message: string) => unknown
   sessionOf: (header?: string) => Promise<{ id: string } | null>
+  visitor: (request: FastifyRequest) => string
 }
 const NETWORK = { type: 'string', enum: ['testnet', 'mainnet', 'halley'] } as const
 
-export function alertRoutes(app: FastifyInstance, { store, key, allow, limits, refuse, sessionOf }: Tools) {
+export function alertRoutes(app: FastifyInstance, { store, key, allow, limits, refuse, sessionOf, visitor }: Tools) {
   // Addresses are only counted in memory for an hour, never saved.
   const asked = new Map<string, number>()
   const forget = setInterval(() => asked.clear(), 3_600_000).unref()
@@ -67,8 +68,8 @@ export function alertRoutes(app: FastifyInstance, { store, key, allow, limits, r
     },
     async (request, reply) => {
       if (!(await sessionOf(request.headers.authorization))) return refuse(reply, 401, 'NO_SESSION', 'start a session first')
-      const tries = (asked.get(visitorOf(request.ip)) ?? 0) + 1
-      asked.set(visitorOf(request.ip), tries)
+      const tries = (asked.get(visitor(request)) ?? 0) + 1
+      asked.set(visitor(request), tries)
       if (tries > limits.subscriptionsPerHour) return refuse(reply, 429, 'TOO_MANY_TRIES', 'too many tries from here this hour')
       if ((await store.alerts.subscribers()) >= limits.subscribersMost)
         return refuse(reply, 503, 'BUSY', 'we cannot take more addresses right now')

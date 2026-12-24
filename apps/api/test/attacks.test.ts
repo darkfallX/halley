@@ -92,6 +92,25 @@ it('believes a claimed address only from a proxy of ours', async () => {
   await strict.close()
 })
 
+it('tells visitors apart by the header of a hosting company, and by nothing else a visitor can write', async () => {
+  const hosted = await buildServer({
+    store,
+    addresses: () => null,
+    wake: () => {},
+    readyAccounts: () => 0,
+    everyMinutes: null,
+    limits: { sessionsPerHour: 1 },
+    visitorHeader: 'x-real-ip',
+  })
+  const ask = async (headers: Record<string, string>) => (await hosted.inject({ method: 'POST', url: '/v1/sessions', headers })).statusCode
+  expect(await ask({ 'x-real-ip': '198.51.100.1' })).toBe(201)
+  expect(await ask({ 'x-real-ip': '198.51.100.2' })).toBe(201)
+  expect(await ask({ 'x-real-ip': '198.51.100.1', 'x-forwarded-for': '203.0.113.9' })).toBe(429)
+  // No address in it: then it is whoever is really on the line, once.
+  expect([await ask({ 'x-real-ip': 'me' }), await ask({ 'x-real-ip': 'me too' })]).toEqual([201, 429])
+  await hosted.close()
+})
+
 it('hangs up on a visitor who sends a request too slowly', async () => {
   expect(app.server.requestTimeout).toBe(30_000)
   expect(app.server.headersTimeout).toBeGreaterThan(0)

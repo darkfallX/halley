@@ -6,6 +6,7 @@ export type Settings = {
   backUpHours: number | null
   readyAccounts: number
   trustProxy: boolean
+  visitorHeader: string | null
   localAlerts: boolean
 }
 
@@ -31,8 +32,11 @@ export function readSettings(env: Record<string, string | undefined>): Settings 
     backUpHours: number('BACKUP_EVERY_HOURS', 6, 168, false) || null,
     readyAccounts: number('READY_ACCOUNTS', 3, 50),
     trustProxy: flag('TRUST_PROXY'),
+    visitorHeader: env.VISITOR_HEADER?.trim().toLowerCase() || null,
     localAlerts: flag('LOCAL_ALERTS'),
   }
+  if (settings.visitorHeader && !/^[a-z][a-z0-9-]*$/.test(settings.visitorHeader))
+    throw new Error(`VISITOR_HEADER must be the name of a header, such as x-real-ip, and it is "${settings.visitorHeader}"`)
   // Otherwise a stranger could make this server send messages to machines behind it.
   if (settings.localAlerts && !['127.0.0.1', '::1', 'localhost'].includes(settings.host))
     throw new Error(`LOCAL_ALERTS=1 is only for a server that listens on this computer, and HOST is "${settings.host}"`)

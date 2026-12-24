@@ -1,5 +1,6 @@
 import { type KeyObject, randomBytes, randomUUID } from 'node:crypto'
 import { promisify } from 'node:util'
+import { isIP } from 'node:net'
 import { gzip } from 'node:zlib'
 import swagger from '@fastify/swagger'
 import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify'
@@ -70,6 +71,8 @@ export type ServerOptions = {
   evidence?: string
   /** Set only behind a proxy we control. Otherwise visitors could fake their address. */
   trustProxy?: boolean
+  /** The header in which that proxy writes the visitor's own address. */
+  visitorHeader?: string | null
 }
 export type Limits = typeof LIMITS
 const LIMITS = {
@@ -104,12 +107,20 @@ const SAFE = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-refer
 /** One household has a whole range of IPv6 addresses, so the range counts as one visitor. */
 export const visitorOf = (ip: string) =>
   ip.includes(':') && !ip.startsWith('::ffff:') ? `${ip.split('::')[0]!.split(':').slice(0, 4).join(':')}::/64` : ip
+/** Who is asking? A header that holds no address is not believed. */
+const whoAsks =
+  (header: string | null | undefined) =>
+  ({ headers, ip }: Pick<FastifyRequest, 'headers' | 'ip'>) => {
+    const written = header ? headers[header] : undefined
+    return visitorOf(typeof written === 'string' && isIP(written) ? written : ip)
+  }
 const MAX_UNITS = 1_000n * 10_000_000n
 export const ID = { type: 'object', required: ['id'], properties: { id: { type: 'string', format: 'uuid' } } } as const
 
 export async function buildServer(o: ServerOptions) {
   const { store } = o
   const limits = { ...LIMITS, ...o.limits }
+  const visitor = whoAsks(o.visitorHeader)
   // Without a time limit, a visitor could hold a connection open for ever by sending a request very slowly.
   const app = Fastify({
     trustProxy: o.trustProxy ?? false,
@@ -208,9 +219,9 @@ export async function buildServer(o: ServerOptions) {
     },
     async (request, reply) => {
       if (!o.measure) return refuse(reply, 503, 'BUSY', 'this is switched off here')
-      const asked = (questions.get(visitorOf(request.ip)) ?? 0) + 1
+      const asked = (questions.get(visitor(request)) ?? 0) + 1
       if (asked > limits.questionsPerHour) return refuse(reply, 429, 'TOO_MANY_QUESTIONS', 'too many questions from here this hour')
-      questions.set(visitorOf(request.ip), asked)
+      questions.set(visitor(request), asked)
       const { network, from, to, maxLossBps, ...amounts } = request.body
       let question: Question
       try {
@@ -334,9 +345,9 @@ export async function buildServer(o: ServerOptions) {
     '/v1/sessions',
     { schema: { summary: 'Get a short-lived pass to start laps. No account or wallet.' } },
     async (request, reply) => {
-      const seen = (visits.get(visitorOf(request.ip)) ?? 0) + 1
+      const seen = (visits.get(visitor(request)) ?? 0) + 1
       if (seen > limits.sessionsPerHour) return refuse(reply, 429, 'TOO_MANY_SESSIONS', 'too many sessions from here this hour')
-      visits.set(visitorOf(request.ip), seen)
+      visits.set(visitor(request), seen)
       const token = randomBytes(24).toString('base64url')
       await store.createSession(randomUUID(), token, limits.lapsPerSession, limits.sessionMinutes)
       return reply.code(201).send({ token, laps: limits.lapsPerSession, minutes: limits.sessionMinutes })
@@ -346,8 +357,8 @@ export async function buildServer(o: ServerOptions) {
   // Each request here can make us ask the network or the payment service, so they are counted too.
   const maySell = (request: FastifyRequest, reply: FastifyReply) => {
     if (!o.shop) return void refuse(reply, 503, 'BUSY', 'the shop is closed here')
-    const seen = (purchases.get(visitorOf(request.ip)) ?? 0) + 1
-    purchases.set(visitorOf(request.ip), seen)
+    const seen = (purchases.get(visitor(request)) ?? 0) + 1
+    purchases.set(visitor(request), seen)
     return seen > limits.purchasesPerHour
       ? void refuse(reply, 429, 'TOO_MANY_PURCHASES', 'too many requests to the shop from here this hour')
       : o.shop
@@ -614,7 +625,7 @@ export async function buildServer(o: ServerOptions) {
     },
   )
 
-  if (o.alerts) alertRoutes(app, { ...o.alerts, store, limits, refuse, sessionOf })
+  if (o.alerts) alertRoutes(app, { ...o.alerts, store, limits, refuse, sessionOf, visitor })
   operationsRoutes(app, o)
   evidenceRoutes(app, store, refuse, o.evidence ? new Recorded(o.evidence) : undefined)
   planRoutes(app, { store, limits, refuse, sessionOf, record, wake: o.wake })
@@ -662,11 +673,11 @@ export async function buildServer(o: ServerOptions) {
       const { id } = request.params
       if (!(await store.run(id))) return refuse(reply, 404, 'NO_SUCH_RUN', 'there is no such lap')
       if (reply.raw.destroyed) return reply.hijack() // the visitor left while we were looking
-      const visitor = visitorOf(request.ip)
-      const open = watching.get(visitor) ?? 0
+      const who = visitor(request)
+      const open = watching.get(who) ?? 0
       if (open >= limits.streamsPerVisitor || [...watching.values()].reduce((sum, n) => sum + n, 0) >= limits.streams)
         return refuse(reply, 503, 'TOO_MANY_STREAMS', 'too many live pages are open, please close one or try again soon')
-      watching.set(visitor, open + 1)
+      watching.set(who, open + 1)
       const asked = Number(request.headers['last-event-id'] ?? -1)
       let last = Number.isSafeInteger(asked) && asked >= -1 ? asked : -1
       reply.hijack()
@@ -701,9 +712,9 @@ export async function buildServer(o: ServerOptions) {
       out.on('close', () => {
         clearInterval(beat)
         store.changes.off(id, send)
-        const left = watching.get(visitor)! - 1
-        if (left) watching.set(visitor, left)
-        else watching.delete(visitor)
+        const left = watching.get(who)! - 1
+        if (left) watching.set(who, left)
+        else watching.delete(who)
       })
       await send()
     },
