@@ -3,7 +3,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { type Allow, NotAllowed, greet, sendDue, signals } from '@orbit/alerts'
 import { type Store, shownAlert } from '@orbit/db'
 import type { Subscription } from '@orbit/sdk'
-import { ID, type Limits } from './server.ts'
+import { ID, type Limits, visitorOf } from './server.ts'
 import { mirrorOf, statusOf } from './status.ts'
 
 type Tools = {
@@ -33,8 +33,8 @@ export function alertRoutes(app: FastifyInstance, { store, key, allow, limits, r
     { schema: { summary: 'Hear about it at your own web address. We first send it a word to repeat, so that nobody can sign up an address that is not theirs.', body: { type: 'object', required: ['url'], additionalProperties: false, properties: { url: { type: 'string', maxLength: 500 }, network: NETWORK } } } },
     async (request, reply) => {
       if (!(await sessionOf(request.headers.authorization))) return refuse(reply, 401, 'NO_SESSION', 'start a session first')
-      const tries = (asked.get(request.ip) ?? 0) + 1
-      asked.set(request.ip, tries)
+      const tries = (asked.get(visitorOf(request.ip)) ?? 0) + 1
+      asked.set(visitorOf(request.ip), tries)
       if (tries > limits.subscriptionsPerHour) return refuse(reply, 429, 'TOO_MANY_TRIES', 'too many tries from here this hour')
       if ((await store.alerts.subscribers()) >= limits.subscribersMost) return refuse(reply, 503, 'BUSY', 'we cannot take more addresses right now')
       try {
