@@ -58,8 +58,8 @@ export const ROUTES = {
     drop: { wide: 0.2, slim: 0.22 },
     facesRoad: true,
     stops: [
-      { far: overEarth(TAU + 1.35), wide: [-3.6, 1.5, 5, 1, 0.1, 0], slim: [-4.4, 1.5, 6.6, 1.1, 0, 0], gates: [{ by: 2, size: 1.15, bad: true }] },
-      { far: overEarth(TAU + 1.35) + 3.9, wide: [-6.2, 1.7, 5.6, -1.2, 0.1, 0], slim: [-7.4, 1.6, 7.2, -1.6, 0, 0] },
+      { far: overEarth(TAU + 1.35), wide: [-3.6, 1.5, 5, 1, 0.1, 0], slim: [-4.4, 1.5, 7.4, 0.95, 0, 0], gates: [{ by: 2, size: 1.15, bad: true }] },
+      { far: overEarth(TAU + 1.35) + 3.9, wide: [-6.2, 1.7, 5.6, -1.2, 0.1, 0], slim: [-6.4, 1.6, 8.2, -0.95, 0, 0] },
     ],
   },
   /** Low and quiet, behind pages that are mostly words. */
