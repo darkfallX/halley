@@ -1,11 +1,13 @@
 import { EventEmitter } from 'node:events'
 import { PGlite, type Transaction } from '@electric-sql/pglite'
 import { RUN_NEXT, canMoveRun, canMoveStep, digest, sha256, type RunState, type StepState } from '@orbit/domain'
+import { Alerts } from './alerts.ts'
 import { Conflict, takeTurn } from './common.ts'
 import { Plans } from './plans.ts'
 import { MIGRATIONS } from './schema.ts'
 
 export { Conflict, LimitReached } from './common.ts'
+export { type AlertRow, type Delivery, type DeliveryRow, shown as shownAlert } from './alerts.ts'
 export type { PlanRow } from './plans.ts'
 
 export type RunRequest = { network: string; actor: string; idempotencyKey: string; route: string; params: Record<string, unknown>; steps: string[]; /** The run this one is a part of. */ parent?: string }
@@ -47,9 +49,11 @@ export class Store {
   /** Emits a run's id whenever it has new events. */
   readonly changes = new EventEmitter().setMaxListeners(0)
   readonly plans: Plans
+  readonly alerts: Alerts
   constructor(db: PGlite) {
     this.db = db
     this.plans = new Plans(db)
+    this.alerts = new Alerts(db)
   }
   close() {
     return this.db.close()
