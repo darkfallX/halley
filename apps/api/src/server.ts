@@ -178,7 +178,7 @@ export async function buildServer(o: ServerOptions) {
       const sealed = await record(dataset)
       const key = `${dataset} ${delay}`
       if (!replays.has(key)) replays.set(key, replay(sealed, { delay }))
-      return { replay: await replays.get(key), scenarios: scenarios(sealed) }
+      return { replay: await replays.get(key), scenarios: scenarios(sealed), losses: sealed.data.losses.map(({ at, what, usdc, xlm }) => ({ at, what, usdc, xlm })) }
     },
   )
 
