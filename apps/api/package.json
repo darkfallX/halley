@@ -12,6 +12,7 @@
     "@orbit/db": "workspace:*",
     "@orbit/domain": "workspace:*",
     "@orbit/evidence": "workspace:*",
+    "@orbit/full-orbit": "workspace:*",
     "@orbit/history": "workspace:*",
     "@orbit/journeys": "workspace:*",
     "@orbit/keys": "workspace:*",

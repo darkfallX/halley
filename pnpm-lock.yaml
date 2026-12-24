@@ -32,6 +32,9 @@ importers:
       '@orbit/evidence':
         specifier: workspace:*
         version: link:../../packages/evidence
+      '@orbit/full-orbit':
+        specifier: workspace:*
+        version: link:../../packages/full-orbit
       '@orbit/history':
         specifier: workspace:*
         version: link:../../packages/history
@@ -77,6 +80,9 @@ importers:
       '@orbit/evidence':
         specifier: workspace:*
         version: link:../../packages/evidence
+      '@orbit/full-orbit':
+        specifier: workspace:*
+        version: link:../../packages/full-orbit
       '@orbit/history':
         specifier: workspace:*
         version: link:../../packages/history
