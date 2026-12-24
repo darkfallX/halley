@@ -1,3 +1,4 @@
+import { claim } from './lock.ts'
 import { EventEmitter } from 'node:events'
 import { PGlite, type Transaction } from '@electric-sql/pglite'
 import { RUN_NEXT, canMoveRun, canMoveStep, digest, sha256, type RunState, type StepState } from '@orbit/domain'
@@ -32,6 +33,7 @@ export type AttemptInput = { network: string; hash: string; source: string; gene
 
 /** PostgreSQL running inside this process. Pass a folder to keep the data. */
 export async function openStore(folder?: string) {
+  const letGo = folder ? claim(folder) : () => {}
   const db = folder ? new PGlite(folder) : new PGlite()
   await db.exec('create table if not exists migrations (n int primary key)')
   for (const [n, sql] of MIGRATIONS.entries()) {
@@ -41,7 +43,7 @@ export async function openStore(folder?: string) {
       await tx.query('insert into migrations values ($1)', [n])
     })
   }
-  return new Store(db)
+  return new Store(db, letGo)
 }
 
 export class Store {
@@ -50,13 +52,16 @@ export class Store {
   readonly changes = new EventEmitter().setMaxListeners(0)
   readonly plans: Plans
   readonly alerts: Alerts
-  constructor(db: PGlite) {
+  readonly #letGo: () => void
+  constructor(db: PGlite, letGo = () => {}) {
     this.db = db
+    this.#letGo = letGo
     this.plans = new Plans(db)
     this.alerts = new Alerts(db)
   }
-  close() {
-    return this.db.close()
+  async close() {
+    await this.db.close()
+    this.#letGo()
   }
 
   /** The same key and request always give back the same run. The same key with a different request is a conflict. */
