@@ -36,7 +36,7 @@ for (let n = 0; n < Number(values.visits); n++) {
     const pressed = Date.now()
     await browser.until(`/^\\/fly\\/.+/.test(location.pathname)`, 60)
     visit.answered = Date.now() - pressed
-    await browser.until(`/^(Home|Stopped|We dropped|Called off)/.test(document.querySelector('h1')?.innerText ?? '')`, 300)
+    await browser.until(`/^(Home\\.|Stopped|We dropped|Called off|One part)/.test(document.querySelector('h1')?.innerText ?? '')`, 300)
     visit.ended = await browser.run<string>(`document.querySelector('h1').innerText`)
     visit.home = Date.now() - pressed
     if (visit.ended === 'Home.') {
