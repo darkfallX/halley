@@ -8,6 +8,8 @@ import { CHANNEL_CODE, JOURNEYS, LOOK_ONCE, LOOK_ON_TAB, type Looks, type PaidRe
 import { SCENARIOS, infoOf } from '@orbit/lab'
 import { LEGS } from '@orbit/full-orbit'
 import { evidenceRoutes } from './evidence.ts'
+import { Recorded } from './recorded.ts'
+import { siteRoutes } from './site.ts'
 import { planRoutes } from './plans.ts'
 import { mirrorOf, statusOf, view } from './status.ts'
 import { alertRoutes } from './alerts.ts'
@@ -34,6 +36,10 @@ export type ServerOptions = {
   /** Lets people hear about it when something stops. `allow` is for trying it out on one computer. */
   alerts?: { key: KeyObject; allow?: Allow }
   limits?: Partial<typeof LIMITS>
+  /** The folder with the built website. */
+  site?: string
+  /** The folder with the signed files that came with this copy. */
+  evidence?: string
   /** Set only behind a proxy we control. Otherwise visitors could fake their address. */
   trustProxy?: boolean
 }
@@ -56,7 +62,11 @@ export async function buildServer(o: ServerOptions) {
     console.error(error)
     return refuse(reply, 500, 'INTERNAL', 'something went wrong on our side')
   })
-  app.setNotFoundHandler((_request, reply) => refuse(reply, 404, 'NOT_FOUND', 'there is nothing here'))
+  const site = o.site ? await siteRoutes(app, o.site) : false
+  app.setNotFoundHandler((request, reply) => {
+    const page = site && request.method === 'GET' && !request.url.startsWith('/v1') && request.headers.accept?.includes('text/html')
+    return page ? reply.sendFile('index.html') : refuse(reply, 404, 'NOT_FOUND', 'there is nothing here')
+  })
 
   const sessionOf = async (header = '') => {
     const token = /^Bearer (\S+)$/.exec(header)?.[1]
@@ -330,7 +340,7 @@ export async function buildServer(o: ServerOptions) {
   })
 
   if (o.alerts) alertRoutes(app, { ...o.alerts, store, limits, refuse, sessionOf })
-  evidenceRoutes(app, store, refuse)
+  evidenceRoutes(app, store, refuse, o.evidence ? new Recorded(o.evidence) : undefined)
   planRoutes(app, { store, limits, refuse, sessionOf, record, wake: o.wake })
 
   app.get<{ Params: { id: string } }>('/v1/runs/:id', { schema: { summary: 'Where one lap is now', params: ID } }, async (request, reply) => {

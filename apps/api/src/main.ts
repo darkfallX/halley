@@ -39,6 +39,7 @@ const app = await buildServer({
     return labCapacity(from, to, question, { live: { chain, manifest }, maxLossBps })
   },
   alerts, shop: { looks, reports }, store, manifest, wake: engine.wake, readyAccounts: () => engine.readyAccounts, everyMinutes, watchSeconds, trustProxy: process.env.TRUST_PROXY === '1',
+  site: 'apps/web/dist', evidence: 'evidence',
 })
 
 await app.listen({ port, host: process.env.HOST ?? '127.0.0.1' })
