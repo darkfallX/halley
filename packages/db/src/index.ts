@@ -140,6 +140,18 @@ export class Store {
     )).rows
   }
 
+  /** Stops a route until a person has looked. The first reason is kept. */
+  async hold(route: string, run: string, why: string) {
+    await this.db.query('insert into holds (route, run_id, why) values ($1, $2, $3) on conflict do nothing', [route, run, why])
+  }
+  async held(route: string): Promise<{ run: string; why: string; since: string } | null> {
+    const row = (await this.db.query<{ run_id: string; why: string; since: Date }>('select run_id, why, since from holds where route = $1', [route])).rows[0]
+    return row ? { run: row.run_id, why: row.why, since: row.since.toISOString() } : null
+  }
+  async resume(route: string): Promise<boolean> {
+    return (await this.db.query('delete from holds where route = $1 returning 1', [route])).rows.length === 1
+  }
+
   // The parts of a larger run are not counted: its owner was already counted once.
   async runsWaiting(routes: string[]) {
     return (await this.db.query<{ n: number }>(`select count(*)::int n from runs where state = 'REQUESTED' and parent_id is null and route = any($1)`, [routes])).rows[0]!.n

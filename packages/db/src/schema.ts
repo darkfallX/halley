@@ -244,4 +244,13 @@ export const MIGRATIONS = [
   );
   create index deliveries_due on deliveries (next_at) where state = 'waiting';
   `,
+  `
+  -- Set when money does not add up. Only a person takes it away.
+  create table holds (
+    route text primary key,
+    run_id text not null,
+    why text not null,
+    since timestamptz not null default now()
+  );
+  `,
 ]
