@@ -35,7 +35,7 @@ export class Plans {
       )
       if (!made.rows.length) {
         const old = (await tx.query<{ id: string; plan: object | null }>('select id, plan from experiments where actor = $1 and idempotency_key = $2', [p.actor, p.key])).rows[0]!
-        if (canonical(old.plan) !== canonical(p.terms)) throw new Conflict('that key was already used for something else')
+        if (canonical(old.plan) !== canonical(p.terms)) throw new Conflict('that key was already used for something else', 'KEY_REUSED')
         return { id: old.id, created: false }
       }
       if ('session' in p) await takeTurn(tx, p.session)
@@ -64,11 +64,11 @@ export class Plans {
   async approve(id: string, actor: string, asked: { digest: string; place: string }, seconds: number): Promise<Approval> {
     return this.#db.transaction(async tx => {
       const row = (await tx.query<PlanRow & { go: boolean }>(`select ${COLUMNS}, go from experiments where id = $1 and actor = $2 and plan is not null for update`, [id, actor])).rows[0]
-      if (!row) throw new Conflict('this is not a plan of yours')
-      if (row.state !== 'your turn' || row.go) throw new Conflict('this plan is not waiting for a decision')
-      if (row.offer_digest !== asked.digest) throw new Conflict('that is not what this plan offers now')
+      if (!row) throw new Conflict('this is not a plan of yours', 'NOT_APPROVED')
+      if (row.state !== 'your turn' || row.go) throw new Conflict('this plan is not waiting for a decision', 'NOT_APPROVED')
+      if (row.offer_digest !== asked.digest) throw new Conflict('that is not what this plan offers now', 'NOT_APPROVED')
       const offer = row.offers.find(o => o.place === asked.place)
-      if (!offer || offer.code || !offer.atLeast) throw new Conflict('the guard does not allow that place')
+      if (!offer || offer.code || !offer.atLeast) throw new Conflict('the guard does not allow that place', 'NOT_APPROVED')
       const approval = { digest: asked.digest, place: asked.place, atLeast: offer.atLeast, expires: new Date(Date.now() + seconds * 1_000).toISOString() }
       await tx.query('update experiments set approval = $2 where id = $1', [id, JSON.stringify(approval)])
       return approval
@@ -80,7 +80,7 @@ export class Plans {
     const done = await this.#db.query(
       `update experiments set go = true, state = 'running' where id = $1 and actor = $2 and state = 'your turn' and not go and approval is not null and (approval->>'expires')::timestamptz > now() returning 1`, [id, actor],
     )
-    if (!done.rows.length) throw new Conflict('there is no approval to use. It may have expired, or been used already')
+    if (!done.rows.length) throw new Conflict('there is no approval to use. It may have expired, or been used already', 'NOT_APPROVED')
   }
 
   /** What was approved, once it is meant to happen. */

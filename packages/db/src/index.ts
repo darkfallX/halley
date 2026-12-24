@@ -69,7 +69,7 @@ export class Store {
           'select id, request_digest from runs where network = $1 and actor = $2 and idempotency_key = $3',
           [r.network, r.actor, r.idempotencyKey],
         )).rows[0]!
-        if (old.request_digest !== requestDigest) throw new Conflict('this key was already used for a different request')
+        if (old.request_digest !== requestDigest) throw new Conflict('this key was already used for a different request', 'KEY_REUSED')
         return { id: old.id, created: false }
       }
       // Only a genuinely new run costs the session anything.
@@ -296,7 +296,7 @@ export class Store {
   async openOrder(id: string, item: string, price: string): Promise<OrderRow> {
     await this.db.query('insert into orders (id, item, price) values ($1, $2, $3) on conflict (id) do nothing', [id, item, price])
     const order = (await this.order(id))!
-    if (order.item !== item) throw new Conflict('this order number was already used for something else')
+    if (order.item !== item) throw new Conflict('this order number was already used for something else', 'KEY_REUSED')
     return order
   }
   async order(id: string) {
@@ -379,7 +379,7 @@ export class Store {
       const made = await tx.query('insert into experiments (id, actor, idempotency_key, scenario) values ($1, $2, $3, $4) on conflict (actor, idempotency_key) do nothing returning id', [id, session, key, scenario])
       if (!made.rows.length) {
         const old = (await tx.query<{ id: string; scenario: string }>('select id, scenario from experiments where actor = $1 and idempotency_key = $2', [session, key])).rows[0]!
-        if (old.scenario !== scenario) throw new Conflict('that key was already used for a different experiment')
+        if (old.scenario !== scenario) throw new Conflict('that key was already used for a different experiment', 'KEY_REUSED')
         return { id: old.id, created: false }
       }
       await takeTurn(tx, session)

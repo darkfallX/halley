@@ -1,6 +1,12 @@
 import type { Transaction } from '@electric-sql/pglite'
 
-export class Conflict extends Error {}
+export class Conflict extends Error {
+  readonly code: string
+  constructor(message: string, code = 'CONFLICT') {
+    super(message)
+    this.code = code
+  }
+}
 export class LimitReached extends Error {}
 
 export async function takeTurn(tx: Transaction, session: string) {
