@@ -33,6 +33,13 @@ class Away extends Curve<Vector3> {
 }
 type Ring = { gate: Gate; stop: number; far: number; up: Vector3; mesh: Mesh<TorusGeometry, MeshBasicMaterial>; label: HTMLElement }
 
+/** Without a graphics card, the processor draws every point of the picture itself, and has no time left for the page. */
+function drawnByProcessor(gl: WebGLRenderingContext | WebGL2RenderingContext) {
+  const more = gl.getExtension('WEBGL_debug_renderer_info')
+  const name = String(gl.getParameter(more ? more.UNMASKED_RENDERER_WEBGL : gl.RENDERER))
+  return /swiftshader|llvmpipe|softpipe|basic render|software/i.test(name)
+}
+
 /**
  * Flies the dollar and the camera. It reads `controls` on every frame and never writes to it.
  * Throws when the browser cannot draw in 3D. Gives back a function that stops everything.
@@ -132,13 +139,15 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
   scene.traverse(thing => (thing.frustumCulled = thing.userData.culled as boolean))
 
   // ---- Everything that changes from frame to frame.
-  const calm = still()
+  // Without motion, the sky jumps to where it should be. For those who ask for that, and for computers that cannot keep up.
+  let calm = still() || drawnByProcessor(renderer.getContext())
   const last = () => route.stops.length - 1
   let u = clamp(controls.aim(), 0, last())
   let [push, far, rush, flip, pace, clock, gap, blocked, size] = [0, route.stops[Math.round(u)]!.far, 0, 0, 1, 0, 0, 0, 1]
   // Only the front page opens with the coin flying in.
   let intro = calm || name !== 'story' || u > 0.02 || scrollY > 50 ? 1 : 0
   let [before, slow, frames, running, fade] = [performance.now(), 0, 0, 0, 1]
+  let [drawn, drawnAt, rest, justDrew] = ['', 0, 0, false]
   const [at, way, up, baseAt, baseWay, baseUp, stand, look, spot] = Array.from({ length: 9 }, () => new Vector3()) as [
     Vector3,
     Vector3,
@@ -152,23 +161,46 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
   ]
   const upFrom = (w: Vector3, into: Vector3) => into.set(-w.y, w.x, 0)
 
-  /** Draws less finely on a computer that cannot keep up. */
+  /** Draws less finely on a computer that cannot keep up. If that does not help, it stops moving by itself. */
   function easeOff(took: number) {
     slow += took
-    if (++frames < 90) return
-    if (slow / frames > 0.03 && sharp > 0.5) {
-      sharp *= 0.8
+    if (++frames < 90 && slow < 3) return
+    const each = slow / frames
+    slow = frames = 0
+    if (each > 0.03 && sharp > 0.5) {
+      sharp = each > 0.1 ? 0.5 : Math.max(0.5, sharp * 0.8)
+      resize()
+    } else if (each > 0.12) {
+      // Few pictures from here on, so each can be sharp again.
+      calm = true
+      ;[intro, flip, sharp] = [1, 0, 1]
       resize()
     }
+  }
+  /** Without motion, a picture is only drawn when it would be a different one, and never so often that the page has to wait. */
+  function worthDrawing(now: number, took: number) {
+    if (justDrew) rest = took > 0.1 ? Math.min(4_000, took * 3_000) : 0
+    justDrew = false
+    const { route, theme, stopped, blocked, coin, names } = controls
+    const view = JSON.stringify([route, controls.aim().toFixed(3), theme, stopped, blocked, coin, names, width, height, scrollY < 140])
+    const age = now - drawnAt
+    if (age < rest || (view === drawn && age < 4_000)) return false
+    ;[drawn, drawnAt, justDrew] = [view, now, true]
+    return true
+  }
+  // Nothing is drawn in a tab nobody looks at. That is not slowness.
+  const awake = () => {
+    before = performance.now()
     slow = frames = 0
   }
+  document.addEventListener('visibilitychange', awake)
 
   function frame(now: number) {
     running = requestAnimationFrame(frame)
     const took = (now - before) / 1000
     const dt = Math.min(0.05, took)
     before = now
-    if (took < 0.5) easeOff(took)
+    if (calm ? !worthDrawing(now, took) : easeOff(took)) return
 
     // Changing route: fade out, move, fade in.
     if (controls.route !== name) {
@@ -177,6 +209,7 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
         setRoute(controls.route)
         u = clamp(controls.aim(), 0, last())
         ;[push, far, rush, gap, blocked, intro] = [0, route.stops[Math.round(u)]!.far, 0, 0, 0, 1]
+        if (calm) fade = 1
       }
     } else fade = calm ? 1 : Math.min(1, fade + dt * 2.5)
     canvas.style.opacity = String(fade)
@@ -206,7 +239,7 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
       goalFar += (broken.far - 0.72 - route.stops[broken.stop]!.far) * ease(clamp(gap * 1.1)) * clamp(1 - Math.abs(u - broken.stop) * 2.2)
     const arrived = 1 - (1 - intro) ** 3
     goalFar -= (1 - arrived) * 7
-    rush += (clamp(Math.abs(goalFar - far) / Math.max(dt, 0.001) / 22) - rush) * 0.12
+    rush = calm ? 0 : rush + (clamp(Math.abs(goalFar - far) / Math.max(dt, 0.001) / 22) - rush) * 0.12
     far = goalFar
 
     // When the dollar stops, the world under it stops too.
@@ -331,6 +364,7 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
     cancelAnimationFrame(running)
     removeEventListener('resize', resize)
     removeEventListener('pointermove', point)
+    document.removeEventListener('visibilitychange', awake)
     canvas.removeEventListener('webglcontextlost', onLost)
     labels.replaceChildren()
     renderer.dispose()
