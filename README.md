@@ -42,8 +42,10 @@ Needs Node 22.18 or newer and pnpm 10. No Rust, no wallet and no key.
 
 ```sh
 pnpm install     # compiles one library, which is published as source only. See pnpm-workspace.yaml
-pnpm start       # then open http://127.0.0.1:8787
+pnpm demo        # checks this computer, starts Halley and opens http://127.0.0.1:8787
 ```
+
+`pnpm start` does the same without the check and the browser. No settings are needed. [`.env.example`](.env.example) lists the few there are, and none is a secret.
 
 The first start takes a minute or two longer. Our keys are not in the code, so your copy makes its own test accounts and pools with free test money, from the contract code that is already on the network. You can look round meanwhile, and the page shows how far it is. After that a public lap runs every 5 minutes, and you can:
 
@@ -79,7 +81,9 @@ pnpm orbit verify --bundle evidence/7ea12679-2ebd-498a-b7b8-29c868fa6699
 
 The last command checks our first lap against Stellar's public records. You can also [open its first trade in an explorer](https://stellar.expert/explorer/testnet/tx/f29dcad7c794244e1ffea22a44c25a9b6fdb1e32fdf25a4da4fe5ae85dafcc14).
 
-With `pnpm start` running, do what the website does from a second terminal:
+Without internet, `pnpm demo:offline` shows the fixed test case, the February incident, our contracts and every saved receipt, and says what each one is. It blocks its own internet to prove it.
+
+With `pnpm demo` running, do what the website does from a second terminal:
 
 ```sh
 pnpm orbit run      # one lap, watched live
@@ -91,12 +95,16 @@ pnpm orbit plan --from USDC --to XLM --amount 100     # your own amount, at toda
 
 The API describes itself at `/v1/openapi.json`.
 
-To change the contracts you need Rust 1.99.1 and Stellar CLI 30 or newer. Then `pnpm contracts:build` and `pnpm testnet:deploy`.
+To change the contracts you need Rust 1.99.1 and Stellar CLI 30 or newer. Then `pnpm contracts:build` and `pnpm testnet:deploy`. `pnpm testnet:verify` shows that the contracts on Stellar are the ones in this repository.
 
 ## More
+- [What works, piece by piece](docs/what-works.md), and how far each piece was tested
+- [What this release is](docs/release.md): what ran, what was only worked out, and what is missing
+- [The demo, in three minutes](docs/demo.md)
+- [Running Halley for others](docs/running-halley.md): hosting, and what to do when something goes wrong
 - [What has been proven, and its limits](docs/evidence-register.md)
 - [Real money: what is there, what stops it, and what is missing](docs/real-money.md)
 - [Contract addresses](config/testnet/manifest.json)
 - [Commands and layout](docs/commands.md)
 
-Pictures of the Earth, the Moon and the stars: NASA. Clouds: Solar System Scope, CC BY 4.0.
+[MIT licence](LICENSE). Pictures of the Earth, the Moon and the stars: NASA. Clouds: Solar System Scope, CC BY 4.0.
