@@ -11,6 +11,8 @@ import { revokedAgent, worriedTreasury } from './trust.ts'
 import { lockedSavings, lostAnswer, slowBridge } from './waiting.ts'
 
 export { verifyExperiment } from './verify.ts'
+export { fromCapacity, fromMoment, pays, standIn, testCase, verdict } from './proposal.ts'
+export { type Choice, runPlan } from './personal.ts'
 export { Bench, REASONS, type BenchOptions } from './bench.ts'
 export type Scenario = ScenarioInfo & { limits: string[]; run: (b: Bench) => Promise<void> }
 
@@ -19,15 +21,17 @@ export const SCENARIOS: Scenario[] = [smallVersusLarge, poorExecution, badPrices
 export const infoOf = ({ id, title, fault, expect, touches, seconds }: Scenario): ScenarioInfo => ({ id, title, fault, expect, touches, seconds })
 
 const TOO_LONG = 12 * 60_000
+/** A person has to choose in between, so a plan gets longer. */
+export const PLAN_TOO_LONG = 25 * 60_000
 
-export async function experiment(scenario: Scenario, o: BenchOptions & { id?: string }): Promise<ExperimentReport> {
+export async function experiment(scenario: Scenario, o: BenchOptions & { id?: string; tooLong?: number }): Promise<ExperimentReport> {
   const bench = new Bench(o)
   const startedAt = new Date().toISOString()
   let problem: string | null = null
   try {
     const work = scenario.run(bench)
     let timer: NodeJS.Timeout | undefined
-    const late = new Promise<never>((_, fail) => (timer = setTimeout(() => fail(new Error('it took too long, so we stopped waiting')), TOO_LONG)))
+    const late = new Promise<never>((_, fail) => (timer = setTimeout(() => fail(new Error('it took too long, so we stopped waiting')), o.tooLong ?? TOO_LONG)))
     await Promise.race([work, late]).finally(() => clearTimeout(timer))
   } catch (error) {
     problem = String((error as Error).message ?? error).slice(0, 400)
