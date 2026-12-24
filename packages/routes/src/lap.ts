@@ -158,7 +158,13 @@ export async function runLap(o: { chain: Chain; store: Store; manifest: Manifest
     },
   }
   await store.moveRun(id, state, { returned: report.accounting.returned, stoppedAt })
+  await letGo(store, id)
   return report
+}
+
+/** Gives the account back at once, so that the next lap can use it. Unless something this run sent may still land. */
+async function letGo(store: Store, id: string) {
+  if (!(await store.run(id))?.steps.some(s => s.state === 'SUBMITTED' || s.state === 'UNKNOWN_SUBMISSION')) await store.release(id)
 }
 
 /**
@@ -179,9 +185,8 @@ export async function recover(store: Store, chain: Chain) {
 
 /** Closes a lap we can no longer drive, without claiming anything about the exchange. */
 export async function abandon(store: Store, id: string, reason: string) {
-  const run = await store.run(id)
-  const state = run?.state
-  if (!run?.steps.some(s => s.state === 'SUBMITTED' || s.state === 'UNKNOWN_SUBMISSION')) await store.release(id)
+  const state = (await store.run(id))?.state
+  await letGo(store, id)
   if (state === 'VALIDATING' || state === 'PLANNED' || state === 'READY') return store.moveRun(id, 'BLOCKED', { reason })
   if (state === 'RUNNING') await store.moveRun(id, 'RECONCILING', { reason })
   if (state === 'RUNNING' || state === 'RECONCILING') await store.moveRun(id, 'RECOVERY_REQUIRED', { reason })
