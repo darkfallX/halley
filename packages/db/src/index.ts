@@ -120,6 +120,15 @@ export class Store {
     return (await this.db.query<RunRow>(`select ${RUN_COLUMNS} from runs where actor = $1 order by created_at desc limit $2`, [actor, limit])).rows
   }
 
+  /** The newest finished runs of each route, whoever started them. */
+  async history(each: number) {
+    return (await this.db.query<{ id: string; route: string; state: RunState; created_at: Date; seconds: number }>(
+      `select id, route, state, created_at, (select extract(epoch from max(e.created_at) - min(e.created_at) filter (where e.seq > 0))::int from events e where e.run_id = latest.id) as seconds
+       from (select id, route, state, created_at, row_number() over (partition by route order by created_at desc) as n from runs where state = any($2) and not cancelled) latest
+       where n <= $1 order by route, created_at desc`, [each, Object.entries(RUN_NEXT).filter(([s, to]) => !to.length || s === 'RECOVERY_REQUIRED').map(([s]) => s)],
+    )).rows
+  }
+
   // The parts of a larger run are not counted: its owner was already counted once.
   async runsWaiting(routes: string[]) {
     return (await this.db.query<{ n: number }>(`select count(*)::int n from runs where state = 'REQUESTED' and parent_id is null and route = any($1)`, [routes])).rows[0]!.n

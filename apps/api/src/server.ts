@@ -15,7 +15,7 @@ import { type Manifest, R01_STEPS } from '@orbit/routes'
 import { NAMES, type Name, type Replay, type Sealed, load, replay, scenarios } from '@orbit/history'
 import { type Question, NoAnswer } from '@orbit/market'
 import { Refused } from '@orbit/stellar'
-import { type Crossing, type CapacityQuestion, type CapacityReport, type Experiment, FINISHED, type RunEvent } from '@orbit/sdk'
+import { type Crossing, type CapacityQuestion, type CapacityReport, type Experiment, FINISHED, type RouteHistory, type RunEvent } from '@orbit/sdk'
 
 export { PUBLIC_LAP } from './status.ts'
 export type ServerOptions = {
@@ -229,6 +229,19 @@ export async function buildServer(o: ServerOptions) {
   const CHANNEL = { type: 'object', required: ['channel'], properties: { channel: { type: 'string', pattern: '^C[A-Z2-7]{55}$' } } }
   app.get<{ Params: { channel: string } }>('/v1/paid/looks/:channel', { schema: { summary: 'Take one live look on your own tab, a Stellar payment channel', params: CHANNEL } }, (request, reply) => sell(request, reply, (looks, asked) => looks.onTab(asked, request.params.channel)))
   app.get<{ Params: { channel: string } }>('/v1/paid/tabs/:channel', { schema: { summary: 'What has been promised on a tab, and whether it is closed', params: CHANNEL } }, async (request, reply) => (o.shop ? o.shop.looks.state(request.params.channel) : refuse(reply, 503, 'BUSY', 'the shop is closed here')))
+
+  app.get('/v1/routes', { schema: { summary: 'How every route has done lately, whoever ran it' } }, async () => {
+    const ran = await store.history(20)
+    const names = [['R01', 'One lap through our own pools'], ...JOURNEYS.map(j => [j.id, j.name]), ['R10', 'Full Orbit']]
+    return {
+      routes: names.map(([route, name]) => {
+        const runs = ran.filter(r => r.route === route)
+        const good = runs.filter(r => r.state === 'COMPLETED')
+        const times = good.map(r => r.seconds).sort((a, b) => a - b)
+        return { route, name, tried: runs.length, completed: good.length, seconds: times[Math.floor(times.length / 2)] ?? null, lastCompleted: good[0]?.created_at.toISOString() ?? null, runs: runs.map(r => ({ id: r.id, state: r.state, at: r.created_at.toISOString(), seconds: r.seconds })) } as RouteHistory
+      }),
+    }
+  })
 
   const journeys = JOURNEYS.map(j => j.id)
   app.get('/v1/journeys', { schema: { summary: 'The trips through real apps, step by step' } }, async () => ({ journeys: JOURNEYS.map(journeyInfo) }))

@@ -120,7 +120,7 @@ it('tells home, travelling, stopped and unknown apart', async () => {
 
 it('publishes its own description and hides nothing behind it', async () => {
   const paths = Object.keys((await app.inject('/v1/openapi.json')).json().paths)
-  expect(paths.sort()).toEqual(['/v1/capacity', '/v1/capacity/{id}', '/v1/comparisons', '/v1/crossings', '/v1/datasets', '/v1/datasets/{name}', '/v1/evidence/{id}', '/v1/evidence/{id}/bundle', '/v1/experiments', '/v1/experiments/{id}', '/v1/experiments/{id}/evidence', '/v1/incidents', '/v1/journeys', '/v1/mirror', '/v1/paid', '/v1/paid/looks', '/v1/paid/looks/{channel}', '/v1/paid/reports', '/v1/paid/tabs/{channel}', '/v1/plans', '/v1/plans/{id}', '/v1/plans/{id}/approve', '/v1/plans/{id}/execute', '/v1/replays', '/v1/replays/{name}/fork', '/v1/runs', '/v1/runs/{id}', '/v1/runs/{id}/cancel', '/v1/runs/{id}/events', '/v1/runs/{id}/receipt', '/v1/scenarios', '/v1/sessions', '/v1/status', '/v1/subscriptions', '/v1/subscriptions/{id}', '/v1/subscriptions/{id}/seen'])
+  expect(paths.sort()).toEqual(['/v1/capacity', '/v1/capacity/{id}', '/v1/comparisons', '/v1/crossings', '/v1/datasets', '/v1/datasets/{name}', '/v1/evidence/{id}', '/v1/evidence/{id}/bundle', '/v1/experiments', '/v1/experiments/{id}', '/v1/experiments/{id}/evidence', '/v1/incidents', '/v1/journeys', '/v1/mirror', '/v1/paid', '/v1/paid/looks', '/v1/paid/looks/{channel}', '/v1/paid/reports', '/v1/paid/tabs/{channel}', '/v1/plans', '/v1/plans/{id}', '/v1/plans/{id}/approve', '/v1/plans/{id}/execute', '/v1/replays', '/v1/replays/{name}/fork', '/v1/routes', '/v1/runs', '/v1/runs/{id}', '/v1/runs/{id}/cancel', '/v1/runs/{id}/events', '/v1/runs/{id}/receipt', '/v1/scenarios', '/v1/sessions', '/v1/status', '/v1/subscriptions', '/v1/subscriptions/{id}', '/v1/subscriptions/{id}/seen'])
   expect((await app.inject('/v1/runs/00000000-0000-4000-8000-000000000000/receipt')).statusCode).toBe(404)
   expect((await app.inject('/v1/runs/not-an-id')).statusCode).toBe(400)
 })
@@ -317,4 +317,16 @@ it('signs up an address that repeats the word, tells it once, and forgets it whe
   } finally {
     listener.close()
   }
+})
+
+it('shows how each route has done lately', async () => {
+  await publicLap('a', 'k1')
+  await finish('a', 'COMPLETED', null)
+  await publicLap('b', 'k2')
+  await finish('b', 'PARTIAL', null)
+  await publicLap('c', 'k3') // still waiting, so it has no result to show
+  const { routes } = (await app.inject('/v1/routes')).json()
+  expect(routes).toHaveLength(10)
+  expect(routes[0]).toMatchObject({ route: 'R01', tried: 2, completed: 1, seconds: 0, runs: [{ id: 'b', state: 'PARTIAL' }, { id: 'a', state: 'COMPLETED' }] })
+  expect(routes[9]).toMatchObject({ route: 'R10', tried: 0, completed: 0, seconds: null, lastCompleted: null })
 })
