@@ -47,11 +47,11 @@ const time = (iso: string) => `${iso.slice(0, 16).replace('T', ' ')} UTC`
 
 export function operationsText(r: Operations): string {
   const { laps, cost, transactions: tx } = r
-  const share = laps.due ? `${((laps.home / laps.due) * 100).toFixed(1)}%` : 'none were due'
+  const share = laps.due ? ` (${((laps.home / laps.due) * 100).toFixed(1)}% of those due)` : ''
   const rows: [string, string][] = [
     ['Laps due', laps.everyMinutes ? `${laps.due}, one every ${laps.everyMinutes} minutes` : 'none, the schedule is off'],
     ['Laps started', String(laps.started)],
-    ['Home', `${laps.home} (${share} of those due)`],
+    ['Home', `${laps.home}${share}`],
     ['Stopped by the route', String(laps.stopped)],
     ['Failed because of us', String(laps.ourFault)],
     ['Still travelling', String(laps.travelling)],
@@ -59,8 +59,8 @@ export function operationsText(r: Operations): string {
     ['One lap', spread(laps.seconds)],
     ['One transaction, sent to settled', spread(r.settling)],
     ['Transactions', `${tx.sent} sent: ${tx.landed} landed, ${tx.failed} failed on Stellar, ${tx.expired} ran out of time, ${tx.waiting} waiting${tx.oldestWaitingSeconds === null ? '' : ` (longest ${seconds(tx.oldestWaitingSeconds)})`}`],
-    ['Network fees', `${amount(cost.feesPerLap)} test XLM a lap, ${amount(cost.feesTotal)} in all`],
-    ['Lost to the exchanges', `${amount(cost.lostPerLap)} test dollars a lap, ${amount(cost.lostTotal)} in all`],
+    ['Network fees', cost.laps ? `${amount(cost.feesPerLap)} test XLM a lap, ${amount(cost.feesTotal)} in all` : 'nothing to measure'],
+    ['Lost to the exchanges', cost.laps ? `${amount(cost.lostPerLap)} test dollars a lap, ${amount(cost.lostTotal)} in all` : 'nothing to measure'],
     ['Left to pay fees with', r.funds ? `${amount(r.funds.xlm)} test XLM` : 'could not look'],
     ['Runs picked up after a stop', String(r.recovered.length)],
     ['Dollars between two networks', `${r.crossings.began} left, ${r.crossings.arrived} arrived, ${r.crossings.onTheWay} on the way${r.crossings.oldestOnTheWaySeconds === null ? '' : ` (longest ${seconds(r.crossings.oldestOnTheWaySeconds)})`}`],
