@@ -40,8 +40,8 @@ await stage('Tests', async () => {
   const { testResults } = JSON.parse(await readFile(file, 'utf8')) as { testResults: { name: string; assertionResults: { fullName: string; status: string }[] }[] }
   await rm(file)
   for (const t of testResults) for (const a of t.assertionResults) tests.set(`${t.name.replaceAll('\\', '/')} ${a.fullName}`, a.status === 'passed')
-  const good = [...tests.values()].filter(Boolean).length
-  return { result: code ? 'FAILED' : 'passed', detail: `${good} of ${tests.size}` }
+  const bad = [...tests].filter(([, ok]) => !ok).map(([name]) => name.split('/').at(-1))
+  return { result: code ? 'FAILED' : 'passed', detail: `${tests.size - bad.length} of ${tests.size}${bad.length ? `. Not these: ${bad.join('; ')}` : ''}` }
 })
 await stage('Contract tests', async () => {
   if ((await run('cargo', ['--version'])).code) return { result: 'not run', detail: 'Needs Rust, which is not on this computer' }
@@ -62,7 +62,7 @@ await stage('Known flaws in the libraries', async () => {
   const { code, out } = await run('pnpm', ['audit'])
   return { result: code ? 'FAILED' : 'passed', detail: out.trim().split('\n').at(-1)! }
 })
-await stage('Every receipt in this copy, against public records', async () => {
+await stage('Every receipt in this copy, against public records (a few minutes)', async () => {
   if (values.quick) return { result: 'not run', detail: 'Left out by --quick' }
   const inside = async (place: string) => (await readdir(`evidence/${place}`, { withFileTypes: true })).filter(e => e.isDirectory()).map(e => `evidence/${place ? `${place}/` : ''}${e.name}`)
   const laps = (await inside('')).filter(f => /[0-9a-f-]{36}$/.test(f)).map(f => ['verify', f])
@@ -71,7 +71,9 @@ await stage('Every receipt in this copy, against public records', async () => {
   const [all, bad] = [waiting.length, [] as string[]]
   // Two at a time, so that the public servers are asked politely.
   await Promise.all([0, 1].map(async () => {
-    for (let next = waiting.shift(); next; next = waiting.shift()) if ((await run('pnpm', ['-s', 'orbit', ...next[0]!.split(' '), '--bundle', next[1]!])).code) bad.push(next[1]!)
+    for (let next = waiting.shift(); next; next = waiting.shift())
+      if ((await run('pnpm', ['-s', 'orbit', ...next[0]!.split(' '), '--bundle', next[1]!])).code) bad.push(next[1]!)
+    else process.stdout.write('.')
   }))
   return { result: bad.length ? 'FAILED' : 'passed', detail: bad.length ? `did not check out: ${bad.join(', ')}` : `${all} of ${all} check out` }
 })
@@ -102,7 +104,7 @@ const CLAIMS: [string, string[]][] = [
   ['The live page goes on after a lost connection, without gaps or repeats', ['continues after a reconnect', 'an expired session stops working']],
   ['Strangers cannot use up the server, act for others, or reach our files', ['turns down bodies that are too large', 'as text, never as a command', "lets no visitor act on what belongs to another", 'believes a claimed address only', 'limits sessions per visitor', 'where our keys are']],
   ['Alerts are signed, never go to a private address, and stop when nobody listens', ['knows a private address', 'never follows a redirect', 'signs so that nothing can be changed', 'stops after three of those']],
-  ['The database is copied while it runs, and can be put back without forgetting money on its way', ['goes back to a backup', 'reads past a line that a crash cut short', 'refuses a database that another program']],
+  ['The database is copied while it runs, and can be put back without forgetting money on its way', ['goes back to a backup, and remembers', 'keeps only the newest copies', 'refuses a database that another program']],
   ['From your own amount to an approved trade: only what you approved, and only once', ['approves nothing else', 'approves only what was offered', 'trades only what was approved', 'gives up waiting without trading']],
   ['A Full Orbit is one dollar all the way, and says where it stopped', ['follows one dollar to the end', 'says exactly where the dollar stopped', 'never blames an app for our own fault', 'without starting any leg twice']],
 ]
