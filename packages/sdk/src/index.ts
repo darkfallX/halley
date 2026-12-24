@@ -49,6 +49,13 @@ export type JourneyReport = {
   limits: string[]
   problem: string | null
 }
+/** One thing we keep an eye on. `good: null` means that we cannot tell. */
+export type Signal = { key: string; network: 'testnet' | 'mainnet' | 'halley'; place: string; size: string | null; severity: 'stopped' | 'would stop' | 'lost sight'; good: boolean | null; title: string; detail: Record<string, unknown> }
+/** `halley` incidents are about us, not about Stellar or any app on it. */
+export type Incident = Omit<Signal, 'good'> & { id: string; started: string; lastSeen: string; ended: string | null }
+export type AlertMessage = { type: 'alert'; what: 'started' | 'still going' | 'over'; incident: Incident } | { type: 'hello'; challenge: string }
+export type Subscription = { id: string; url: string; network: string | null; active: boolean; deliveries: { id: string; kind: string; state: 'waiting' | 'sent' | 'given up'; attempts: number; lastError: string | null; at: string; incident: string }[] }
+
 /** What the registry on Stellar says about the public dollar. Two of our three reporters signed it. */
 export type Health = { good: boolean; why: string | null; measuredLedger: number | null; expiresLedger: number | null; readAtLedger: number; lap: string | null }
 export type LegInfo = {
@@ -480,6 +487,19 @@ export class Halley {
     if (!answer.ok) throw await problem(answer)
     return answer.json() as Promise<T>
   }
+}
+
+/**
+ * Checks that a message really came from Halley and is not an old one sent again. `publicKey` is `evidenceKey` in
+ * config/testnet/manifest.json. A message can still arrive twice, so remember the numbers you have handled.
+ */
+export async function readAlert(headers: Record<string, string | string[] | undefined>, body: string, publicKey: string, maxAgeSeconds = 300): Promise<{ id: string; message: AlertMessage }> {
+  const [id, at, signature] = ['halley-id', 'halley-time', 'halley-signature'].map(name => String(headers[name] ?? ''))
+  if (!/^\d+$/.test(at!) || Math.abs(Date.now() / 1_000 - Number(at)) > maxAgeSeconds) throw new Error('that message is too old, or its time is wrong')
+  const bytes = (text: string) => Uint8Array.from(atob(text), c => c.charCodeAt(0))
+  const key = await crypto.subtle.importKey('spki', bytes(publicKey), 'Ed25519', false, ['verify'])
+  if (!(await crypto.subtle.verify('Ed25519', key, bytes(signature!), new TextEncoder().encode(`halley-alert.${id}.${at}.${body}`)))) throw new Error('that message was not signed by Halley')
+  return { id: id!, message: JSON.parse(body) as AlertMessage }
 }
 
 async function problem(answer: Response) {
