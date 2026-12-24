@@ -2,7 +2,7 @@
 
 Facts checked by running something, with the date. Anything not listed here is unproven.
 
-## Gate G0, 23 Dec 2026
+## Before building, 23 Dec 2026
 
 | Item | Found | How |
 |---|---|---|
@@ -17,10 +17,10 @@ Facts checked by running something, with the date. Anything not listed here is u
 | Blend v2 pool and factory on testnet | Contracts exist and are not archived. No deposit made | `getLedgerEntries` |
 | Circle test USDC to XLM on testnet | Quoted about 9.0 XLM for 1 USDC. No trade made | Horizon path query |
 | Test EURC on testnet | No path from test USDC for the two most-held issuers | Horizon path query |
-| Section 7.3 fixture values | All 12 outputs and all 3 closed-loop values recomputed and match | Integer arithmetic in Python |
+| Fixed test case | All 12 outputs and all 3 closed-loop values recomputed and match | Integer arithmetic in Python |
 | February anomaly | One trade at 00:10:21 UTC, price 106.7373, 5.35 USDC. Next recorded trade 36 seconds later at 1.0570 | Horizon trades |
 
-## Gates G1 and G2, 23 Dec 2026
+## What has been built, 23 Dec 2026
 
 | Item | Found | How |
 |---|---|---|
@@ -35,7 +35,7 @@ Facts checked by running something, with the date. Anything not listed here is u
 | Item | Found | How |
 |---|---|---|
 | Deployment | 6 contract types, 9 contracts, plus 2 token contracts. IDs in `config/testnet/manifest.json` | `pnpm testnet:deploy` |
-| First lap | 1.0000000 out, 0.9939980 home, exactly the section 7.3 value. Ledgers 6399927 and 6399935 | `evidence/7ea12679-2ebd-498a-b7b8-29c868fa6699` |
+| First lap | 1.0000000 out, 0.9939980 home, exactly the value worked out beforehand. Ledgers 6399927 and 6399935 | `evidence/7ea12679-2ebd-498a-b7b8-29c868fa6699` |
 | Second lap | 0.9939563 home. Lower because the first lap moved the shallow pool's price | `evidence/df378203-2f7c-46e5-88c5-617339bf159a` |
 | Recorded refusal | 10,000 through the shallow pool refused with code 14, and no tokens moved, on both laps | Horizon |
 | Receipt check | 10 of 10 checks pass on both laps. A copy with one changed number fails 2 checks | `pnpm orbit verify` |
@@ -102,11 +102,11 @@ Read-only. No real money moved, and there are no keys for the real network anywh
 
 "Safe" means losing at most 3% at a stop. Nobody's balance is checked, and "you have too little" is never mixed up with "the market is too small".
 
-**On the test network**, with real test trades. Seven brand-new pools were made, each holding exactly the amounts in section 7.3.
+**On the test network**, with real test trades. Seven brand-new pools were made, each holding exactly the amounts in the fixed test case.
 
 | Item | Found | How |
 |---|---|---|
-| The fixed numbers in section 7.3 | 12 of 12 single trades match to the last digit | Quotes from the contracts, `evidence/capacity/depth-v1.json` |
+| The fixed test numbers | 12 of 12 single trades match to the last digit | Quotes from the contracts, `evidence/capacity/depth-v1.json` |
 | Round trips | 1 came back as 0.9939980. 10,000 came back as 8,957.9405877 with no protection, and as 9,746.0453596 with the guard, which refused Pool A and used Pool B | Settled trades, same file |
 | The exact edge of Pool A | The guard allowed 2,791.8807968 and refused 2,791.8807969. Nothing moved on the refusal | A settled trade and a recorded refusal, same file |
 | While laps kept trading | 9 of 9 answers were exact, and every contract and guard check agreed | `pnpm orbit capacity --lab` |
