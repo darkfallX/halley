@@ -1,0 +1,33 @@
+{
+  "trust": { "approver": null, "operator": null },
+  "campaign": {
+    "enabled": false,
+    "id": null,
+    "network": "mainnet",
+    "kind": "one lap",
+    "account": null,
+    "destination": null,
+    "manifest": null,
+    "routes": [],
+    "limits": {
+      "principal": "0",
+      "openExposure": "0",
+      "dailyTurnover": "0",
+      "dailyLoss": "0",
+      "totalLoss": "0",
+      "feePerLap": "0",
+      "dailyFees": "0",
+      "lapLossBps": 0,
+      "lapsAtOnce": 0,
+      "laps": 0,
+      "minutesApart": 0,
+      "evidenceAgeSeconds": 0,
+      "secondsToLand": 0
+    },
+    "startsAt": null,
+    "expiresAt": null,
+    "topUps": false,
+    "borrowing": false,
+    "otherPeoplesMoney": false
+  }
+}

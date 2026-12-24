@@ -186,6 +186,18 @@ importers:
         specifier: workspace:*
         version: link:../sdk
 
+  packages/canary:
+    dependencies:
+      '@orbit/domain':
+        specifier: workspace:*
+        version: link:../domain
+      '@orbit/sdk':
+        specifier: workspace:*
+        version: link:../sdk
+      '@stellar/stellar-sdk':
+        specifier: 17.4.0
+        version: 17.4.0
+
   packages/db:
     dependencies:
       '@electric-sql/pglite':

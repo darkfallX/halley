@@ -1,0 +1,12 @@
+{
+  "name": "@orbit/canary",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@orbit/domain": "workspace:*",
+    "@orbit/sdk": "workspace:*",
+    "@stellar/stellar-sdk": "17.4.0"
+  }
+}
