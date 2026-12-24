@@ -73,7 +73,7 @@ must(money.campaign.enabled === false, 'real money is switched on')
 const checks = existsSync('docs/checks.md') ? await readFile('docs/checks.md', 'utf8') : ''
 const made = /at commit `(\w+)`(, with changes)?/.exec(checks)
 must(
-  made && !made[2] && !checks.includes('**FAILED**'),
+  made && !made[2] && !/\*\*FAILED\*\*|\| cannot tell \|/.test(checks),
   'docs/checks.md is missing, failed, or was made with changes that were not committed',
 )
 const since = made ? git(['diff', '--name-only', made[1]!, 'HEAD', '--', 'apps', 'packages', 'contracts', 'pnpm-lock.yaml']) : []

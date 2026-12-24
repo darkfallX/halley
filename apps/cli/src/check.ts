@@ -8,7 +8,7 @@ import { readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { parseArgs } from 'node:util'
 
 const { values } = parseArgs({ options: { out: { type: 'string' }, quick: { type: 'boolean' } } })
-type Result = 'passed' | 'FAILED' | 'not run'
+type Result = 'passed' | 'FAILED' | 'not run' | 'cannot tell'
 type Stage = { name: string; result: Result; detail: string; seconds: number }
 const stages: Stage[] = []
 
@@ -90,18 +90,27 @@ await stage('Every receipt in this copy, against public records (a few minutes)'
   ).flat()
   const realMoney = (await readdir('evidence/real-money')).map(f => ['mainnet verify', `evidence/real-money/${f}`])
   const waiting = [...laps, ...others, ...realMoney]
-  const [all, bad] = [waiting.length, [] as string[]]
+  const [all, bad, silent] = [waiting.length, [] as string[], [] as string[]]
   // Two at a time, so that the public servers are asked politely.
   await Promise.all(
     [0, 1].map(async () => {
-      for (let next = waiting.shift(); next; next = waiting.shift())
-        if ((await run('pnpm', ['-s', 'orbit', ...next[0]!.split(' '), '--bundle', next[1]!])).code) bad.push(next[1]!)
+      for (let next = waiting.shift(); next; next = waiting.shift()) {
+        const { code } = await run('pnpm', ['-s', 'orbit', ...next[0]!.split(' '), '--bundle', next[1]!])
+        if (code === 3) silent.push(next[1]!)
+        else if (code) bad.push(next[1]!)
         else process.stdout.write('.')
+      }
     }),
   )
   return {
-    result: bad.length ? 'FAILED' : 'passed',
-    detail: bad.length ? `did not check out: ${bad.join(', ')}` : `${all} of ${all} check out`,
+    result: bad.length ? 'FAILED' : silent.length ? 'cannot tell' : 'passed',
+    detail: [
+      `${all - bad.length - silent.length} of ${all} check out`,
+      bad.length && `These do not: ${bad.join(', ')}`,
+      silent.length && `Stellar's public servers gave no answer about these, so try again later: ${silent.join(', ')}`,
+    ]
+      .filter(Boolean)
+      .join('. '),
   }
 })
 
@@ -324,6 +333,10 @@ const CLAIMS: [string, string[]][] = [
     ['asks again when a server takes the question', 'keeps asking through a long silence', 'outlasts a server that says'],
   ],
   [
+    'When public servers do not answer, a receipt is "cannot tell", never "false"',
+    ['asks the public record again', 'apart from "we could not find out"'],
+  ],
+  [
     'A contract built from this source can be matched to the live one on any system, and one changed byte is found',
     ['differs only in the order of its functions', 'is never recognised after any single byte'],
   ],
@@ -374,4 +387,6 @@ ${rows.map(r => `| ${r.claim} | ${r.result.replaceAll('|', '/')} |`).join('\n')}
 `
 console.log(`\n${text}`)
 if (values.out) await writeFile(values.out, text)
-process.exitCode = rows.every(r => r.ok) && stages.every(s => s.result !== 'FAILED') ? 0 : 1
+// 3 means that nothing is wrong, but something could not be found out.
+const wrong = !rows.every(r => r.ok) || stages.some(s => s.result === 'FAILED')
+process.exitCode = wrong ? 1 : stages.some(s => s.result === 'cannot tell') ? 3 : 0
