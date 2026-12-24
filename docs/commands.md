@@ -1,0 +1,59 @@
+# Commands and layout
+
+## Commands
+| Command | What it does |
+|---|---|
+| `pnpm test` | Money, records and receipt tests |
+| `pnpm typecheck` | Strict type check |
+| `pnpm test:contracts` | Contract tests |
+| `pnpm contracts:build` | Builds the deployable contracts |
+| `pnpm testnet:deploy` | Deploys the lab to the test network. Safe to rerun: it redoes only what changed |
+| `pnpm start` | The API and the worker, with a public lap every 5 minutes. Settings: `PORT`, `HOST`, `LAP_EVERY_MINUTES` (0 turns it off), `READY_ACCOUNTS`, `TRUST_PROXY`, `WATCH_EVERY_SECONDS` (0 turns the watcher off) |
+| `pnpm orbit run` | One lap through the running server, as a visitor would do it |
+| `pnpm orbit verify --bundle evidence/<run>` | Checks a receipt against Horizon |
+| `pnpm orbit mirror [--route R02] [--json]` | One look at the real network. Needs no server or key, and sends nothing |
+| `pnpm orbit capacity --from USDC --to EURC [--amount 2500] [--receive 1000]` | How much can safely go on the real network. Sends nothing. `--lab` asks our test pools, `--scenario depth-v1` needs no network |
+| `node apps/cli/src/depth-drill.ts` | Proves our fixed test numbers with test trades on fresh pools. Stop the server first |
+| `pnpm orbit replay --dataset february [--speed 60] [--delay 5] [--json]` | Plays an incident back and says what each rule would have said. Needs no network |
+| `pnpm orbit history verify --dataset february [--sample 4]` | Checks a record against the original ledgers and Stellar's own API |
+| `pnpm orbit history fetch --dataset february` | Builds a record again from the original ledgers. About 70 to 170 MB each |
+| `node apps/cli/src/incident-drill.ts` | Puts moments from both incidents in front of our contracts with test money. Stop the server first |
+| `pnpm orbit experiment --scenario poor-execution` | Breaks something on purpose, on test contracts made just for it. Leave out the name to see all 12. Needs a running server |
+| `pnpm orbit experiment verify --bundle evidence/experiments/<name>` | Looks up a finished experiment on Stellar. Needs no server |
+| `pnpm orbit journey --route R05` | One trip through real apps. Leave out the route to see all of them. Needs a running server |
+| `pnpm orbit journey verify --bundle evidence/journeys/R05` | Looks up a finished trip on Stellar, and on Arc. Needs no server |
+| `pnpm orbit crossings` | Every dollar that crossed to Arc, and whether it arrived |
+| `pnpm orbit reconcile` | Looks up anything a crash left unfinished, and delivers any dollar still between networks. Starts nothing new. Stop the server first |
+| `node apps/cli/src/break-drill.ts` | Breaks a pool, checks Halley names it, then repairs it. Needs a running server |
+
+Needs Node 22.18 or newer, pnpm 10 and Rust 1.99.1. Building contracts also needs Stellar CLI 30 or newer: the SDK refuses to build without it. No database or Docker is needed.
+
+## Layout
+| Folder | Holds |
+|---|---|
+| `contracts/orbit-policy` | The rules for each route |
+| `contracts/orbit-guard` | Runs a trade under the rules, or refuses it |
+| `contracts/orbit-registry` | The last known lap, signed by two of three reporters |
+| `contracts/orbit-consumer` | A treasury that depends on the registry. Its owner can let an agent trade within limits |
+| `contracts/lab-*` | Test-only exchange, price feed, vault, bridge and shop. All but the shop have fault switches |
+| `packages/domain` | Exact amounts, digests and allowed state changes |
+| `packages/db` | Runs, events and the double-payment guard |
+| `packages/stellar` | Simulate, sign, send and settle |
+| `packages/mirror` | Read-only watching of the real network: prices, paper laps, contract events |
+| `config/mainnet/watch.json` | What is watched, code fingerprints and limits |
+| `packages/market` | Follows an amount through a trip and searches for where it stops being safe. No network, no keys |
+| `packages/history` | Reads old ledgers, replays them on their own clock and judges the rules. No keys |
+| `datasets` | The four records it plays: two incidents and two ordinary periods |
+| `packages/routes` | The lap itself, and the limits of our test pools |
+| `packages/journeys` | The trips through real apps, the shop that programs pay, and the checker for both |
+| `packages/private` | OpenZeppelin's private token, kept apart |
+| `packages/metered` | Stellar's MPP payment library, kept apart |
+| `contracts/soroswap-venue` | Lets the guard trade on Soroswap, and nowhere else |
+| `contracts/agent-limit` | A spending rule for a smart account: one shop, so much at once, so much in all |
+| `config/mainnet/coins.json` | The real coins and funds we look at, and how we know who issued them |
+| `packages/lab` | The Failure Lab: 12 faults, each with a control, a careless trader and Halley |
+| `packages/evidence` | Seals and checks receipts |
+| `packages/sdk` | Client for the API |
+| `packages/keys` | Makes and loads the test keys |
+| `apps/api` | The web API and the worker, in one process |
+| `apps/cli` | The commands above |

@@ -64,5 +64,4 @@ The API describes itself at `/v1/openapi.json`.
 ## More
 - [What has been proven, and its limits](docs/evidence-register.md)
 - [Contract addresses](config/testnet/manifest.json)
-- [Commands and layout](AGENTS.md)
-- [Full specification](docs/architecture.md)
+- [Commands and layout](docs/commands.md)
