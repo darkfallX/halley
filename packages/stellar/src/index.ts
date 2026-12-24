@@ -102,6 +102,7 @@ export class Chain {
     await retry(async () => {
       const answer = await fetch(`${TESTNET.friendbot}?addr=${encodeURIComponent(address)}`, { signal: AbortSignal.timeout(30_000) })
       if (!answer.ok && !/op_already_exists|already funded/.test(await answer.text())) throw new Error(`faucet refused: ${answer.status}`)
+      return true
     })
   }
 
@@ -369,13 +370,28 @@ function withRoom(estimate: SorobanDataBuilder) {
 }
 
 /** Tries again after a dropped connection. A refusal is an answer, so it is never retried. */
+/** The server is there but has nothing to say for the moment: a blank answer, or "too busy". */
+class NoAnswer extends Error {}
+const lostForWords = (error: unknown) => {
+  const status = (error as { response?: { status?: number } } | null)?.response?.status ?? 0
+  return error instanceof TypeError || status === 429 || status >= 500
+}
+const LONGEST_SILENCE_MS = 45_000
+
+/** Only for questions, and for sending the same signed bytes: asking those twice changes nothing. */
 async function retry<T>(work: () => Promise<T>): Promise<T> {
+  const until = Date.now() + LONGEST_SILENCE_MS
   for (let tries = 1; ; tries++) {
     try {
-      return await work()
+      const answer = await work()
+      if (answer === undefined) throw new TypeError('a blank answer')
+      return answer
     } catch (error) {
-      if (error instanceof Refused || tries === 4) throw error
-      await sleep(400 * 2 ** tries)
+      if (error instanceof Refused || error instanceof NoAnswer) throw error
+      const silent = lostForWords(error)
+      if (silent && Date.now() > until) throw new NoAnswer("Stellar's test server gave no usable answer for 45 seconds")
+      if (!silent && tries >= 4) throw error
+      await sleep(silent ? Math.min(2_000, 250 * 2 ** tries) : 400 * 2 ** tries)
     }
   }
 }
