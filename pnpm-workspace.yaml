@@ -1,6 +1,7 @@
 packages:
   - "packages/*"
   - "apps/*"
+  - "examples/*"
 
 # The only package allowed to run a script when installed. The owner approved it on 23 Dec 2026.
 # Its script is "tsc -p tsconfig.json": it compiles the library, which is published as source only.

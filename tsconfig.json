@@ -14,5 +14,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["packages/*/src", "packages/*/test", "apps/api/src", "apps/api/test", "apps/cli/src", "apps/cli/test", "tests"]
+  "include": ["packages/*/src", "packages/*/test", "apps/api/src", "apps/api/test", "apps/cli/src", "apps/cli/test", "examples", "tests"]
 }

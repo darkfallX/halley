@@ -5,6 +5,7 @@
 !config
 !datasets
 !evidence
+!examples
 !package.json
 !pnpm-lock.yaml
 !pnpm-workspace.yaml
