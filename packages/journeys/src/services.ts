@@ -18,7 +18,8 @@ export const services: Journey = {
   id: 'R06',
   name: 'Pay for a service, as a program would',
   apps: ['x402', 'MPP', "Stellar's payment channel"],
-  about: 'A program with one test dollar buys a signed report over x402, and live readings over MPP. First it pays for one, then it runs a tab where only the last promise is ever collected. It also tries to pay too little, to pay twice, and to use an old promise again.',
+  about:
+    'A program with one test dollar buys a signed report over x402, and live readings over MPP. First it pays for one, then it runs a tab where only the last promise is ever collected. It also tries to pay too little, to pay twice, and to use an old promise again.',
   steps: [
     { name: 'report', app: 'Halley', what: 'Ask how much can safely move on the real network. That report is what we sell' },
     { name: 'dollar', app: "Stellar's own exchange", what: 'The program buys exactly one test dollar' },
@@ -41,7 +42,12 @@ export const services: Journey = {
     // Everyone here asks the same provider, so that nobody is a few ledgers behind the others.
     const rpc = chain.server.serverURL.toString()
     const post = async (path: string, body: object, headers: Record<string, string> = {}) => {
-      const answer = await fetch(shop + path, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body), signal: AbortSignal.timeout(120_000) })
+      const answer = await fetch(shop + path, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', ...headers },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(120_000),
+      })
       return { status: answer.status, headers: answer.headers, body: (await answer.json()) as Record<string, any> }
     }
 
@@ -56,9 +62,13 @@ export const services: Journey = {
     await trip.step('dollar', step => buyExactly(step, buyer, USDC, ONE))
 
     // x402: the shop names its terms, the program signs a payment for exactly those, and x402's service sends it.
-    const wallet = new x402Client().register('stellar:*', new ExactStellarScheme(createEd25519Signer(buyer.secret(), 'stellar:testnet'), { url: rpc }))
+    const wallet = new x402Client().register(
+      'stellar:*',
+      new ExactStellarScheme(createEd25519Signer(buyer.secret(), 'stellar:testnet'), { url: rpc }),
+    )
     const order = randomUUID()
-    const buy = (number: string, payment?: string) => post('/v1/paid/reports', { order: number, report: report.id }, payment ? { 'payment-signature': payment } : {})
+    const buy = (number: string, payment?: string) =>
+      post('/v1/paid/reports', { order: number, report: report.id }, payment ? { 'payment-signature': payment } : {})
     const terms: PaymentRequired = await trip.step('price', async step => {
       const { status, headers, body } = await buy(order)
       const asked = decodePaymentRequiredHeader(headers.get('payment-required') ?? '')
@@ -85,7 +95,10 @@ export const services: Journey = {
     const bought = await trip.step('pay', async step => {
       await step.see({ order, price: units(REPORT_PRICE) })
       const sold = await step.handOver({
-        to: "x402's payment service", protectedBy: 'The approval itself: this much, to us, once, and only for about a minute', order: { order, service: FACILITATOR }, watch: [[me, USDC]],
+        to: "x402's payment service",
+        protectedBy: 'The approval itself: this much, to us, once, and only for about a minute',
+        order: { order, service: FACILITATOR },
+        watch: [[me, USDC]],
         work: async () => {
           for (let tries = 1; ; tries++) {
             const { status, body } = await buy(order, payment)
@@ -98,7 +111,12 @@ export const services: Journey = {
       step.check('paid', `-${units(REPORT_PRICE)}`, units(sold.changed[0]!), 'settled')
       const real = await paymentOf(sold.hash)
       step.check('Stellar shows who paid whom', `${me} ${us} ${REPORT_PRICE}`, `${real?.from} ${real?.to} ${real?.atoms}`, 'settled')
-      step.check('the report carries our signature, and nothing in it was changed', 'verified', [...new Set(Object.values(verifyBundle(sold.files, evidenceKey)))].join(), 'our program')
+      step.check(
+        'the report carries our signature, and nothing in it was changed',
+        'verified',
+        [...new Set(Object.values(verifyBundle(sold.files, evidenceKey)))].join(),
+        'our program',
+      )
       return sold
     })
     await trip.step('lost', async step => {
@@ -114,7 +132,10 @@ export const services: Journey = {
     await trip.step('one', async step => {
       await step.see({ price: units(LOOK_ONCE) })
       const sold = await step.handOver({
-        to: 'our shop', protectedBy: 'The signed transaction: it can do nothing except this payment', order: { price: units(LOOK_ONCE) }, watch: [[me, USDC]],
+        to: 'our shop',
+        protectedBy: 'The signed transaction: it can do nothing except this payment',
+        order: { price: units(LOOK_ONCE) },
+        watch: [[me, USDC]],
         work: async () => {
           const got = await payOnce(`${shop}/v1/paid/looks`, buyer.secret(), rpc)
           if (got.status !== 200) throw new Error(`the shop answered ${got.status}: ${JSON.stringify(got.body).slice(0, 200)}`)
@@ -130,7 +151,12 @@ export const services: Journey = {
     // The tab has its own key, which can only promise what is in it.
     const tabKey = Keypair.random()
     const channel = await trip.step('open', async step => {
-      const { value, changed } = await step.send({ from: buyer, call: openTab(me, tabKey.publicKey(), us, CAP), watch: [[me, USDC]], protectedBy: 'The channel: we can never collect more than what was put in' })
+      const { value, changed } = await step.send({
+        from: buyer,
+        call: openTab(me, tabKey.publicKey(), us, CAP),
+        watch: [[me, USDC]],
+        protectedBy: 'The channel: we can never collect more than what was put in',
+      })
       const at = value as string
       step.note({ channel: at, most: units(CAP), waitBeforeTakingItBack: `${WAIT} ledgers, about an hour` })
       step.check('put aside', `-${units(CAP)}`, units(changed[0]!), 'settled')
@@ -152,7 +178,12 @@ export const services: Journey = {
       }
       await step.see({ readings: got.map(g => g.body.digest), promised: units(mine.signed) })
       const kept = await trip.store.vouchers(channel)
-      step.check('promises we saved, each larger than the last', [1n, 2n, 3n].map(n => units(n * LOOK_ON_TAB)).join(), kept.map(v => units(BigInt(v.total))).join(), 'our program')
+      step.check(
+        'promises we saved, each larger than the last',
+        [1n, 2n, 3n].map(n => units(n * LOOK_ON_TAB)).join(),
+        kept.map(v => units(BigInt(v.total))).join(),
+        'our program',
+      )
       step.check('still in the channel', units(CAP), units(await chain.balance(USDC.contract, channel)), 'read')
       return got[2]!
     })
@@ -175,9 +206,24 @@ export const services: Journey = {
     const used = three + LOOK_ON_TAB
     await trip.step('close', async step => {
       const best = await looks.stop(channel)
-      const { changed } = await step.send({ from: seller, call: closeTab(channel, best!.total, best!.signature), watch: [[channel, USDC], [me, USDC]], protectedBy: "The channel: it pays only against the program's own signature" })
+      const { changed } = await step.send({
+        from: seller,
+        call: closeTab(channel, best!.total, best!.signature),
+        watch: [
+          [channel, USDC],
+          [me, USDC],
+        ],
+        protectedBy: "The channel: it pays only against the program's own signature",
+      })
       await trip.store.closedTab(channel)
-      step.note({ putAside: units(CAP), promised: units(used), collected: units(CAP - changed[1]!), returned: units(changed[1]!), readings: 4, transactions: 1 })
+      step.note({
+        putAside: units(CAP),
+        promised: units(used),
+        collected: units(CAP - changed[1]!),
+        returned: units(changed[1]!),
+        readings: 4,
+        transactions: 1,
+      })
       step.check('went back to the program', units(CAP - used), units(changed[1]!), 'settled')
       step.check('left the channel', `-${units(CAP)}`, units(changed[0]!), 'settled')
       step.check('the channel says we took', units(used), units((await chain.read(channel, 'withdrawn')) as bigint), 'read')

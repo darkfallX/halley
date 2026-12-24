@@ -8,7 +8,10 @@ import { type Coin, ONE, USDC, XLM, bestWay, sellExactly, takeDollar, units } fr
 import { type Step, reasonFor } from './trip.ts'
 
 /** From github.com/soroswap/core, public/testnet.contracts.json. */
-export const SOROSWAP = { router: 'CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD', factory: 'CDP3HMUH6SMS3S7NPGNDJLULCOXXEPSHY4JKUKMBNQMATHDHWXRRJTBY' }
+export const SOROSWAP = {
+  router: 'CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD',
+  factory: 'CDP3HMUH6SMS3S7NPGNDJLULCOXXEPSHY4JKUKMBNQMATHDHWXRRJTBY',
+}
 export const ROUTES = { out: 'SWAP_OUT', home: 'SWAP_HOME' } as const
 
 type Prices = { out: [bigint, bigint]; home: [bigint, bigint]; sources: string[] }
@@ -20,7 +23,11 @@ async function realPrices({ real }: Kit): Promise<Prices> {
   if (!xlm.usd || !usdc.usd || xlm.used.length < 2) throw new Error('we could not get two real prices that agree')
   const [one, two] = xlm.used
   const per = (a: bigint, b: bigint) => (a * ONE) / b
-  return { out: [per(usdc.usd, one!.usd), per(usdc.usd, two!.usd)], home: [per(one!.usd, usdc.usd), per(two!.usd, usdc.usd)], sources: [one!.source, two!.source] }
+  return {
+    out: [per(usdc.usd, one!.usd), per(usdc.usd, two!.usd)],
+    home: [per(one!.usd, usdc.usd), per(two!.usd, usdc.usd)],
+    sources: [one!.source, two!.source],
+  }
 }
 
 /** R03. The same trade at two places. Our guard decides which of them may have it. */
@@ -28,7 +35,8 @@ export const liquidity: Journey = {
   id: 'R03',
   name: 'Choose where to trade',
   apps: ['Soroswap', "Stellar's own exchange", 'Our guard'],
-  about: "The dollar asks for a price at Soroswap and at Stellar's own exchange. Our guard compares Soroswap's offer with real prices, writes its answer on Stellar, and blocks it if it would lose more than 3%.",
+  about:
+    "The dollar asks for a price at Soroswap and at Stellar's own exchange. Our guard compares Soroswap's offer with real prices, writes its answer on Stellar, and blocks it if it would lose more than 3%.",
   steps: [
     { name: 'dollar', app: "Stellar's own exchange", what: 'Buy exactly one test dollar' },
     { name: 'compare', app: 'Soroswap', what: 'Ask both places for a price, both ways' },
@@ -46,9 +54,22 @@ export const liquidity: Journey = {
 
     await trip.step('compare', async step => {
       const pair = (await chain.read(SOROSWAP.factory, 'get_pair', address(USDC.contract), address(XLM.contract))) as string
-      const router = async (from: Coin, to: Coin, atoms: bigint) => ((await chain.read(SOROSWAP.router, 'router_get_amounts_out', i128(atoms), list([address(from.contract), address(to.contract)]))) as bigint[])[1]!
+      const router = async (from: Coin, to: Coin, atoms: bigint) =>
+        (
+          (await chain.read(
+            SOROSWAP.router,
+            'router_get_amounts_out',
+            i128(atoms),
+            list([address(from.contract), address(to.contract)]),
+          )) as bigint[]
+        )[1]!
       const [theirs, ours, classic, back, pinned, code] = await Promise.all([
-        router(USDC, XLM, start), quote(chain, venue, USDC, start), bestWay(USDC, XLM, { send: start }), bestWay(XLM, USDC, { send: 10n * ONE }), chain.read(venue, 'pair'), chain.code(venue),
+        router(USDC, XLM, start),
+        quote(chain, venue, USDC, start),
+        bestWay(USDC, XLM, { send: start }),
+        bestWay(XLM, USDC, { send: 10n * ONE }),
+        chain.read(venue, 'pair'),
+        chain.code(venue),
       ])
       const home = await router(XLM, USDC, 10n * ONE)
       await step.see({
@@ -61,7 +82,12 @@ export const liquidity: Journey = {
       step.check("our adapter gives the same price as Soroswap's own router", units(theirs), units(ours), 'simulated')
       // A place nobody approved gets nothing, however good its price is.
       const order = await orderFor(chain, m, me, 'out', start, m.pools.A)
-      step.check('a place we never approved is refused with code', 10, await reasonFor(() => chain.read(m.guard, 'preview', order)), 'simulated')
+      step.check(
+        'a place we never approved is refused with code',
+        10,
+        await reasonFor(() => chain.read(m.guard, 'preview', order)),
+        'simulated',
+      )
     })
 
     let atoms = start
@@ -85,42 +111,90 @@ export const liquidity: Journey = {
   },
 }
 
-const quote = (chain: Chain, venue: string, from: Coin, atoms: bigint) => chain.read(venue, 'quote', address(from.contract), i128(atoms)) as Promise<bigint>
+const quote = (chain: Chain, venue: string, from: Coin, atoms: bigint) =>
+  chain.read(venue, 'quote', address(from.contract), i128(atoms)) as Promise<bigint>
 
 async function orderFor(chain: Chain, m: Manifest, owner: string, way: 'out' | 'home', atoms: bigint, venue = m.connected!.venue) {
   const [from, to] = way === 'out' ? [USDC, XLM] : [XLM, USDC]
-  const [nonce, ledger, policy] = await Promise.all([chain.read(m.guard, 'next_nonce', address(owner)) as Promise<bigint>, chain.ledger(), chain.read(m.policy, 'active_policy', symbol(ROUTES[way])) as Promise<[number, unknown]>])
-  return intent({ owner, recipient: owner, route: ROUTES[way], revision: policy[0], venue, token_in: from.contract, token_out: to.contract, amount_in: atoms, min_out: 0n, nonce, expires_ledger: ledger + 20 })
+  const [nonce, ledger, policy] = await Promise.all([
+    chain.read(m.guard, 'next_nonce', address(owner)) as Promise<bigint>,
+    chain.ledger(),
+    chain.read(m.policy, 'active_policy', symbol(ROUTES[way])) as Promise<[number, unknown]>,
+  ])
+  return intent({
+    owner,
+    recipient: owner,
+    route: ROUTES[way],
+    revision: policy[0],
+    venue,
+    token_in: from.contract,
+    token_out: to.contract,
+    amount_in: atoms,
+    min_out: 0n,
+    nonce,
+    expires_ledger: ledger + 20,
+  })
 }
 
 /** Puts today's real prices on our two test feeds. They go stale after a minute, on purpose. */
 async function setPrices(chain: Chain, m: Manifest, kit: Kit, way: 'out' | 'home') {
   const prices = await realPrices(kit)
-  const sent = await Promise.all(m.connected!.feeds[way].map((feed, i) => chain.send(kit.feeders[i]!, call(feed, 'set', i128(prices[way][i]!), u64(0n)))))
+  const sent = await Promise.all(
+    m.connected!.feeds[way].map((feed, i) => chain.send(kit.feeders[i]!, call(feed, 'set', i128(prices[way][i]!), u64(0n)))),
+  )
   const [from, to] = way === 'out' ? ['USDC', 'XLM'] : ['XLM', 'USDC']
-  return Object.fromEntries(prices.sources.map((s, i) => [`price from ${s}`, `1 ${from} is ${units(prices[way][i]!)} ${to} (${sent[i]!.hash})`]))
+  return Object.fromEntries(
+    prices.sources.map((s, i) => [`price from ${s}`, `1 ${from} is ${units(prices[way][i]!)} ${to} (${sent[i]!.hash})`]),
+  )
 }
 
 async function ask(step: Step, chain: Chain, m: Manifest, kit: Kit, who: Keypair, way: 'out' | 'home', atoms: bigint) {
   const [from, to] = way === 'out' ? [USDC, XLM] : [XLM, USDC]
   const offer = await quote(chain, m.connected!.venue, from, atoms)
-  await step.see({ ...(await setPrices(chain, m, kit, way)), soroswapOffers: `${units(offer)} ${to.code} for ${units(atoms)} ${from.code}` })
+  await step.see({
+    ...(await setPrices(chain, m, kit, way)),
+    soroswapOffers: `${units(offer)} ${to.code} for ${units(atoms)} ${from.code}`,
+  })
   const me = who.publicKey()
-  const { value, changed } = await step.send({ from: who, call: call(m.guard, 'check_and_record', await orderFor(chain, m, me, way, atoms)), watch: [[me, USDC], [me, XLM]], protectedBy: 'Our guard. Its answer is written on Stellar' })
+  const { value, changed } = await step.send({
+    from: who,
+    call: call(m.guard, 'check_and_record', await orderFor(chain, m, me, way, atoms)),
+    watch: [
+      [me, USDC],
+      [me, XLM],
+    ],
+    protectedBy: 'Our guard. Its answer is written on Stellar',
+  })
   const [answer, code] = value as [string, number?]
   step.note({ guardSays: answer === 'Accepted' ? 'yes' : `no, code ${code}: ${REASONS_GUARD[code!] ?? 'unknown'}` })
   step.check('only asking moved no coins', '0,0', changed.join(), 'settled')
   return answer === 'Accepted'
 }
 
-async function throughGuard(step: Step, chain: Chain, m: Manifest, kit: Kit, who: Keypair, way: 'out' | 'home', atoms: bigint): Promise<bigint> {
+async function throughGuard(
+  step: Step,
+  chain: Chain,
+  m: Manifest,
+  kit: Kit,
+  who: Keypair,
+  way: 'out' | 'home',
+  atoms: bigint,
+): Promise<bigint> {
   const [from, to] = way === 'out' ? [USDC, XLM] : [XLM, USDC]
   const me = who.publicKey()
   await step.see({ chosen: 'Soroswap, because our guard allowed it', ...(await setPrices(chain, m, kit, way)) })
   const order = await orderFor(chain, m, me, way, atoms)
   const { floor_out, reference_out } = (await chain.read(m.guard, 'preview', order)) as { floor_out: bigint; reference_out: bigint }
   step.note({ fair: `${units(reference_out)} ${to.code}`, atLeast: `${units(floor_out)} ${to.code}` })
-  const { value, changed } = await step.send({ from: who, call: call(m.guard, 'execute_exact_in', order), watch: [[me, from], [me, to]], protectedBy: 'Our guard. It measures what arrives, and undoes everything if that is too little' })
+  const { value, changed } = await step.send({
+    from: who,
+    call: call(m.guard, 'execute_exact_in', order),
+    watch: [
+      [me, from],
+      [me, to],
+    ],
+    protectedBy: 'Our guard. It measures what arrives, and undoes everything if that is too little',
+  })
   const receipt = value as { debit: bigint; credit: bigint }
   step.check(`${from.code} sent`, units(atoms), units(-changed[0]!), 'settled')
   step.check(`${to.code} received is what the guard's receipt says`, units(receipt.credit), units(changed[1]!), 'settled')

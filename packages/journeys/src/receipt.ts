@@ -15,10 +15,22 @@ Only test coins were used. They have no value.
 `
 
 export function sealJourney(report: JourneyReport, events: RunEvent[], key: KeyObject): Bundle {
-  return sealBundle({ runId: report.runId, network: TESTNET.name }, { 'journey.json': canonical(report), 'events.ndjson': events.map(e => canonical(e)).join('\n'), 'verify.md': HOW }, key)
+  return sealBundle(
+    { runId: report.runId, network: TESTNET.name },
+    { 'journey.json': canonical(report), 'events.ndjson': events.map(e => canonical(e)).join('\n'), 'verify.md': HOW },
+    key,
+  )
 }
 
-type Effect = { type: string; account: string; contract?: string; asset_type?: string; asset_code?: string; asset_issuer?: string; amount?: string }
+type Effect = {
+  type: string
+  account: string
+  contract?: string
+  asset_type?: string
+  asset_code?: string
+  asset_issuer?: string
+  amount?: string
+}
 /** What one transaction did to each balance, as Horizon recorded it. Network fees are not in here, and we do not count them either. */
 async function changesIn(hash: string): Promise<Map<string, bigint>> {
   const sums = new Map<string, bigint>()
@@ -52,14 +64,26 @@ export async function verifyJourney(bundle: Bundle, m: Pick<Manifest, 'evidenceK
       continue
     }
     const found = await horizon<{ successful: boolean; ledger: number }>(`/transactions/${hash}`)
-    rows.push({ what: `${label} ${ok ? 'went through' : 'was turned down'} in ledger ${ledger}`, verdict: !found ? 'missing' : found.successful === ok && found.ledger === ledger ? 'verified' : `mismatch: Stellar says ${found.successful ? 'it went through' : 'it failed'}, in ledger ${found.ledger}` })
+    rows.push({
+      what: `${label} ${ok ? 'went through' : 'was turned down'} in ledger ${ledger}`,
+      verdict: !found
+        ? 'missing'
+        : found.successful === ok && found.ledger === ledger
+          ? 'verified'
+          : `mismatch: Stellar says ${found.successful ? 'it went through' : 'it failed'}, in ledger ${found.ledger}`,
+    })
     if (!found) continue
     const changed = ok ? await changesIn(hash) : new Map<string, bigint>()
-    for (const move of moves) rows.push({ what: `${label} ${describe(move)}`, verdict: compare(changed.get(`${move.who} ${move.coin}`) ?? 0n, move) })
+    for (const move of moves)
+      rows.push({ what: `${label} ${describe(move)}`, verdict: compare(changed.get(`${move.who} ${move.coin}`) ?? 0n, move) })
     // A report could also lie by leaving something out.
     for (const who of new Set(moves.map(x => x.who))) {
       const hidden = [...changed].filter(([key, atoms]) => atoms && key.startsWith(who) && !moves.some(x => key === `${x.who} ${x.coin}`))
-      if (hidden.length) rows.push({ what: `${label} nothing left out`, verdict: `mismatch: Stellar also shows ${hidden.map(([key, atoms]) => `${atoms} ${key.split(' ')[1]}`).join(', ')}` })
+      if (hidden.length)
+        rows.push({
+          what: `${label} nothing left out`,
+          verdict: `mismatch: Stellar also shows ${hidden.map(([key, atoms]) => `${atoms} ${key.split(' ')[1]}`).join(', ')}`,
+        })
     }
   }
   return rows
@@ -78,8 +102,10 @@ async function onArc(label: string, tx: JourneyTx): Promise<Row[]> {
   const real = arcMoves(found, who)
   // Leaving a movement out of the report counts as wrong too.
   if (!tx.moves.length) rows.push({ what: `${label} moved no dollars`, verdict: real === 0n ? 'verified' : `mismatch: Arc says ${real}` })
-  for (const move of tx.moves) rows.push({ what: `${label} ${describe(move)}`, verdict: compare(move.who === who && move.coin === ARC_USDC ? real : 0n, move) })
+  for (const move of tx.moves)
+    rows.push({ what: `${label} ${describe(move)}`, verdict: compare(move.who === who && move.coin === ARC_USDC ? real : 0n, move) })
   return rows
 }
 const compare = (found: bigint, move: Move) => (found === BigInt(move.atoms) ? 'verified' : `mismatch: Stellar says ${found}`)
-const describe = (m: Move) => `${m.who.slice(0, 6)} ${BigInt(m.atoms) < 0n ? 'sent' : 'received'} ${m.atoms.replace('-', '')} of ${m.coin.split(':')[0]}`
+const describe = (m: Move) =>
+  `${m.who.slice(0, 6)} ${BigInt(m.atoms) < 0n ? 'sent' : 'received'} ${m.atoms.replace('-', '')} of ${m.coin.split(':')[0]}`

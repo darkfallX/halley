@@ -8,14 +8,19 @@ export const currency: Journey = {
   id: 'R02',
   name: 'Change money',
   apps: ["Stellar's own exchange", 'Circle USDC', 'Circle EURC'],
-  about: "One Circle test dollar is changed on Stellar's own exchange and changed back. Then we look at the real dollar coins on Stellar, read-only.",
+  about:
+    "One Circle test dollar is changed on Stellar's own exchange and changed back. Then we look at the real dollar coins on Stellar, read-only.",
   steps: [
     { name: 'dollar', app: "Stellar's own exchange", what: 'Buy exactly one test dollar' },
     { name: 'euro', app: 'Circle EURC', what: 'Change the dollar into euros' },
     { name: 'out', app: "Stellar's own exchange", what: 'Change the dollar into XLM' },
     { name: 'home', app: "Stellar's own exchange", what: 'Change all of it back into dollars' },
     { name: 'floor', app: "Stellar's own exchange", what: 'Ask for a price nobody offers, and be turned down' },
-    { name: 'coins', app: 'The real network, read-only', what: 'Check which real dollar coins are what they say, and whether you could get out of them' },
+    {
+      name: 'coins',
+      app: 'The real network, read-only',
+      what: 'Check which real dollar coins are what they say, and whether you could get out of them',
+    },
   ],
   async run(trip, { real, coins }) {
     const { who, atoms } = await takeDollar(trip, EURC)
@@ -26,7 +31,10 @@ export const currency: Journey = {
       const { way, raw } = await bestWay(USDC, EURC, { send: atoms })
       const { way: xlm } = await bestWay(XLM, EURC, { send: 10n * ONE })
       await step.see({ offered: raw, tenXlmWouldBuy: xlm ? `${units(xlm.receive)} EURC` : 'nothing' })
-      if (!way) return void (await step.notHere(`nobody on the test exchange gives euros for a dollar today${xlm ? `, and 10 XLM would buy only ${units(xlm.receive)} EURC` : ''}. The real network has this market, and we watch it there`))
+      if (!way)
+        return void (await step.notHere(
+          `nobody on the test exchange gives euros for a dollar today${xlm ? `, and 10 XLM would buy only ${units(xlm.receive)} EURC` : ''}. The real network has this market, and we watch it there`,
+        ))
       return sellExactly(step, who, USDC, EURC, atoms, way)
     })
 
@@ -54,12 +62,26 @@ export const currency: Journey = {
       if (!way) throw new AppFault('there is no way from USDC to XLM')
       const impossible = way.receive * 2n
       await step.see({ estimate: `${units(way.receive)} XLM`, askedFor: `${units(impossible)} XLM` })
-      await step.sendToFail({ from: who, classic: [strictSend(me, USDC, XLM, ONE / 10n, impossible, way.through)], watch: [[me, USDC], [me, XLM]], protectedBy: "Stellar's own limit" }, 'pathPaymentStrictSendUnderDestmin')
+      await step.sendToFail(
+        {
+          from: who,
+          classic: [strictSend(me, USDC, XLM, ONE / 10n, impossible, way.through)],
+          watch: [
+            [me, USDC],
+            [me, XLM],
+          ],
+          protectedBy: "Stellar's own limit",
+        },
+        'pathPaymentStrictSendUnderDestmin',
+      )
     })
 
     await trip.step('coins', async step => {
       const { provider } = await real.provider()
-      const seen = await lookAtCoins(real.look(provider), coins.filter(c => c.kind === 'stablecoin'))
+      const seen = await lookAtCoins(
+        real.look(provider),
+        coins.filter(c => c.kind === 'stablecoin'),
+      )
       await step.see(Object.fromEntries(seen.map(c => [c.code, c])))
       step.check('real coins we could look up', seen.length, seen.filter(c => c.holders !== null).length, 'read')
     })

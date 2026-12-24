@@ -32,13 +32,20 @@ export class Passkey implements WebAuthn {
       rawId: this.id,
       type: 'public-key',
       clientExtensionResults: {},
-      response: { clientDataJSON: this.#client('webauthn.create', optionsJSON.challenge).toString('base64url'), attestationObject: '', publicKey: this.publicKey.toString('base64url'), publicKeyAlgorithm: -7, transports: ['internal'] },
+      response: {
+        clientDataJSON: this.#client('webauthn.create', optionsJSON.challenge).toString('base64url'),
+        attestationObject: '',
+        publicKey: this.publicKey.toString('base64url'),
+        publicKeyAlgorithm: -7,
+        transports: ['internal'],
+      },
     }
   }
 
   startAuthentication: WebAuthn['startAuthentication'] = async ({ optionsJSON }) => {
     this.#mustBeOurs(optionsJSON.rpId)
-    if (optionsJSON.allowCredentials?.length && !optionsJSON.allowCredentials.some(c => c.id === this.id)) throw new Error('this device does not have that passkey')
+    if (optionsJSON.allowCredentials?.length && !optionsJSON.allowCredentials.some(c => c.id === this.id))
+      throw new Error('this device does not have that passkey')
     const client = this.#client('webauthn.get', optionsJSON.challenge)
     const count = Buffer.alloc(4)
     count.writeUInt32BE(++this.#count)
@@ -50,7 +57,11 @@ export class Passkey implements WebAuthn {
       rawId: this.id,
       type: 'public-key',
       clientExtensionResults: {},
-      response: { clientDataJSON: client.toString('base64url'), authenticatorData: device.toString('base64url'), signature: signature.toString('base64url') },
+      response: {
+        clientDataJSON: client.toString('base64url'),
+        authenticatorData: device.toString('base64url'),
+        signature: signature.toString('base64url'),
+      },
     }
   }
 
@@ -66,7 +77,10 @@ const HALF = 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n
 const N = 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n
 /** The network accepts only the smaller of the two equally valid signatures, as 64 plain bytes. */
 export function compact(der: Buffer): Buffer {
-  const part = (at: number) => ({ value: BigInt(`0x${der.subarray(at + 2, at + 2 + der[at + 1]!).toString('hex')}`), end: at + 2 + der[at + 1]! })
+  const part = (at: number) => ({
+    value: BigInt(`0x${der.subarray(at + 2, at + 2 + der[at + 1]!).toString('hex')}`),
+    end: at + 2 + der[at + 1]!,
+  })
   const r = part(2)
   const s = part(r.end)
   const hex = (n: bigint) => n.toString(16).padStart(64, '0')

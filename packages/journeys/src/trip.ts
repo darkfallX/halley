@@ -26,7 +26,12 @@ type Send = {
   /** Called with the hash just before it is sent. */
   saved?: (hash: string) => Promise<void>
 }
-export type Sent = { hash: string; ledger: number; value: unknown; /** Change in each watched balance, in the order asked. Network fees are left out. */ changed: bigint[] }
+export type Sent = {
+  hash: string
+  ledger: number
+  value: unknown /** Change in each watched balance, in the order asked. Network fees are left out. */
+  changed: bigint[]
+}
 
 /** Every trip through a real app. Each step sends at most one transaction, saves its hash first, and measures what really moved. */
 export class Trip {
@@ -96,7 +101,8 @@ export class Trip {
 
   async finish(problem: unknown): Promise<JourneyReport> {
     if (this.leaks) problem ??= new Error('something secret was about to be written down. It was blocked')
-    for (const [seq, s] of this.steps.entries()) if (s.result === 'not reached') await this.store.moveStep(this.id, seq, 'CANCELLED', { why: 'an earlier step did not work' })
+    for (const [seq, s] of this.steps.entries())
+      if (s.result === 'not reached') await this.store.moveStep(this.id, seq, 'CANCELLED', { why: 'an earlier step did not work' })
     await this.store.moveRun(this.id, 'RECONCILING')
     // A payment we lost sight of must be looked up, never written off.
     const lost = (await this.store.run(this.id))!.steps.some(s => s.state === 'SUBMITTED' || s.state === 'UNKNOWN_SUBMISSION')
@@ -112,7 +118,9 @@ export class Trip {
       steps: this.steps,
       dollar: this.#carried ?? null,
       limits: this.limits,
-      problem: problem ? `${problem instanceof AppFault || problem instanceof Refused ? '' : OUR_SIDE}${this.clean(plainError(problem))}` : null,
+      problem: problem
+        ? `${problem instanceof AppFault || problem instanceof Refused ? '' : OUR_SIDE}${this.clean(plainError(problem))}`
+        : null,
     }
     if (!lost) await this.store.release(this.id)
     await this.store.moveRun(this.id, state, { missing: report.missing.length, problem: report.problem })
@@ -189,12 +197,24 @@ export class Step {
     await this.#move('SIMULATED', o.classic ? { note: 'an ordinary Stellar operation, which cannot be simulated' } : {})
     await this.#move('POLICY_CHECKED', { protectedBy: o.protectedBy })
     const before = await this.#balances(o.watch)
-    const outcome = await transact({ chain, store, account: o.from, id, ...(o.signers ? { signers: o.signers } : {}), ...(o.saved ? { saved: o.saved } : {}), mayFail }, this.#seq, draft)
+    const outcome = await transact(
+      { chain, store, account: o.from, id, ...(o.signers ? { signers: o.signers } : {}), ...(o.saved ? { saved: o.saved } : {}), mayFail },
+      this.#seq,
+      draft,
+    )
     const fee = outcome.feePaid
     const after = await this.#balances(o.watch)
     // The fee is real, but it is not part of the trade. It is reported on its own.
     const changed = o.watch.map(([who, coin], i) => after[i]! - before[i]! + (coin.issuer === null && who === owner ? fee : 0n))
-    this.#out.tx = { network: TESTNET.name, hash: outcome.hash, ledger: outcome.ledger, ok: outcome.status === 'success', sentBy: 'us', fee: fee.toString(), moves: moves(o.watch, changed) }
+    this.#out.tx = {
+      network: TESTNET.name,
+      hash: outcome.hash,
+      ledger: outcome.ledger,
+      ok: outcome.status === 'success',
+      sentBy: 'us',
+      fee: fee.toString(),
+      moves: moves(o.watch, changed),
+    }
     return { outcome, changed }
   }
   #balances(watch: Watch[]) {
@@ -205,7 +225,13 @@ export class Step {
    * For apps that send the transaction themselves. We cannot know its hash first, so we save what we signed for,
    * then look the transaction up ourselves instead of trusting what the app says about it.
    */
-  async handOver<T extends { hash: string }>(o: { to: string; protectedBy: string; order: Record<string, unknown>; watch: Watch[]; work: () => Promise<T> }): Promise<T & Sent> {
+  async handOver<T extends { hash: string }>(o: {
+    to: string
+    protectedBy: string
+    order: Record<string, unknown>
+    watch: Watch[]
+    work: () => Promise<T>
+  }): Promise<T & Sent> {
     const { chain } = this.#trip
     this.#out.protectedBy = o.protectedBy
     await this.#priced()
@@ -220,14 +246,26 @@ export class Step {
     await this.#move('CONFIRMED', { hash: outcome.hash, ledger: outcome.ledger })
     const after = await this.#balances(o.watch)
     const changed = after.map((a, i) => a - before[i]!)
-    this.#out.tx = { network: TESTNET.name, hash: outcome.hash, ledger: outcome.ledger, ok: true, sentBy: o.to, fee: outcome.feePaid.toString(), moves: moves(o.watch, changed) }
+    this.#out.tx = {
+      network: TESTNET.name,
+      hash: outcome.hash,
+      ledger: outcome.ledger,
+      ok: true,
+      sentBy: o.to,
+      fee: outcome.feePaid.toString(),
+      moves: moves(o.watch, changed),
+    }
     await this.#move('RECONCILED', { moves: this.#out.tx.moves })
     this.#close('done')
     return { ...answer, ledger: outcome.ledger, value: outcome.value, changed }
   }
 
   /** For the other network. `run` must save the hash through `saved` before it sends anything. */
-  async elsewhere(o: { protectedBy: string; sentBy: string; run: (saved: (hash: string) => Promise<void>) => Promise<Omit<JourneyTx, 'sentBy'>> }) {
+  async elsewhere(o: {
+    protectedBy: string
+    sentBy: string
+    run: (saved: (hash: string) => Promise<void>) => Promise<Omit<JourneyTx, 'sentBy'>>
+  }) {
     this.#out.protectedBy = o.protectedBy
     await this.#priced()
     for (const state of ['SIMULATED', 'POLICY_CHECKED', 'RESERVED', 'AUTHORIZED'] as const) await this.#move(state)
@@ -279,13 +317,25 @@ export class Step {
   async giveUp(why: string) {
     if (this.#state === 'closed' || this.#out.tx) return
     // Once it has been handed over we can no longer say that nothing happened.
-    await this.#move(this.#state === 'new' ? 'REJECTED_PREFLIGHT' : 'CANCELLED', { why }).catch(() => this.#move('UNKNOWN_SUBMISSION', { why }).catch(() => {}))
+    await this.#move(this.#state === 'new' ? 'REJECTED_PREFLIGHT' : 'CANCELLED', { why }).catch(() =>
+      this.#move('UNKNOWN_SUBMISSION', { why }).catch(() => {}),
+    )
   }
 }
 
-const moves = (watch: Watch[], changed: bigint[]): Move[] => watch.flatMap(([who, coin], i) => (changed[i] ? [{ who, coin: coinId(coin), atoms: changed[i].toString() }] : []))
-const text = (facts: Record<string, unknown>) => Object.fromEntries(Object.entries(facts).map(([k, v]) => [k, typeof v === 'string' ? v : JSON.stringify(v, (_, x) => (typeof x === 'bigint' ? x.toString() : x))]))
-export const plainError = (error: unknown) => (error instanceof Error ? error.message : JSON.stringify(error)).replace(/^(TypeError: )?fetch failed$/, 'we lost our own connection').slice(0, 400)
+const moves = (watch: Watch[], changed: bigint[]): Move[] =>
+  watch.flatMap(([who, coin], i) => (changed[i] ? [{ who, coin: coinId(coin), atoms: changed[i].toString() }] : []))
+const text = (facts: Record<string, unknown>) =>
+  Object.fromEntries(
+    Object.entries(facts).map(([k, v]) => [
+      k,
+      typeof v === 'string' ? v : JSON.stringify(v, (_, x) => (typeof x === 'bigint' ? x.toString() : x)),
+    ]),
+  )
+export const plainError = (error: unknown) =>
+  (error instanceof Error ? error.message : JSON.stringify(error))
+    .replace(/^(TypeError: )?fetch failed$/, 'we lost our own connection')
+    .slice(0, 400)
 
 /** Why something was refused: a contract's code, or 0 if it was allowed. A broken connection is not a refusal, so it is thrown. */
 export async function reasonFor(ask: () => Promise<unknown>): Promise<number | string> {

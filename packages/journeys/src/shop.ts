@@ -14,20 +14,45 @@ export const FACILITATOR = 'https://x402.org/facilitator'
 export const REPORT_PRICE = ONE / 20n
 const SECONDS = 60
 
-export type Payment = { coin: string; from: string; to: string; atoms: bigint; /** Makes this one approval different from every other. */ nonce: bigint; /** The last ledger it can be used in. */ until: number }
+export type Payment = {
+  coin: string
+  from: string
+  to: string
+  atoms: bigint /** Makes this one approval different from every other. */
+  nonce: bigint /** The last ledger it can be used in. */
+  until: number
+}
 /** Reads what a transaction really pays, whatever anyone says about it. Null unless it is one plain transfer, approved by the payer alone. */
 export function paymentIn(envelope: string): Payment | null {
   try {
     const parsed = TransactionBuilder.fromXDR(envelope, TESTNET.passphrase)
     const { operations } = 'innerTransaction' in parsed ? parsed.innerTransaction : parsed
     const [op] = operations
-    if (operations.length !== 1 || op?.type !== 'invokeHostFunction' || op.func.type !== 'hostFunctionTypeInvokeContract' || op.auth?.length !== 1) return null
+    if (
+      operations.length !== 1 ||
+      op?.type !== 'invokeHostFunction' ||
+      op.func.type !== 'hostFunctionTypeInvokeContract' ||
+      op.auth?.length !== 1
+    )
+      return null
     const { contractAddress, functionName, args } = op.func.invokeContract
     const { credentials, rootInvocation } = op.auth[0]!
-    const signed = credentials.type === 'sorobanCredentialsAddress' ? credentials.address : credentials.type === 'sorobanCredentialsAddressV2' ? credentials.addressV2 : null
+    const signed =
+      credentials.type === 'sorobanCredentialsAddress'
+        ? credentials.address
+        : credentials.type === 'sorobanCredentialsAddressV2'
+          ? credentials.addressV2
+          : null
     if (!signed || String(functionName) !== 'transfer' || args.length !== 3 || rootInvocation.subInvocations.length) return null
     const [from, to, atoms] = args.map(a => scValToNative(a) as unknown) as [string, string, bigint]
-    return { coin: Address.fromScAddress(contractAddress).toString(), from, to, atoms, nonce: BigInt(signed.nonce), until: signed.signatureExpirationLedger }
+    return {
+      coin: Address.fromScAddress(contractAddress).toString(),
+      from,
+      to,
+      atoms,
+      nonce: BigInt(signed.nonce),
+      until: signed.signatureExpirationLedger,
+    }
   } catch {
     return null
   }
@@ -43,7 +68,14 @@ export async function paymentOf(hash: string) {
 export type Reply = { status: number; headers: Record<string, string>; body: Record<string, unknown> }
 type Facilitator = Pick<HTTPFacilitatorClient, 'verify' | 'settle'>
 
-type ShopOptions = { store: Store; chain: Pick<Chain, 'ledger' | 'settle'>; payTo: string; key: KeyObject; facilitator?: Facilitator; /** Finds a payment to us by its mark. */ find?: (mark: string) => Promise<string | null> }
+type ShopOptions = {
+  store: Store
+  chain: Pick<Chain, 'ledger' | 'settle'>
+  payTo: string
+  key: KeyObject
+  facilitator?: Facilitator /** Finds a payment to us by its mark. */
+  find?: (mark: string) => Promise<string | null>
+}
 
 /** Sells signed reports over x402. One order number is charged at most once, whatever gets lost on the way. */
 export class PaidReports {
@@ -55,7 +87,15 @@ export class PaidReports {
   }
 
   get terms(): PaymentRequirements {
-    return { scheme: 'exact', network: 'stellar:testnet', asset: USDC.contract, amount: REPORT_PRICE.toString(), payTo: this.#o.payTo, maxTimeoutSeconds: SECONDS, extra: { areFeesSponsored: true } }
+    return {
+      scheme: 'exact',
+      network: 'stellar:testnet',
+      asset: USDC.contract,
+      amount: REPORT_PRICE.toString(),
+      payTo: this.#o.payTo,
+      maxTimeoutSeconds: SECONDS,
+      extra: { areFeesSponsored: true },
+    }
   }
 
   async sell(o: { order: string; report: string; url: string; payment?: string | undefined }): Promise<Reply> {
@@ -64,7 +104,14 @@ export class PaidReports {
     if (!report) return { status: 404, headers: {}, body: { code: 'NO_SUCH_ANSWER', message: 'there is no such report' } }
     const ask = (code: string, message: string): Reply => ({
       status: 402,
-      headers: { 'payment-required': encodePaymentRequiredHeader({ x402Version: 2, error: code, resource: { url: o.url, description: `Signed capacity report, content ${report.digest}`, mimeType: 'application/json' }, accepts: [this.terms] }) },
+      headers: {
+        'payment-required': encodePaymentRequiredHeader({
+          x402Version: 2,
+          error: code,
+          resource: { url: o.url, description: `Signed capacity report, content ${report.digest}`, mimeType: 'application/json' },
+          accepts: [this.terms],
+        }),
+      },
       body: { code, message },
     })
     let order = await this.#settled(await store.openOrder(o.order, `capacity/${o.report}`, REPORT_PRICE.toString()))
@@ -81,8 +128,13 @@ export class PaidReports {
     const wrong = this.#problem(offered)
     if (typeof wrong === 'string') return ask(wrong, WRONG[wrong])
     if ((await store.orderPaidBy(markOf(wrong))) !== null) return ask('PAYMENT_USED', 'this payment was already used for another order')
-    const verdict = await this.#facilitator.verify(offered, this.terms).catch((error: unknown) => ({ isValid: false, invalidReason: null, problem: error }))
-    if (!verdict.isValid) return verdict.invalidReason ? ask('NOT_VALID', `the payment service said: ${verdict.invalidReason}`) : { status: 503, headers: {}, body: { code: 'NO_ANSWER', message: 'the payment service did not answer, and nothing was charged' } }
+    const verdict = await this.#facilitator
+      .verify(offered, this.terms)
+      .catch((error: unknown) => ({ isValid: false, invalidReason: null, problem: error }))
+    if (!verdict.isValid)
+      return verdict.invalidReason
+        ? ask('NOT_VALID', `the payment service said: ${verdict.invalidReason}`)
+        : { status: 503, headers: {}, body: { code: 'NO_ANSWER', message: 'the payment service did not answer, and nothing was charged' } }
 
     // From here on it may be charged, so it is written down first.
     if (!(await store.startPaying(o.order, markOf(wrong), wrong.until))) return waiting
@@ -119,7 +171,12 @@ export class PaidReports {
     const hash = await (this.#o.find ?? (m => findPayment(this.#o.payTo, m)))(mark)
     if (hash) {
       const { id, body } = (await store.capacity<{ network: string }>(order.item.split('/')[1]!))!
-      await store.finishOrder(order.id, mark.split(':')[0]!, hash, sealBundle({ runId: id, network: body.network }, { 'capacity.json': canonical(body) }, key))
+      await store.finishOrder(
+        order.id,
+        mark.split(':')[0]!,
+        hash,
+        sealBundle({ runId: id, network: body.network }, { 'capacity.json': canonical(body) }, key),
+      )
     } else if (now > order.valid_until! + 5) await store.stopPaying(order.id)
     return (await store.order(order.id))!
   }
@@ -130,17 +187,30 @@ const WRONG = {
   WRONG_PAYMENT: 'that pays someone else, or in another coin',
   UNDERPAID: 'the transaction does not pay the price',
 }
-const waiting: Reply = { status: 409, headers: { 'retry-after': '3' }, body: { code: 'STILL_SETTLING', message: 'your payment is on its way. Ask again with the same order number, and do not pay again' } }
+const waiting: Reply = {
+  status: 409,
+  headers: { 'retry-after': '3' },
+  body: { code: 'STILL_SETTLING', message: 'your payment is on its way. Ask again with the same order number, and do not pay again' },
+}
 const paid = (order: OrderRow): Reply => ({
   status: 200,
-  headers: { 'payment-response': encodePaymentResponseHeader({ success: true, transaction: order.tx_hash!, network: 'stellar:testnet', payer: order.payer! }) },
+  headers: {
+    'payment-response': encodePaymentResponseHeader({
+      success: true,
+      transaction: order.tx_hash!,
+      network: 'stellar:testnet',
+      payer: order.payer!,
+    }),
+  },
   body: { order: order.id, transaction: order.tx_hash, report: order.answer },
 })
 
 /** The newest payments to one account. Horizon lists contract transfers here too. */
 async function findPayment(to: string, mark: string): Promise<string | null> {
   for (let wait = 0; wait < 4; wait++) {
-    const page = await horizon<{ _embedded: { records: { transaction_successful: boolean; transaction_hash: string; transaction?: { envelope_xdr: string } }[] } }>(`/accounts/${to}/payments?order=desc&limit=100&join=transactions`)
+    const page = await horizon<{
+      _embedded: { records: { transaction_successful: boolean; transaction_hash: string; transaction?: { envelope_xdr: string } }[] }
+    }>(`/accounts/${to}/payments?order=desc&limit=100&join=transactions`)
     for (const r of page?._embedded.records ?? []) {
       const payment = r.transaction_successful && r.transaction ? paymentIn(r.transaction.envelope_xdr) : null
       if (payment && markOf(payment) === mark) return r.transaction_hash

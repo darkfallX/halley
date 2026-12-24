@@ -29,10 +29,24 @@ function pay(o: { atoms?: bigint; to?: string; coin?: string; method?: string; c
   const func = plain.body.type === 'invokeHostFunction' ? plain.body.invokeHostFunctionOp.hostFunction : null
   if (func?.type !== 'hostFunctionTypeInvokeContract') throw new Error('not a call')
   const auth = new xdr.SorobanAuthorizationEntry({
-    credentials: xdr.SorobanCredentials.sorobanCredentialsAddress(new xdr.SorobanAddressCredentials({ address: address(buyer).type === 'scvAddress' ? (address(buyer) as { address: xdr.ScAddress }).address : null!, nonce: nonce++, signatureExpirationLedger: 110, signature: xdr.ScVal.scvVoid() })),
-    rootInvocation: new xdr.SorobanAuthorizedInvocation({ function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(func.invokeContract), subInvocations: [] }),
+    credentials: xdr.SorobanCredentials.sorobanCredentialsAddress(
+      new xdr.SorobanAddressCredentials({
+        address: address(buyer).type === 'scvAddress' ? (address(buyer) as { address: xdr.ScAddress }).address : null!,
+        nonce: nonce++,
+        signatureExpirationLedger: 110,
+        signature: xdr.ScVal.scvVoid(),
+      }),
+    ),
+    rootInvocation: new xdr.SorobanAuthorizedInvocation({
+      function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(func.invokeContract),
+      subInvocations: [],
+    }),
   })
-  const transaction = new TransactionBuilder(new Account(buyer, '1'), { fee: '100', networkPassphrase: TESTNET.passphrase }).addOperation(Operation.invokeHostFunction({ func, auth: [auth] })).setTimeout(60).build().toXDR()
+  const transaction = new TransactionBuilder(new Account(buyer, '1'), { fee: '100', networkPassphrase: TESTNET.passphrase })
+    .addOperation(Operation.invokeHostFunction({ func, auth: [auth] }))
+    .setTimeout(60)
+    .build()
+    .toXDR()
   return encodePaymentSignatureHeader({ x402Version: 2, accepted: { ...shop().terms, ...o.claims }, payload: { transaction } })
 }
 
@@ -43,7 +57,9 @@ let landed: Map<string, string>
 type Mode = 'works' | 'lands, but the answer is lost' | 'never lands'
 const shop = (mode: Mode = 'works', valid = true) =>
   new PaidReports({
-    store, payTo: us, key: privateKey,
+    store,
+    payTo: us,
+    key: privateKey,
     chain: { ledger: async () => ledger, settle: async hash => ({ status: 'success', hash, ledger, value: null, feePaid: 0n }) },
     find: async mark => landed.get(mark) ?? null,
     facilitator: {

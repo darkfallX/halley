@@ -9,8 +9,12 @@ export const ONE = 10_000_000n
 export const units = (atoms: bigint) => formatUnits(atoms, 7).replace(/\.?0+$/, '')
 export const amount = (atoms: bigint) => formatUnits(atoms, 7)
 
-export type Coin = { code: string; /** Null for XLM, which Stellar itself issues. */ issuer: string | null; contract: string }
-const coin = (code: string, issuer: string | null): Coin => ({ code, issuer, contract: (issuer ? new Asset(code, issuer) : Asset.native()).contractId(TESTNET.passphrase) })
+export type Coin = { code: string /** Null for XLM, which Stellar itself issues. */; issuer: string | null; contract: string }
+const coin = (code: string, issuer: string | null): Coin => ({
+  code,
+  issuer,
+  contract: (issuer ? new Asset(code, issuer) : Asset.native()).contractId(TESTNET.passphrase),
+})
 export const XLM = coin('XLM', null)
 /** Circle's own test coins, from developers.circle.com/stablecoins. They are worth nothing. */
 export const USDC = coin('USDC', 'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5')
@@ -23,7 +27,11 @@ export const newAccount = (chain: Chain, ...holds: Coin[]) => ready(chain, Keypa
 /** Doing this twice to the same account does no harm. */
 async function ready(chain: Chain, account: Keypair, ...holds: Coin[]): Promise<Keypair> {
   await chain.fund(account.publicKey())
-  if (holds.length) await chain.sendClassic([account], holds.map(c => Operation.changeTrust({ asset: asset(c) })))
+  if (holds.length)
+    await chain.sendClassic(
+      [account],
+      holds.map(c => Operation.changeTrust({ asset: asset(c) })),
+    )
   return account
 }
 
@@ -48,7 +56,11 @@ export async function takeDollar(trip: Trip, ...alsoHolds: Coin[]): Promise<{ wh
   const atoms = await trip.step('dollar', async step => {
     if (!given?.atoms) return buyExactly(step, who, USDC, ONE).then(() => ONE)
     const held = await trip.chain.balance(USDC.contract, who.publicKey())
-    await step.see({ handedOver: `${units(given.atoms)} USDC`, account: who.publicKey(), setAsideEarlier: `${units(held - given.atoms)} USDC` })
+    await step.see({
+      handedOver: `${units(given.atoms)} USDC`,
+      account: who.publicKey(),
+      setAsideEarlier: `${units(held - given.atoms)} USDC`,
+    })
     step.check('the dollar from the trip before is here', true, held >= given.atoms, 'read')
     return given.atoms
   })
@@ -62,11 +74,18 @@ export type Way = { send: bigint; receive: bigint; through: Asset[]; names: stri
 /** Stellar allows at most this many coins in between. */
 const MOST_HOPS = 5
 
-const query = (prefix: string, c: Coin) => (c.issuer ? `${prefix}_asset_type=credit_alphanum${c.code.length > 4 ? 12 : 4}&${prefix}_asset_code=${c.code}&${prefix}_asset_issuer=${c.issuer}` : `${prefix}_asset_type=native`)
+const query = (prefix: string, c: Coin) =>
+  c.issuer
+    ? `${prefix}_asset_type=credit_alphanum${c.code.length > 4 ? 12 : 4}&${prefix}_asset_code=${c.code}&${prefix}_asset_issuer=${c.issuer}`
+    : `${prefix}_asset_type=native`
 const list = (c: Coin) => (c.issuer ? `${c.code}:${c.issuer}` : 'native')
 
 /** The best way through Stellar's own exchange, or null if there is none. Only an estimate: the trade itself must carry a limit. */
-export async function bestWay(from: Coin, to: Coin, o: { send: bigint } | { receive: bigint }): Promise<{ way: Way | null; raw: RawPath[] }> {
+export async function bestWay(
+  from: Coin,
+  to: Coin,
+  o: { send: bigint } | { receive: bigint },
+): Promise<{ way: Way | null; raw: RawPath[] }> {
   const page = await horizon<{ _embedded: { records: RawPath[] } }>(
     'send' in o
       ? `/paths/strict-send?${query('source', from)}&source_amount=${amount(o.send)}&destination_assets=${list(to)}`
@@ -86,10 +105,26 @@ export async function bestWay(from: Coin, to: Coin, o: { send: bigint } | { rece
   return { way: ways.length ? ways.reduce((a, b) => (better(a, b) ? b : a)) : null, raw: raw.slice(0, 5) }
 }
 
-type RawAccount = { balances: { asset_type: string; asset_code?: string; asset_issuer?: string; balance: string; selling_liabilities?: string; is_authorized?: boolean; limit?: string }[]; subentry_count: number; num_sponsoring: number; num_sponsored: number }
+type RawAccount = {
+  balances: {
+    asset_type: string
+    asset_code?: string
+    asset_issuer?: string
+    balance: string
+    selling_liabilities?: string
+    is_authorized?: boolean
+    limit?: string
+  }[]
+  subentry_count: number
+  num_sponsoring: number
+  num_sponsored: number
+}
 /** Checked against Stellar's own record before a trade: can this account hold the coin, and could it trade with itself? */
 export async function readiness(owner: string, to: Coin) {
-  const [account, offers] = await Promise.all([horizon<RawAccount>(`/accounts/${owner}`), horizon<{ _embedded: { records: unknown[] } }>(`/accounts/${owner}/offers?limit=1`)])
+  const [account, offers] = await Promise.all([
+    horizon<RawAccount>(`/accounts/${owner}`),
+    horizon<{ _embedded: { records: unknown[] } }>(`/accounts/${owner}/offers?limit=1`),
+  ])
   if (!account) throw new Error(`Horizon does not know ${owner} yet`)
   const native = account.balances.find(b => b.asset_type === 'native')!
   const line = account.balances.find(b => b.asset_code === to.code && b.asset_issuer === to.issuer)
@@ -110,8 +145,20 @@ export async function buyExactly(step: Step, who: Keypair, to: Coin, atoms: bigi
   await step.see({ way: way.names, estimate: `${units(way.send)} XLM`, atMost: `${units(sendMax)} XLM`, offered: raw })
   const { changed } = await step.send({
     from: who,
-    classic: [Operation.pathPaymentStrictReceive({ sendAsset: asset(XLM), sendMax: amount(sendMax), destination: who.publicKey(), destAsset: asset(to), destAmount: amount(atoms), path: way.through })],
-    watch: [[who.publicKey(), XLM], [who.publicKey(), to]],
+    classic: [
+      Operation.pathPaymentStrictReceive({
+        sendAsset: asset(XLM),
+        sendMax: amount(sendMax),
+        destination: who.publicKey(),
+        destAsset: asset(to),
+        destAmount: amount(atoms),
+        path: way.through,
+      }),
+    ],
+    watch: [
+      [who.publicKey(), XLM],
+      [who.publicKey(), to],
+    ],
     protectedBy: "Stellar's own limit: it could not cost more than the maximum we signed",
   })
   step.check(`${to.code} received`, units(atoms), units(changed[1]!), 'settled')
@@ -122,10 +169,25 @@ export async function buyExactly(step: Step, who: Keypair, to: Coin, atoms: bigi
 export async function sellExactly(step: Step, who: Keypair, from: Coin, to: Coin, atoms: bigint, way: Way): Promise<bigint> {
   const least = (way.receive * 99n) / 100n || 1n
   step.note({ way: way.names, estimate: `${units(way.receive)} ${to.code}`, atLeast: `${units(least)} ${to.code}` })
-  const { changed } = await step.send({ from: who, classic: [strictSend(who.publicKey(), from, to, atoms, least, way.through)], watch: [[who.publicKey(), from], [who.publicKey(), to]], protectedBy: "Stellar's own limit: the smallest amount we would accept is inside the transaction" })
+  const { changed } = await step.send({
+    from: who,
+    classic: [strictSend(who.publicKey(), from, to, atoms, least, way.through)],
+    watch: [
+      [who.publicKey(), from],
+      [who.publicKey(), to],
+    ],
+    protectedBy: "Stellar's own limit: the smallest amount we would accept is inside the transaction",
+  })
   step.check(`${from.code} sent`, units(atoms), units(-changed[0]!), 'settled')
   step.check('at least the smallest amount arrived', true, changed[1]! >= least, 'settled')
   return changed[1]!
 }
 export const strictSend = (who: string, from: Coin, to: Coin, atoms: bigint, least: bigint, through: Asset[]): xdr.Operation =>
-  Operation.pathPaymentStrictSend({ sendAsset: asset(from), sendAmount: amount(atoms), destination: who, destAsset: asset(to), destMin: amount(least), path: through })
+  Operation.pathPaymentStrictSend({
+    sendAsset: asset(from),
+    sendAmount: amount(atoms),
+    destination: who,
+    destAsset: asset(to),
+    destMin: amount(least),
+    path: through,
+  })

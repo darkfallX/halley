@@ -8,7 +8,8 @@ import { reasonFor } from './trip.ts'
 export const BLEND = {
   /** Blend's own test dollar. It is not Circle's. */
   dollar: 'CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU',
-  pool: 'CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF', code: 'a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e',
+  pool: 'CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF',
+  code: 'a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e',
 }
 /** From Blend's source, pool/src/errors.rs. Both mean that it will not lend. */
 const NO_LOAN: Record<number, string> = { 1205: 'not enough is pledged for it', 1207: 'too much of it is lent out already' }
@@ -21,7 +22,14 @@ const reserve = (chain: Chain) => chain.read(BLEND.pool, 'get_reserve', address(
 const positions = (chain: Chain, who: string) => chain.read(BLEND.pool, 'get_positions', address(who)) as Promise<Positions>
 /** `from` owns the position, `spender` pays, `to` is paid. All three are the same account, so nothing can go astray. */
 const request = (who: string, kind: number, atoms: bigint, coin = XLM.contract) =>
-  call(BLEND.pool, 'submit', address(who), address(who), address(who), list([struct({ request_type: u32(kind), address: address(coin), amount: i128(atoms) })]))
+  call(
+    BLEND.pool,
+    'submit',
+    address(who),
+    address(who),
+    address(who),
+    list([struct({ request_type: u32(kind), address: address(coin), amount: i128(atoms) })]),
+  )
 const ceil = (a: bigint, b: bigint) => (a + b - 1n) / b
 const between = (low: bigint, x: bigint, high: bigint) => low <= x && x <= high
 
@@ -30,7 +38,8 @@ export const lending: Journey = {
   id: 'R04',
   name: 'Lend it out',
   apps: ['Blend', "Stellar's own exchange"],
-  about: "The dollar is changed into XLM and lent to Blend's test pool. Part of it is taken back, then the rest, and it becomes a dollar again. Every rounding is checked against Blend's own rate.",
+  about:
+    "The dollar is changed into XLM and lent to Blend's test pool. Part of it is taken back, then the rest, and it becomes a dollar again. Every rounding is checked against Blend's own rate.",
   steps: [
     { name: 'dollar', app: "Stellar's own exchange", what: 'Start with exactly one test dollar' },
     { name: 'change', app: "Stellar's own exchange", what: 'Change it into XLM, because Blend does not take this test dollar' },
@@ -45,25 +54,37 @@ export const lending: Journey = {
     const { chain } = trip
     const { who, atoms } = await takeDollar(trip)
     const me = who.publicKey()
-    const change = (name: string, from: typeof USDC, to: typeof USDC, amount: bigint) => trip.step(name, async step => {
-      const { way, raw } = await bestWay(from, to, { send: amount })
-      if (!way) throw new AppFault(`there is no way from ${from.code} to ${to.code}`)
-      await step.see({ offered: raw })
-      return sellExactly(step, who, from, to, amount, way)
-    })
+    const change = (name: string, from: typeof USDC, to: typeof USDC, amount: bigint) =>
+      trip.step(name, async step => {
+        const { way, raw } = await bestWay(from, to, { send: amount })
+        if (!way) throw new AppFault(`there is no way from ${from.code} to ${to.code}`)
+        await step.see({ offered: raw })
+        return sellExactly(step, who, from, to, amount, way)
+      })
     const lent = await change('change', USDC, XLM, atoms)
     const part = (lent * 4n) / 10n
     const protectedBy = 'Blend itself, and our own checks before and after. Our guard is for trades, not loans'
 
     const index = await trip.step('look', async step => {
-      const [code, config, xlm, held, mine] = await Promise.all([chain.code(BLEND.pool), chain.read(BLEND.pool, 'get_config') as Promise<{ status: number }>, reserve(chain), chain.balance(XLM.contract, BLEND.pool), positions(chain, me)])
+      const [code, config, xlm, held, mine] = await Promise.all([
+        chain.code(BLEND.pool),
+        chain.read(BLEND.pool, 'get_config') as Promise<{ status: number }>,
+        reserve(chain),
+        chain.balance(XLM.contract, BLEND.pool),
+        positions(chain, me),
+      ])
       const supplied = (xlm.data.b_supply * xlm.data.b_rate) / RATE
       await step.see({ pool: BLEND.pool, canBeTakenBackNow: `${units(held)} XLM`, lentByEveryone: `${units(supplied)} XLM` })
       step.check('the pool runs the code we looked at', BLEND.code, code, 'read')
       step.check('the pool is open (0 or 1)', true, config.status <= 1, 'read')
       step.check('XLM can be lent there', true, xlm.config.enabled && supplied + lent <= xlm.config.supply_cap, 'read')
       step.check('it holds enough to pay us back', true, held >= lent, 'read')
-      step.check('our account starts with nothing there', 0, Object.keys({ ...mine.supply, ...mine.collateral, ...mine.liabilities }).length, 'read')
+      step.check(
+        'our account starts with nothing there',
+        0,
+        Object.keys({ ...mine.supply, ...mine.collateral, ...mine.liabilities }).length,
+        'read',
+      )
       return xlm.config.index
     })
 
@@ -76,7 +97,12 @@ export const lending: Journey = {
       if (!got) throw new AppFault('Blend took the XLM and shows no claim for it')
       step.check('XLM lent', units(lent), units(-changed[0]!), 'settled')
       // The rate grows every second, so the right answer lies between the rates just before and just after.
-      step.check("our claim is the XLM divided by Blend's rate, rounded down", true, between((lent * RATE) / after.data.b_rate, got, (lent * RATE) / before.data.b_rate), 'read')
+      step.check(
+        "our claim is the XLM divided by Blend's rate, rounded down",
+        true,
+        between((lent * RATE) / after.data.b_rate, got, (lent * RATE) / before.data.b_rate),
+        'read',
+      )
       step.check('nothing is owed, and nothing is pledged', 0, Object.keys({ ...mine.collateral, ...mine.liabilities }).length, 'read')
       step.note({ claim: `${units(got)} shares`, worth: `${units((got * after.data.b_rate) / RATE)} XLM` })
       return got
@@ -95,7 +121,12 @@ export const lending: Journey = {
       const [after, mine] = [await reserve(chain), await positions(chain, me)]
       const [now, used] = [mine.supply[index] ?? 0n, shares - (mine.supply[index] ?? 0n)]
       step.check('XLM taken back', units(part), units(changed[0]!), 'settled')
-      step.check("shares used are the XLM divided by Blend's rate, rounded up", true, between(ceil(part * RATE, after.data.b_rate), used, ceil(part * RATE, before.data.b_rate)), 'read')
+      step.check(
+        "shares used are the XLM divided by Blend's rate, rounded up",
+        true,
+        between(ceil(part * RATE, after.data.b_rate), used, ceil(part * RATE, before.data.b_rate)),
+        'read',
+      )
       return now
     })
 
@@ -105,7 +136,12 @@ export const lending: Journey = {
       const { changed } = await step.send({ from: who, call: request(me, WITHDRAW, lent * 2n), watch: [[me, XLM]], protectedBy })
       const [after, mine] = [await reserve(chain), await positions(chain, me)]
       const got = changed[0]!
-      step.check('the rest is worth exactly its shares, rounded down', true, between((left * before.data.b_rate) / RATE, got, (left * after.data.b_rate) / RATE), 'settled')
+      step.check(
+        'the rest is worth exactly its shares, rounded down',
+        true,
+        between((left * before.data.b_rate) / RATE, got, (left * after.data.b_rate) / RATE),
+        'settled',
+      )
       step.check('nothing is left in Blend', 0, Object.keys(mine.supply).length, 'read')
       const gained = part + got - lent
       step.note({ cameBack: `${units(part + got)} XLM`, difference: `${gained} of the smallest unit` })

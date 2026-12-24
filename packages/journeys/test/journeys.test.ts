@@ -34,8 +34,28 @@ const run = async () => {
   await store.createRun('r', { network: 'testnet', actor: 'x', idempotencyKey: 'k', route: 'R99', params: {}, steps: ['one', 'two'] })
   await store.claimRun(['R99'])
   for (const state of ['PLANNED', 'READY', 'RUNNING'] as const) await store.moveRun('r', state)
-  const chain = { balance: async () => 0n, settle: async () => { throw new Error('connection lost') } } as unknown as Chain
-  return new Trip({ chain, store, manifest: null!, id: 'r', info: { id: 'R99', name: 'Test', apps: [], about: '', steps: [{ name: 'one', app: 'a', what: 'first' }, { name: 'two', app: 'a', what: 'second' }] } })
+  const chain = {
+    balance: async () => 0n,
+    settle: async () => {
+      throw new Error('connection lost')
+    },
+  } as unknown as Chain
+  return new Trip({
+    chain,
+    store,
+    manifest: null!,
+    id: 'r',
+    info: {
+      id: 'R99',
+      name: 'Test',
+      apps: [],
+      about: '',
+      steps: [
+        { name: 'one', app: 'a', what: 'first' },
+        { name: 'two', app: 'a', what: 'second' },
+      ],
+    },
+  })
 }
 
 it('stops at the first thing that is not true', async () => {
@@ -45,13 +65,17 @@ it('stops at the first thing that is not true', async () => {
   const report = await trip.finish(problem)
   expect(report.state).toBe('FAILED')
   expect(report.steps.map(s => s.result)).toEqual(['failed', 'not reached'])
-  expect((await store.run('r'))!.steps.map(s => s.state)).toEqual(['CANCELLED', 'CANCELLED'].map((s, i) => (i ? s : expect.stringMatching(/CANCELLED|REJECTED_PREFLIGHT/))))
+  expect((await store.run('r'))!.steps.map(s => s.state)).toEqual(
+    ['CANCELLED', 'CANCELLED'].map((s, i) => (i ? s : expect.stringMatching(/CANCELLED|REJECTED_PREFLIGHT/))),
+  )
 })
 
 it('never writes off a payment it lost sight of', async () => {
   const trip = await run()
   await store.lease('ACCOUNT', 'r', 60)
-  const problem = await trip.step('one', step => step.handOver({ to: 'someone', protectedBy: 'x', order: {}, watch: [], work: async () => ({ hash: 'h' }) })).catch(e => e)
+  const problem = await trip
+    .step('one', step => step.handOver({ to: 'someone', protectedBy: 'x', order: {}, watch: [], work: async () => ({ hash: 'h' }) }))
+    .catch(e => e)
   expect((await trip.finish(problem)).state).toBe('RECOVERY_REQUIRED')
   expect(await store.lease('ACCOUNT', 'someone else', 60)).toBeNull() // and its account stays taken
 })
@@ -59,10 +83,12 @@ it('never writes off a payment it lost sight of', async () => {
 it('cannot write a secret down, not in a fact, a check, an event or an error', async () => {
   const trip = await run()
   trip.keepSecret('4.1234567', 'abcdef99')
-  const problem = await trip.step('one', async step => {
-    await step.see({ arrived: '4.1234567' })
-    step.check('key', 'x', 'x abcdef99', 'read')
-  }).catch(e => e)
+  const problem = await trip
+    .step('one', async step => {
+      await step.see({ arrived: '4.1234567' })
+      step.check('key', 'x', 'x abcdef99', 'read')
+    })
+    .catch(e => e)
   const report = await trip.finish(problem)
   const everything = JSON.stringify([report, await store.events('r'), await store.run('r')])
   expect(everything).not.toMatch(/4\.1234567|abcdef99/)
@@ -89,7 +115,11 @@ it('has a passkey that signs for its own site only', async () => {
   const key = new Passkey('https://halley.example')
   const options = (rpId: string) => ({ optionsJSON: { challenge: Buffer.alloc(32, 7).toString('base64url'), rpId } })
   await expect(key.startAuthentication(options('halley-rewards.example'))).rejects.toThrow('belongs to halley.example')
-  const spki = createPublicKey({ key: Buffer.concat([Buffer.from('3059301306072a8648ce3d020106082a8648ce3d030107034200', 'hex'), key.publicKey]), format: 'der', type: 'spki' })
+  const spki = createPublicKey({
+    key: Buffer.concat([Buffer.from('3059301306072a8648ce3d020106082a8648ce3d030107034200', 'hex'), key.publicKey]),
+    format: 'der',
+    type: 'spki',
+  })
   for (let i = 0; i < 20; i++) {
     const { response } = await key.startAuthentication(options('halley.example'))
     const signature = compact(Buffer.from(response.signature, 'base64url'))
@@ -97,7 +127,9 @@ it('has a passkey that signs for its own site only', async () => {
     const signed = Buffer.concat([Buffer.from(response.authenticatorData, 'base64url'), createHash('sha256').update(client).digest()])
     expect(verify('sha256', signed, { key: spki, dsaEncoding: 'ieee-p1363' }, signature)).toBe(true)
     // The network turns the larger of the two valid signatures away.
-    expect(BigInt(`0x${signature.subarray(32).toString('hex')}`) <= 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n / 2n).toBe(true)
+    expect(
+      BigInt(`0x${signature.subarray(32).toString('hex')}`) <= 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n / 2n,
+    ).toBe(true)
   }
 })
 
@@ -107,13 +139,31 @@ async function halfway(o: { left: boolean; arrived: boolean }) {
   await store.createRun('r', { network: 'testnet', actor: 'x', idempotencyKey: 'k', route: 'R05', params: {}, steps: ['one'] })
   await store.saveCrossing(crossing)
   vi.stubGlobal('fetch', async (url: string | URL | Request, init?: RequestInit) => {
-    if (String(url instanceof Request ? url.url : url).includes('circle.com')) return answer({ messages: [{ message: `0x${'ab'.repeat(60)}`, attestation: '0xcd', status: 'complete', eventNonce: '1' }] })
+    if (String(url instanceof Request ? url.url : url).includes('circle.com'))
+      return answer({ messages: [{ message: `0x${'ab'.repeat(60)}`, attestation: '0xcd', status: 'complete', eventNonce: '1' }] })
     const { id, method } = JSON.parse(String(init?.body ?? (url as Request).body)) as { id: number; method: string }
     if (method !== 'eth_getTransactionReceipt') throw new Error(`asked Arc for ${method}`)
-    return answer({ jsonrpc: '2.0', id, result: { status: o.left ? '0x1' : '0x0', blockNumber: '0x1', logs: [], transactionHash: '0xleft', type: '0x2', transactionIndex: '0x0', gasUsed: '0x1', cumulativeGasUsed: '0x1', effectiveGasPrice: '0x1' } })
+    return answer({
+      jsonrpc: '2.0',
+      id,
+      result: {
+        status: o.left ? '0x1' : '0x0',
+        blockNumber: '0x1',
+        logs: [],
+        transactionHash: '0xleft',
+        type: '0x2',
+        transactionIndex: '0x0',
+        gasUsed: '0x1',
+        cumulativeGasUsed: '0x1',
+        effectiveGasPrice: '0x1',
+      },
+    })
   })
   const sent: unknown[] = []
-  const chain = { read: async () => o.arrived, send: async (_: unknown, op: unknown) => (sent.push(op), { hash: 'delivered' }) } as unknown as Chain
+  const chain = {
+    read: async () => o.arrived,
+    send: async (_: unknown, op: unknown) => (sent.push(op), { hash: 'delivered' }),
+  } as unknown as Chain
   const done = await finishCrossings(store, chain, Keypair.random(), 0.1)
   return { sent: sent.length, done, state: (await store.crossings('all'))[0]?.state ?? 'dropped' }
 }
@@ -130,14 +180,53 @@ it('forgets a crossing that never left', async () => {
 const { privateKey, publicKey } = generateKeyPairSync('ed25519')
 const evidenceKey = publicKey.export({ type: 'spki', format: 'der' }).toString('base64')
 const report = (moves: { who: string; coin: string; atoms: string }[]) =>
-  ({ runId: 'r', route: 'R99', name: 'Test', state: 'COMPLETED', startedAt: '', endedAt: '', missing: [], limits: [], problem: null, steps: [{ name: 'one', app: 'a', what: 'x', result: 'done', protectedBy: null, facts: {}, checks: [], why: null, tx: { network: 'testnet', hash: 'abc', ledger: 5, ok: true, sentBy: 'us', fee: '1', moves } }] }) satisfies JourneyReport
+  ({
+    runId: 'r',
+    route: 'R99',
+    name: 'Test',
+    state: 'COMPLETED',
+    startedAt: '',
+    endedAt: '',
+    missing: [],
+    limits: [],
+    problem: null,
+    steps: [
+      {
+        name: 'one',
+        app: 'a',
+        what: 'x',
+        result: 'done',
+        protectedBy: null,
+        facts: {},
+        checks: [],
+        why: null,
+        tx: { network: 'testnet', hash: 'abc', ledger: 5, ok: true, sentBy: 'us', fee: '1', moves },
+      },
+    ],
+  }) satisfies JourneyReport
 const wrong = async (r: JourneyReport, stellar: { successful: boolean; ledger: number } | null) => {
   vi.stubGlobal('fetch', async (url: string) =>
-    !stellar ? answer({}, 404) : url.includes('/effects') ? answer({ _links: { next: { href: '' } }, _embedded: { records: [{ type: 'account_credited', account: me, asset_type: 'native', amount: '2.0000000' }, { type: 'account_debited', account: me, asset_code: 'USDC', asset_issuer: 'G', amount: '1.0000000' }] } }) : answer(stellar))
+    !stellar
+      ? answer({}, 404)
+      : url.includes('/effects')
+        ? answer({
+            _links: { next: { href: '' } },
+            _embedded: {
+              records: [
+                { type: 'account_credited', account: me, asset_type: 'native', amount: '2.0000000' },
+                { type: 'account_debited', account: me, asset_code: 'USDC', asset_issuer: 'G', amount: '1.0000000' },
+              ],
+            },
+          })
+        : answer(stellar),
+  )
   return (await verifyJourney(sealJourney(r, [], privateKey), { evidenceKey })).filter(x => x.verdict !== 'verified').map(x => x.verdict)
 }
 it('checks a trip against public records, and catches every kind of lie', async () => {
-  const [xlm, usdc] = [{ who: me, coin: 'XLM', atoms: '20000000' }, { who: me, coin: 'USDC:G', atoms: '-10000000' }]
+  const [xlm, usdc] = [
+    { who: me, coin: 'XLM', atoms: '20000000' },
+    { who: me, coin: 'USDC:G', atoms: '-10000000' },
+  ]
   const real = { successful: true, ledger: 5 }
   expect(await wrong(report([xlm, usdc]), real)).toEqual([])
   expect(await wrong(report([{ ...xlm, atoms: '20000001' }, usdc]), real)).toEqual(['mismatch: Stellar says 20000000'])
