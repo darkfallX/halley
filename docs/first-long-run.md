@@ -1,6 +1,6 @@
 # The first long run, stopped after four hours
 
-This was meant to last 24 hours. We stopped it at 20:46 UTC, because it had shown us two faults of our own, and keeping it going would only have repeated them. Nothing is left out: every lap that failed is below. A new run on the corrected code began at 20:53 UTC the same day.
+This was meant to last 24 hours. We stopped it at 20:46 UTC, because it had shown us two faults of our own, and keeping it going would only have repeated them. Nothing is left out: every lap that failed is below. A second try, from 20:53 UTC, lasted 18 minutes: one of the four laps in it got home, and the first showed that our correction had a fault of its own. The run that counts began at 21:11 UTC the same day.
 
 **What went wrong.** From about 18:40 the laptop's internet kept failing. Half the requests we tried by hand never got an answer. Halley dropped a lap after about a minute of silence, and at once after a blank answer from Stellar's test server. It now waits up to three minutes, and asks again after a blank one.
 
