@@ -412,4 +412,5 @@ Real money is off. This version has no signer for the real network and nothing t
 
 **Bugs found this way**
 - The first Windows try failed. That computer had no graphics card, so drawing the sky used all of its processor. One visitor waited 71 seconds and was dropped. The page now notices, draws only when something changes, and rests in between.
-- The 24-hour run lost three laps in its first three hours, all three because of us. Stellar's test server gave a blank answer once, and twice it did not answer us for over a minute. This laptop was busy the first time, and its internet was failing the second. In one of those the dollar was already home, and only the last check was cut off. A lap now waits up to three minutes for an answer. The run itself goes on with the older code, and its record keeps all three.
+- The first long run lost 10 of its 49 laps, all because of us, while our internet kept failing. A lap gave up after about a minute of silence, and at once after a blank answer. It now waits up to three minutes. We stopped that run, [kept its record](first-long-run.md) and began again.
+- On the same bad internet, `pnpm check` called 14 good receipts false, because it could not look them up. It now says "cannot tell", and only a receipt that Stellar contradicts is a failure.
