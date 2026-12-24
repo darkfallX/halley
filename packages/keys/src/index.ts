@@ -1,4 +1,4 @@
-import { createPrivateKey, generateKeyPairSync, randomBytes } from 'node:crypto'
+import { type KeyObject, createPrivateKey, createPublicKey, generateKeyPairSync, randomBytes } from 'node:crypto'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { Keypair } from '@stellar/stellar-sdk'
 
@@ -6,6 +6,9 @@ const FOLDER = '.data'
 const FILE = `${FOLDER}/testnet-keys.json`
 export const ROLES = ['issuer', 'admin', 'feeder1', 'feeder2', 'reporter1', 'reporter2', 'reporter3', 'owner', 'sponsor', 'seller', 'traveller'] as const
 export type Role = (typeof ROLES)[number]
+
+/** The public half, written the way receipts carry it. */
+export const publicKeyOf = (key: KeyObject) => createPublicKey(key).export({ type: 'spki', format: 'der' }).toString('base64')
 
 /** Throwaway test network keys. They are made here, kept in an ignored folder, and hold nothing of value. */
 export async function loadKeys() {
