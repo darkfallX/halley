@@ -179,7 +179,11 @@ export class Chain {
       }
       if (found.status === rpc.Api.GetTransactionStatus.FAILED) return { status: 'failed', hash, ledger: found.ledger, feePaid: BigInt(found.resultXdr.feeCharged.toString()) }
       // This server has seen ledgers past the deadline and not this hash, so it can no longer land.
-      if (Number(found.latestLedgerCloseTime) > validUntil + 10) return { status: 'expired', hash }
+      if (Number(found.latestLedgerCloseTime) > validUntil + 10) {
+        // A server forgets old transactions. If its memory starts after ours could have landed, not knowing it proves nothing.
+        if (Number(found.oldestLedgerCloseTime) >= validUntil - 60) throw new Error(`this server no longer remembers as far back as ${hash}`)
+        return { status: 'expired', hash }
+      }
       // The network can drop a transaction without a word. Sending the same bytes again cannot run it twice.
       if (again && Date.now() - sent > RESEND_MS) {
         await this.server.sendTransaction(again).catch(() => {})
