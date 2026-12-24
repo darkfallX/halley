@@ -1,5 +1,4 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { Keypair, TransactionBuilder } from '@stellar/stellar-sdk'
@@ -35,7 +34,7 @@ const list = (reasons: Denial[]) => [...new Set(reasons.map(r => r.why))].map(wh
 
 async function status() {
   const { campaign } = await load()
-  const books = existsSync(BOOKS) ? new Books(BOOKS).read() : { laps: [], stopped: null }
+  const books = new Books(BOOKS).read()
   const sum = totals(books.laps, 'mainnet', Date.now())
   console.log(`Real money is ${campaign.enabled ? 'switched on in the rules, but this version has no signer for the real network' : 'off'}.`)
   console.log(`Laps flown with real money: ${books.laps.filter(l => l.plan.network === 'mainnet').length}. Still open: ${sum.open}. Lost: ${usd(sum.totalLoss)}.`)
@@ -89,7 +88,7 @@ async function rehearse(o: Options) {
   const holdings = o.account ? await holdingsNow(network, watch, o.account) : null
   const now = Date.now()
   const evidence = evidenceFrom(seen, route, amount, began)
-  const books = existsSync(BOOKS) ? new Books(BOOKS).read() : { laps: [], stopped: null, newest: 0, last: 'new', marks: new Set(['new']) }
+  const books = new Books(BOOKS).read()
   const campaign = proposal(account, manifest, route, now, { books: books.last, sequence: holdings?.sequence ?? null })
   const issuers = { USDC: watch.assets.USDC.issuer, EURC: watch.assets.EURC.issuer, XLM: null }
   const planFor = (c: Campaign): Plan => ({
