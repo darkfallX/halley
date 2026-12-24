@@ -8,6 +8,7 @@ import { SCENARIOS, experiment, runPlan, sealExperiment } from '@orbit/lab'
 import type { ExperimentReport, Offer, PlanTerms } from '@orbit/sdk'
 import { type Manifest, FeedKeeper, R01_STEPS, abandon, openAccount, payRent, publishLap, rebalance, recover, runLap, sealLap } from '@orbit/routes'
 import type { Chain } from '@orbit/stellar'
+import { conduct, dollarFor } from './orbits.ts'
 import { PUBLIC_LAP } from './server.ts'
 
 const ONE = 10_000_000n
@@ -18,7 +19,8 @@ const LAPS_AT_ONCE = 3
 /** A plan mostly waits for a person, so several can be open together. */
 const PLANS_AT_ONCE = 6
 const TIME_TO_CHOOSE = 10 * 60_000
-const LANES = { bridge: ['R05'], others: JOURNEYS.map(j => j.id).filter(id => id !== 'R05') }
+/** Trips in one lane take turns. The lanes run side by side. */
+const LANES = { bridge: ['R05'], dollar: ['R02', 'R03', 'R04'], agent: ['R08'], others: JOURNEYS.map(j => j.id).filter(id => !['R02', 'R03', 'R04', 'R05', 'R08'].includes(id)) }
 
 type Options = { store: Store; chain: Chain; /** Another connection for experiments and trips, so that they do not slow the laps down. */ labChain?: Chain; manifest: Manifest; keys: Awaited<ReturnType<typeof loadKeys>>; everyMinutes: number | null; readyTarget: number; /** For the trips through real apps. */ kit: Kit }
 
@@ -31,6 +33,7 @@ export class Engine {
   readonly #plans = new Set<Promise<void>>()
   #filling: Promise<void> | null = null
   #breaking: Promise<void> | null = null
+  #orbiting: Promise<void> | null = null
   readonly #away = new Map<string, Promise<void>>()
   #timers: NodeJS.Timeout[] = []
   #stopping = false
@@ -81,7 +84,7 @@ export class Engine {
   async stop() {
     this.#stopping = true
     this.#timers.forEach(clearInterval)
-    await Promise.allSettled([...this.#laps, ...this.#away.values(), this.#filling])
+    await Promise.allSettled([...this.#laps, ...this.#away.values(), this.#filling, this.#orbiting])
   }
 
   wake = () => {
@@ -89,6 +92,7 @@ export class Engine {
     this.#fill()
     // One at a time, so that experiments never crowd out the laps.
     this.#breaking ??= this.#experiments().finally(() => (this.#breaking = null))
+    this.#orbiting ??= this.#orbits().finally(() => (this.#orbiting = null))
     // The bridge can wait minutes for the other side, so it never holds up the other trips.
     for (const [lane, routes] of Object.entries(LANES)) if (!this.#away.has(lane)) this.#away.set(lane, this.#next(routes, run => this.#journey(run)).finally(() => this.#away.delete(lane)))
     while (this.#plans.size < PLANS_AT_ONCE) {
@@ -140,13 +144,28 @@ export class Engine {
     const { store, manifest, keys, kit } = this.#o
     const chain = this.#trips
     try {
-      const report = await runJourney(JOURNEYS.find(j => j.id === run.route)!, { chain, store, manifest, id: run.id, kit })
+      const report = await runJourney(JOURNEYS.find(j => j.id === run.route)!, { chain, store, manifest, id: run.id, kit, dollar: dollarFor(keys.sponsor, run) })
       await store.saveResult(run.id, report, sealJourney(report, await store.events(run.id), keys.evidence))
       if (report.problem) complain(`trip ${run.route}`)(report.problem)
     } catch (error) {
       complain(`trip ${run.id}`)(error)
       await abandon(store, run.id, 'our worker hit a problem')
     }
+  }
+
+  /** One Full Orbit at a time. One that a stopped worker left part way comes first. */
+  async #orbits() {
+    const { store, manifest, keys } = this.#o
+    const go = async (run: RunRow) => {
+      try {
+        await conduct(run, { store, chain: this.#trips, manifest, keys, wake: this.wake, stopping: () => this.#stopping })
+      } catch (error) {
+        complain(`orbit ${run.id}`)(error)
+        await abandon(store, run.id, 'our worker hit a problem')
+      }
+    }
+    for (const { id, route } of await store.interruptedRuns()) if (route === 'R10' && !this.#stopping) await go((await store.run(id))!)
+    await this.#next(['R10'], go)
   }
 
   async #experiments() {
