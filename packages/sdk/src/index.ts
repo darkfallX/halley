@@ -295,6 +295,19 @@ export type Plan = {
 }
 /** Start from nothing (our own two pools), from an answer about how much can go, or from a moment in a recorded incident. */
 export type PlanQuestion = { amount?: string; capacity?: string; dataset?: string; moment?: string; first?: string }
+/** One finished plan. `better` is how much more the approved place paid than the first one would have. */
+export type Comparison = {
+  id: string
+  at: string
+  title: string
+  basis: PlanBasis
+  sells: PlanTerms['sells']
+  amount: string
+  first: { place: string; receives: string; code: number } | null
+  used: { place: string; receives: string; code: number } | null
+  better: string | null
+  state: ExperimentState
+}
 export type Experiment = { id: string; scenario: string; state: ExperimentState; createdAt: string; timeline: Moment[]; report: ExperimentReport | null }
 
 export class ApiError extends Error {
@@ -329,6 +342,25 @@ export class Halley {
   /** Breaks something on purpose, on test contracts made just for this. */
   async startExperiment(scenario: string, key: string = crypto.randomUUID()): Promise<{ id: string; created: boolean }> {
     return this.#send('/v1/experiments', { scenario }, { authorization: `Bearer ${await this.#pass()}`, 'idempotency-key': key })
+  }
+
+  /** Rebuilds a question on test pools: your own amount, a capacity answer, or a moment from an incident. */
+  async startPlan(question: PlanQuestion = {}, key: string = crypto.randomUUID()): Promise<{ id: string; created: boolean }> {
+    return this.#send('/v1/plans', question, { authorization: `Bearer ${await this.#pass()}`, 'idempotency-key': key })
+  }
+  plan = (id: string) => this.#get<Plan>(`/v1/plans/${id}`)
+  /** Approves one place exactly as `plan` offered it. Nothing is traded until `executePlan`. */
+  async approvePlan(plan: Pick<Plan, 'id' | 'offerDigest'>, place: string): Promise<Approval> {
+    return this.#send(`/v1/plans/${plan.id}/approve`, { digest: plan.offerDigest, place }, { authorization: `Bearer ${await this.#pass()}` })
+  }
+  async executePlan(id: string): Promise<{ id: string }> {
+    return this.#send(`/v1/plans/${id}/execute`, {}, { authorization: `Bearer ${await this.#pass()}` })
+  }
+  comparisons = async () => (await this.#get<{ comparisons: Comparison[] }>('/v1/comparisons')).comparisons
+
+  /** Stops a lap or trip of yours that has not started yet. A Full Orbit starts nothing more. */
+  async cancel(id: string): Promise<{ cancelled: string }> {
+    return this.#send(`/v1/runs/${id}/cancel`, {}, { authorization: `Bearer ${await this.#pass()}` })
   }
 
   /** Starts a lap. Repeating it with the same key gives back the same lap. */
