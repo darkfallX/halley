@@ -2,7 +2,17 @@ import type { KeyObject } from 'node:crypto'
 import type { Part, RunEvent } from '@orbit/db'
 import { canonical, sha256 } from '@orbit/domain'
 import { type Bundle, sealBundle } from '@orbit/evidence'
-import { type Health, type JourneyReport, type LegInfo, type OrbitLeg, type OrbitReport, type Report, type RunState, FINISHED, isOurs } from '@orbit/sdk'
+import {
+  type Health,
+  type JourneyReport,
+  type LegInfo,
+  type OrbitLeg,
+  type OrbitReport,
+  type Report,
+  type RunState,
+  FINISHED,
+  isOurs,
+} from '@orbit/sdk'
 import { LEGS } from './legs.ts'
 
 type Known = Pick<Part, 'id' | 'name' | 'state' | 'report' | 'bundle'>
@@ -27,7 +37,13 @@ export function next(parts: Known[]): LegInfo[] {
   return LEGS.filter(leg => !by.has(leg.id) && leg.after.every(id => BigInt(leftBy(by.get(id)) ?? '0') > 0n))
 }
 
-type About = { runId: string; startedAt: string; endedAt: string; health: Health | null; /** Why nothing more was started, if we stopped early. */ halted: string | null }
+type About = {
+  runId: string
+  startedAt: string
+  endedAt: string
+  health: Health | null /** Why nothing more was started, if we stopped early. */
+  halted: string | null
+}
 /** Built from the parts alone, so that anyone who has them can build it again and compare. */
 export function buildReport(parts: Known[], o: About): OrbitReport {
   const by = new Map(parts.map(p => [p.name, p]))
@@ -48,11 +64,28 @@ export function buildReport(parts: Known[], o: About): OrbitReport {
     legs,
     counts: { eligible: legs.length, attempted: legs.length - notStarted, completed },
     totals: totals(trips, by.get('lap')?.report as Report | null | undefined),
-    pending: parts.filter(p => p.state === 'RECOVERY_REQUIRED' && p.report).map(p => `${LEGS.find(l => l.id === p.name)!.name}: we lost sight of a payment. It is looked up again when our worker starts`),
+    pending: parts
+      .filter(p => p.state === 'RECOVERY_REQUIRED' && p.report)
+      .map(p => `${LEGS.find(l => l.id === p.name)!.name}: we lost sight of a payment. It is looked up again when our worker starts`),
     remaining: [
-      ...(dollar ? [dollar.ended ? `${show(dollar.ended)} test USDC is still in ${dollar.account}. Nothing will move it again.` : `The dollar did not come back from "${LEGS.find(l => l.id === dollar.stoppedAt)?.name}". That leg's own receipt shows how far it got.`] : []),
-      ...legs.filter(l => l.child && l.result === 'could not finish' && !by.get(l.id)?.report).map(l => `${l.name}: our worker stopped part way. Every payment it had sent was looked up, and whatever it still held stays where it was.`),
-      ...(dollar && dollar.setAside !== '0' ? [`${show(dollar.setAside)} test USDC was set aside, because test prices turned the dollar into more than one. It was never carried on.`] : []),
+      ...(dollar
+        ? [
+            dollar.ended
+              ? `${show(dollar.ended)} test USDC is still in ${dollar.account}. Nothing will move it again.`
+              : `The dollar did not come back from "${LEGS.find(l => l.id === dollar.stoppedAt)?.name}". That leg's own receipt shows how far it got.`,
+          ]
+        : []),
+      ...legs
+        .filter(l => l.child && l.result === 'could not finish' && !by.get(l.id)?.report)
+        .map(
+          l =>
+            `${l.name}: our worker stopped part way. Every payment it had sent was looked up, and whatever it still held stays where it was.`,
+        ),
+      ...(dollar && dollar.setAside !== '0'
+        ? [
+            `${show(dollar.setAside)} test USDC was set aside, because test prices turned the dollar into more than one. It was never carried on.`,
+          ]
+        : []),
       ...trips.flatMap(t => (t.problem ? [`${t.name}: ${t.problem}`] : [])),
     ],
     missing: trips.flatMap(t => t.missing.map(m => `${t.name}. ${m}`)),
@@ -69,7 +102,11 @@ function describe(leg: LegInfo, by: Map<string, Known>, halted: string | null): 
   if (!part) {
     const before = leg.after.find(id => leftBy(by.get(id)) === null)
     const name = LEGS.find(l => l.id === before)?.name
-    const why = !before ? (halted ?? 'it was never started') : by.has(before) ? `the dollar did not come back from "${name}"` : `it comes after "${name}", which never set off`
+    const why = !before
+      ? (halted ?? 'it was never started')
+      : by.has(before)
+        ? `the dollar did not come back from "${name}"`
+        : `it comes after "${name}", which never set off`
     return { ...leg, result: 'not started', why, child: null, brought: null, left: null, transactions: 0 }
   }
   const { report } = part
@@ -78,7 +115,12 @@ function describe(leg: LegInfo, by: Map<string, Known>, halted: string | null): 
   return {
     ...leg,
     result,
-    why: result === 'completed' ? null : (stopped?.reason ?? problemOf(report) ?? (result === 'could not finish' ? 'our worker could not finish it' : 'a check did not match')),
+    why:
+      result === 'completed'
+        ? null
+        : (stopped?.reason ??
+          problemOf(report) ??
+          (result === 'could not finish' ? 'our worker could not finish it' : 'a check did not match')),
     child: { id: part.id, state: part.state, signed: part.bundle ? sha256(part.bundle['manifest.json']!) : null },
     brought: leg.carries ? (trip(part)?.dollar?.arrived ?? null) : null,
     left: leg.carries ? (trip(part)?.dollar?.left ?? null) : null,
@@ -101,7 +143,13 @@ function follow(legs: OrbitLeg[], by: Map<string, Known>): OrbitReport['dollar']
   const [first, last] = [taken[0], legs.findLast(l => l.carries && l.child)]
   if (!first || !last) return null
   const carried = taken.map(l => trip(by.get(l.id))!.dollar!)
-  return { account: carried[0]!.account, started: first.brought!, ended: last.left, stoppedAt: last.left === null ? last.id : null, setAside: carried.reduce((sum, d) => sum + BigInt(d.setAside), 0n).toString() }
+  return {
+    account: carried[0]!.account,
+    started: first.brought!,
+    ended: last.left,
+    stoppedAt: last.left === null ? last.id : null,
+    setAside: carried.reduce((sum, d) => sum + BigInt(d.setAside), 0n).toString(),
+  }
 }
 
 function totals(trips: JourneyReport[], lap: Report | null | undefined): OrbitReport['totals'] {
@@ -113,13 +161,22 @@ function totals(trips: JourneyReport[], lap: Report | null | undefined): OrbitRe
     if (atoms < 0n) row.sent -= atoms
     else row.received += atoms
   }
-  for (const { tx } of trips.flatMap(t => t.steps)) for (const m of tx?.ok ? tx.moves : []) add(tx!.network, m.coin, tx!.hash, BigInt(m.atoms))
+  for (const { tx } of trips.flatMap(t => t.steps))
+    for (const m of tx?.ok ? tx.moves : []) add(tx!.network, m.coin, tx!.hash, BigInt(m.atoms))
   for (const leg of lap?.legs ?? []) {
     const [paid, got] = leg.name === 'out' ? ['ODUSD', 'ODEUR'] : ['ODEUR', 'ODUSD']
     add('testnet', paid!, leg.hash, -BigInt(leg.paid))
     add('testnet', got!, leg.hash, BigInt(leg.received))
   }
-  return [...sums.values()].map(({ hashes, sent, received, ...row }) => ({ ...row, decimals: row.network === 'arc-testnet' ? 6 : 7, transactions: hashes.size, sent: `${sent}`, received: `${received}` })).sort((a, b) => (`${a.network} ${a.coin}` < `${b.network} ${b.coin}` ? -1 : 1))
+  return [...sums.values()]
+    .map(({ hashes, sent, received, ...row }) => ({
+      ...row,
+      decimals: row.network === 'arc-testnet' ? 6 : 7,
+      transactions: hashes.size,
+      sent: `${sent}`,
+      received: `${received}`,
+    }))
+    .sort((a, b) => (`${a.network} ${a.coin}` < `${b.network} ${b.coin}` ? -1 : 1))
 }
 
 const show = (atoms: string) => (Number(atoms) / 1e7).toString()
@@ -129,5 +186,9 @@ It checks our signature on this list and on every leg. Then it looks up each leg
 Only test coins were used. They have no value.
 `
 export function sealOrbit(report: OrbitReport, events: RunEvent[], key: KeyObject): Bundle {
-  return sealBundle({ runId: report.runId, network: 'testnet' }, { 'orbit.json': canonical(report), 'events.ndjson': events.map(e => canonical(e)).join('\n'), 'verify.md': HOW }, key)
+  return sealBundle(
+    { runId: report.runId, network: 'testnet' },
+    { 'orbit.json': canonical(report), 'events.ndjson': events.map(e => canonical(e)).join('\n'), 'verify.md': HOW },
+    key,
+  )
 }

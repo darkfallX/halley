@@ -1,6 +1,13 @@
 import type { LegInfo } from '@orbit/sdk'
 
-const trip = (id: string, route: string, name: string, after?: string[]): LegInfo => ({ id, route, name, kind: 'trip', after: after ?? [], carries: after !== undefined })
+const trip = (id: string, route: string, name: string, after?: string[]): LegInfo => ({
+  id,
+  route,
+  name,
+  kind: 'trip',
+  after: after ?? [],
+  carries: after !== undefined,
+})
 const trial = (id: string, name: string): LegInfo => ({ id, route: 'plan', name, kind: 'trial', after: [], carries: false })
 
 /** One dollar goes through the first four. The rest run beside it, each with money of its own. */
@@ -15,6 +22,6 @@ export const LEGS: LegInfo[] = [
   trip('agent', 'R08', 'Let an agent spend, then lose the phone'),
   trip('restricted', 'R09', 'Hold a restricted asset'),
   trial('reroute', 'Be refused by one pool and use a better one'),
-  trial('february', 'The same choice, in February\'s empty market'),
-  trial('august', 'The same choice, just after August\'s first loss'),
+  trial('february', "The same choice, in February's empty market"),
+  trial('august', "The same choice, just after August's first loss"),
 ]

@@ -9,25 +9,84 @@ const evidenceKey = publicKey.export({ type: 'spki', format: 'der' }).toString('
 type Part = Parameters<typeof buildReport>[0][number]
 const ONE = '10000000'
 
-function trip(name: string, dollar: { arrived: string; left: string | null; setAside?: string; account?: string } | null, state = 'COMPLETED'): Part {
-  const report = { state, name, missing: [], problem: state === 'COMPLETED' ? null : 'the app said no', dollar: dollar && { account: 'GDOLLAR', setAside: '0', ...dollar }, steps: [{ tx: { network: 'testnet', hash: `h-${name}`, ok: true, moves: [{ who: 'x', coin: 'USDC:G', atoms: '-5' }, { who: 'y', coin: 'USDC:G', atoms: '5' }] } }, { tx: null }] }
-  return { id: `id-${name}`, name, state, report, bundle: sealBundle({ runId: name, network: 'testnet' }, { 'journey.json': canonical(report) }, privateKey) }
+function trip(
+  name: string,
+  dollar: { arrived: string; left: string | null; setAside?: string; account?: string } | null,
+  state = 'COMPLETED',
+): Part {
+  const report = {
+    state,
+    name,
+    missing: [],
+    problem: state === 'COMPLETED' ? null : 'the app said no',
+    dollar: dollar && { account: 'GDOLLAR', setAside: '0', ...dollar },
+    steps: [
+      {
+        tx: {
+          network: 'testnet',
+          hash: `h-${name}`,
+          ok: true,
+          moves: [
+            { who: 'x', coin: 'USDC:G', atoms: '-5' },
+            { who: 'y', coin: 'USDC:G', atoms: '5' },
+          ],
+        },
+      },
+      { tx: null },
+    ],
+  }
+  return {
+    id: `id-${name}`,
+    name,
+    state,
+    report,
+    bundle: sealBundle({ runId: name, network: 'testnet' }, { 'journey.json': canonical(report) }, privateKey),
+  }
 }
 const trial = (name: string, state = 'as expected'): Part => {
   const report = { state, timeline: [{ hash: 'a' }, { hash: 'a' }, { hash: 'b' }, {}], problem: null }
-  return { id: `id-${name}`, name, state, report, bundle: sealBundle({ runId: name, network: 'testnet' }, { 'experiment.json': canonical(report) }, privateKey) }
+  return {
+    id: `id-${name}`,
+    name,
+    state,
+    report,
+    bundle: sealBundle({ runId: name, network: 'testnet' }, { 'experiment.json': canonical(report) }, privateKey),
+  }
 }
 const lap = (): Part => {
-  const report = { state: 'COMPLETED', stoppedAt: null, refusal: null, legs: [{ name: 'out', hash: 'l1', paid: '10', received: '9' }, { name: 'home', hash: 'l2', paid: '9', received: '8' }] }
-  return { id: 'id-lap', name: 'lap', state: 'COMPLETED', report, bundle: sealBundle({ runId: 'lap', network: 'testnet' }, { 'report.json': canonical(report) }, privateKey) }
+  const report = {
+    state: 'COMPLETED',
+    stoppedAt: null,
+    refusal: null,
+    legs: [
+      { name: 'out', hash: 'l1', paid: '10', received: '9' },
+      { name: 'home', hash: 'l2', paid: '9', received: '8' },
+    ],
+  }
+  return {
+    id: 'id-lap',
+    name: 'lap',
+    state: 'COMPLETED',
+    report,
+    bundle: sealBundle({ runId: 'lap', network: 'testnet' }, { 'report.json': canonical(report) }, privateKey),
+  }
 }
 const all = (): Part[] => [
-  trip('exchange', { arrived: ONE, left: ONE, setAside: '170000000' }), trip('choose', { arrived: ONE, left: '9900000' }), trip('lend', { arrived: '9900000', left: '9800000' }), trip('cross', { arrived: '9800000', left: '8471310' }),
-  lap(), ...['services', 'private', 'agent', 'restricted'].map(n => trip(n, null)), ...['reroute', 'february', 'august'].map(n => trial(n)),
+  trip('exchange', { arrived: ONE, left: ONE, setAside: '170000000' }),
+  trip('choose', { arrived: ONE, left: '9900000' }),
+  trip('lend', { arrived: '9900000', left: '9800000' }),
+  trip('cross', { arrived: '9800000', left: '8471310' }),
+  lap(),
+  ...['services', 'private', 'agent', 'restricted'].map(n => trip(n, null)),
+  ...['reroute', 'february', 'august'].map(n => trial(n)),
 ]
 const about = { runId: 'r', startedAt: 'a', endedAt: 'b', health: null, halted: null }
-const files = (parts: Part[], o = about) => ({ ...sealOrbit(buildReport(parts, o), [], privateKey), ...Object.fromEntries(parts.flatMap(p => Object.entries(p.bundle ?? {}).map(([n, t]) => [`${p.name}/${n}`, t]))) })
-const wrong = async (f: Bundle) => (await verifyOrbit(f, evidenceKey, async () => [])).filter(r => r.verdict !== 'verified').map(r => `${r.what} ${r.verdict}`)
+const files = (parts: Part[], o = about) => ({
+  ...sealOrbit(buildReport(parts, o), [], privateKey),
+  ...Object.fromEntries(parts.flatMap(p => Object.entries(p.bundle ?? {}).map(([n, t]) => [`${p.name}/${n}`, t]))),
+})
+const wrong = async (f: Bundle) =>
+  (await verifyOrbit(f, evidenceKey, async () => [])).filter(r => r.verdict !== 'verified').map(r => `${r.what} ${r.verdict}`)
 
 it('starts what can start, and lets the dollar move on only once it is back', () => {
   const ids = (parts: Part[]) => next(parts).map(l => l.id)
@@ -41,7 +100,12 @@ it('starts what can start, and lets the dollar move on only once it is back', ()
 
 it('follows one dollar to the end, and keeps every coin apart', () => {
   const r = buildReport(all(), about)
-  expect(r).toMatchObject({ state: 'COMPLETED', counts: { eligible: 12, attempted: 12, completed: 12 }, dollar: { account: 'GDOLLAR', started: ONE, ended: '8471310', stoppedAt: null, setAside: '170000000' }, pending: [] })
+  expect(r).toMatchObject({
+    state: 'COMPLETED',
+    counts: { eligible: 12, attempted: 12, completed: 12 },
+    dollar: { account: 'GDOLLAR', started: ONE, ended: '8471310', stoppedAt: null, setAside: '170000000' },
+    pending: [],
+  })
   expect(r.totals).toEqual([
     { network: 'testnet', coin: 'ODEUR', decimals: 7, transactions: 2, sent: '9', received: '9' },
     { network: 'testnet', coin: 'ODUSD', decimals: 7, transactions: 2, sent: '10', received: '8' },
@@ -51,11 +115,22 @@ it('follows one dollar to the end, and keeps every coin apart', () => {
 })
 
 it('says exactly where the dollar stopped, and what never set off', () => {
-  const parts = [...all().filter(p => !['choose', 'lend', 'cross'].includes(p.name)), trip('choose', { arrived: ONE, left: null }, 'PARTIAL')]
+  const parts = [
+    ...all().filter(p => !['choose', 'lend', 'cross'].includes(p.name)),
+    trip('choose', { arrived: ONE, left: null }, 'PARTIAL'),
+  ]
   const r = buildReport(parts, about)
-  expect([r.state, r.counts, r.dollar!.stoppedAt, r.dollar!.ended]).toEqual(['PARTIAL', { eligible: 12, attempted: 10, completed: 9 }, 'choose', null])
+  expect([r.state, r.counts, r.dollar!.stoppedAt, r.dollar!.ended]).toEqual([
+    'PARTIAL',
+    { eligible: 12, attempted: 10, completed: 9 },
+    'choose',
+    null,
+  ])
   expect(r.legs.find(l => l.id === 'choose')).toMatchObject({ result: 'stopped', why: 'the app said no' })
-  expect(r.legs.find(l => l.id === 'lend')).toMatchObject({ result: 'not started', why: 'the dollar did not come back from "Trade it where our guard allows"' })
+  expect(r.legs.find(l => l.id === 'lend')).toMatchObject({
+    result: 'not started',
+    why: 'the dollar did not come back from "Trade it where our guard allows"',
+  })
   expect(r.remaining[0]).toContain('did not come back')
 })
 
@@ -80,16 +155,24 @@ it('can be checked by someone else from the files alone', async () => {
   const broken = [...all().filter(p => !['choose', 'lend', 'cross'].includes(p.name)), lost]
   expect(await wrong(files(broken))).toEqual([])
   // It was given the dollar and never reported back, so nobody may say that the dollar came home.
-  expect(buildReport(broken, about)).toMatchObject({ state: 'PARTIAL', dollar: { started: ONE, ended: null, stoppedAt: 'choose' }, pending: [] })
+  expect(buildReport(broken, about)).toMatchObject({
+    state: 'PARTIAL',
+    dollar: { started: ONE, ended: null, stoppedAt: 'choose' },
+    pending: [],
+  })
 })
 
 it('catches a swapped, missing or changed leg, and a dollar that was not the same one', async () => {
   const good = files(all())
   const other = trip('choose', { arrived: ONE, left: '9900001' }).bundle!
-  expect((await wrong({ ...good, 'choose/journey.json': other['journey.json']!, 'choose/manifest.json': other['manifest.json']! }))[0]).toBe('choose: is the receipt that this orbit names mismatch')
+  expect(
+    (await wrong({ ...good, 'choose/journey.json': other['journey.json']!, 'choose/manifest.json': other['manifest.json']! }))[0],
+  ).toBe('choose: is the receipt that this orbit names mismatch')
   const { 'agent/manifest.json': _, ...missing } = good
   expect((await wrong(missing))[0]).toBe('agent: is the receipt that this orbit names missing')
-  expect(await wrong({ ...good, 'orbit.json': good['orbit.json']!.replace('"completed":12', '"completed":11') })).toEqual(['orbit.json mismatch'])
+  expect(await wrong({ ...good, 'orbit.json': good['orbit.json']!.replace('"completed":12', '"completed":11') })).toEqual([
+    'orbit.json mismatch',
+  ])
   const switched = all().map(p => (p.name === 'lend' ? trip('lend', { arrived: '9900000', left: '9800000', account: 'GOTHER' }) : p))
   expect(await wrong(files(switched))).toEqual(['one account held the dollar through 4 legs mismatch'])
   const grown = all().map(p => (p.name === 'lend' ? trip('lend', { arrived: ONE, left: '9800000' }) : p))
