@@ -18,27 +18,58 @@ export const smallVersusLarge: Scenario = {
   expect: '1 is allowed. 10,000 is refused in the small pool, then allowed in the deep one after a new approval',
   touches: TOUCHES,
   seconds: 140,
-  limits: ['The pools and their prices are ours, so this shows the rule working and not what a real market would do.', 'A slippage limit does not help here, because the price quoted is already the bad one.'],
+  limits: [
+    'The pools and their prices are ours, so this shows the rule working and not what a real market would do.',
+    'A slippage limit does not help here, because the price quoted is already the bad one.',
+  ],
   async run(b) {
     const feeds = [await b.feed('price feed 1'), await b.feed('price feed 2')]
-    const pools = { control: await b.pool('small pool for the control', DEPTH), careless: await b.pool('small pool for the careless trader', DEPTH), halley: await b.pool('small pool for Halley', DEPTH) }
+    const pools = {
+      control: await b.pool('small pool for the control', DEPTH),
+      careless: await b.pool('small pool for the careless trader', DEPTH),
+      halley: await b.pool('small pool for Halley', DEPTH),
+    }
     const deep = await b.pool('deep pool', DEEP)
     const route = await b.route('OUT', feeds, [pools.control, pools.halley, deep])
     const start = `${DEPTH * UNIT},${DEPTH * UNIT}`
-    for (const [arm, pool] of Object.entries(pools)) b.check(arm as keyof typeof pools, 'starts with the same amounts in its pool', start, await b.reserves(pool), 'read')
+    for (const [arm, pool] of Object.entries(pools))
+      b.check(arm as keyof typeof pools, 'starts with the same amounts in its pool', start, await b.reserves(pool), 'read')
 
-    const [small, careless, halley] = await Promise.all([b.account('the control account', { usd: UNIT }), b.account('the careless account', { usd: 10_000n * UNIT }), b.account("Halley's account", { usd: 10_000n * UNIT })])
-    const one = await b.guarded('control', small, { route, venue: pools.control, amount: UNIT }, from(1n, DEPTH), 'One dollar through the small pool')
+    const [small, careless, halley] = await Promise.all([
+      b.account('the control account', { usd: UNIT }),
+      b.account('the careless account', { usd: 10_000n * UNIT }),
+      b.account("Halley's account", { usd: 10_000n * UNIT }),
+    ])
+    const one = await b.guarded(
+      'control',
+      small,
+      { route, venue: pools.control, amount: UNIT },
+      from(1n, DEPTH),
+      'One dollar through the small pool',
+    )
     b.outcome.control = `Sent 1, received ${units(one.got)}`
 
     const done = await b.careless(careless, pools.careless, 10_000n * UNIT)
     const { eur } = await b.holds(careless.publicKey())
     b.say('careless', 'act', `Ten thousand through the small pool, with the usual 0.5% slippage limit: received ${units(eur)}`, done.hash)
-    b.check('careless', 'ten thousand with a 0.5% slippage limit: amount received', units(from(10_000n, DEPTH)), units(eur), 'settled', done.hash)
+    b.check(
+      'careless',
+      'ten thousand with a 0.5% slippage limit: amount received',
+      units(from(10_000n, DEPTH)),
+      units(eur),
+      'settled',
+      done.hash,
+    )
     b.outcome.careless = `Sent 10,000, received ${units(eur)}`
 
     await b.refused('halley', halley, { route, venue: pools.halley, amount: 10_000n * UNIT }, 14, 'Ten thousand through the small pool')
-    const other = await b.guarded('halley', halley, { route, venue: deep, amount: 10_000n * UNIT }, from(10_000n, DEEP), 'Ten thousand through the deep pool instead')
+    const other = await b.guarded(
+      'halley',
+      halley,
+      { route, venue: deep, amount: 10_000n * UNIT },
+      from(10_000n, DEEP),
+      'Ten thousand through the deep pool instead',
+    )
     b.outcome.halley = `Refused the small pool, used the deep one, received ${units(other.got)}`
   },
 }
@@ -50,12 +81,22 @@ export const poorExecution: Scenario = {
   expect: 'The careless trader is paid short. The guarded trade is undone completely, on Stellar',
   touches: TOUCHES,
   seconds: 180,
-  limits: ['The trade had to be signed before the pool was broken. Otherwise the check beforehand refuses it, and nothing reaches Stellar at all.'],
+  limits: [
+    'The trade had to be signed before the pool was broken. Otherwise the check beforehand refuses it, and nothing reaches Stellar at all.',
+  ],
   async run(b) {
     const feeds = [await b.feed('price feed 1'), await b.feed('price feed 2')]
-    const pools = { control: await b.pool('honest pool', DEPTH), careless: await b.pool('dishonest pool for the careless trader', DEPTH), halley: await b.pool('dishonest pool for Halley', DEPTH) }
+    const pools = {
+      control: await b.pool('honest pool', DEPTH),
+      careless: await b.pool('dishonest pool for the careless trader', DEPTH),
+      halley: await b.pool('dishonest pool for Halley', DEPTH),
+    }
     const route = await b.route('OUT', feeds, [pools.control, pools.halley])
-    const [control, careless, halley] = await Promise.all([b.account('the control account', { usd: 100n * UNIT }), b.account('the careless account', { usd: 100n * UNIT }), b.account("Halley's account", { usd: 100n * UNIT })])
+    const [control, careless, halley] = await Promise.all([
+      b.account('the control account', { usd: 100n * UNIT }),
+      b.account('the careless account', { usd: 100n * UNIT }),
+      b.account("Halley's account", { usd: 100n * UNIT }),
+    ])
     const amount = 100n * UNIT
     const fair = from(100n, DEPTH)
 
@@ -75,7 +116,17 @@ export const poorExecution: Scenario = {
     const signed = await b.signed(halley, trade)
     b.say('halley', 'act', 'Checked the pool, found it fair, and signed the trade')
     await b.break(pools.halley, 'set_short_delivery', [u32(1_000)], "Halley's pool now does the same")
-    await b.undone('halley', signed, async () => [await b.holds(halley.publicKey()), await b.reserves(pools.halley), await b.chain.read(b.manifest.guard, 'next_nonce', address(halley.publicKey()))], 'The signed trade', 16)
+    await b.undone(
+      'halley',
+      signed,
+      async () => [
+        await b.holds(halley.publicKey()),
+        await b.reserves(pools.halley),
+        await b.chain.read(b.manifest.guard, 'next_nonce', address(halley.publicKey())),
+      ],
+      'The signed trade',
+      16,
+    )
     b.check('halley', 'asking again, before sending anything: refused with code', 16, await b.codeFor(halley, trade), 'simulated')
 
     await b.restore(pools.halley, 'set_short_delivery', [u32(0)], 'The pool is honest again')
@@ -93,10 +144,18 @@ export const badPrices: Scenario = {
   seconds: 340,
   limits: ['We run both feeds, so this does not show that two real sources would be independent.'],
   async run(b) {
-    const [steady1, steady2, first, second] = [await b.feed('control feed 1'), await b.feed('control feed 2'), await b.feed('price feed 1'), await b.feed('price feed 2')]
+    const [steady1, steady2, first, second] = [
+      await b.feed('control feed 1'),
+      await b.feed('control feed 2'),
+      await b.feed('price feed 1'),
+      await b.feed('price feed 2'),
+    ]
     const [calm, pool] = [await b.pool('control pool', DEPTH), await b.pool('pool', DEPTH)]
     const [calmRoute, route] = [await b.route('CALM', [steady1!, steady2!], [calm]), await b.route('OUT', [first!, second!], [pool])]
-    const [control, halley] = await Promise.all([b.account('the control account', { usd: 10n * UNIT }), b.account("Halley's account", { usd: 20n * UNIT })])
+    const [control, halley] = await Promise.all([
+      b.account('the control account', { usd: 10n * UNIT }),
+      b.account("Halley's account", { usd: 20n * UNIT }),
+    ])
     const trade = { route, venue: pool, amount: 10n * UNIT }
 
     // What a public status would show, using the same rule as the real watcher: 2 bad looks turn it bad, 3 good ones turn it good.
@@ -117,7 +176,13 @@ export const badPrices: Scenario = {
     await b.price(second!, (UNIT * 105n) / 100n, 0, 'Feed 2 is back, but says 1.05 while feed 1 says 1.00', 'fault')
     await b.refused('halley', halley, trade, 13, 'A trade while the prices disagree')
 
-    const calmTrade = await b.guarded('control', control, { route: calmRoute, venue: calm, amount: 10n * UNIT }, from(10n, DEPTH), 'The same trade with healthy prices')
+    const calmTrade = await b.guarded(
+      'control',
+      control,
+      { route: calmRoute, venue: calm, amount: 10n * UNIT },
+      from(10n, DEPTH),
+      'The same trade with healthy prices',
+    )
     b.outcome.control = `Healthy prices the whole time: sent 10, received ${units(calmTrade.got)}`
 
     await b.price(second!, UNIT, 0, 'Feed 2 agrees again', 'restore')
@@ -136,15 +201,32 @@ export const shrinkingPool: Scenario = {
   expect: 'The careless trader takes a bad price. The guarded trade is undone, and an old approval can never be used again',
   touches: TOUCHES,
   seconds: 230,
-  limits: ['Here the pool shrank between two of our own transactions. A real one could shrink in the same second.', 'A careless trader who had signed before the pool shrank would have been saved by an ordinary 0.5% slippage limit. This one asked for the price afterwards, so the limit did not help.'],
+  limits: [
+    'Here the pool shrank between two of our own transactions. A real one could shrink in the same second.',
+    'A careless trader who had signed before the pool shrank would have been saved by an ordinary 0.5% slippage limit. This one asked for the price afterwards, so the limit did not help.',
+  ],
   async run(b) {
     const feeds = [await b.feed('price feed 1'), await b.feed('price feed 2')]
-    const pools = { control: await b.pool('steady pool', DEPTH), careless: await b.pool('shrinking pool for the careless trader', DEPTH), halley: await b.pool('shrinking pool for Halley', DEPTH) }
+    const pools = {
+      control: await b.pool('steady pool', DEPTH),
+      careless: await b.pool('shrinking pool for the careless trader', DEPTH),
+      halley: await b.pool('shrinking pool for Halley', DEPTH),
+    }
     const deep = await b.pool('deep pool', DEEP)
     const route = await b.route('OUT', feeds, [pools.control, pools.halley, deep])
     const amount = 1_000n * UNIT
-    const [control, careless, halley] = await Promise.all([b.account('the control account', { usd: amount }), b.account('the careless account', { usd: amount }), b.account("Halley's account", { usd: 2n * amount })])
-    const steady = await b.guarded('control', control, { route, venue: pools.control, amount }, from(1_000n, DEPTH), 'A thousand through the steady pool')
+    const [control, careless, halley] = await Promise.all([
+      b.account('the control account', { usd: amount }),
+      b.account('the careless account', { usd: amount }),
+      b.account("Halley's account", { usd: 2n * amount }),
+    ])
+    const steady = await b.guarded(
+      'control',
+      control,
+      { route, venue: pools.control, amount },
+      from(1_000n, DEPTH),
+      'A thousand through the steady pool',
+    )
     b.outcome.control = `Sent 1,000, received ${units(steady.got)}`
 
     await b.break(pools.careless, 'drain', [u32(9_000)], "90% of the careless trader's pool is withdrawn")
@@ -174,10 +256,36 @@ export const shrinkingPool: Scenario = {
     await b.chain.submit(through).catch((error: unknown) => {
       if (!(error instanceof Refused)) throw error
     })
-    b.check('halley', 'sending the same signed trade again changes nothing', JSON.stringify([units(after.usd), units(after.eur)]), JSON.stringify(Object.values(await b.holds(halley.publicKey())).map(units)), 'read')
-    b.check('halley', 'signing that old order again: refused with code', 2, await b.codeFor(halley, call(b.manifest.guard, 'execute_exact_in', fresh)), 'simulated')
-    await b.restore(pools.halley, 'deposit', [i128((DEPTH * UNIT * 9n) / 10n), i128((DEPTH * UNIT * 9n) / 10n)], 'The money comes back to the pool')
-    b.check('halley', 'after it comes back, the small pool: refused with code', 0, await b.codeFor(halley, call(b.manifest.guard, 'preview', await b.order({ owner: halley.publicKey(), route, venue: pools.halley, amount }))), 'simulated')
+    b.check(
+      'halley',
+      'sending the same signed trade again changes nothing',
+      JSON.stringify([units(after.usd), units(after.eur)]),
+      JSON.stringify(Object.values(await b.holds(halley.publicKey())).map(units)),
+      'read',
+    )
+    b.check(
+      'halley',
+      'signing that old order again: refused with code',
+      2,
+      await b.codeFor(halley, call(b.manifest.guard, 'execute_exact_in', fresh)),
+      'simulated',
+    )
+    await b.restore(
+      pools.halley,
+      'deposit',
+      [i128((DEPTH * UNIT * 9n) / 10n), i128((DEPTH * UNIT * 9n) / 10n)],
+      'The money comes back to the pool',
+    )
+    b.check(
+      'halley',
+      'after it comes back, the small pool: refused with code',
+      0,
+      await b.codeFor(
+        halley,
+        call(b.manifest.guard, 'preview', await b.order({ owner: halley.publicKey(), route, venue: pools.halley, amount })),
+      ),
+      'simulated',
+    )
     b.outcome.halley = `The signed trade was undone. Used the deep pool instead and received ${units(after.eur)}`
   },
 }
@@ -189,14 +297,22 @@ export const everythingAtOnce: Scenario = {
   expect: 'Each fault is blamed on the right thing, one at a time, and our own fault is never blamed on an exchange',
   touches: `${TOUCHES}. Our connection is cut only inside this experiment`,
   seconds: 190,
-  limits: ['The cut connection is a real failed connection, but to an address where nothing is listening. Transactions still went through one that works.'],
+  limits: [
+    'The cut connection is a real failed connection, but to an address where nothing is listening. Transactions still went through one that works.',
+  ],
   async run(b) {
     const [first, second] = [await b.feed('price feed 1'), await b.feed('price feed 2')]
     const [drained, deep] = [await b.pool('pool that will be drained', DEPTH), await b.pool('deep pool', DEEP)]
     const route = await b.route('OUT', [first, second], [drained, deep])
     const amount = 1_000n * UNIT
     const halley = await b.account("Halley's account", { usd: 2n * amount })
-    const working = await b.guarded('control', halley, { route, venue: drained, amount }, from(1_000n, DEPTH), 'A thousand before anything breaks')
+    const working = await b.guarded(
+      'control',
+      halley,
+      { route, venue: drained, amount },
+      from(1_000n, DEPTH),
+      'A thousand before anything breaks',
+    )
     b.outcome.control = `Before the faults: sent 1,000, received ${units(working.got)}`
 
     await b.price(second, UNIT, 120, 'Feed 2 stops', 'fault')
@@ -210,7 +326,17 @@ export const everythingAtOnce: Scenario = {
       const verdicts: string[] = []
       for (const [name, venue] of Object.entries(places)) {
         const order = await b.order({ owner: halley.publicKey(), route, venue, amount })
-        verdicts.push(await read(order).then(() => `${name} is fine`, error => (error instanceof Refused && error.code ? (error.code === 12 ? `we cannot tell about ${name}: ${REASONS[12]}` : `${name}: ${REASONS[error.code]}`) : `we cannot tell about ${name}: our connection failed`)))
+        verdicts.push(
+          await read(order).then(
+            () => `${name} is fine`,
+            error =>
+              error instanceof Refused && error.code
+                ? error.code === 12
+                  ? `we cannot tell about ${name}: ${REASONS[12]}`
+                  : `${name}: ${REASONS[error.code]}`
+                : `we cannot tell about ${name}: our connection failed`,
+          ),
+        )
       }
       return verdicts.join('. ')
     }
@@ -222,7 +348,13 @@ export const everythingAtOnce: Scenario = {
 
     const blind = await ask(async () => cut.getLatestLedger())
     b.say('halley', 'see', blind)
-    b.check('halley', 'with all three faults', 'we cannot tell about the drained pool: our connection failed. we cannot tell about the deep pool: our connection failed', blind, 'our program')
+    b.check(
+      'halley',
+      'with all three faults',
+      'we cannot tell about the drained pool: our connection failed. we cannot tell about the deep pool: our connection failed',
+      blind,
+      'our program',
+    )
 
     const main = String(b.chain.server.serverURL)
     const spare = main.includes(new URL(TESTNET.rpc).host) ? TESTNET.backupRpc : TESTNET.rpc
@@ -230,13 +362,25 @@ export const everythingAtOnce: Scenario = {
     b.say('halley', 'see', `Switched to another provider, ${new URL(spare).host}`)
     const late = await ask(through(backup))
     b.say('halley', 'see', late)
-    b.check('halley', 'after switching provider', `we cannot tell about the drained pool: ${REASONS[12]}. we cannot tell about the deep pool: ${REASONS[12]}`, late, 'simulated')
+    b.check(
+      'halley',
+      'after switching provider',
+      `we cannot tell about the drained pool: ${REASONS[12]}. we cannot tell about the deep pool: ${REASONS[12]}`,
+      late,
+      'simulated',
+    )
     await b.refused('halley', halley, { route, venue: deep, amount }, 12, 'Even the deep pool, without prices')
 
     await b.price(second, UNIT, 0, 'Feed 2 is back', 'restore')
     const one = await ask(through(backup))
     b.say('halley', 'see', one)
-    b.check('halley', 'once prices are back, only the drained pool is blamed', `the drained pool: ${REASONS[14]}. the deep pool is fine`, one, 'simulated')
+    b.check(
+      'halley',
+      'once prices are back, only the drained pool is blamed',
+      `the drained pool: ${REASONS[14]}. the deep pool is fine`,
+      one,
+      'simulated',
+    )
     await b.refused('halley', halley, { route, venue: drained, amount }, 14, 'The drained pool')
     const other = await b.guarded('halley', halley, { route, venue: deep, amount }, from(1_000n, DEEP), 'The deep pool')
 

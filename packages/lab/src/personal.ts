@@ -16,8 +16,17 @@ type Hooks = {
 export async function runPlan(terms: PlanTerms, o: BenchOptions & Hooks & { id?: string }): Promise<ExperimentReport> {
   let [offers, choice]: [Offer[], Choice | null] = [[], null]
   const story: Scenario = {
-    id: 'plan', title: terms.title, fault: '', expect: '', touches: '', seconds: 90,
-    limits: ['Every pool and price feed here is ours, and every coin is a test coin.', 'We hold the key of the account that trades. It is thrown away afterwards.', ...terms.notes],
+    id: 'plan',
+    title: terms.title,
+    fault: '',
+    expect: '',
+    touches: '',
+    seconds: 90,
+    limits: [
+      'Every pool and price feed here is ours, and every coin is a test coin.',
+      'We hold the key of the account that trades. It is thrown away afterwards.',
+      ...terms.notes,
+    ],
     async run(b) {
       const { pools, route, who } = await prepare(b, terms)
       const trade = { route, amount: BigInt(terms.amount), back: terms.sells === 'ODEUR' }
@@ -25,7 +34,13 @@ export async function runPlan(terms: PlanTerms, o: BenchOptions & Hooks & { id?:
       const wanted = (id: string) => verdict(terms.prices.map(BigInt), trade.amount, pays(terms, id))
       const name = (id: string) => terms.places.find(p => p.id === id)!.name
 
-      await b.answered('halley', who, { ...trade, venue: pools[terms.first]! }, wanted(terms.first), `${units(trade.amount)} ${sold} through "${name(terms.first)}"`)
+      await b.answered(
+        'halley',
+        who,
+        { ...trade, venue: pools[terms.first]! },
+        wanted(terms.first),
+        `${units(trade.amount)} ${sold} through "${name(terms.first)}"`,
+      )
       b.outcome.careless = `"${name(terms.first)}" would have paid ${units(pays(terms, terms.first))} ${bought}`
 
       const look = async (id: string): Promise<Offer> => {
@@ -34,16 +49,31 @@ export async function runPlan(terms: PlanTerms, o: BenchOptions & Hooks & { id?:
         try {
           const { floor_out } = (await b.chain.read(b.manifest.guard, 'preview', order)) as { floor_out: bigint }
           const close = (receives * 9_950n) / 10_000n
-          return { place: id, name: name(id), code: 0, why: null, receives: `${receives}`, atLeast: `${close > floor_out ? close : floor_out}` }
+          return {
+            place: id,
+            name: name(id),
+            code: 0,
+            why: null,
+            receives: `${receives}`,
+            atLeast: `${close > floor_out ? close : floor_out}`,
+          }
         } catch (error) {
           if (!(error instanceof Refused && error.code)) throw error
-          return { place: id, name: name(id), code: error.code, why: REASONS[error.code] ?? 'unknown', receives: `${receives}`, atLeast: null }
+          return {
+            place: id,
+            name: name(id),
+            code: error.code,
+            why: REASONS[error.code] ?? 'unknown',
+            receives: `${receives}`,
+            atLeast: null,
+          }
         }
       }
       for (const p of terms.places) offers.push(await look(p.id))
       for (const offer of offers) b.check('halley', `"${offer.name}": the guard's answer now`, wanted(offer.place), offer.code, 'simulated')
       await o.onOffers?.(offers)
-      if (!offers.some(x => !x.code)) b.say('halley', 'see', 'Every place was refused, so there is nothing to choose. The money stays where it is')
+      if (!offers.some(x => !x.code))
+        b.say('halley', 'see', 'Every place was refused, so there is nothing to choose. The money stays where it is')
 
       choice = offers.some(x => !x.code) ? await o.choose(offers) : null
       const { usd, eur } = await b.holds(who.publicKey())
@@ -58,7 +88,13 @@ export async function runPlan(terms: PlanTerms, o: BenchOptions & Hooks & { id?:
       const now = await look(place)
       b.check('halley', `asked again just before trading: the guard's answer`, 0, now.code, 'simulated')
       if (now.code) return
-      const { got } = await b.guarded('halley', who, { ...trade, venue: pools[place]!, atLeast }, pays(terms, place), `${units(trade.amount)} ${sold} through "${name(place)}"`)
+      const { got } = await b.guarded(
+        'halley',
+        who,
+        { ...trade, venue: pools[place]!, atLeast },
+        pays(terms, place),
+        `${units(trade.amount)} ${sold} through "${name(place)}"`,
+      )
       b.check('halley', 'no less arrived than was approved', true, got >= atLeast, 'read')
       b.outcome.halley = `Used "${name(place)}" and received ${units(got)} ${bought}`
     },

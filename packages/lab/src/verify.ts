@@ -24,7 +24,11 @@ export async function verifyExperiment(bundle: Bundle, m: Pick<Manifest, 'eviden
     if (!answer.ok) throw new Error(`Horizon answered ${answer.status}`)
     return (await answer.json()) as T
   }
-  const add = (what: string, claimed: unknown, found: unknown) => rows.push({ what, verdict: found === null ? 'missing' : String(claimed) === String(found) ? 'verified' : `mismatch: Stellar says ${found}` })
+  const add = (what: string, claimed: unknown, found: unknown) =>
+    rows.push({
+      what,
+      verdict: found === null ? 'missing' : String(claimed) === String(found) ? 'verified' : `mismatch: Stellar says ${found}`,
+    })
 
   const shouldFail = new Set(report.checks.filter(c => c.proof === 'failed on-chain').map(c => c.hash))
   for (const hash of new Set([...report.timeline, ...report.checks].flatMap(x => x.hash ?? []))) {
@@ -37,7 +41,11 @@ export async function verifyExperiment(bundle: Bundle, m: Pick<Manifest, 'eviden
     if (c.proof === 'recorded refusal') {
       // Stellar RPC keeps results for about a week. After that Horizon can still show the transaction, but not the code.
       const outcome = await chain.server.getTransaction(c.hash)
-      add(short, c.found, outcome.status === 'SUCCESS' ? codeOf({ value: outcome.returnValue && scValToNative(outcome.returnValue) }) : null)
+      add(
+        short,
+        c.found,
+        outcome.status === 'SUCCESS' ? codeOf({ value: outcome.returnValue && scValToNative(outcome.returnValue) }) : null,
+      )
     } else if (c.proof === 'failed on-chain' && AMOUNT.test(c.found)) {
       add(short, c.found, await chain.failureCode(c.hash))
     } else if (c.proof === 'settled' && AMOUNT.test(c.found) && c.found !== '0') {

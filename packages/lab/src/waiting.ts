@@ -34,15 +34,24 @@ export const lockedSavings: Scenario = {
   limits: ['The vault is our own stand-in for a lender. Blend comes with the real apps.'],
   async run(b) {
     const hand = address((await b.hand()).publicKey())
-    const vaults = { control: await b.create('lab-vault', 'control vault', hand, address(b.usd)), halley: await b.create('lab-vault', 'vault that will close', hand, address(b.usd)) }
-    const [control, halley] = await Promise.all([b.account('the control account', { usd: TEN }), b.account("Halley's account", { usd: TEN })])
+    const vaults = {
+      control: await b.create('lab-vault', 'control vault', hand, address(b.usd)),
+      halley: await b.create('lab-vault', 'vault that will close', hand, address(b.usd)),
+    }
+    const [control, halley] = await Promise.all([
+      b.account('the control account', { usd: TEN }),
+      b.account("Halley's account", { usd: TEN }),
+    ])
     const supply = async (arm: 'control' | 'halley', who: typeof control) => {
       const done = await b.chain.send(who, call(vaults[arm], 'supply', address(who.publicKey()), i128(TEN)))
       b.say(arm, 'act', 'Put 10 into the vault', done.hash)
       b.check(arm, 'the vault owes', units(TEN), units(BigInt(done.value as bigint)), 'settled', done.hash)
     }
     const redeem = (who: typeof control, vault: string) => call(vault, 'redeem', address(who.publicKey()), i128(TEN))
-    const position = async () => ({ holds: units((await b.holds(halley.publicKey())).usd), owed: units((await b.chain.read(vaults.halley, 'claim', address(halley.publicKey()))) as bigint) })
+    const position = async () => ({
+      holds: units((await b.holds(halley.publicKey())).usd),
+      owed: units((await b.chain.read(vaults.halley, 'claim', address(halley.publicKey()))) as bigint),
+    })
 
     await supply('control', control)
     const back = await b.chain.send(control, redeem(control, vaults.control))
@@ -64,7 +73,14 @@ export const lockedSavings: Scenario = {
     step.to('RECOVERING', 'Trying again')
     const done = await b.chain.send(halley, redeem(halley, vaults.halley))
     step.to('RECONCILED', 'The money is home')
-    b.check('halley', 'home and still owed at the end', plain({ holds: units(TEN), owed: units(0n) }), plain(await position()), 'settled', done.hash)
+    b.check(
+      'halley',
+      'home and still owed at the end',
+      plain({ holds: units(TEN), owed: units(0n) }),
+      plain(await position()),
+      'settled',
+      done.hash,
+    )
     b.outcome.halley = 'Showed 10 as still owed while the vault was closed. All 10 came home when it opened'
   },
 }
@@ -84,15 +100,25 @@ export const slowBridge: Scenario = {
       await b.chain.send(hand, call(b.usd, 'transfer', address(hand.publicKey()), address(id), i128(1_000n * UNIT)))
       return id
     }
-    const bridges = { control: await bridge('control bridge'), careless: await bridge('slow bridge for the careless sender'), halley: await bridge('slow bridge for Halley') }
-    const [control, careless, halley, far] = await Promise.all([b.account('the control account', { usd: TEN }), b.account('the careless account', { usd: 2n * TEN }), b.account("Halley's account", { usd: 2n * TEN }), b.account('the account on the other side')])
+    const bridges = {
+      control: await bridge('control bridge'),
+      careless: await bridge('slow bridge for the careless sender'),
+      halley: await bridge('slow bridge for Halley'),
+    }
+    const [control, careless, halley, far] = await Promise.all([
+      b.account('the control account', { usd: TEN }),
+      b.account('the careless account', { usd: 2n * TEN }),
+      b.account("Halley's account", { usd: 2n * TEN }),
+      b.account('the account on the other side'),
+    ])
     const there = async () => (await b.holds(far.publicKey())).usd
     const send = async (arm: Arm, who: typeof control, text: string) => {
       const done = await b.chain.send(who, call(bridges[arm], 'send', address(who.publicKey()), address(far.publicKey()), i128(TEN)))
       b.say(arm, 'act', text, done.hash)
       return done.value as bigint
     }
-    const approve = (arm: Arm, id: bigint, text: string, what: 'setup' | 'restore' = 'restore') => b.break(bridges[arm], 'approve', [u64(id)], text, what)
+    const approve = (arm: Arm, id: bigint, text: string, what: 'setup' | 'restore' = 'restore') =>
+      b.break(bridges[arm], 'approve', [u64(id)], text, what)
     const deliver = (arm: Arm, who: typeof control, id: bigint) => b.chain.send(who, call(bridges[arm], 'deliver', u64(id)))
 
     let before = await there()
@@ -112,7 +138,13 @@ export const slowBridge: Scenario = {
     const code = await b.codeFor(halley, call(bridges.halley, 'deliver', u64(burned)))
     b.check('halley', 'the bridge says why nothing arrives: code', 203, code, 'simulated')
     step.to('AWAITING_EXTERNAL', 'The money is burned here and not there yet. Waiting for this same message, and sending nothing new')
-    b.check('halley', 'spent once, nothing sent again', plain([units(TEN), '1']), plain([units((await b.holds(halley.publicKey())).usd), String(await b.chain.read(bridges.halley, 'sent'))]), 'read')
+    b.check(
+      'halley',
+      'spent once, nothing sent again',
+      plain([units(TEN), '1']),
+      plain([units((await b.holds(halley.publicKey())).usd), String(await b.chain.read(bridges.halley, 'sent'))]),
+      'read',
+    )
 
     before = await there()
     for (const id of lost) {
@@ -130,7 +162,13 @@ export const slowBridge: Scenario = {
     const done = await deliver('halley', halley, burned)
     step.to('RECONCILED', 'It arrived')
     b.check('halley', 'arrived on the other side', units(TEN), units((await there()) - before), 'settled', done.hash)
-    b.check('halley', 'delivering it a second time: refused with code', 204, await b.codeFor(halley, call(bridges.halley, 'deliver', u64(burned))), 'simulated')
+    b.check(
+      'halley',
+      'delivering it a second time: refused with code',
+      204,
+      await b.codeFor(halley, call(bridges.halley, 'deliver', u64(burned))),
+      'simulated',
+    )
     b.outcome.halley = 'Sent 10 once, waited, and exactly 10 arrived'
   },
 }
@@ -146,7 +184,11 @@ export const lostAnswer: Scenario = {
   async run(b) {
     const seller = await b.account('the shop')
     const shop = await b.create('lab-shop', 'shop', address(seller.publicKey()), address(b.usd), i128(UNIT))
-    const [control, careless, halley] = await Promise.all([b.account('the control account', { usd: 5n * UNIT }), b.account('the careless account', { usd: 5n * UNIT }), b.account("Halley's account", { usd: 5n * UNIT })])
+    const [control, careless, halley] = await Promise.all([
+      b.account('the control account', { usd: 5n * UNIT }),
+      b.account('the careless account', { usd: 5n * UNIT }),
+      b.account("Halley's account", { usd: 5n * UNIT }),
+    ])
 
     const lose = new Set<string>()
     // Gives the report only to orders that are paid for on Stellar.
@@ -184,7 +226,16 @@ export const lostAnswer: Scenario = {
       const first = order()
       lose.add(first)
       await pay('careless', careless, first, 'Paid 1 for a report')
-      b.check('careless', 'the answer was lost', 'lost', await collect(first).then(() => 'arrived', () => 'lost'), 'our program')
+      b.check(
+        'careless',
+        'the answer was lost',
+        'lost',
+        await collect(first).then(
+          () => 'arrived',
+          () => 'lost',
+        ),
+        'our program',
+      )
       const second = order()
       await pay('careless', careless, second, 'Heard nothing, so placed a new order and paid again')
       await collect(second)
@@ -194,7 +245,16 @@ export const lostAnswer: Scenario = {
       const only = order()
       lose.add(only)
       await pay('halley', halley, only, 'Paid 1 for a report')
-      b.check('halley', 'the answer was lost', 'lost', await collect(only).then(() => 'arrived', () => 'lost'), 'our program')
+      b.check(
+        'halley',
+        'the answer was lost',
+        'lost',
+        await collect(only).then(
+          () => 'arrived',
+          () => 'lost',
+        ),
+        'our program',
+      )
       await pay('halley', halley, only, 'Paid for the same order again. The shop gives back the first receipt and takes nothing')
       b.check('halley', 'the report for that same order arrived', wanted(only), sha256(await collect(only)), 'our program')
       b.check('halley', 'spent', units(UNIT), await spent(halley), 'read')

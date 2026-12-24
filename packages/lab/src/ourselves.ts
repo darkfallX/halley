@@ -18,8 +18,9 @@ export const lostConnection: Scenario = {
   id: 'lost-connection',
   title: 'Halley loses its own connection',
   fault: 'The first provider goes silent, then every one of them does',
-  expect: 'It switches to the backup without counting anything twice. With no provider left it says it cannot tell, and never that a market is broken',
-  touches: "Only our own connection. The real network is read and nothing is sent to it",
+  expect:
+    'It switches to the backup without counting anything twice. With no provider left it says it cannot tell, and never that a market is broken',
+  touches: 'Only our own connection. The real network is read and nothing is sent to it',
   seconds: 60,
   limits: ['The connection is cut inside our program, not at the provider.'],
   async run(b) {
@@ -38,7 +39,10 @@ export const lostConnection: Scenario = {
     }
     try {
       const calm = await look()
-      if (!calm.provider || calm.laps.every(l => l.state === 'unknown')) throw new Error(`the real network could not be read before anything was cut, so there is nothing to compare: ${[...calm.problems, ...calm.laps.flatMap(l => l.why ?? [])].join('; ')}`)
+      if (!calm.provider || calm.laps.every(l => l.state === 'unknown'))
+        throw new Error(
+          `the real network could not be read before anything was cut, so there is nothing to compare: ${[...calm.problems, ...calm.laps.flatMap(l => l.why ?? [])].join('; ')}`,
+        )
       const [first, second] = watch.rpc.map(url => new URL(url).host)
       b.say('control', 'see', `Reading the real network through ${calm.provider}`)
       const main = (await network.provider()).provider
@@ -52,7 +56,13 @@ export const lostConnection: Scenario = {
       const backup = await look()
       b.say('halley', 'see', `Switched to ${backup.provider}`)
       b.check('halley', 'switched to', calm.provider === first ? second : first, backup.provider, 'our program')
-      b.check('halley', 'it still gets answers about every lap', true, backup.laps.length === calm.laps.length && backup.laps.every(l => l.state !== 'unknown'), 'our program')
+      b.check(
+        'halley',
+        'it still gets answers about every lap',
+        true,
+        backup.laps.length === calm.laps.length && backup.laps.every(l => l.state !== 'unknown'),
+        'our program',
+      )
       const { provider } = await network.provider()
       // The same hour of events again, now from the other provider.
       const again = await follow(network, provider, null)
@@ -61,14 +71,26 @@ export const lostConnection: Scenario = {
       await store.saveEvents('mainnet', again.events, again.nextLedger, again.gap)
       b.say('halley', 'see', `The backup sent ${repeats} events we already had, and ${again.events.length - repeats} we did not`)
       b.check('halley', 'the backup repeated events we had', true, repeats > 0, 'our program')
-      b.check('halley', 'events saved, each counted once', saved + again.events.length - repeats, (await store.watchSummary('mainnet')).events, 'our program')
+      b.check(
+        'halley',
+        'events saved, each counted once',
+        saved + again.events.length - repeats,
+        (await store.watchSummary('mainnet')).events,
+        'our program',
+      )
 
       for (const url of watch.rpc) cut.add(new URL(url).host)
       b.say('lab', 'fault', 'Every provider goes silent')
       for (let i = 0; i < 3; i++) await look()
       const blind = await observe(network, ROUTES)
       b.say('halley', 'see', `Says: ${blind.problems[0]?.slice(0, 160)}`)
-      b.check('halley', 'with no provider, laps called broken', 0, blind.laps.filter(l => l.state === 'unavailable' || l.state === 'unsafe_under_policy').length, 'our program')
+      b.check(
+        'halley',
+        'with no provider, laps called broken',
+        0,
+        blind.laps.filter(l => l.state === 'unavailable' || l.state === 'unsafe_under_policy').length,
+        'our program',
+      )
       b.check('halley', 'after three looks at nothing, its verdict', 'unknown', confirm(states.slice(-3)), 'our program')
 
       cut.clear()
@@ -89,7 +111,9 @@ type Job = { provider: string; secret: string; to: string; token: string; atoms:
 function worker(job: Job): Promise<Ended> {
   return new Promise((done, fail) => {
     // The key goes in through a pipe, so it never shows up in the list of running programs.
-    const child = spawn(process.execPath, ['--no-warnings', fileURLToPath(new URL('./doomed-worker.ts', import.meta.url))], { stdio: ['pipe', 'pipe', 'pipe'] })
+    const child = spawn(process.execPath, ['--no-warnings', fileURLToPath(new URL('./doomed-worker.ts', import.meta.url))], {
+      stdio: ['pipe', 'pipe', 'pipe'],
+    })
     let [out, err] = ['', '']
     child.stdout.on('data', chunk => (out += chunk))
     child.stderr.on('data', chunk => (err += chunk))
@@ -116,10 +140,29 @@ export const killedWorker: Scenario = {
   limits: ['The process really is killed. The machine under it is not.'],
   async run(b) {
     const folder = await mkdtemp(join(tmpdir(), 'halley-killed-'))
-    const [control, careless, halley, unsent] = await Promise.all([b.account('the control account', { usd: 5n * UNIT }), b.account('the careless account', { usd: 5n * UNIT }), b.account("Halley's account", { usd: 5n * UNIT }), b.account("Halley's second account", { usd: 5n * UNIT })])
-    const shop = { control: await b.account('shop 1'), careless: await b.account('shop 2'), halley: await b.account('shop 3'), unsent: await b.account('shop 4') }
+    const [control, careless, halley, unsent] = await Promise.all([
+      b.account('the control account', { usd: 5n * UNIT }),
+      b.account('the careless account', { usd: 5n * UNIT }),
+      b.account("Halley's account", { usd: 5n * UNIT }),
+      b.account("Halley's second account", { usd: 5n * UNIT }),
+    ])
+    const shop = {
+      control: await b.account('shop 1'),
+      careless: await b.account('shop 2'),
+      halley: await b.account('shop 3'),
+      unsent: await b.account('shop 4'),
+    }
     const received = async (who: keyof typeof shop) => units((await b.holds(shop[who].publicKey())).usd)
-    const job = (who: typeof control, to: keyof typeof shop, die: Job['die']) => worker({ provider: String(b.chain.server.serverURL), secret: who.secret(), to: shop[to].publicKey(), token: b.usd, atoms: `${UNIT}`, folder, die })
+    const job = (who: typeof control, to: keyof typeof shop, die: Job['die']) =>
+      worker({
+        provider: String(b.chain.server.serverURL),
+        secret: who.secret(),
+        to: shop[to].publicKey(),
+        token: b.usd,
+        atoms: `${UNIT}`,
+        folder,
+        die,
+      })
     const landed = (hash: string) => b.chain.settle(hash, Math.floor(Date.now() / 1000) + 60)
     try {
       const calm = await job(control, 'control', 'never')
@@ -131,7 +174,10 @@ export const killedWorker: Scenario = {
       const forgot = await job(careless, 'careless', 'sent')
       b.say('careless', 'fault', 'Killed just after sending a payment of 1')
       await landed(forgot.hash)
-      const again = await b.chain.send(careless, call(b.usd, 'transfer', address(careless.publicKey()), address(shop.careless.publicKey()), i128(UNIT)))
+      const again = await b.chain.send(
+        careless,
+        call(b.usd, 'transfer', address(careless.publicKey()), address(shop.careless.publicKey()), i128(UNIT)),
+      )
       b.say('careless', 'act', 'Started again with no memory of it, and paid again', again.hash)
       b.check('careless', 'the shop received', units(2n * UNIT), await received('careless'), 'read')
       b.outcome.careless = 'Wanted to pay 1, paid 2'
@@ -146,7 +192,13 @@ export const killedWorker: Scenario = {
       const store = await openStore(folder)
       try {
         const waiting = await store.openAttempts('testnet')
-        b.check('halley', 'payments whose result it does not know yet', plain([careless, halley, unsent].map(() => 'pending')), plain(waiting.map(() => 'pending')), 'our program')
+        b.check(
+          'halley',
+          'payments whose result it does not know yet',
+          plain([careless, halley, unsent].map(() => 'pending')),
+          plain(waiting.map(() => 'pending')),
+          'our program',
+        )
         const found = await recover(store, b.chain)
         const outcome = (hash: string) => found.find(f => f.hash === hash)
         b.say('halley', 'see', 'Started again and looked up both payments by their fingerprints. It sent nothing')
@@ -155,8 +207,19 @@ export const killedWorker: Scenario = {
 
         const { run } = outcome(sent.hash)!
         const lease = (await store.lease(halley.publicKey(), run, 60))!
-        const second = await store.recordAttempt(run, 0, { network: 'testnet', hash: '0'.repeat(64), source: halley.publicKey(), generation: lease, validUntil: 0 }).then(() => 'allowed', error => (error instanceof Conflict ? error.message : Promise.reject(error)))
-        b.check('halley', 'trying to pay a second time for the same step', 'this step already has a transaction that may have landed', second, 'our program')
+        const second = await store
+          .recordAttempt(run, 0, { network: 'testnet', hash: '0'.repeat(64), source: halley.publicKey(), generation: lease, validUntil: 0 })
+          .then(
+            () => 'allowed',
+            error => (error instanceof Conflict ? error.message : Promise.reject(error)),
+          )
+        b.check(
+          'halley',
+          'trying to pay a second time for the same step',
+          'this step already has a transaction that may have landed',
+          second,
+          'our program',
+        )
         b.check('halley', 'the shop received', units(UNIT), await received('halley'), 'read')
         b.check('halley', 'the other shop received nothing', units(0n), await received('unsent'), 'read')
       } finally {
@@ -164,7 +227,12 @@ export const killedWorker: Scenario = {
       }
       const late = await job(unsent, 'unsent', 'never')
       await landed(late.hash)
-      b.say('halley', 'restore', 'The unsent payment can never land now, and the dead worker\'s hold on the account has run out, so it is safe to pay again', late.hash)
+      b.say(
+        'halley',
+        'restore',
+        "The unsent payment can never land now, and the dead worker's hold on the account has run out, so it is safe to pay again",
+        late.hash,
+      )
       b.check('halley', 'the other shop received, once', units(UNIT), await received('unsent'), 'settled', late.hash)
       b.outcome.halley = 'Both shops received exactly 1'
     } finally {

@@ -20,11 +20,21 @@ export function verdict(prices: readonly bigint[], amount: bigint, received: big
 /** Two pools of our own. One is small and one is ten times deeper. */
 export function testCase(amount = 10_000n * ONE): PlanTerms {
   if (amount < LEAST || amount > MOST) throw new RangeError('choose an amount from 0.001 to 100000')
-  const pool = (id: string, name: string, depth: bigint) => ({ id, name, standsFor: `${name} of ours, holding ${depth} of each coin`, holds: [text(depth * ONE), text(depth * ONE)] as [string, string] })
+  const pool = (id: string, name: string, depth: bigint) => ({
+    id,
+    name,
+    standsFor: `${name} of ours, holding ${depth} of each coin`,
+    holds: [text(depth * ONE), text(depth * ONE)] as [string, string],
+  })
   return {
     title: `Send ${show(amount)} through a small pool, or a deep one`,
-    basis: { kind: 'our test case' }, sells: 'ODUSD', amount: text(amount), prices: [text(ONE), text(ONE)],
-    places: [pool('small', 'A small pool', 100_000n), pool('deep', 'A deep pool', 1_000_000n)], first: 'small', notes: [],
+    basis: { kind: 'our test case' },
+    sells: 'ODUSD',
+    amount: text(amount),
+    prices: [text(ONE), text(ONE)],
+    places: [pool('small', 'A small pool', 100_000n), pool('deep', 'A deep pool', 1_000_000n)],
+    first: 'small',
+    notes: [],
   }
 }
 
@@ -46,22 +56,39 @@ export function fromCapacity({ id, digest, report }: SavedCapacity, first?: stri
   const amount = BigInt(report.question.amount)
   const seen = report.candidates.flatMap(c => {
     const stop = c.asked?.stops.length === 1 ? c.asked.stops[0]! : null
-    return stop?.received && stop.fair && BigInt(stop.received) > 0n ? [{ id: c.id, name: c.name, received: BigInt(stop.received), fair: BigInt(stop.fair) }] : []
+    return stop?.received && stop.fair && BigInt(stop.received) > 0n
+      ? [{ id: c.id, name: c.name, received: BigInt(stop.received), fair: BigInt(stop.fair) }]
+      : []
   })
   if (!seen.length) throw new RangeError('no place offered anything for that amount, so there is nothing to rebuild')
   const places = seen.map(s => {
     const [x, y] = standIn(amount, s.received)
-    if (amount < LEAST || x > MOST_IN_A_POOL || y > MOST_IN_A_POOL) throw new RangeError('that amount is too small or too large for our test pools')
-    return { id: s.id, name: s.name, standsFor: `${s.name}, which offered ${show(s.received)} ${to}`, holds: [text(x), text(y)] as [string, string] }
+    if (amount < LEAST || x > MOST_IN_A_POOL || y > MOST_IN_A_POOL)
+      throw new RangeError('that amount is too small or too large for our test pools')
+    return {
+      id: s.id,
+      name: s.name,
+      standsFor: `${s.name}, which offered ${show(s.received)} ${to}`,
+      holds: [text(x), text(y)] as [string, string],
+    }
   })
   const price = text((seen[0]!.fair * ONE) / amount)
-  const missing = report.candidates.filter(c => !seen.some(s => s.id === c.id)).map(c => `${c.name} offered nothing for this amount, so it has no pool here.`)
+  const missing = report.candidates
+    .filter(c => !seen.some(s => s.id === c.id))
+    .map(c => `${c.name} offered nothing for this amount, so it has no pool here.`)
   return {
     title: `Change ${show(amount)} ${from} into ${to}, as offered ${network === 'mainnet' ? 'on the real network' : 'by our test pools'} at ${at.slice(0, 19).replace('T', ' ')} UTC`,
     basis: { kind: 'capacity', report: id, digest, network, at, from, to },
-    sells: 'ODUSD', amount: text(amount), prices: [price, price], places,
+    sells: 'ODUSD',
+    amount: text(amount),
+    prices: [price, price],
+    places,
     first: pick(places, first ?? report.best ?? places[0]!.id),
-    notes: [`${from === 'ODUSD' ? '' : `ODUSD stands for ${from} and ODEUR for ${to}. `}Only the offers for this one amount are copied, not the whole market behind them.`, 'Both of our price feeds carry the one fair price from that answer.', ...missing],
+    notes: [
+      `${from === 'ODUSD' ? '' : `ODUSD stands for ${from} and ODEUR for ${to}. `}Only the offers for this one amount are copied, not the whole market behind them.`,
+      'Both of our price feeds carry the one fair price from that answer.',
+      ...missing,
+    ],
   }
 }
 
@@ -77,13 +104,32 @@ export function fromMoment(sealed: Sealed, moment: string, first?: string): Plan
   const fair = (s.buys ? [x, y] : [y, x]).map(text) as [string, string]
   const places = [
     { id: 'then', name: 'The market at that moment', standsFor: 'A pool of ours at the price on offer at that second', holds: s.pool },
-    { id: 'fair', name: 'A market at the fair price', standsFor: 'A deep pool of ours, halfway between the two price sources. It did not exist then', holds: fair },
+    {
+      id: 'fair',
+      name: 'A market at the fair price',
+      standsFor: 'A deep pool of ours, halfway between the two price sources. It did not exist then',
+      holds: fair,
+    },
   ]
   return {
     title: s.title,
-    basis: { kind: 'moment', dataset: sealed.data.name, moment, record: s.record, at: new Date(s.at * 1_000).toISOString(), changed: s.changed },
-    sells: s.buys ? 'ODUSD' : 'ODEUR', amount: s.amount, prices: prices.map(text) as [string, string], places, first: pick(places, first ?? 'then'),
-    notes: ['This rebuilds prices with test coins. It does not touch the contracts that were attacked, and it is not proof that Halley would have acted at the time.', ...(sealed.data.name === 'august' ? ['Only one price source was in the record, so both of our feeds carry it.'] : [])],
+    basis: {
+      kind: 'moment',
+      dataset: sealed.data.name,
+      moment,
+      record: s.record,
+      at: new Date(s.at * 1_000).toISOString(),
+      changed: s.changed,
+    },
+    sells: s.buys ? 'ODUSD' : 'ODEUR',
+    amount: s.amount,
+    prices: prices.map(text) as [string, string],
+    places,
+    first: pick(places, first ?? 'then'),
+    notes: [
+      'This rebuilds prices with test coins. It does not touch the contracts that were attacked, and it is not proof that Halley would have acted at the time.',
+      ...(sealed.data.name === 'august' ? ['Only one price source was in the record, so both of our feeds carry it.'] : []),
+    ],
   }
 }
 

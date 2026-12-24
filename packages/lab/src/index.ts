@@ -17,8 +17,28 @@ export { Bench, REASONS, type BenchOptions } from './bench.ts'
 export type Scenario = ScenarioInfo & { limits: string[]; run: (b: Bench) => Promise<void> }
 
 /** Eleven faults on the road, and one for a contract that relies on Halley. */
-export const SCENARIOS: Scenario[] = [smallVersusLarge, poorExecution, badPrices, shrinkingPool, lockedSavings, slowBridge, lostAnswer, revokedAgent, lostConnection, killedWorker, everythingAtOnce, worriedTreasury]
-export const infoOf = ({ id, title, fault, expect, touches, seconds }: Scenario): ScenarioInfo => ({ id, title, fault, expect, touches, seconds })
+export const SCENARIOS: Scenario[] = [
+  smallVersusLarge,
+  poorExecution,
+  badPrices,
+  shrinkingPool,
+  lockedSavings,
+  slowBridge,
+  lostAnswer,
+  revokedAgent,
+  lostConnection,
+  killedWorker,
+  everythingAtOnce,
+  worriedTreasury,
+]
+export const infoOf = ({ id, title, fault, expect, touches, seconds }: Scenario): ScenarioInfo => ({
+  id,
+  title,
+  fault,
+  expect,
+  touches,
+  seconds,
+})
 
 const TOO_LONG = 12 * 60_000
 /** A person has to choose in between, so a plan gets longer. */
@@ -31,7 +51,9 @@ export async function experiment(scenario: Scenario, o: BenchOptions & { id?: st
   try {
     const work = scenario.run(bench)
     let timer: NodeJS.Timeout | undefined
-    const late = new Promise<never>((_, fail) => (timer = setTimeout(() => fail(new Error('it took too long, so we stopped waiting')), o.tooLong ?? TOO_LONG)))
+    const late = new Promise<never>(
+      (_, fail) => (timer = setTimeout(() => fail(new Error('it took too long, so we stopped waiting')), o.tooLong ?? TOO_LONG)),
+    )
     await Promise.race([work, late]).finally(() => clearTimeout(timer))
   } catch (error) {
     problem = String((error as Error).message ?? error).slice(0, 400)
@@ -62,7 +84,8 @@ export function sealExperiment(report: ExperimentReport, key: KeyObject): Bundle
     { runId: report.id, network: report.network },
     {
       'experiment.json': canonical(report),
-      'verify.md': 'Run `pnpm orbit experiment verify --bundle <this folder>`.\nIt checks our signature, then asks Stellar itself how each transaction ended, how much it moved and which code it gave.\nEverything here is a test coin or a test contract. Nothing has any value.\n',
+      'verify.md':
+        'Run `pnpm orbit experiment verify --bundle <this folder>`.\nIt checks our signature, then asks Stellar itself how each transaction ended, how much it moved and which code it gave.\nEverything here is a test coin or a test contract. Nothing has any value.\n',
     },
     key,
   )

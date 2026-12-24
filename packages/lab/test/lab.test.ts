@@ -17,7 +17,9 @@ function pretend() {
   const chain = {
     fund: async () => {},
     sendClassic: async () => ({ hash: 'a'.repeat(64), value: null }),
-    send: async (_: Keypair, op: ReturnType<typeof Operation.invokeContractFunction>) => (sent.push(op), { hash: 'b'.repeat(64), value: made }),
+    send: async (_: Keypair, op: ReturnType<typeof Operation.invokeContractFunction>) => (
+      sent.push(op), { hash: 'b'.repeat(64), value: made }
+    ),
   } as unknown as Chain
   return { chain, sent, made }
 }
@@ -25,7 +27,15 @@ function pretend() {
 it('breaks only what it made itself', async () => {
   const { chain, sent, made } = pretend()
   const b = new Bench({ chain, manifest, keys, seed })
-  const shared = [...Object.values(manifest.pools), ...manifest.feeds, manifest.policy, manifest.guard, manifest.registry, manifest.treasury, ...Object.values(manifest.assets)]
+  const shared = [
+    ...Object.values(manifest.pools),
+    ...manifest.feeds,
+    manifest.policy,
+    manifest.guard,
+    manifest.registry,
+    manifest.treasury,
+    ...Object.values(manifest.assets),
+  ]
   for (const target of [...shared, made]) await expect(b.break(target, 'drain', [u32(9_000)], 'x')).rejects.toThrow('did not make it')
   await expect(b.restore(manifest.pools.A, 'drain', [], 'x')).rejects.toThrow('did not make it')
   await expect(b.price(manifest.feeds[0]!, 1n, 0, 'x', 'fault')).rejects.toThrow('not one of our price feeds')
@@ -39,7 +49,16 @@ it('breaks only what it made itself', async () => {
   expect(sent).toHaveLength(2)
 })
 
-const scenario = (run: Scenario['run']): Scenario => ({ id: 'x', title: '', fault: '', expect: '', touches: '', seconds: 1, limits: ['one limit'], run })
+const scenario = (run: Scenario['run']): Scenario => ({
+  id: 'x',
+  title: '',
+  fault: '',
+  expect: '',
+  touches: '',
+  seconds: 1,
+  limits: ['one limit'],
+  run,
+})
 const go = (run: Scenario['run']) => experiment(scenario(run), { chain: pretend().chain, manifest, keys, seed })
 
 it('never says "as expected" unless something was checked and all of it held', async () => {
@@ -67,21 +86,42 @@ it('seals a report so that one changed word shows', async () => {
   const key = generateKeyPairSync('ed25519').privateKey
   const bundle = sealExperiment(await go(async b => void b.check('halley', 'code', 14, 14, 'recorded refusal')), key)
   expect(Object.values(verifyBundle(bundle)).includes('mismatch')).toBe(false)
-  expect(verifyBundle({ ...bundle, 'experiment.json': bundle['experiment.json']!.replace('"found":"14"', '"found":"16"') })['experiment.json']).toBe('mismatch')
+  expect(
+    verifyBundle({ ...bundle, 'experiment.json': bundle['experiment.json']!.replace('"found":"14"', '"found":"16"') })['experiment.json'],
+  ).toBe('mismatch')
 })
 
 it('covers all 12 faults, and says what each does not show', () => {
-  expect(SCENARIOS.map(s => s.id)).toEqual(['small-versus-large', 'poor-execution', 'bad-prices', 'shrinking-pool', 'locked-savings', 'slow-bridge', 'lost-answer', 'revoked-agent', 'lost-connection', 'killed-worker', 'everything-at-once', 'worried-treasury'])
+  expect(SCENARIOS.map(s => s.id)).toEqual([
+    'small-versus-large',
+    'poor-execution',
+    'bad-prices',
+    'shrinking-pool',
+    'locked-savings',
+    'slow-bridge',
+    'lost-answer',
+    'revoked-agent',
+    'lost-connection',
+    'killed-worker',
+    'everything-at-once',
+    'worried-treasury',
+  ])
   for (const s of SCENARIOS) expect([s.id, s.limits.length > 0 && s.touches.length > 0]).toEqual([s.id, true])
 })
 
 it('cannot be reached from the code that watches the real network', async () => {
   for (const name of ['mirror', 'market', 'routes', 'history', 'stellar', 'domain', 'sdk']) {
-    for (const file of await readdir(`packages/${name}/src`)) expect([file, (await readFile(`packages/${name}/src/${file}`, 'utf8')).includes('@orbit/lab')]).toEqual([file, false])
+    for (const file of await readdir(`packages/${name}/src`))
+      expect([file, (await readFile(`packages/${name}/src/${file}`, 'utf8')).includes('@orbit/lab')]).toEqual([file, false])
   }
 })
 
 it('has no fault switch in the contracts that hold or guard money', async () => {
-  for (const name of ['orbit-guard', 'orbit-policy', 'orbit-registry', 'orbit-consumer']) expect(await readFile(`contracts/${name}/src/lib.rs`, 'utf8')).not.toMatch(/set_short_delivery|fn drain|fn set_open/)
-  for (const name of (await readdir('contracts')).filter(n => n.startsWith('lab-'))) expect([name, /fn __constructor[^}]*lab_only\(&env\)/.test(await readFile(`contracts/${name}/src/lib.rs`, 'utf8'))]).toEqual([name, true])
+  for (const name of ['orbit-guard', 'orbit-policy', 'orbit-registry', 'orbit-consumer'])
+    expect(await readFile(`contracts/${name}/src/lib.rs`, 'utf8')).not.toMatch(/set_short_delivery|fn drain|fn set_open/)
+  for (const name of (await readdir('contracts')).filter(n => n.startsWith('lab-')))
+    expect([name, /fn __constructor[^}]*lab_only\(&env\)/.test(await readFile(`contracts/${name}/src/lib.rs`, 'utf8'))]).toEqual([
+      name,
+      true,
+    ])
 })

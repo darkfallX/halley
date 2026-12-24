@@ -12,7 +12,12 @@ const ONE = 10_000_000n
 const manifest: Manifest = JSON.parse(await readFile('config/testnet/manifest.json', 'utf8'))
 
 it('builds a pool that pays exactly what a real place offered', () => {
-  for (const [amount, offer] of [[25_000_000_000n, 21_345_678_901n], [10_000_000n, 1n], [10_000n, 99_999n], [123_456_789n, 987_654_321_012n]] as const) {
+  for (const [amount, offer] of [
+    [25_000_000_000n, 21_345_678_901n],
+    [10_000_000n, 1n],
+    [10_000n, 99_999n],
+    [123_456_789n, 987_654_321_012n],
+  ] as const) {
     const [x, y] = standIn(amount, offer)
     expect(constantProductOut(amount, x, y)).toBe(offer)
   }
@@ -23,10 +28,15 @@ it('rebuilds an answer about how much can go, one pool per place', async () => {
   const saved = { id: 'x', digest: 'd', report }
   const plan = fromCapacity(saved, 'A')
   expect([plan.first, pays(plan, 'A'), pays(plan, 'B')]).toEqual(['A', 90_661_089_388n, 98_715_803_439n])
-  expect([verdict(plan.prices.map(BigInt), 10_000n * ONE, pays(plan, 'A')), verdict(plan.prices.map(BigInt), 10_000n * ONE, pays(plan, 'B'))]).toEqual([14, 0])
+  expect([
+    verdict(plan.prices.map(BigInt), 10_000n * ONE, pays(plan, 'A')),
+    verdict(plan.prices.map(BigInt), 10_000n * ONE, pays(plan, 'B')),
+  ]).toEqual([14, 0])
   expect(fromCapacity(saved).first).toBe('B')
   expect(() => fromCapacity(saved, 'C')).toThrow('there is no "C"')
-  expect(() => fromCapacity({ ...saved, report: { ...report, question: { ...report.question, amount: null } } })).toThrow('Ask again with an amount')
+  expect(() => fromCapacity({ ...saved, report: { ...report, question: { ...report.question, amount: null } } })).toThrow(
+    'Ask again with an amount',
+  )
   expect(() => fromCapacity({ ...saved, report: { ...report, to: 'ODUSD' } })).toThrow('round trip')
   const nothing = { ...report, candidates: report.candidates.map(c => ({ ...c, asked: null })) }
   expect(() => fromCapacity({ ...saved, report: nothing })).toThrow('nothing to rebuild')
@@ -37,9 +47,16 @@ it('rebuilds moments from both incidents, and agrees with the record about every
     const sealed = await load(name)
     for (const s of scenarios(sealed)) {
       const plan = fromMoment(sealed, s.id)
-      expect([s.id, `${pays(plan, 'then')}`, verdict(plan.prices.map(BigInt), BigInt(plan.amount), pays(plan, 'then'))]).toEqual([s.id, s.expected.unprotected, s.expected.code])
+      expect([s.id, `${pays(plan, 'then')}`, verdict(plan.prices.map(BigInt), BigInt(plan.amount), pays(plan, 'then'))]).toEqual([
+        s.id,
+        s.expected.unprotected,
+        s.expected.code,
+      ])
       // When the two prices disagree nothing is safe, not even a fair market.
-      expect([s.id, verdict(plan.prices.map(BigInt), BigInt(plan.amount), pays(plan, 'fair'))]).toEqual([s.id, s.expected.code === 13 ? 13 : 0])
+      expect([s.id, verdict(plan.prices.map(BigInt), BigInt(plan.amount), pays(plan, 'fair'))]).toEqual([
+        s.id,
+        s.expected.code === 13 ? 13 : 0,
+      ])
     }
     expect(() => fromMoment(sealed, 'tomorrow')).toThrow('there is no such moment')
   }
@@ -95,9 +112,20 @@ const keys = { admin: Keypair.random(), issuer: Keypair.random() }
 it('trades only what was approved, and nothing when nobody answers', async () => {
   const plan = testCase()
   const yes = pretend(plan)
-  const done = await runPlan(plan, { chain: yes.chain, manifest, keys, choose: async offers => ({ place: 'deep', atLeast: BigInt(offers.find(x => x.place === 'deep')!.atLeast!) }) })
+  const done = await runPlan(plan, {
+    chain: yes.chain,
+    manifest,
+    keys,
+    choose: async offers => ({ place: 'deep', atLeast: BigInt(offers.find(x => x.place === 'deep')!.atLeast!) }),
+  })
   expect([done.problem, done.state, yes.traded()]).toEqual([null, 'as expected', 1])
-  expect(done.plan).toMatchObject({ choice: { place: 'deep' }, offers: [{ place: 'small', code: 14, atLeast: null }, { place: 'deep', code: 0 }] })
+  expect(done.plan).toMatchObject({
+    choice: { place: 'deep' },
+    offers: [
+      { place: 'small', code: 14, atLeast: null },
+      { place: 'deep', code: 0 },
+    ],
+  })
 
   const no = pretend(plan)
   const left = await runPlan(plan, { chain: no.chain, manifest, keys, choose: async () => null })
@@ -113,7 +141,10 @@ it('gives the lab account enough for even the most lopsided market', async () =>
   const plan = fromMoment(await load('february'), 'empty-market')
   const net = pretend(plan)
   const paid: string[] = []
-  const chain = { ...net.chain, sendClassic: async (_: unknown, ops: unknown[]) => (paid.push(JSON.stringify(ops)), { hash: 'a'.repeat(64), value: null }) } as unknown as Chain
+  const chain = {
+    ...net.chain,
+    sendClassic: async (_: unknown, ops: unknown[]) => (paid.push(JSON.stringify(ops)), { hash: 'a'.repeat(64), value: null }),
+  } as unknown as Chain
   await runPlan(plan, { chain, manifest, keys, choose: async () => null })
   const needs = plan.places.reduce((sum, p) => sum + BigInt(p.holds[0]) + BigInt(p.holds[1]), 0n)
   expect(paid[0]).toContain(needs.toString())

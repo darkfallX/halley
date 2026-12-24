@@ -2,7 +2,22 @@ import { createHash, randomBytes } from 'node:crypto'
 import { formatUnits } from '@orbit/domain'
 import { type Manifest, REASONS_GUARD } from '@orbit/routes'
 import type { Arm, Check, Moment, Proof } from '@orbit/sdk'
-import { type Chain, Refused, type Settled, type Signed, address, bytes, call, i128, intent, list, struct, symbol, u32, u64 } from '@orbit/stellar'
+import {
+  type Chain,
+  Refused,
+  type Settled,
+  type Signed,
+  address,
+  bytes,
+  call,
+  i128,
+  intent,
+  list,
+  struct,
+  symbol,
+  u32,
+  u64,
+} from '@orbit/stellar'
 import { Address, Asset, Keypair, Operation, type xdr } from '@stellar/stellar-sdk'
 
 export const UNIT = 10_000_000n
@@ -10,7 +25,8 @@ export const units = (atoms: bigint) => formatUnits(atoms, 7).replace(/\.?0+$/, 
 export type Kind = 'lab-pool' | 'lab-feed' | 'lab-vault' | 'lab-bridge' | 'lab-shop' | 'orbit-registry' | 'orbit-consumer'
 export type Order = { owner: string; route: string; venue: string; amount: bigint; back?: boolean; atLeast?: bigint }
 
-export type BenchOptions = { /** What the lab account starts with, of each coin. */ float?: bigint;
+export type BenchOptions = {
+  /** What the lab account starts with, of each coin. */ float?: bigint
   chain: Chain
   /** Used only to publish rules, because the public lap uses the same account. Give it the lap's own connection, so the two take turns. */
   adminChain?: Chain
@@ -75,20 +91,31 @@ export class Bench {
 
   /** The account that owns this experiment's contracts. Nobody keeps its key. */
   hand() {
-    return (this.#hand ??= this.account('the lab account', { usd: this.#o.float ?? 5_000_000n * UNIT, eur: this.#o.float ?? 5_000_000n * UNIT }))
+    return (this.#hand ??= this.account('the lab account', {
+      usd: this.#o.float ?? 5_000_000n * UNIT,
+      eur: this.#o.float ?? 5_000_000n * UNIT,
+    }))
   }
 
   async account(name: string, holds: { usd?: bigint; eur?: bigint } = {}): Promise<Keypair> {
     const { issuer } = this.#o.keys
     const account = Keypair.random()
     await this.chain.fund(account.publicKey())
-    const assets = [[new Asset('ODUSD', this.manifest.issuer), holds.usd ?? 0n], [new Asset('ODEUR', this.manifest.issuer), holds.eur ?? 0n]] as const
+    const assets = [
+      [new Asset('ODUSD', this.manifest.issuer), holds.usd ?? 0n],
+      [new Asset('ODEUR', this.manifest.issuer), holds.eur ?? 0n],
+    ] as const
     // The issuer signs only when it pays. Stellar turns away a signature that nothing needs.
     const signers: [Keypair, ...Keypair[]] = assets.some(([, atoms]) => atoms) ? [account, issuer] : [account]
-    await this.chain.sendClassic(signers, assets.flatMap(([asset, atoms]) => [
-      Operation.changeTrust({ asset }),
-      ...(atoms ? [Operation.payment({ source: issuer.publicKey(), destination: account.publicKey(), asset, amount: units(atoms) })] : []),
-    ]))
+    await this.chain.sendClassic(
+      signers,
+      assets.flatMap(([asset, atoms]) => [
+        Operation.changeTrust({ asset }),
+        ...(atoms
+          ? [Operation.payment({ source: issuer.publicKey(), destination: account.publicKey(), asset, amount: units(atoms) })]
+          : []),
+      ]),
+    )
     this.say('lab', 'setup', `Opened ${name}, holding ${units(holds.usd ?? 0n)} ODUSD and ${units(holds.eur ?? 0n)} ODEUR`)
     return account
   }
@@ -97,7 +124,15 @@ export class Bench {
     if (this.made[name]) throw new Error(`there is already a "${name}"`)
     const hand = await this.hand()
     const salt = createHash('sha256').update(`${this.seed}/${name}`).digest()
-    const done = await this.chain.send(hand, Operation.createCustomContract({ address: Address.fromString(hand.publicKey()), wasmHash: Buffer.from(this.manifest.code[kind]!, 'hex'), salt, constructorArgs }))
+    const done = await this.chain.send(
+      hand,
+      Operation.createCustomContract({
+        address: Address.fromString(hand.publicKey()),
+        wasmHash: Buffer.from(this.manifest.code[kind]!, 'hex'),
+        salt,
+        constructorArgs,
+      }),
+    )
     this.made[name] = String(done.value)
     this.say('lab', 'setup', `Made ${name}`, done.hash)
     return this.made[name]
@@ -133,7 +168,10 @@ export class Bench {
       max_feed_age_secs: u64(60n),
       max_feed_gap_bps: u32(150),
     })
-    const done = await (this.#o.adminChain ?? this.chain).send(this.#o.keys.admin, call(this.manifest.policy, 'publish_policy', symbol(id), rule))
+    const done = await (this.#o.adminChain ?? this.chain).send(
+      this.#o.keys.admin,
+      call(this.manifest.policy, 'publish_policy', symbol(id), rule),
+    )
     this.say('lab', 'setup', `Published the rules: lose at most 3%, with two prices under 60 seconds old that agree within 1.5%`, done.hash)
     this.chain.notBefore(done.ledger)
     return id
@@ -190,7 +228,19 @@ export class Bench {
       this.chain.read(this.manifest.policy, 'active_policy', symbol(o.route)).then(found => (found as [number, unknown])[0]),
     ])
     const [token_in, token_out] = o.back ? [this.eur, this.usd] : [this.usd, this.eur]
-    return intent({ owner: o.owner, recipient: o.owner, route: o.route, revision, venue: o.venue, token_in, token_out, amount_in: o.amount, min_out: o.atLeast ?? 0n, nonce, expires_ledger: ledger + 20 })
+    return intent({
+      owner: o.owner,
+      recipient: o.owner,
+      route: o.route,
+      revision,
+      venue: o.venue,
+      token_in,
+      token_out,
+      amount_in: o.amount,
+      min_out: o.atLeast ?? 0n,
+      nonce,
+      expires_ledger: ledger + 20,
+    })
   }
 
   /** A trade straight with the exchange, protected the usual way: ask for its price, and accept up to 0.5% less. */
@@ -204,7 +254,10 @@ export class Bench {
   /** Runs one trade through the guard and checks what really arrived. */
   async guarded(arm: Arm, who: Keypair, o: Omit<Order, 'owner'>, expected: bigint, text: string) {
     const before = await this.holds(who.publicKey())
-    const done = await this.chain.send(who, call(this.manifest.guard, 'execute_exact_in', await this.order({ ...o, owner: who.publicKey() })))
+    const done = await this.chain.send(
+      who,
+      call(this.manifest.guard, 'execute_exact_in', await this.order({ ...o, owner: who.publicKey() })),
+    )
     const after = await this.holds(who.publicKey())
     const got = o.back ? after.usd - before.usd : after.eur - before.eur
     this.say(arm, 'act', `${text}: sent ${units(o.amount)}, received ${units(got)}`, done.hash)
@@ -218,13 +271,21 @@ export class Bench {
   }
   /** The same, when the answer may also be yes. That is code 0, and asking still moves nothing. */
   async answered(arm: Arm, who: Keypair, o: Omit<Order, 'owner'>, code: number, text: string) {
-    const state = async () => JSON.stringify([await this.holds(who.publicKey()), await this.reserves(o.venue)], (_, v) => (typeof v === 'bigint' ? `${v}` : v))
+    const state = async () =>
+      JSON.stringify([await this.holds(who.publicKey()), await this.reserves(o.venue)], (_, v) => (typeof v === 'bigint' ? `${v}` : v))
     const order = await this.order({ ...o, owner: who.publicKey() })
     const before = await state()
     const done = await this.chain.send(who, call(this.manifest.guard, 'check_and_record', order))
     const said = codeOf(done)
     this.say(arm, 'act', `${text}: ${said ? `refused with code ${said} (${REASONS[said] ?? 'unknown'})` : 'allowed'}`, done.hash)
-    this.check(arm, `${text}: ${code ? 'refused with code' : 'allowed (code 0)'}`, code, said, code ? 'recorded refusal' : 'settled', done.hash)
+    this.check(
+      arm,
+      `${text}: ${code ? 'refused with code' : 'allowed (code 0)'}`,
+      code,
+      said,
+      code ? 'recorded refusal' : 'settled',
+      done.hash,
+    )
     this.check(arm, `${text}: nothing moved`, before, await state(), 'read')
   }
 
@@ -258,7 +319,8 @@ export class Bench {
 
 export const plain = (value: unknown) => JSON.stringify(value, (_, v) => (typeof v === 'bigint' ? v.toString() : v))
 /** Zero means the guard said yes. */
-export const codeOf = (done: Pick<Settled, 'value'>) => (Array.isArray(done.value) && done.value[0] === 'Refused' ? Number(done.value[1]) : 0)
+export const codeOf = (done: Pick<Settled, 'value'>) =>
+  Array.isArray(done.value) && done.value[0] === 'Refused' ? Number(done.value[1]) : 0
 
 /** Every refusal an experiment can meet, in plain words. */
 export const REASONS: Record<number, string> = {
