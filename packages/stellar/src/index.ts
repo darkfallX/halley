@@ -376,7 +376,6 @@ function withRoom(estimate: SorobanDataBuilder) {
 /** The dollar can wait for a bad connection, so a lap outlasts one this long. At the start, a person is waiting. */
 const LONGEST_SILENCE_MS = 180_000
 const AT_THE_START_MS = 20_000
-const UNREADABLE_MS = 45_000
 
 /** We heard nothing we can use: no reply in time, no connection, a blank answer, or "too busy". */
 const heardNothing = (error: unknown) => {
@@ -396,10 +395,8 @@ async function retry<T>(work: () => Promise<T>, longest = LONGEST_SILENCE_MS): P
     } catch (error) {
       if (error instanceof Refused || error instanceof NoAnswer) throw error
       const silent = heardNothing(error)
-      // A reply that we cannot read may never get better, so it gets less time than no reply.
-      const patience = error instanceof TypeError ? Math.min(longest, UNREADABLE_MS) : longest
-      if (silent && Date.now() - began > patience)
-        throw new NoAnswer(`Stellar's test server gave no usable answer for ${patience / 1_000} seconds`)
+      if (silent && Date.now() - began > longest)
+        throw new NoAnswer(`Stellar's test server gave no usable answer for ${longest / 1_000} seconds`)
       if (!silent && tries >= 4) throw error
       await sleep(silent ? Math.min(2_000, 250 * 2 ** tries) : 400 * 2 ** tries)
     }
