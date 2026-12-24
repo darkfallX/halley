@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { connected, evidenceKey, guard, policy, registry, treasury } from '../../../../config/testnet/manifest.json'
+import type { Addresses } from '@orbit/sdk'
 import { halley, useLoad } from '../lib/api.ts'
 import { explorer, short } from '../lib/format.ts'
 import { Trouble, Tx, Waiting } from '../parts/States.tsx'
@@ -27,7 +27,7 @@ const ALERT = `await halley.subscribe('https://your.app/halley', 'mainnet')
 
 // Every message is signed. Check it before you trust it.
 const { message } = await readAlert(request.headers, body, KEY)`
-const CONTRACTS = [['The record of laps', registry], ['The rules', policy], ['The guard', guard], ['The treasury that refuses', treasury], ['An agent\'s spending limit', connected.agentLimit]] as const
+const contracts = (a: Addresses) => [['The record of laps', a.registry], ['The rules', a.policy], ['The guard', a.guard], ['The treasury that refuses', a.treasury], ['An agent\'s spending limit', a.connected?.agentLimit]].filter((c): c is [string, string] => !!c[1])
 
 type Spec = { paths: Record<string, Record<string, { summary?: string }>> }
 const spec = async () => {
@@ -40,6 +40,7 @@ export default function Build() {
   const lead = useRef<HTMLDivElement>(null)
   useSky({ route: 'calm', words: () => lead.current })
   const { data, error, again } = useLoad(spec)
+  const lab = useLoad(halley.addresses)
   return (
     <main className="page">
       <section className="lead">
@@ -54,7 +55,8 @@ export default function Build() {
           <h2>From a contract</h2>
           <p>This is what our own treasury does. When the dollar was stuck, it stopped opening trades by itself, and withdrawals kept working.</p>
           <Code text={CONTRACT} name="Rust" />
-          <ul className="ledger">{CONTRACTS.map(([name, id]) => <li key={id}><span>{name}</span><Tx href={explorer.contract(id)}>{short(id)}</Tx></li>)}</ul>
+          {lab.error && <Trouble again={lab.again}>{lab.error}</Trouble>}
+          {lab.data && <ul className="ledger">{contracts(lab.data).map(([name, id]) => <li key={id}><span>{name}</span><Tx href={explorer.contract(id)}>{short(id)}</Tx></li>)}</ul>}
           <p className="hint">All on Stellar's test network. The money here is test money, and nobody outside has audited this code.</p>
         </section>
         <section className="sheet" id="app">
@@ -64,7 +66,7 @@ export default function Build() {
           <h3>Hear about it</h3>
           <p>Give us an address, and we send it a word to repeat. After that it hears when something stops, and when it is over.</p>
           <Code text={ALERT} name="TypeScript" />
-          <p className="hint">Our public key: <span className="long">{evidenceKey}</span></p>
+          {lab.data && <p className="hint">Our public key: <span className="long">{lab.data.evidenceKey}</span></p>}
         </section>
         <section className="sheet">
           <h2>Everything it answers</h2>
