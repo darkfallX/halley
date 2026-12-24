@@ -1,0 +1,72 @@
+import type { RunRow, Store } from '@orbit/db'
+import { formatUnits } from '@orbit/domain'
+import { confirm } from '@orbit/mirror'
+import { FINISHED, type Mirror, type Observation, type Run, type Status } from '@orbit/sdk'
+
+export const PUBLIC_LAP = 'public-lap'
+type Settings = { store: Store; everyMinutes: number | null; readyAccounts: () => number; watchSeconds?: number | null }
+
+/** Is the dollar home, travelling or stopped? */
+export async function statusOf(o: Settings): Promise<Status> {
+  const { store } = o
+  const laps = await store.latestRuns(PUBLIC_LAP, 50)
+  const [newest] = laps
+  // A lap that failed on our side says nothing about the route, so it changes nothing here.
+  const verdict = laps.find(r => r.state === 'COMPLETED' || (r.report as Run['report'])?.stoppedAt?.fault === 'route')
+  const last = verdict ? await store.run(verdict.id) : null
+  const fresh = verdict && o.everyMinutes && Date.now() - verdict.created_at.getTime() < 2 * o.everyMinutes * 60_000
+  const travelling = !!newest && !FINISHED.includes(newest.state)
+  // Once stopped, it stays stopped until a lap gets home. A new attempt is not good news yet.
+  const dollar = fresh && verdict.state !== 'COMPLETED' ? 'stopped' : travelling ? 'travelling' : fresh ? 'home' : 'unknown'
+  return {
+    network: 'testnet',
+    dollar,
+    travelling,
+    lastLap: last && view(last, last.steps),
+    lastHome: laps.find(r => r.state === 'COMPLETED')?.created_at.toISOString() ?? null,
+    laps: laps.map(r => ({ id: r.id, state: r.state, at: r.created_at.toISOString() })),
+    everyMinutes: o.everyMinutes,
+    waiting: await store.runsWaiting(['R01']),
+    readyAccounts: o.readyAccounts(),
+  }
+}
+
+/** What would happen to a real dollar right now, by what the watcher last saw. */
+export async function mirrorOf(o: Settings): Promise<Mirror> {
+  const { store } = o
+  // Enough looks to see a change through. Older ones cannot affect the answer.
+  const seen = await store.observations<Observation>('mainnet', 10)
+  const { looks, since, events, gaps } = await store.watchSummary('mainnet')
+  const newest = seen[0]
+  const current = !!newest && !!o.watchSeconds && Date.now() - newest.observed_at.getTime() < Math.max(3 * o.watchSeconds, 60) * 1_000
+  const key = (l: { route: string; amount: string }) => `${l.route}/${l.amount}`
+  // A look that saw nothing has no laps, so the list of routes comes from the last look that did.
+  const known = seen.find(s => s.body.laps.length)?.body.laps ?? []
+  return {
+    latest: newest?.body ?? null,
+    digest: newest?.digest ?? null,
+    current,
+    routes: known.map(lap => {
+      const states = seen.toReversed().map(s => s.body.laps.find(l => key(l) === key(lap))?.state ?? 'unknown')
+      return { route: lap.route, name: lap.name, amount: lap.amount, now: current ? states.at(-1)! : 'stale', confirmed: current ? confirm(states) : 'unknown' }
+    }),
+    looks,
+    since: since?.toISOString() ?? null,
+    events: { saved: events, lastLedger: await store.nextLedger('mainnet'), gaps },
+  }
+}
+
+export function view(run: RunRow, steps: Run['steps']): Run {
+  return {
+    id: run.id,
+    route: run.route,
+    state: run.state,
+    amount: formatUnits(BigInt(run.params.atoms ?? '0'), 7),
+    public: run.actor === PUBLIC_LAP,
+    createdAt: run.created_at.toISOString(),
+    steps,
+    report: run.route === 'R01' ? (run.report as Run['report']) : null,
+    journey: run.route === 'R01' || run.route === 'R10' ? null : (run.report as Run['journey']),
+    orbit: run.route === 'R10' ? (run.report as Run['orbit']) : null,
+  }
+}

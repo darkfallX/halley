@@ -1,21 +1,23 @@
-import { randomBytes, randomUUID } from 'node:crypto'
+import { type KeyObject, randomBytes, randomUUID } from 'node:crypto'
 import swagger from '@fastify/swagger'
 import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify'
-import { Conflict, LimitReached, type RunRow, type Store } from '@orbit/db'
+import type { Allow } from '@orbit/alerts'
+import { Conflict, LimitReached, type Store } from '@orbit/db'
 import { formatUnits, parseUnits } from '@orbit/domain'
 import { CHANNEL_CODE, JOURNEYS, LOOK_ONCE, LOOK_ON_TAB, type Looks, type PaidReports, REPORT_PRICE, USDC, WAIT, infoOf as journeyInfo } from '@orbit/journeys'
 import { SCENARIOS, infoOf } from '@orbit/lab'
 import { LEGS } from '@orbit/full-orbit'
 import { evidenceRoutes } from './evidence.ts'
 import { planRoutes } from './plans.ts'
+import { mirrorOf, statusOf, view } from './status.ts'
+import { alertRoutes } from './alerts.ts'
 import { type Manifest, R01_STEPS } from '@orbit/routes'
 import { NAMES, type Name, type Replay, type Sealed, load, replay, scenarios } from '@orbit/history'
 import { type Question, NoAnswer } from '@orbit/market'
-import { confirm } from '@orbit/mirror'
 import { Refused } from '@orbit/stellar'
-import { type Crossing, type CapacityQuestion, type CapacityReport, type Experiment, FINISHED, type Mirror, type Observation, type Run, type RunEvent, type Status } from '@orbit/sdk'
+import { type Crossing, type CapacityQuestion, type CapacityReport, type Experiment, FINISHED, type RunEvent } from '@orbit/sdk'
 
-export const PUBLIC_LAP = 'public-lap'
+export { PUBLIC_LAP } from './status.ts'
 export type ServerOptions = {
   store: Store
   manifest: Manifest
@@ -29,12 +31,14 @@ export type ServerOptions = {
   measure?: (network: 'mainnet' | 'testnet', from: string, to: string, question: Question, maxLossBps?: number) => Promise<CapacityReport>
   /** What we sell to programs, for test money. */
   shop?: { looks: Looks; reports: PaidReports }
+  /** Lets people hear about it when something stops. `allow` is for trying it out on one computer. */
+  alerts?: { key: KeyObject; allow?: Allow }
   limits?: Partial<typeof LIMITS>
   /** Set only behind a proxy we control. Otherwise visitors could fake their address. */
   trustProxy?: boolean
 }
 export type Limits = typeof LIMITS
-const LIMITS = { lapsPerSession: 5, sessionMinutes: 60, sessionsPerHour: 20, waiting: 20, lapsPerDay: 2_000, journeysWaiting: 5, journeysPerDay: 150, plansWaiting: 8, plansPerDay: 300, orbitsWaiting: 3, orbitsPerDay: 40, approvalSeconds: 120, experimentsWaiting: 5, experimentsPerDay: 200, questionsPerHour: 60, purchasesPerHour: 300, freshAnswersPerHour: 40, answerSeconds: 60 }
+const LIMITS = { lapsPerSession: 5, sessionMinutes: 60, sessionsPerHour: 20, waiting: 20, lapsPerDay: 2_000, journeysWaiting: 5, journeysPerDay: 150, plansWaiting: 8, plansPerDay: 300, orbitsWaiting: 3, orbitsPerDay: 40, subscribersMost: 200, subscriptionsPerHour: 10, approvalSeconds: 120, experimentsWaiting: 5, experimentsPerDay: 200, questionsPerHour: 60, purchasesPerHour: 300, freshAnswersPerHour: 40, answerSeconds: 60 }
 const MAX_UNITS = 1_000n * 10_000_000n
 export const ID = { type: 'object', required: ['id'], properties: { id: { type: 'string', format: 'uuid' } } } as const
 
@@ -70,51 +74,8 @@ export async function buildServer(o: ServerOptions) {
 
   app.get('/v1/openapi.json', { schema: { hide: true } }, async () => app.swagger())
 
-  app.get('/v1/status', { schema: { summary: 'Is the dollar home, travelling or stopped?' } }, async (): Promise<Status> => {
-    const laps = await store.latestRuns(PUBLIC_LAP, 50)
-    const [newest] = laps
-    // A lap that failed on our side says nothing about the route, so it changes nothing here.
-    const verdict = laps.find(r => r.state === 'COMPLETED' || (r.report as Run['report'])?.stoppedAt?.fault === 'route')
-    const last = verdict ? await store.run(verdict.id) : null
-    const fresh = verdict && o.everyMinutes && Date.now() - verdict.created_at.getTime() < 2 * o.everyMinutes * 60_000
-    const travelling = !!newest && !FINISHED.includes(newest.state)
-    // Once stopped, it stays stopped until a lap gets home. A new attempt is not good news yet.
-    const dollar = fresh && verdict.state !== 'COMPLETED' ? 'stopped' : travelling ? 'travelling' : fresh ? 'home' : 'unknown'
-    return {
-      network: 'testnet',
-      dollar,
-      travelling,
-      lastLap: last && view(last, last.steps),
-      lastHome: laps.find(r => r.state === 'COMPLETED')?.created_at.toISOString() ?? null,
-      laps: laps.map(r => ({ id: r.id, state: r.state, at: r.created_at.toISOString() })),
-      everyMinutes: o.everyMinutes,
-      waiting: await store.runsWaiting(['R01']),
-      readyAccounts: o.readyAccounts(),
-    }
-  })
-
-  app.get('/v1/mirror', { schema: { summary: 'What would happen to a real dollar right now? Read-only: nothing is ever sent.' } }, async (): Promise<Mirror> => {
-    // Enough looks to see a change through. Older ones cannot affect the answer.
-    const seen = await store.observations<Observation>('mainnet', 10)
-    const { looks, since, events, gaps } = await store.watchSummary('mainnet')
-    const newest = seen[0]
-    const current = !!newest && !!o.watchSeconds && Date.now() - newest.observed_at.getTime() < Math.max(3 * o.watchSeconds, 60) * 1_000
-    const key = (l: { route: string; amount: string }) => `${l.route}/${l.amount}`
-    // A look that saw nothing has no laps, so the list of routes comes from the last look that did.
-    const known = seen.find(s => s.body.laps.length)?.body.laps ?? []
-    return {
-      latest: newest?.body ?? null,
-      digest: newest?.digest ?? null,
-      current,
-      routes: known.map(lap => {
-        const states = seen.toReversed().map(s => s.body.laps.find(l => key(l) === key(lap))?.state ?? 'unknown')
-        return { route: lap.route, name: lap.name, amount: lap.amount, now: current ? states.at(-1)! : 'stale', confirmed: current ? confirm(states) : 'unknown' }
-      }),
-      looks,
-      since: since?.toISOString() ?? null,
-      events: { saved: events, lastLedger: await store.nextLedger('mainnet'), gaps },
-    }
-  })
+  app.get('/v1/status', { schema: { summary: 'Is the dollar home, travelling or stopped?' } }, () => statusOf(o))
+  app.get('/v1/mirror', { schema: { summary: 'What would happen to a real dollar right now? Read-only: nothing is ever sent.' } }, () => mirrorOf(o))
 
   app.post<{ Body: CapacityQuestion }>(
     '/v1/capacity',
@@ -355,6 +316,7 @@ export async function buildServer(o: ServerOptions) {
     return (await store.experiment(request.params.id))?.bundle ?? refuse(reply, 404, 'NO_EVIDENCE', 'this experiment has no evidence yet')
   })
 
+  if (o.alerts) alertRoutes(app, { ...o.alerts, store, limits, refuse, sessionOf })
   evidenceRoutes(app, store, refuse)
   planRoutes(app, { store, limits, refuse, sessionOf, record, wake: o.wake })
 
@@ -416,19 +378,4 @@ export async function buildServer(o: ServerOptions) {
   })
 
   return app
-}
-
-function view(run: RunRow, steps: Run['steps']): Run {
-  return {
-    id: run.id,
-    route: run.route,
-    state: run.state,
-    amount: formatUnits(BigInt(run.params.atoms ?? '0'), 7),
-    public: run.actor === PUBLIC_LAP,
-    createdAt: run.created_at.toISOString(),
-    steps,
-    report: run.route === 'R01' ? (run.report as Run['report']) : null,
-    journey: run.route === 'R01' || run.route === 'R10' ? null : (run.report as Run['journey']),
-    orbit: run.route === 'R10' ? (run.report as Run['orbit']) : null,
-  }
 }
