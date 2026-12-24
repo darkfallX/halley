@@ -110,7 +110,8 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
   const last = () => route.stops.length - 1
   let u = clamp(controls.aim(), 0, last())
   let [push, far, rush, flip, pace, clock, gap, blocked, size] = [0, route.stops[Math.round(u)]!.far, 0, 0, 1, 0, 0, 0, 1]
-  let intro = calm || u > 0.02 || scrollY > 50 ? 1 : 0
+  // Only the front page opens with the coin flying in.
+  let intro = calm || name !== 'story' || u > 0.02 || scrollY > 50 ? 1 : 0
   let [before, slow, frames, running, fade] = [performance.now(), 0, 0, 0, 1]
   const [at, way, up, baseAt, baseWay, baseUp, stand, look, spot] = Array.from({ length: 9 }, () => new Vector3()) as [Vector3, Vector3, Vector3, Vector3, Vector3, Vector3, Vector3, Vector3, Vector3]
   const upFrom = (w: Vector3, into: Vector3) => into.set(-w.y, w.x, 0)
@@ -150,7 +151,7 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
     else {
       push += ((goal - u) * 16 - push * 7.4) * dt
       u = clamp(u + push * dt, 0, last())
-      intro = Math.min(1, intro + dt / 3.2)
+      intro = Math.min(1, intro + Math.min(0.25, took) / 3.2)
     }
     const near = (rate: number) => (calm ? 1 : 1 - Math.exp(-dt * rate))
     gap += ((controls.stopped ? 1 : 0) - gap) * near(4.3)
@@ -249,7 +250,8 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
 
     let cut = 0
     for (const [k, r] of rings.entries()) {
-      const shown = clamp(1.35 - Math.abs(u - r.stop) * 1.9)
+      // Where the coin is measured against the ring, the ring stays in view behind it.
+      const shown = route.facesRoad ? 1 : clamp(1.35 - Math.abs(u - r.stop) * 1.9)
       const bad = !!r.gate.bad && (controls.stopped || blocked > 0.5)
       if (r.gate.bad) {
         cut = gap
