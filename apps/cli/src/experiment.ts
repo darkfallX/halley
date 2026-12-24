@@ -6,7 +6,7 @@ import type { ExperimentReport, Halley } from '@orbit/sdk'
 /** Through the public API, like a visitor would. */
 export async function runExperiment(halley: Halley, asked: string | undefined) {
   const all = await halley.scenarios()
-  // The plan calls the first one by the name of its test case.
+  // The first one also answers to the name of its test case.
   const scenario = all.find(s => s.id === (asked === 'depth-v1' ? 'small-versus-large' : asked))
   if (!scenario) {
     if (asked) console.log(`There is no "${asked}".\n`)
