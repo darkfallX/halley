@@ -273,7 +273,11 @@ async function verify(file?: string) {
     () => 'found',
     (e: Error) => e.message,
   )
-  if (answer !== 'found' && !answer.endsWith('answered 404')) throw new Error(`we could not find out whether it was ever sent: ${answer}`)
+  if (answer !== 'found' && !answer.endsWith('answered 404')) {
+    console.error(`We cannot tell whether it was ever sent: ${answer}. Try again later.`)
+    process.exitCode = 3
+    return
+  }
   checks.push(['The real network has never seen this payment', answer !== 'found'])
   for (const [what, ok] of checks) console.log(`${ok ? 'ok    ' : 'WRONG '}  ${what}`)
   if (checks.some(([, ok]) => !ok)) process.exitCode = 1

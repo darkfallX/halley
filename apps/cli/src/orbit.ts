@@ -8,7 +8,7 @@ import { ReadOnlyNetwork, capacity, observe, type Watch } from '@orbit/mirror'
 import { labCapacity, recover, verifyLap } from '@orbit/routes'
 import { type CapacityPoint, type CapacityReport, Halley } from '@orbit/sdk'
 import { readManifest, signerOf } from '@orbit/setup'
-import { connect } from '@orbit/stellar'
+import { connect, isNoAnswer } from '@orbit/stellar'
 import { runExperiment, checkExperiment } from './experiment.ts'
 import { finishCrossings } from '@orbit/journeys'
 import { loadKeys } from '@orbit/keys'
@@ -55,7 +55,7 @@ const { positionals, values } = parseArgs({
 const manifest = await readManifest()
 
 if (positionals[0] === 'run') await run()
-else if (positionals[0] === 'verify' && values.bundle) await verify(values.bundle)
+else if (positionals[0] === 'verify' && values.bundle) await verify(values.bundle).catch(plainly)
 else if (positionals[0] === 'mirror') await mirror()
 else if (positionals[0] === 'mainnet') await realMoney(positionals[1], values).catch(plainly)
 else if (positionals[0] === 'capacity') await howMuch()
@@ -243,7 +243,9 @@ function show(r: CapacityReport, only?: string[]) {
 }
 
 /** A wrong option deserves a sentence, not a stack trace. */
+/** 1 means that something is wrong. 3 means that we could not find out, which is never the same thing. */
 function plainly(error: unknown) {
-  console.error(error instanceof Error ? error.message : error)
-  process.exitCode = 1
+  const why = error instanceof Error ? error.message : String(error)
+  console.error(isNoAnswer(error) ? `We cannot tell. ${why}. This says nothing about what you asked: try again later.` : why)
+  process.exitCode = isNoAnswer(error) ? 3 : 1
 }
