@@ -116,7 +116,7 @@ it('tells home, travelling, stopped and unknown apart', async () => {
 
 it('publishes its own description and hides nothing behind it', async () => {
   const paths = Object.keys((await app.inject('/v1/openapi.json')).json().paths)
-  expect(paths.sort()).toEqual(['/v1/capacity', '/v1/capacity/{id}', '/v1/comparisons', '/v1/crossings', '/v1/datasets', '/v1/datasets/{name}', '/v1/experiments', '/v1/experiments/{id}', '/v1/experiments/{id}/evidence', '/v1/journeys', '/v1/mirror', '/v1/paid', '/v1/paid/looks', '/v1/paid/looks/{channel}', '/v1/paid/reports', '/v1/paid/tabs/{channel}', '/v1/plans', '/v1/plans/{id}', '/v1/plans/{id}/approve', '/v1/plans/{id}/execute', '/v1/replays', '/v1/replays/{name}/fork', '/v1/runs', '/v1/runs/{id}', '/v1/runs/{id}/cancel', '/v1/runs/{id}/events', '/v1/runs/{id}/receipt', '/v1/scenarios', '/v1/sessions', '/v1/status'])
+  expect(paths.sort()).toEqual(['/v1/capacity', '/v1/capacity/{id}', '/v1/comparisons', '/v1/crossings', '/v1/datasets', '/v1/datasets/{name}', '/v1/evidence/{id}', '/v1/evidence/{id}/bundle', '/v1/experiments', '/v1/experiments/{id}', '/v1/experiments/{id}/evidence', '/v1/journeys', '/v1/mirror', '/v1/paid', '/v1/paid/looks', '/v1/paid/looks/{channel}', '/v1/paid/reports', '/v1/paid/tabs/{channel}', '/v1/plans', '/v1/plans/{id}', '/v1/plans/{id}/approve', '/v1/plans/{id}/execute', '/v1/replays', '/v1/replays/{name}/fork', '/v1/runs', '/v1/runs/{id}', '/v1/runs/{id}/cancel', '/v1/runs/{id}/events', '/v1/runs/{id}/receipt', '/v1/scenarios', '/v1/sessions', '/v1/status'])
   expect((await app.inject('/v1/runs/00000000-0000-4000-8000-000000000000/receipt')).statusCode).toBe(404)
   expect((await app.inject('/v1/runs/not-an-id')).statusCode).toBe(400)
 })

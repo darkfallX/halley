@@ -5,6 +5,8 @@ import { Conflict, LimitReached, type RunRow, type Store } from '@orbit/db'
 import { formatUnits, parseUnits } from '@orbit/domain'
 import { CHANNEL_CODE, JOURNEYS, LOOK_ONCE, LOOK_ON_TAB, type Looks, type PaidReports, REPORT_PRICE, USDC, WAIT, infoOf as journeyInfo } from '@orbit/journeys'
 import { SCENARIOS, infoOf } from '@orbit/lab'
+import { LEGS } from '@orbit/full-orbit'
+import { evidenceRoutes } from './evidence.ts'
 import { planRoutes } from './plans.ts'
 import { type Manifest, R01_STEPS } from '@orbit/routes'
 import { NAMES, type Name, type Replay, type Sealed, load, replay, scenarios } from '@orbit/history'
@@ -32,7 +34,7 @@ export type ServerOptions = {
   trustProxy?: boolean
 }
 export type Limits = typeof LIMITS
-const LIMITS = { lapsPerSession: 5, sessionMinutes: 60, sessionsPerHour: 20, waiting: 20, lapsPerDay: 2_000, journeysWaiting: 5, journeysPerDay: 150, plansWaiting: 8, plansPerDay: 300, approvalSeconds: 120, experimentsWaiting: 5, experimentsPerDay: 200, questionsPerHour: 60, purchasesPerHour: 300, freshAnswersPerHour: 40, answerSeconds: 60 }
+const LIMITS = { lapsPerSession: 5, sessionMinutes: 60, sessionsPerHour: 20, waiting: 20, lapsPerDay: 2_000, journeysWaiting: 5, journeysPerDay: 150, plansWaiting: 8, plansPerDay: 300, orbitsWaiting: 3, orbitsPerDay: 40, approvalSeconds: 120, experimentsWaiting: 5, experimentsPerDay: 200, questionsPerHour: 60, purchasesPerHour: 300, freshAnswersPerHour: 40, answerSeconds: 60 }
 const MAX_UNITS = 1_000n * 10_000_000n
 export const ID = { type: 'object', required: ['id'], properties: { id: { type: 'string', format: 'uuid' } } } as const
 
@@ -278,13 +280,13 @@ export async function buildServer(o: ServerOptions) {
     '/v1/runs',
     {
       schema: {
-        summary: 'Send a test dollar round, or through a real app. Repeating the same Idempotency-Key gives back the same lap.',
+        summary: 'Send a test dollar round (R01), through one real app (R02 to R09), or through all of them (R10). Repeating the same Idempotency-Key gives back the same lap.',
         headers: { type: 'object', required: ['idempotency-key'], properties: { 'idempotency-key': { type: 'string', minLength: 8, maxLength: 100 } } },
         body: {
           type: 'object',
           required: ['route'],
           additionalProperties: false,
-          properties: { route: { type: 'string', enum: ['R01', ...journeys] }, amount: { type: 'string', pattern: '^[0-9]{1,4}(\\.[0-9]{1,7})?$' } },
+          properties: { route: { type: 'string', enum: ['R01', ...journeys, 'R10'] }, amount: { type: 'string', pattern: '^[0-9]{1,4}(\\.[0-9]{1,7})?$' } },
         },
       },
     },
@@ -296,6 +298,11 @@ export async function buildServer(o: ServerOptions) {
         const made = await store.createRun(randomUUID(), { network: 'testnet', actor: session.id, idempotencyKey: request.headers['idempotency-key'] as string, route, params, steps }, session.id)
         o.wake()
         return reply.code(made.created ? 202 : 200).send(made)
+      }
+      if (route === 'R10') {
+        if (request.body.amount) return refuse(reply, 400, 'BAD_AMOUNT', 'a Full Orbit always starts with one dollar')
+        if ((await store.runsWaiting(['R10'])) >= limits.orbitsWaiting || (await store.runsToday(['R10'])) >= limits.orbitsPerDay) return refuse(reply, 503, 'BUSY', 'too many Full Orbits are waiting, please try again later')
+        return start({}, LEGS.map(l => l.id))
       }
       const journey = JOURNEYS.find(j => j.id === route)
       if (journey) {
@@ -348,6 +355,7 @@ export async function buildServer(o: ServerOptions) {
     return (await store.experiment(request.params.id))?.bundle ?? refuse(reply, 404, 'NO_EVIDENCE', 'this experiment has no evidence yet')
   })
 
+  evidenceRoutes(app, store, refuse)
   planRoutes(app, { store, limits, refuse, sessionOf, record, wake: o.wake })
 
   app.get<{ Params: { id: string } }>('/v1/runs/:id', { schema: { summary: 'Where one lap is now', params: ID } }, async (request, reply) => {
