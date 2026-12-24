@@ -52,7 +52,7 @@ export type ServerOptions = {
   trustProxy?: boolean
 }
 export type Limits = typeof LIMITS
-const LIMITS = { lapsPerSession: 5, sessionMinutes: 60, sessionsPerHour: 20, waiting: 20, lapsPerDay: 2_000, journeysWaiting: 5, journeysPerDay: 150, plansWaiting: 8, plansPerDay: 300, orbitsWaiting: 3, orbitsPerDay: 40, subscribersMost: 200, subscriptionsPerHour: 10, approvalSeconds: 120, experimentsWaiting: 5, experimentsPerDay: 200, questionsPerHour: 60, purchasesPerHour: 300, freshAnswersPerHour: 40, answerSeconds: 60, streams: 500, streamsPerVisitor: 20, /** How long visitors share one answer. */ statusMs: 1_000, mirrorMs: 5_000, routesMs: 10_000 }
+const LIMITS = { lapsPerSession: 5, sessionMinutes: 60, sessionsPerHour: 20, waiting: 20, lapsPerDay: 2_000, journeysWaiting: 5, journeysPerDay: 150, plansWaiting: 8, plansPerDay: 300, orbitsWaiting: 3, orbitsPerDay: 40, subscribersMost: 200, subscriptionsPerHour: 10, approvalSeconds: 120, experimentsWaiting: 5, experimentsPerDay: 200, questionsPerHour: 60, purchasesPerHour: 300, freshAnswersPerHour: 40, answerSeconds: 60, streams: 500, streamsPerVisitor: 50, /** How long visitors share one answer. */ statusMs: 1_000, mirrorMs: 5_000, routesMs: 10_000 }
 /** Browsers must not guess what a file is, and must not tell others which page a visitor came from. */
 const SAFE = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' }
 /** One household has a whole range of IPv6 addresses, so the range counts as one visitor. */
