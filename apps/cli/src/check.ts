@@ -321,7 +321,7 @@ const CLAIMS: [string, string[]][] = [
   ],
   [
     'A server that goes silent, blank or too busy for a while does not cost a lap, and is never blamed on the route',
-    ['asks again when a server takes the question', 'outlasts a server that says'],
+    ['asks again when a server takes the question', 'keeps asking through a long silence', 'outlasts a server that says'],
   ],
   [
     'A contract built from this source can be matched to the live one on any system, and one changed byte is found',
