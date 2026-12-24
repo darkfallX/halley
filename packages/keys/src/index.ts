@@ -4,7 +4,19 @@ import { Keypair } from '@stellar/stellar-sdk'
 
 const FOLDER = '.data'
 const FILE = `${FOLDER}/testnet-keys.json`
-export const ROLES = ['issuer', 'admin', 'feeder1', 'feeder2', 'reporter1', 'reporter2', 'reporter3', 'owner', 'sponsor', 'seller', 'traveller'] as const
+export const ROLES = [
+  'issuer',
+  'admin',
+  'feeder1',
+  'feeder2',
+  'reporter1',
+  'reporter2',
+  'reporter3',
+  'owner',
+  'sponsor',
+  'seller',
+  'traveller',
+] as const
 export type Role = (typeof ROLES)[number]
 
 /** The public half, written the way receipts carry it. */
