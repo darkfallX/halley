@@ -7,12 +7,13 @@ import { openStore, type Store } from '@orbit/db'
 import { Halley, type RunEvent, readAlert } from '@orbit/sdk'
 import { sendDue } from '@orbit/alerts'
 import { NoAnswer } from '@orbit/market'
-import { labCapacity } from '@orbit/routes'
+import { type Manifest, labCapacity } from '@orbit/routes'
 import { PUBLIC_LAP, buildServer } from '../src/server.ts'
 
 const evidence = generateKeyPairSync('ed25519')
 let store: Store
 let app: FastifyInstance
+let lab: Manifest | null = null
 let woken = 0
 let measured = 0
 const measure: NonNullable<Parameters<typeof buildServer>[0]['measure']> = async (network, from, to, question) => {
@@ -25,8 +26,8 @@ afterAll(() => store.close())
 beforeEach(async () => {
   await store.db.exec('truncate deliveries, seen_alerts, subscriptions, alerts, crossings, runs, steps, attempts, events, outbox, leases, sessions, observations, capacity_reports, experiments')
   woken = measured = 0
-  const manifest = JSON.parse(await readFile('config/testnet/manifest.json', 'utf8'))
-  app = await buildServer({ store, manifest, wake: () => woken++, readyAccounts: () => 0, everyMinutes: 5, watchSeconds: 60, measure, alerts: { key: evidence.privateKey, allow: { local: true } }, limits: { subscriptionsPerHour: 6, questionsPerHour: 12, freshAnswersPerHour: 3, lapsPerSession: 2, sessionsPerHour: 3, waiting: 3, experimentsWaiting: 2, plansWaiting: 2 } })
+  lab = JSON.parse(await readFile('config/testnet/manifest.json', 'utf8'))
+  app = await buildServer({ store, addresses: () => lab, settingUp: () => (lab ? null : { done: 3, of: 38, problem: null }), wake: () => woken++, readyAccounts: () => 0, everyMinutes: 5, watchSeconds: 60, measure, alerts: { key: evidence.privateKey, allow: { local: true } }, limits: { subscriptionsPerHour: 6, questionsPerHour: 12, freshAnswersPerHour: 3, lapsPerSession: 2, sessionsPerHour: 3, waiting: 3, experimentsWaiting: 2, plansWaiting: 2 } })
 })
 afterEach(() => app.close())
 
@@ -120,9 +121,20 @@ it('tells home, travelling, stopped and unknown apart', async () => {
   expect(await dollar()).toBe('unknown') // an old success is not good news
 })
 
+it('says so while a new copy is still making its own test pools', async () => {
+  expect((await app.inject('/v1/status')).json().settingUp).toBeNull()
+  expect((await app.inject('/v1/addresses')).json()).toEqual(lab)
+  lab = null
+  expect((await app.inject('/v1/status')).json().settingUp).toEqual({ done: 3, of: 38, problem: null })
+  expect((await app.inject('/v1/addresses')).statusCode).toBe(503)
+  const asked = await app.inject({ method: 'POST', url: '/v1/capacity', payload: { network: 'testnet', from: 'ODUSD', to: 'ODEUR' } })
+  expect([asked.statusCode, asked.json().code, measured]).toEqual([503, 'SETTING_UP', 0])
+  expect((await start(await session(), 'early-key-1')).statusCode).toBe(202) // it waits its turn
+})
+
 it('publishes its own description and hides nothing behind it', async () => {
   const paths = Object.keys((await app.inject('/v1/openapi.json')).json().paths)
-  expect(paths.sort()).toEqual(['/v1/capacity', '/v1/capacity/{id}', '/v1/comparisons', '/v1/crossings', '/v1/datasets', '/v1/datasets/{name}', '/v1/evidence', '/v1/evidence/{id}', '/v1/evidence/{id}/bundle', '/v1/experiments', '/v1/experiments/{id}', '/v1/experiments/{id}/evidence', '/v1/incidents', '/v1/journeys', '/v1/mirror', '/v1/paid', '/v1/paid/looks', '/v1/paid/looks/{channel}', '/v1/paid/reports', '/v1/paid/tabs/{channel}', '/v1/plans', '/v1/plans/{id}', '/v1/plans/{id}/approve', '/v1/plans/{id}/execute', '/v1/replays', '/v1/replays/{name}/fork', '/v1/routes', '/v1/runs', '/v1/runs/{id}', '/v1/runs/{id}/cancel', '/v1/runs/{id}/events', '/v1/runs/{id}/receipt', '/v1/scenarios', '/v1/sessions', '/v1/status', '/v1/subscriptions', '/v1/subscriptions/{id}', '/v1/subscriptions/{id}/seen'])
+  expect(paths.sort()).toEqual(['/v1/addresses', '/v1/capacity', '/v1/capacity/{id}', '/v1/comparisons', '/v1/crossings', '/v1/datasets', '/v1/datasets/{name}', '/v1/evidence', '/v1/evidence/{id}', '/v1/evidence/{id}/bundle', '/v1/experiments', '/v1/experiments/{id}', '/v1/experiments/{id}/evidence', '/v1/incidents', '/v1/journeys', '/v1/mirror', '/v1/paid', '/v1/paid/looks', '/v1/paid/looks/{channel}', '/v1/paid/reports', '/v1/paid/tabs/{channel}', '/v1/plans', '/v1/plans/{id}', '/v1/plans/{id}/approve', '/v1/plans/{id}/execute', '/v1/replays', '/v1/replays/{name}/fork', '/v1/routes', '/v1/runs', '/v1/runs/{id}', '/v1/runs/{id}/cancel', '/v1/runs/{id}/events', '/v1/runs/{id}/receipt', '/v1/scenarios', '/v1/sessions', '/v1/status', '/v1/subscriptions', '/v1/subscriptions/{id}', '/v1/subscriptions/{id}/seen'])
   expect((await app.inject('/v1/runs/00000000-0000-4000-8000-000000000000/receipt')).statusCode).toBe(404)
   expect((await app.inject('/v1/runs/not-an-id')).statusCode).toBe(400)
 })

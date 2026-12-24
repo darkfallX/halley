@@ -67,7 +67,7 @@ it('sends one dollar through four trips, runs the rest beside it, and signs the 
   expect(await reported(run)).toMatchObject({ state: 'COMPLETED', counts: { eligible: 12, attempted: 12, completed: 12 }, dollar: { ended: '9999996', stoppedAt: null }, health: { good: true } })
   expect((await store.run(run.id))!.steps.every(s => s.state === 'CHECKED')).toBe(true)
 
-  const app = await buildServer({ store, manifest, wake: () => {}, readyAccounts: () => 0, everyMinutes: null })
+  const app = await buildServer({ store, addresses: () => manifest, wake: () => {}, readyAccounts: () => 0, everyMinutes: null })
   const about = (await app.inject(`/v1/evidence/${run.id}`)).json()
   expect([about.name, about.state, about.parts.length, about.parts.every((p: { signed: string }) => p.signed)]).toEqual(['R10', 'COMPLETED', 12, true])
   const files = (await app.inject(`/v1/evidence/${run.id}/bundle`)).json()

@@ -1,9 +1,11 @@
-import { mkdir, readFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { openStore } from '@orbit/db'
-import { loadKeys } from '@orbit/keys'
+import { loadKeys, publicKeyOf } from '@orbit/keys'
 import { type Kit, Looks, PaidReports } from '@orbit/journeys'
 import { type KnownCoin, ReadOnlyNetwork, type Watch, capacity } from '@orbit/mirror'
 import { type Manifest, labCapacity } from '@orbit/routes'
+import type { Status } from '@orbit/sdk'
+import { OWN, STEPS, isOurs, readManifest, setUp } from '@orbit/setup'
 import { TESTNET, connect, patient } from '@orbit/stellar'
 import { Alerter } from './alerts.ts'
 import { Engine } from './engine.ts'
@@ -25,7 +27,6 @@ const network = new ReadOnlyNetwork(watch, fetch)
 // Asking Stellar's servers twice is harmless: a signed transaction only ever runs once.
 globalThis.fetch = patient(fetch, { harmless: [TESTNET.rpc, TESTNET.backupRpc].map(url => new URL(url).host) })
 
-const manifest: Manifest = JSON.parse(await readFile('config/testnet/manifest.json', 'utf8'))
 await mkdir('.data', { recursive: true })
 const [keys, chain, store] = [await loadKeys(), await connect(), await openStore('.data/db')]
 // Trips and experiments ask another provider, so that they can never slow the public lap down.
@@ -34,17 +35,22 @@ const { coins } = JSON.parse(await readFile('config/mainnet/coins.json', 'utf8')
 const port = number('PORT', 8787)
 const looks = new Looks({ store, chain: labChain, seller: keys.seller, newest: async () => (await store.observations<object>('mainnet', 1))[0] ?? null })
 const reports = new PaidReports({ store, chain: labChain, payTo: keys.seller.publicKey(), key: keys.evidence })
-const kit: Kit = { shop: `http://127.0.0.1:${port}`, seller: keys.seller, looks, reports, evidenceKey: manifest.evidenceKey, feeders: [keys.feeder1, keys.feeder2], sponsor: keys.sponsor, traveller: keys.traveller, arcKey: keys.arc, real: new ReadOnlyNetwork(watch, fetch), coins }
-const engine = new Engine({ store, chain, labChain, manifest, keys, everyMinutes, kit, readyTarget: number('READY_ACCOUNTS', 3) })
+const kit: Kit = { shop: `http://127.0.0.1:${port}`, seller: keys.seller, looks, reports, evidenceKey: publicKeyOf(keys.evidence), feeders: [keys.feeder1, keys.feeder2], sponsor: keys.sponsor, traveller: keys.traveller, arcKey: keys.arc, real: new ReadOnlyNetwork(watch, fetch), coins }
+const readyTarget = number('READY_ACCOUNTS', 3)
+const written = await readManifest()
+let manifest: Manifest | null = isOurs(written, keys) ? written : null
+let engine: Engine | null = null
+let settingUp: Status['settingUp'] = null
 // Only for hearing alerts on this same computer. Never set it on a public server.
 const alerts = { key: keys.evidence, allow: { local: process.env.LOCAL_ALERTS === '1' } }
 const app = await buildServer({
   measure: async (where, from, to, question, maxLossBps) => {
     if (where === 'mainnet') return capacity(network, from, to, question, maxLossBps)
+    if (!engine || !manifest) throw new Error('asked before the test pools were ready')
     await engine.wakeFeeds()
     return labCapacity(from, to, question, { live: { chain, manifest }, maxLossBps })
   },
-  alerts, shop: { looks, reports }, store, manifest, wake: engine.wake, readyAccounts: () => engine.readyAccounts, everyMinutes, watchSeconds, trustProxy: process.env.TRUST_PROXY === '1',
+  alerts, shop: { looks, reports }, store, addresses: () => (engine ? manifest : null), settingUp: () => settingUp, wake: () => engine?.wake(), readyAccounts: () => engine?.readyAccounts ?? 0, everyMinutes, watchSeconds, trustProxy: process.env.TRUST_PROXY === '1',
   site: 'apps/web/dist', evidence: 'evidence',
 })
 
@@ -52,16 +58,39 @@ await app.listen({ port, host: process.env.HOST ?? '127.0.0.1' })
 console.log(`Halley is listening on ${app.listeningOrigin}. Laps run on the test network. The real network is only watched.`)
 const watcher = watchSeconds ? new Watcher(store, network, watchSeconds) : null
 watcher?.start()
-await engine.start()
-const alerter = new Alerter({ store, ...alerts, everyMinutes, watchSeconds, readyAccounts: () => engine.readyAccounts })
+const alerter = new Alerter({ store, ...alerts, everyMinutes, watchSeconds, readyAccounts: () => engine?.readyAccounts ?? 0 })
 alerter.start()
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, async () => {
     console.log('Finishing the laps in progress, then stopping.')
     await app.close()
-    await Promise.all([engine.stop(), watcher?.stop(), alerter.stop()])
+    await Promise.all([engine?.stop(), watcher?.stop(), alerter.stop()])
     await store.close()
     process.exit(0)
   })
 }
+
+// The keys that made the committed addresses are not in the code. A new copy makes its own, and visitors can look round meanwhile.
+let done = 0
+let problem: string | null = null
+while (!manifest) {
+  settingUp = { done, of: STEPS, problem }
+  try {
+    const made = await setUp({ chain, keys, stored: written.code, onStep: (name, _result, count) => {
+      done = Math.max(done, count)
+      settingUp = { done, of: STEPS, problem: null }
+      console.log(`setting up ${count}/${STEPS}: ${name}`)
+    } })
+    await writeFile(OWN, JSON.stringify(made, null, 2) + '\n')
+    manifest = made
+  } catch (error) {
+    console.error('setting up:', (error as Error).message)
+    problem = 'the test network did not answer as it should'
+    settingUp = { done, of: STEPS, problem }
+    await new Promise(wait => setTimeout(wait, 15_000))
+  }
+}
+settingUp = null
+engine = new Engine({ store, chain, labChain, manifest, keys, everyMinutes, kit, readyTarget })
+await engine.start()

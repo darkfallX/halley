@@ -17,12 +17,14 @@ import { type Manifest, R01_STEPS } from '@orbit/routes'
 import { NAMES, type Name, type Replay, type Sealed, load, replay, scenarios } from '@orbit/history'
 import { type Question, NoAnswer } from '@orbit/market'
 import { Refused } from '@orbit/stellar'
-import { type Crossing, type CapacityQuestion, type CapacityReport, type Experiment, FINISHED, type RouteHistory, type RunEvent } from '@orbit/sdk'
+import { type Crossing, type CapacityQuestion, type CapacityReport, type Experiment, FINISHED, type RouteHistory, type RunEvent, type Status } from '@orbit/sdk'
 
 export { PUBLIC_LAP } from './status.ts'
 export type ServerOptions = {
   store: Store
-  manifest: Manifest
+  /** Null while a new copy is still making its own test pools. */
+  addresses: () => Manifest | null
+  settingUp?: () => Status['settingUp']
   /** Called when there is a new lap or experiment to run. */
   wake: () => void
   readyAccounts: () => number
@@ -85,6 +87,9 @@ export async function buildServer(o: ServerOptions) {
   app.get('/v1/openapi.json', { schema: { hide: true } }, async () => app.swagger())
 
   app.get('/v1/status', { schema: { summary: 'Is the dollar home, travelling or stopped?' } }, () => statusOf(o))
+  app.get('/v1/addresses', { schema: { summary: 'The contracts this copy uses on the test network, and the key it signs receipts with' } }, (_request, reply) => {
+    return o.addresses() ?? refuse(reply, 503, 'SETTING_UP', 'this copy is still making its own test pools')
+  })
   app.get('/v1/mirror', { schema: { summary: 'What would happen to a real dollar right now? Read-only: nothing is ever sent.' } }, () => mirrorOf(o))
 
   app.post<{ Body: CapacityQuestion }>(
@@ -120,6 +125,7 @@ export async function buildServer(o: ServerOptions) {
         return refuse(reply, 400, 'BAD_AMOUNT', 'that is not an amount we can use')
       }
       if (question.atLeast && !question.amount) return refuse(reply, 400, 'BAD_AMOUNT', 'a minimum needs an amount to go with it')
+      if (network === 'testnet' && !o.addresses()) return refuse(reply, 503, 'SETTING_UP', 'this copy is still making its own test pools. Try again in a minute')
       const key = JSON.stringify([network, from, to, maxLossBps ?? null, amounts.amount ?? null, amounts.receive ?? null, amounts.atLeast ?? null])
       const recent = await store.recentCapacity<CapacityReport>(key, limits.answerSeconds)
       if (recent) return { id: recent.id, digest: recent.digest, report: recent.body }
