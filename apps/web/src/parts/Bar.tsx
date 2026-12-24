@@ -20,6 +20,7 @@ export function words({ data, error }: Loaded<Status>, now: number): { tone: 'go
   if (error) return { tone: 'grey', text: 'Signal lost' }
   if (!data) return { tone: 'grey', text: 'Looking' }
   if (data.settingUp) return { tone: 'grey', text: `Setting up, ${data.settingUp.done}/${data.settingUp.of}` }
+  if (data.onHold) return { tone: 'grey', text: 'On hold' }
   if (data.dollar === 'stopped') return { tone: 'red', text: `Stopped at ${data.lastLap?.report?.stoppedAt?.venueName ?? 'a pool'}` }
   if (data.dollar === 'travelling') return { tone: 'gold', text: 'Flying now' }
   if (data.dollar === 'home') return { tone: 'gold', text: data.lastHome ? `Home, ${ago(data.lastHome, now)}` : 'Home' }

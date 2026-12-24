@@ -275,12 +275,13 @@ function PublicDollar() {
       <p>One dollar goes round by itself, all day. Nobody presses anything.</p>
       {error && <Trouble again={again}>{data ? 'We lost touch, so this may be old. ' : ''}{error}</Trouble>}
       {!data && !error && <Waiting>Asking where it is</Waiting>}
+      {data?.onHold && <Trouble>Laps are on hold, because money did not add up: {data.onHold.why}. None leaves until a person has looked.</Trouble>}
       {data && (
         <>
           <dl className="facts">
             <Fact name="Last came home">{data.lastHome ? ago(data.lastHome, now) : 'Not yet'}</Fact>
             <Fact name="Came home as">{last ? coins(last.returned) : 'Not known'}</Fact>
-            <Fact name="Next lap">{data.travelling ? 'Flying now' : data.settingUp ? 'After setting up' : next === null ? 'Not planned' : next > 0 ? `in ${howLong(next)}` : 'any moment now'}</Fact>
+            <Fact name="Next lap">{data.travelling ? 'Flying now' : data.onHold ? 'On hold' : data.settingUp ? 'After setting up' : next === null ? 'Not planned' : next > 0 ? `in ${howLong(next)}` : 'any moment now'}</Fact>
             <Fact name="Waiting to fly">{data.waiting}</Fact>
           </dl>
           {data.laps.length === 0 ? <p>No laps here yet. The first one starts by itself.</p> : (
