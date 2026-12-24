@@ -42,14 +42,16 @@ const pretend: typeof fetch = async (input, init) => {
   const body = init?.body ? JSON.parse(String(init.body)) : null
   requests.push({ url: url.href, method: init?.method ?? 'GET', question: body?.method })
   expect(init?.redirect).toBe('error')
-  const reply = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { date: new Date(NOW).toUTCString() } })
+  const reply = (value: unknown, status = 200) =>
+    new Response(JSON.stringify(value), { status, headers: { date: new Date(NOW).toUTCString() } })
   const rpc = world.rpc[url.href.replace(/\/$/, '')]
   if (rpc) {
     if (!rpc.up) throw new Error('connection refused')
     world.mostAtOnce = Math.max(world.mostAtOnce, ++world.atOnce)
     await new Promise(done => setTimeout(done, 0))
     world.atOnce--
-    if (body.method === 'simulateTransaction' && world.turnAway-- > 0) return reply({ jsonrpc: '2.0', id: 1, error: { message: 'preflight queue full; retry later' } })
+    if (body.method === 'simulateTransaction' && world.turnAway-- > 0)
+      return reply({ jsonrpc: '2.0', id: 1, error: { message: 'preflight queue full; retry later' } })
     const result = await answer(body.method, body.params, rpc)
     return reply({ jsonrpc: '2.0', id: 1, result })
   }
@@ -65,26 +67,52 @@ const pretend: typeof fetch = async (input, init) => {
   if (url.host === 'api.exchange.coinbase.com') return reply({}, 503)
   if (!world.horizon.up) return reply({}, 503)
   if (url.pathname === '/') return reply({ network_passphrase: watch.passphrase, history_latest_ledger: world.horizon.ledger })
-  if (url.pathname.startsWith('/accounts/')) return reply({ flags: { auth_required: false, auth_revocable: true, auth_immutable: false, auth_clawback_enabled: false } })
-  const [from, to] = [url.searchParams.get('source_asset_code') ?? 'XLM', url.searchParams.get('destination_assets')!.split(':')[0]!.replace('native', 'XLM')]
+  if (url.pathname.startsWith('/accounts/'))
+    return reply({ flags: { auth_required: false, auth_revocable: true, auth_immutable: false, auth_clawback_enabled: false } })
+  const [from, to] = [
+    url.searchParams.get('source_asset_code') ?? 'XLM',
+    url.searchParams.get('destination_assets')!.split(':')[0]!.replace('native', 'XLM'),
+  ]
   const rate = world.dex[`${from}>${to}`]
   const out = to === 'XLM' ? {} : { destination_asset_code: to, destination_asset_issuer: watch.assets[to as 'USDC'].issuer }
   const path = (world.dexPath[`${from}>${to}`] ?? []).map(c => ({ asset_code: c, asset_issuer: watch.assets[c as 'USDC'].issuer }))
-  return reply({ _embedded: { records: rate && Number(url.searchParams.get('source_amount')) <= world.dexDepth ? [{ source_amount: url.searchParams.get('source_amount'), destination_amount: (Number(url.searchParams.get('source_amount')) * rate).toFixed(7), path, ...out }] : [] } })
+  return reply({
+    _embedded: {
+      records:
+        rate && Number(url.searchParams.get('source_amount')) <= world.dexDepth
+          ? [
+              {
+                source_amount: url.searchParams.get('source_amount'),
+                destination_amount: (Number(url.searchParams.get('source_amount')) * rate).toFixed(7),
+                path,
+                ...out,
+              },
+            ]
+          : [],
+    },
+  })
 }
 
 async function answer(question: string, params: any, rpc: { age: number; passphrase: string }) {
   if (question === 'getNetwork') return { passphrase: rpc.passphrase }
   if (question === 'getHealth') return { latestLedger: world.ledger, oldestLedger: 100, latestLedgerCloseTime: String(now - rpc.age) }
   if (question === 'getLedgerEntries') {
-    return { entries: params.keys.map((key: string) => {
-      const contract = Address.fromScAddress((xdr.LedgerKey.fromXDR(key, 'base64') as any).contractData.contract).toString()
-      const known = Object.values(watch.contracts).find(c => c.id === contract)!
-      const executable = xdr.ContractExecutable.fromXDR('00000000' + (world.code[contract] ?? known.code), 'hex')
-      const val = xdr.ScVal.scvContractInstance(new xdr.ScContractInstance({ executable, storage: null }))
-      const data = new xdr.ContractDataEntry({ ext: xdr.ExtensionPoint.fromXDR('00000000', 'hex'), contract: new Address(contract).toScAddress(), key: xdr.ScVal.scvLedgerKeyContractInstance(), durability: xdr.ContractDataDurability.persistent, val } as any)
-      return { key, xdr: xdr.LedgerEntryData.contractData(data).toXDR('base64') }
-    }) }
+    return {
+      entries: params.keys.map((key: string) => {
+        const contract = Address.fromScAddress((xdr.LedgerKey.fromXDR(key, 'base64') as any).contractData.contract).toString()
+        const known = Object.values(watch.contracts).find(c => c.id === contract)!
+        const executable = xdr.ContractExecutable.fromXDR('00000000' + (world.code[contract] ?? known.code), 'hex')
+        const val = xdr.ScVal.scvContractInstance(new xdr.ScContractInstance({ executable, storage: null }))
+        const data = new xdr.ContractDataEntry({
+          ext: xdr.ExtensionPoint.fromXDR('00000000', 'hex'),
+          contract: new Address(contract).toScAddress(),
+          key: xdr.ScVal.scvLedgerKeyContractInstance(),
+          durability: xdr.ContractDataDurability.persistent,
+          val,
+        } as any)
+        return { key, xdr: xdr.LedgerEntryData.contractData(data).toXDR('base64') }
+      }),
+    }
   }
   const tx = TransactionBuilder.fromXDR(params.transaction, watch.passphrase) as any
   expect(tx.signatures).toHaveLength(0)
@@ -103,7 +131,8 @@ async function answer(question: string, params: any, rpc: { age: number; passphr
     }
     if (method === 'router_get_amounts_out') return [args[0], BigInt(Math.floor(Number(args[0]) * world.soroswap))]
     if (method === 'get_config') return { status: world.blend.status }
-    if (method === 'get_reserve') return { config: { enabled: true, supply_cap: 10n ** 16n }, data: { b_rate: 1_163_397_152_398n, b_supply: 10n ** 13n } }
+    if (method === 'get_reserve')
+      return { config: { enabled: true, supply_cap: 10n ** 16n }, data: { b_rate: 1_163_397_152_398n, b_supply: 10n ** 13n } }
     if (method === 'balance') return world.blend.cash
     return null
   })()
@@ -116,7 +145,12 @@ function native(v: any): xdr.ScVal {
   if (Array.isArray(v)) return xdr.ScVal.scvVec(v.map(native))
   if (typeof v === 'bigint') return nativeToScVal(v, { type: 'i128' })
   if (typeof v === 'number') return xdr.ScVal.scvU32(v)
-  if (typeof v === 'object') return xdr.ScVal.scvMap(Object.keys(v).sort().map(k => new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(k), val: native(v[k]) })))
+  if (typeof v === 'object')
+    return xdr.ScVal.scvMap(
+      Object.keys(v)
+        .sort()
+        .map(k => new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(k), val: native(v[k]) })),
+    )
   return nativeToScVal(v)
 }
 
@@ -137,7 +171,10 @@ it('sees a healthy network, and shows which sources it used', async () => {
   expect(seen.prices.EURC!.used.map(u => u.source).sort()).toEqual(['Kraken', 'RedStone', 'Reflector'])
   expect(seen.prices.EURC!.rejected.map(r => r.source)).toEqual(['Chainlink'])
   expect(seen.changedCode).toEqual([])
-  expect(seen.issuers).toEqual({ USDC: { mustApproveHolders: false, canFreeze: true, canTakeBack: false }, EURC: { mustApproveHolders: false, canFreeze: true, canTakeBack: false } })
+  expect(seen.issuers).toEqual({
+    USDC: { mustApproveHolders: false, canFreeze: true, canTakeBack: false },
+    EURC: { mustApproveHolders: false, canFreeze: true, canTakeBack: false },
+  })
   expect(seen.inputs.length).toBeGreaterThan(20)
 })
 
@@ -147,25 +184,41 @@ it('asks only read-only questions, with nothing signed', async () => {
   await observe(network(), undefined, NOW)
   await follow(network(), { url: watch.rpc[0]!, ledger: 1_000, ledgerAge: 1, oldest: 100 }, 990).catch(() => {})
   for (const r of requests) {
-    if (r.method === 'POST') expect(['getHealth', 'getNetwork', 'getLedgerEntries', 'simulateTransaction', 'getEvents']).toContain(r.question)
+    if (r.method === 'POST')
+      expect(['getHealth', 'getNetwork', 'getLedgerEntries', 'simulateTransaction', 'getEvents']).toContain(r.question)
     else expect(r.method).toBe('GET')
   }
 })
 
 it('refuses to send even a perfectly good signed transaction', async () => {
   const net = network()
-  for (const question of ['sendTransaction', 'SENDTRANSACTION', 'constructor', '__proto__']) await expect(net.ask(watch.rpc[0]!, question as never, { transaction: 'AAAA' })).rejects.toThrow('not a read-only question')
+  for (const question of ['sendTransaction', 'SENDTRANSACTION', 'constructor', '__proto__'])
+    await expect(net.ask(watch.rpc[0]!, question as never, { transaction: 'AAAA' })).rejects.toThrow('not a read-only question')
   await expect(net.ask('https://evil.example', 'getHealth')).rejects.toThrow('not an approved provider')
-  for (const url of ['https://evil.example/', 'http://horizon.stellar.org/', 'https://horizon.stellar.org.evil.example/', 'https://friendbot.stellar.org/']) expect(() => net.get(url)).toThrow('not an approved source')
+  for (const url of [
+    'https://evil.example/',
+    'http://horizon.stellar.org/',
+    'https://horizon.stellar.org.evil.example/',
+    'https://friendbot.stellar.org/',
+  ])
+    expect(() => net.get(url)).toThrow('not an approved source')
   expect(requests).toEqual([])
 })
 
 it('has no way to sign: the package never loads keys, wallets or the sending code', async () => {
-  const source = async (name: string) => (await Promise.all((await readdir(`packages/${name}/src`)).map(f => readFile(`packages/${name}/src/${f}`, 'utf8')))).join('\n')
+  const source = async (name: string) =>
+    (await Promise.all((await readdir(`packages/${name}/src`)).map(f => readFile(`packages/${name}/src/${f}`, 'utf8')))).join('\n')
   const [text, market] = [await source('mirror'), await source('market')]
   expect([...new Set([...market.matchAll(/from '([^.'][^']*)'/g)].map(m => m[1]))].sort()).toEqual(['@orbit/domain', '@orbit/sdk'])
-  expect([...new Set([...text.matchAll(/from '([^.'][^']*)'/g)].map(m => m[1]))].sort()).toEqual(['@orbit/domain', '@orbit/market', '@orbit/sdk', '@stellar/stellar-sdk'])
-  const used = [...text.matchAll(/import (?:type )?\{([^}]*)\} from '@stellar\/stellar-sdk'/g)].flatMap(m => m[1]!.split(',').map(s => s.trim()))
+  expect([...new Set([...text.matchAll(/from '([^.'][^']*)'/g)].map(m => m[1]))].sort()).toEqual([
+    '@orbit/domain',
+    '@orbit/market',
+    '@orbit/sdk',
+    '@stellar/stellar-sdk',
+  ])
+  const used = [...text.matchAll(/import (?:type )?\{([^}]*)\} from '@stellar\/stellar-sdk'/g)].flatMap(m =>
+    m[1]!.split(',').map(s => s.trim()),
+  )
   expect([...new Set(used)].sort()).toEqual(['Account', 'Address', 'Contract', 'StrKey', 'TransactionBuilder', 'scValToNative', 'xdr'])
   expect(text).not.toMatch(/\.sign\(|import\(|require\(/)
   const { dependencies } = JSON.parse(await readFile('packages/mirror/package.json', 'utf8'))
@@ -261,7 +314,11 @@ it('says so when a contract starts running different code', async () => {
 // --- Our own trouble ---
 
 it('switches to a backup when a provider is down, behind, or on the wrong network', async () => {
-  const [a, b, c] = watch.rpc.map(u => world.rpc[u]!) as [typeof world.rpc[string] & {}, typeof world.rpc[string] & {}, typeof world.rpc[string] & {}]
+  const [a, b, c] = watch.rpc.map(u => world.rpc[u]!) as [
+    (typeof world.rpc)[string] & {},
+    (typeof world.rpc)[string] & {},
+    (typeof world.rpc)[string] & {},
+  ]
   a.up = false
   b.age = 600
   const { seen } = await look()

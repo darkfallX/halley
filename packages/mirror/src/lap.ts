@@ -10,7 +10,8 @@ const address = (a: string) => new Address(a).toScVal()
 export const i128 = (n: bigint) => xdr.ScVal.scvI128(new xdr.Int128Parts({ hi: n >> 64n, lo: n & ((1n << 64n) - 1n) }))
 
 export const SOROSWAP = 'Soroswap USDC/EURC pool'
-export const soroswapPath = (look: Look, from: Coin, to: Coin) => xdr.ScVal.scvVec([from, to].map(c => address(look.network.watch.assets[c].contract)))
+export const soroswapPath = (look: Look, from: Coin, to: Coin) =>
+  xdr.ScVal.scvVec([from, to].map(c => address(look.network.watch.assets[c].contract)))
 
 /** Asks Soroswap itself. */
 export const soroswap = (look: Look, from: Coin, to: Coin): StopPlan => {
@@ -34,7 +35,9 @@ export const soroswap = (look: Look, from: Coin, to: Coin): StopPlan => {
   }
 }
 
-type PathRecord = { source_amount: string; destination_amount: string; path: { asset_code?: string; asset_issuer?: string }[] } & Partial<Record<`${'source' | 'destination'}_asset_${'code' | 'issuer'}`, string>>
+type PathRecord = { source_amount: string; destination_amount: string; path: { asset_code?: string; asset_issuer?: string }[] } & Partial<
+  Record<`${'source' | 'destination'}_asset_${'code' | 'issuer'}`, string>
+>
 const nameOf = (code: string, issuer: string | null) => (issuer ? `${code}:${issuer}` : 'XLM')
 
 /** With `direct`, only a trade straight from one coin to the other counts, even if a detour pays more. */
@@ -43,19 +46,27 @@ export const stellarDex = (look: Look, from: Coin, to: Coin, direct = false): St
   const [source, target] = [assets[from].issuer, assets[to].issuer]
   const list = (code: Coin, issuer: string | null) => (issuer ? `${code}:${issuer}` : 'native')
   const exact = (side: 'source' | 'destination', code: Coin, issuer: string | null): Record<string, string> =>
-    issuer ? { [`${side}_asset_type`]: 'credit_alphanum4', [`${side}_asset_code`]: code, [`${side}_asset_issuer`]: issuer } : { [`${side}_asset_type`]: 'native' }
+    issuer
+      ? { [`${side}_asset_type`]: 'credit_alphanum4', [`${side}_asset_code`]: code, [`${side}_asset_issuer`]: issuer }
+      : { [`${side}_asset_type`]: 'native' }
 
   async function paths(kind: 'strict-send' | 'strict-receive', query: Record<string, string>) {
     const { json } = await look.get(`${horizon}/paths/${kind}?${new URLSearchParams(query)}`)
     const records = (json as { _embedded?: { records?: PathRecord[] } })._embedded?.records
     if (!records) throw new NoAnswer('Horizon sent no list of paths')
-    const is = (r: PathRecord, side: 'source' | 'destination', code: Coin, issuer: string | null) => r[`${side}_asset_code`] === (issuer ? code : undefined) && r[`${side}_asset_issuer`] === (issuer ?? undefined)
+    const is = (r: PathRecord, side: 'source' | 'destination', code: Coin, issuer: string | null) =>
+      r[`${side}_asset_code`] === (issuer ? code : undefined) && r[`${side}_asset_issuer`] === (issuer ?? undefined)
     // Only the answer's far side is checked: that is the part Horizon chooses from a list.
     return records
       .filter(r => (kind === 'strict-send' ? is(r, 'destination', to, target) : is(r, 'source', from, source)))
       .map(r => {
         const coins = [nameOf(from, source), ...r.path.map(p => nameOf(p.asset_code ?? 'XLM', p.asset_issuer ?? null)), nameOf(to, target)]
-        return { sent: parseUnits(r.source_amount, 7), received: parseUnits(r.destination_amount, 7), via: r.path.map(p => p.asset_code ?? 'XLM'), markets: coins.slice(1).map((c, i) => `${coins[i]} > ${c}`) }
+        return {
+          sent: parseUnits(r.source_amount, 7),
+          received: parseUnits(r.destination_amount, 7),
+          via: r.path.map(p => p.asset_code ?? 'XLM'),
+          markets: coins.slice(1).map((c, i) => `${coins[i]} > ${c}`),
+        }
       })
   }
   return {
@@ -64,16 +75,27 @@ export const stellarDex = (look: Look, from: Coin, to: Coin, direct = false): St
     to,
     basis: 'quoted',
     async quote(amount, used) {
-      const all = (await paths('strict-send', { ...exact('source', from, source), source_amount: formatUnits(amount, 7), destination_assets: list(to, target) })).filter(o => !direct || !o.via.length)
+      const all = (
+        await paths('strict-send', {
+          ...exact('source', from, source),
+          source_amount: formatUnits(amount, 7),
+          destination_assets: list(to, target),
+        })
+      ).filter(o => !direct || !o.via.length)
       // A second trade in the same direction would get a worse price than this quote says. Coming back the
       // other way is fine: it meets different orders, and in a pool the first trade moved the price our way.
       const best = all.filter(o => !o.markets.some(m => used.has(m))).sort((a, b) => (a.received > b.received ? -1 : 1))[0]
-      if (!best) throw new SaidNo(all.length ? 'every path repeats a trade this lap already made' : 'nobody is offering this trade', 'no_depth')
+      if (!best)
+        throw new SaidNo(all.length ? 'every path repeats a trade this lap already made' : 'nobody is offering this trade', 'no_depth')
       best.markets.forEach(m => used.add(m))
       return { received: best.received, via: best.via }
     },
     async need(wanted) {
-      const all = await paths('strict-receive', { source_assets: list(from, source), ...exact('destination', to, target), destination_amount: formatUnits(wanted, 7) })
+      const all = await paths('strict-receive', {
+        source_assets: list(from, source),
+        ...exact('destination', to, target),
+        destination_amount: formatUnits(wanted, 7),
+      })
       const best = all.sort((a, b) => (a.sent < b.sent ? -1 : 1))[0]
       if (!best) throw new SaidNo('nobody is offering that much', 'no_depth')
       return best.sent
@@ -91,15 +113,16 @@ export const blend = (look: Look, coin: Coin): StopPlan => ({
   async quote(amount) {
     const { assets, contracts } = look.network.watch
     const [pool, token] = [contracts.blendPool.id, assets[coin].contract]
-    const [config, reserve, cash] = (await Promise.all([look.read(pool, 'get_config'), look.read(pool, 'get_reserve', address(token)), look.read(token, 'balance', address(pool))])) as [
-      { status: number },
-      { config: { enabled: boolean; supply_cap: bigint }; data: { b_rate: bigint; b_supply: bigint } },
-      bigint,
-    ]
+    const [config, reserve, cash] = (await Promise.all([
+      look.read(pool, 'get_config'),
+      look.read(pool, 'get_reserve', address(token)),
+      look.read(token, 'balance', address(pool)),
+    ])) as [{ status: number }, { config: { enabled: boolean; supply_cap: bigint }; data: { b_rate: bigint; b_supply: bigint } }, bigint]
     // From Blend's own source: above 3 deposits are off, and above 1 borrowing is off.
     if (config.status > 3 || !reserve.config.enabled) throw new SaidNo('the pool is frozen and takes no deposits', 'frozen')
     const { b_rate, b_supply } = reserve.data
-    if (mulDivFloor(b_supply, b_rate, RATE) + amount > reserve.config.supply_cap) throw new SaidNo("the deposit would go over the pool's limit", 'too_large')
+    if (mulDivFloor(b_supply, b_rate, RATE) + amount > reserve.config.supply_cap)
+      throw new SaidNo("the deposit would go over the pool's limit", 'too_large')
     if (cash < amount) throw new SaidNo('the pool has too little cash to be sure of paying this back', 'no_depth')
     return {
       received: mulDivFloor(mulDivFloor(amount, RATE, b_rate), b_rate, RATE),
@@ -111,16 +134,37 @@ export const blend = (look: Look, coin: Coin): StopPlan => ({
 
 /** Round trips that start and end in USDC. */
 export const LAPS: { id: string; name: string; oneFormula: boolean; stops: (look: Look) => StopPlan[] }[] = [
-  { id: 'R02', name: 'Three currencies on the Stellar DEX', oneFormula: false, stops: l => [stellarDex(l, 'USDC', 'EURC'), stellarDex(l, 'EURC', 'XLM'), stellarDex(l, 'XLM', 'USDC')] },
-  { id: 'R03', name: 'Out through a Soroswap pool, home on the Stellar DEX', oneFormula: false, stops: l => [soroswap(l, 'USDC', 'EURC'), stellarDex(l, 'EURC', 'USDC')] },
+  {
+    id: 'R02',
+    name: 'Three currencies on the Stellar DEX',
+    oneFormula: false,
+    stops: l => [stellarDex(l, 'USDC', 'EURC'), stellarDex(l, 'EURC', 'XLM'), stellarDex(l, 'XLM', 'USDC')],
+  },
+  {
+    id: 'R03',
+    name: 'Out through a Soroswap pool, home on the Stellar DEX',
+    oneFormula: false,
+    stops: l => [soroswap(l, 'USDC', 'EURC'), stellarDex(l, 'EURC', 'USDC')],
+  },
   { id: 'R04', name: 'Into Blend and back', oneFormula: true, stops: l => [blend(l, 'USDC')] },
 ]
 /** Round trips that fit in one payment. Each stop is a single trade, because the payment must name its whole path. */
 export const ONE_PAYMENT_LAPS: typeof LAPS = [
-  { id: 'C01', name: 'Out into XLM and home', oneFormula: false, stops: l => [stellarDex(l, 'USDC', 'XLM', true), stellarDex(l, 'XLM', 'USDC', true)] },
-  { id: 'C02', name: 'Out through euros and XLM, and home', oneFormula: false, stops: l => [stellarDex(l, 'USDC', 'EURC', true), stellarDex(l, 'EURC', 'XLM', true), stellarDex(l, 'XLM', 'USDC', true)] },
+  {
+    id: 'C01',
+    name: 'Out into XLM and home',
+    oneFormula: false,
+    stops: l => [stellarDex(l, 'USDC', 'XLM', true), stellarDex(l, 'XLM', 'USDC', true)],
+  },
+  {
+    id: 'C02',
+    name: 'Out through euros and XLM, and home',
+    oneFormula: false,
+    stops: l => [stellarDex(l, 'USDC', 'EURC', true), stellarDex(l, 'EURC', 'XLM', true), stellarDex(l, 'XLM', 'USDC', true)],
+  },
 ]
-export const lapCandidates = (look: Look, laps = LAPS): Candidate[] => laps.map(l => ({ id: l.id, name: l.name, oneFormula: l.oneFormula, stops: l.stops(look) }))
+export const lapCandidates = (look: Look, laps = LAPS): Candidate[] =>
+  laps.map(l => ({ id: l.id, name: l.name, oneFormula: l.oneFormula, stops: l.stops(look) }))
 
 export function judge(prices: Prices, limits: { stopLossBps: number; lapLossBps: number }): Judge {
   const fair = (from: string, to: string, amount: bigint) => {

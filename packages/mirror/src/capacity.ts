@@ -23,13 +23,22 @@ async function soroswapFormula(look: Look, from: Coin, to: Coin): Promise<StopPl
 }
 
 /** How much real money could go this way right now. It only asks questions, and checks no account. */
-export async function capacity(network: ReadOnlyNetwork, from: string, to: string, question: Question = {}, maxLossBps?: number, now = Date.now()): Promise<CapacityReport> {
+export async function capacity(
+  network: ReadOnlyNetwork,
+  from: string,
+  to: string,
+  question: Question = {},
+  maxLossBps?: number,
+  now = Date.now(),
+): Promise<CapacityReport> {
   if (!isCoin(from) || !isCoin(to) || (from === to && from !== 'USDC')) throw new RangeError(`cannot go from ${from} to ${to}`)
   const { watch } = network
   const { provider, skipped } = await network.provider(now)
   const look = network.look(provider)
   const problems = [...skipped]
-  const prices = Object.fromEntries(await Promise.all(COINS.map(async c => [c, await fairPrice(look, c, Math.floor(now / 1000))]))) as Prices
+  const prices = Object.fromEntries(
+    await Promise.all(COINS.map(async c => [c, await fairPrice(look, c, Math.floor(now / 1000))])),
+  ) as Prices
   // A visitor can ask for a tighter limit, never a looser one.
   const stopLossBps = Math.min(maxLossBps ?? watch.limits.stopLossBps, watch.limits.stopLossBps)
   const rules = judge(prices, { stopLossBps, lapLossBps: watch.limits.lapLossBps })
@@ -55,7 +64,14 @@ export async function capacity(network: ReadOnlyNetwork, from: string, to: strin
     for (const amount of points) {
       const mine = ours.points.find(p => p.amount === amount)!.stops[0]!.received!
       try {
-        const theirs = ((await look.read(watch.contracts.soroswapRouter.id, 'router_get_amounts_out', i128(BigInt(amount)), soroswapPath(look, from, to))) as bigint[])[1]!.toString()
+        const theirs = (
+          (await look.read(
+            watch.contracts.soroswapRouter.id,
+            'router_get_amounts_out',
+            i128(BigInt(amount)),
+            soroswapPath(look, from, to),
+          )) as bigint[]
+        )[1]!.toString()
         ours.checks.push({ what: "Soroswap's own quote", amount, ours: mine, theirs, match: mine === theirs })
       } catch (error) {
         problems.push(`checking Soroswap: ${(error as Error).message}`)
@@ -68,7 +84,8 @@ export async function capacity(network: ReadOnlyNetwork, from: string, to: strin
   }
   const end = await network.provider().catch(() => null)
   const ledgers = { from: Math.min(...look.ledgers), to: Math.max(...look.ledgers, end?.provider.ledger ?? 0) }
-  if (ledgers.to - ledgers.from > watch.limits.ledgerSkew) problems.push(`the answers were collected over ${ledgers.to - ledgers.from} ledgers, so prices may have moved in between`)
+  if (ledgers.to - ledgers.from > watch.limits.ledgerSkew)
+    problems.push(`the answers were collected over ${ledgers.to - ledgers.from} ledgers, so prices may have moved in between`)
   return {
     network: 'mainnet',
     from,
@@ -76,7 +93,11 @@ export async function capacity(network: ReadOnlyNetwork, from: string, to: strin
     at: new Date(now).toISOString(),
     ledgers,
     limits: { stopLossBps: rules.stopLossBps, tripLossBps: rules.tripLossBps },
-    question: { amount: question.amount?.toString() ?? null, receive: question.receive?.toString() ?? null, atLeast: question.atLeast?.toString() ?? null },
+    question: {
+      amount: question.amount?.toString() ?? null,
+      receive: question.receive?.toString() ?? null,
+      atLeast: question.atLeast?.toString() ?? null,
+    },
     prices: Object.fromEntries(COINS.map(c => [c, plain(prices[c])])),
     ...rank(measured, question),
     problems,

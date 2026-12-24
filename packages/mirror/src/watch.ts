@@ -7,7 +7,10 @@ export type Watch = {
   horizon: string
   assets: Record<Coin, { issuer: string | null; contract: string }>
   /** `code` is the fingerprint of the code we looked at. If it changes, Halley says so. */
-  contracts: Record<'soroswapRouter' | 'soroswapPool' | 'blendPool' | 'reflector' | 'redstone' | 'redstoneAdapter' | 'chainlink', { id: string; code: string; from: string }>
+  contracts: Record<
+    'soroswapRouter' | 'soroswapPool' | 'blendPool' | 'reflector' | 'redstone' | 'redstoneAdapter' | 'chainlink',
+    { id: string; code: string; from: string }
+  >
   chainlinkFeeds: Record<Coin, string>
   follow: (keyof Watch['contracts'])[]
   amounts: string[]

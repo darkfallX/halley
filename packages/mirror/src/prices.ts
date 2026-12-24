@@ -6,7 +6,8 @@ import type { Coin } from './watch.ts'
 
 /** Prices are US dollars with 14 decimals, as whole numbers. */
 export const PRICE_DECIMALS = 14
-const scale = (value: bigint, decimals: number) => (decimals <= PRICE_DECIMALS ? value * 10n ** BigInt(PRICE_DECIMALS - decimals) : value / 10n ** BigInt(decimals - PRICE_DECIMALS))
+const scale = (value: bigint, decimals: number) =>
+  decimals <= PRICE_DECIMALS ? value * 10n ** BigInt(PRICE_DECIMALS - decimals) : value / 10n ** BigInt(decimals - PRICE_DECIMALS)
 
 /** `source` is who runs it. Each source gets one vote, however many feeds it has. */
 export type Reading = { source: string; usd: bigint; at: number }
@@ -45,15 +46,31 @@ function middle(bid: unknown, ask: unknown) {
  * Pyth is left out because reading it needs an account and a key.
  */
 export const SOURCES: Source[] = [
-  { source: 'Reflector', maxAge: 15 * MINUTE, coins: ['USDC', 'EURC', 'XLM'], read: (l, c) => lastPrice(l, l.network.watch.contracts.reflector.id, sep40('Other', symbol(c)), 14) },
-  { source: 'RedStone', maxAge: 60 * MINUTE, coins: ['USDC', 'EURC', 'XLM'], read: (l, c) => lastPrice(l, l.network.watch.contracts.redstone.id, sep40('Stellar', new Address(l.network.watch.assets[c].contract).toScVal()), 8) },
+  {
+    source: 'Reflector',
+    maxAge: 15 * MINUTE,
+    coins: ['USDC', 'EURC', 'XLM'],
+    read: (l, c) => lastPrice(l, l.network.watch.contracts.reflector.id, sep40('Other', symbol(c)), 14),
+  },
+  {
+    source: 'RedStone',
+    maxAge: 60 * MINUTE,
+    coins: ['USDC', 'EURC', 'XLM'],
+    read: (l, c) =>
+      lastPrice(l, l.network.watch.contracts.redstone.id, sep40('Stellar', new Address(l.network.watch.assets[c].contract).toScVal()), 8),
+  },
   {
     source: 'Chainlink',
     maxAge: 60 * MINUTE,
     coins: ['USDC', 'EURC', 'XLM'],
     async read(look, coin) {
       const { contracts, chainlinkFeeds } = look.network.watch
-      const round = (await look.read(contracts.chainlink.id, 'latest_round', xdr.ScVal.scvBytes(Buffer.from(chainlinkFeeds[coin], 'hex')), xdr.ScVal.scvU32(18))) as { answer: bigint; timestamp: bigint } | null
+      const round = (await look.read(
+        contracts.chainlink.id,
+        'latest_round',
+        xdr.ScVal.scvBytes(Buffer.from(chainlinkFeeds[coin], 'hex')),
+        xdr.ScVal.scvU32(18),
+      )) as { answer: bigint; timestamp: bigint } | null
       if (!round) throw new SaidNo('it has no price for this')
       return { usd: scale(BigInt(round.answer), 18), at: Number(round.timestamp) }
     },
@@ -121,7 +138,11 @@ export async function fairPrice(look: Look, coin: Coin, now: number, sources = S
  * middle one is the price, and more than half must be close to it. Otherwise there is no price.
  */
 export function agree(readings: Reading[], rejected: Rejected[], spreadBps: number): FairPrice {
-  const none = (why: string): FairPrice => ({ usd: null, used: [], rejected: [...rejected, ...readings.map(r => ({ source: r.source, why }))] })
+  const none = (why: string): FairPrice => ({
+    usd: null,
+    used: [],
+    rejected: [...rejected, ...readings.map(r => ({ source: r.source, why }))],
+  })
   if (new Set(readings.map(r => r.source)).size !== readings.length) throw new Error('each source may vote once')
   if (readings.length < 2) return none('no second source to confirm it')
   const sorted = readings.toSorted((a, b) => (a.usd < b.usd ? -1 : a.usd > b.usd ? 1 : 0))

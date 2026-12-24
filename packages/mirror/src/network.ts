@@ -25,7 +25,15 @@ type Rpc = Record<Question, unknown> & {
   simulateTransaction: { latestLedger: number; error?: string; results?: { xdr: string }[]; restorePreamble?: unknown }
   getEvents: { events: ChainEvent[]; cursor: string; latestLedger: number; oldestLedger: number }
 }
-export type ChainEvent = { id: string; ledger: number; ledgerClosedAt: string; contractId: string; txHash: string; topic: string[]; value: string }
+export type ChainEvent = {
+  id: string
+  ledger: number
+  ledgerClosedAt: string
+  contractId: string
+  txHash: string
+  topic: string[]
+  value: string
+}
 
 export class ReadOnlyNetwork {
   readonly watch: Watch
@@ -85,17 +93,25 @@ export class ReadOnlyNetwork {
   }
 
   async #askOnce<Q extends Question>(url: string, question: Q, params?: object, inputs?: Input[]): Promise<Rpc[Q]> {
-    const { json, sha256 } = await this.#request(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: question, params }) })
+    const { json, sha256 } = await this.#request(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: question, params }),
+    })
     inputs?.push({ from: `${new URL(url).host} ${question}`, sha256 })
     const answer = json as { result?: Rpc[Q]; error?: { message?: string } }
-    if (!answer.result) throw new (/queue full|retry later|too many|rate/i.test(answer.error?.message ?? '') ? TurnedAway : NoAnswer)(`${question} failed: ${answer.error?.message ?? 'empty answer'}`)
+    if (!answer.result)
+      throw new (/queue full|retry later|too many|rate/i.test(answer.error?.message ?? '') ? TurnedAway : NoAnswer)(
+        `${question} failed: ${answer.error?.message ?? 'empty answer'}`,
+      )
     return answer.result
   }
 
   /** A plain web read, from Horizon or an exchange's public prices. */
   get(url: string) {
     const { host, protocol } = new URL(url)
-    if (protocol !== 'https:' || (host !== new URL(this.watch.horizon).host && !PRICE_HOSTS.includes(host))) throw new Error(`${host} is not an approved source`)
+    if (protocol !== 'https:' || (host !== new URL(this.watch.horizon).host && !PRICE_HOSTS.includes(host)))
+      throw new Error(`${host} is not an approved source`)
     return this.#request(url, { method: 'GET' })
   }
 
@@ -114,7 +130,12 @@ export class ReadOnlyNetwork {
     }
     if (!answer.ok) throw new (answer.status === 429 ? TurnedAway : NoAnswer)(`${new URL(url).host} answered ${answer.status}`)
     try {
-      return { json: JSON.parse(text) as unknown, sha256: sha256(text), at: Date.parse(answer.headers.get('date') ?? '') || Date.now(), ledger: Number(answer.headers.get('latest-ledger')) || null }
+      return {
+        json: JSON.parse(text) as unknown,
+        sha256: sha256(text),
+        at: Date.parse(answer.headers.get('date') ?? '') || Date.now(),
+        ledger: Number(answer.headers.get('latest-ledger')) || null,
+      }
     } catch {
       throw new NoAnswer(`${new URL(url).host} sent something unreadable`)
     }
@@ -156,7 +177,10 @@ export class Look {
 
   async #read(contract: string, method: string, args: xdr.ScVal[]): Promise<unknown> {
     const nobody = new Account(StrKey.encodeEd25519PublicKey(Buffer.alloc(32)), '0')
-    const tx = new TransactionBuilder(nobody, { fee: '100', networkPassphrase: this.network.watch.passphrase }).addOperation(new Contract(contract).call(method, ...args)).setTimeout(60).build()
+    const tx = new TransactionBuilder(nobody, { fee: '100', networkPassphrase: this.network.watch.passphrase })
+      .addOperation(new Contract(contract).call(method, ...args))
+      .setTimeout(60)
+      .build()
     const answer = await this.network.ask(this.provider.url, 'simulateTransaction', { transaction: tx.toXDR() }, this.inputs)
     this.ledgers.push(answer.latestLedger)
     if (answer.error) throw new SaidNo(/Error\([^)]*\)/.exec(answer.error)?.[0] ?? answer.error.slice(0, 120))
@@ -174,7 +198,8 @@ export class Look {
       contracts.map((contract, i) => {
         const entry = entries.find(e => e.key === keys[i])
         const data = entry && xdr.LedgerEntryData.fromXDR(entry.xdr, 'base64')
-        const instance = data?.type === 'contractData' && data.contractData.val.type === 'scvContractInstance' ? data.contractData.val.instance : null
+        const instance =
+          data?.type === 'contractData' && data.contractData.val.type === 'scvContractInstance' ? data.contractData.val.instance : null
         // The last 32 bytes are the code's hash. A built-in token contract has none.
         return [contract, instance?.executable.type === 'contractExecutableWasm' ? instance.executable.toXDR('hex').slice(-64) : null]
       }),
