@@ -16,6 +16,7 @@
     "@orbit/mirror": "workspace:*",
     "@orbit/routes": "workspace:*",
     "@orbit/sdk": "workspace:*",
+    "@orbit/setup": "workspace:*",
     "@orbit/stellar": "workspace:*",
     "@stellar/stellar-sdk": "17.4.0"
   }

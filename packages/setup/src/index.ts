@@ -1,0 +1,29 @@
+import type { KeyObject } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
+import { type Bundle, verifyBundle } from '@orbit/evidence'
+import { publicKeyOf } from '@orbit/keys'
+import type { Manifest } from '@orbit/routes'
+
+export { STEPS, setUp } from './setup.ts'
+
+/** The addresses that Halley itself uses. */
+export const ORIGINAL = 'config/testnet/manifest.json'
+/** The addresses of a copy that somebody else runs. Our keys are not in the code, so every copy makes its own test pools. */
+export const OWN = '.data/lab.json'
+
+const read = async (file: string): Promise<Manifest> => JSON.parse(await readFile(file, 'utf8'))
+const own = (file = OWN) => read(file).catch(error => {
+  if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null
+  throw error
+})
+
+export const readManifest = async () => (await own()) ?? (await read(ORIGINAL))
+/** True if these addresses were made with these keys, so that we can really use them. */
+export const isOurs = (m: Manifest, keys: { evidence: KeyObject }) => m.evidenceKey === publicKeyOf(keys.evidence)
+
+/** Whose receipt is this? The original's, or this copy's. Anything else is checked against the original, and fails. */
+export async function signerOf(files: Bundle, ownFile?: string): Promise<Manifest> {
+  const [original, mine] = [await read(ORIGINAL), await own(ownFile)]
+  const top = Object.fromEntries(Object.entries(files).filter(([name]) => !name.includes('/')))
+  return mine && verifyBundle(top, mine.evidenceKey).signer === 'verified' ? mine : original
+}

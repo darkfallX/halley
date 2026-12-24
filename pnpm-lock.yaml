@@ -65,6 +65,9 @@ importers:
       '@orbit/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
+      '@orbit/setup':
+        specifier: workspace:*
+        version: link:../../packages/setup
       '@orbit/stellar':
         specifier: workspace:*
         version: link:../../packages/stellar
@@ -113,6 +116,9 @@ importers:
       '@orbit/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
+      '@orbit/setup':
+        specifier: workspace:*
+        version: link:../../packages/setup
       '@orbit/stellar':
         specifier: workspace:*
         version: link:../../packages/stellar
@@ -376,6 +382,27 @@ importers:
         version: 17.4.0
 
   packages/sdk: {}
+
+  packages/setup:
+    dependencies:
+      '@orbit/evidence':
+        specifier: workspace:*
+        version: link:../evidence
+      '@orbit/journeys':
+        specifier: workspace:*
+        version: link:../journeys
+      '@orbit/keys':
+        specifier: workspace:*
+        version: link:../keys
+      '@orbit/routes':
+        specifier: workspace:*
+        version: link:../routes
+      '@orbit/stellar':
+        specifier: workspace:*
+        version: link:../stellar
+      '@stellar/stellar-sdk':
+        specifier: 17.4.0
+        version: 17.4.0
 
   packages/stellar:
     dependencies:
