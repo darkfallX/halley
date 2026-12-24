@@ -25,8 +25,9 @@ export async function siteRoutes(app: FastifyInstance, folder: string) {
   await app.register(files, {
     root,
     cacheControl: false,
+    preCompressed: true,
     setHeaders(reply, path) {
-      const named = path.replaceAll('\\', '/')
+      const named = path.replaceAll('\\', '/').replace(/\.(br|gz)$/, '')
       // Built files carry a fingerprint in their name, so they never change.
       reply.header('cache-control', named.includes('/assets/') ? 'public, max-age=31536000, immutable' : named.endsWith('.html') ? 'no-cache' : 'public, max-age=86400')
       if (named.endsWith('.html')) reply.header('content-security-policy', POLICY)
