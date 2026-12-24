@@ -373,3 +373,28 @@ All of this ran on one laptop, against the test network. The drills had a copy o
 - The visits used Chrome in phone and desktop sizes, not real phones. Slow lines were imitated.
 - A rule checker finds only part of what can trouble people who use a screen reader. No such person has tried it yet.
 - Nobody outside has checked our contracts.
+
+### A real dollar, rehearsed and not sent, 24 Dec 2026
+
+Real money is off. This version has no signer for the real network and nothing that could send there. [How it works, and what is missing](real-money.md).
+
+| Check | Found | How |
+|---|---|---|
+| One real dollar's lap, at the prices of that moment | $1 would have come home as $0.9989. The payment allows a loss of one cent at most, and a fee of 0.01 XLM at most | `evidence/real-money/2026-12-24-rehearsal.json`. Worked out from live offers: Stellar has no trial run for this kind of payment |
+| May it fly? | No. As shipped there are more than 20 reasons against it. With rules written for that one lap, nobody has approved them and no account was given | Same file |
+| Trying to send it anyway | Stopped three times: no signer for the real network, the test signer refuses it, and the connection only asks questions | Same file. We also logged every request of one rehearsal: 12 questions and 11 web reads, and none that sends |
+| Has the real network ever seen that payment? | No | `mainnet verify`, which asks the public record |
+| The same code, flown with test money | 16 of 16 as they should. One lap home, one followed home after a crash, one undone by Stellar when the market fell 8%, and 12 refusals in which nothing moved | `evidence/real-money/2026-12-24-testnet.json`, looked up again with `mainnet verify` |
+| Do the tests notice a missing rule? | We switched off 77 checks, one at a time. The first round found rules that no test covered. Each now has one, and all 77 are noticed | In a separate copy |
+
+**Bugs found by attacking it**
+- Deleting the books would have wiped out past losses and freed a used approval. The rules now name the books and the account's own payment number, which only Stellar can change.
+- What was seen in the market was not fully covered by the operator's signature. Now every word of it is.
+- A computer with a wrong clock could have brought an expired approval back to life. The clock is now compared with the network's.
+- New rules could have shortened the wait between laps. The wait now counts every lap.
+- Our older sending code had one flaw too. After an outage of several days, "the server does not know this payment" would have been read as "it never happened". It now stops and says that it cannot tell.
+
+**Limits**
+- The test flight uses a dollar we issue ourselves and offers we placed ourselves. It shows that the code works, not what the real market would do.
+- Nobody but the author has read this code.
+- The result of a lap is confirmed by one provider. A real one should have two.
