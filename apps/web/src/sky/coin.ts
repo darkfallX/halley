@@ -3,6 +3,9 @@ import {
   PlaneGeometry, SRGBColorSpace, Scene, ShaderMaterial, SphereGeometry, Vector2, type WebGLRenderer,
 } from 'three'
 
+/** Lets the page answer the visitor between two heavy pieces of work. */
+export const breath = () => new Promise(done => setTimeout(done))
+
 const N = 1024
 const MIDDLE = N / 2
 const canvas = () => {
@@ -76,8 +79,9 @@ function relief(back: boolean) {
 }
 
 /** Turns height into slopes for the light to catch, and makes low places a little darker, as on a coin that was handled. */
-function maps(back: boolean) {
+async function maps(back: boolean) {
   const height = relief(back)
+  await breath()
   const [slopes, colours] = [pen(canvas()), pen(canvas())]
   const [slope, colour] = [slopes.createImageData(N, N), colours.createImageData(N, N)]
   const [s, c] = [slope.data, colour.data]
@@ -107,7 +111,7 @@ function maps(back: boolean) {
 }
 
 /** What the gold reflects: warm lamps above and in front, the blue of the Earth below. */
-function surroundings(renderer: WebGLRenderer) {
+async function surroundings(renderer: WebGLRenderer) {
   const room = new Scene()
   const lamp = (wide: number, high: number, x: number, y: number, z: number, colour: string, power: number) => {
     const panel = new Mesh(new PlaneGeometry(wide, high), new MeshBasicMaterial({ color: new Color(colour).multiplyScalar(power), side: DoubleSide }))
@@ -126,7 +130,17 @@ function surroundings(renderer: WebGLRenderer) {
   lamp(9, 3, -3, -5, 16, '#ffcf8a', 0.8)
   lamp(22, 3, 0, -10, 8, '#8fc4ff', 0.8)
   lamp(16, 8, 0, 8, -14, '#fff0d8', 3)
-  const maker = new PMREMGenerator(renderer)
+  // Preparing this light takes the graphics card about two seconds, and the page would stand still meanwhile. So we go
+  // through it once without drawing, which lets the card prepare in the background, and then do it for real.
+  const waiting: Promise<unknown>[] = []
+  let rehearsing = true
+  const stage = new Proxy(renderer, {
+    get: (real, name) => (name === 'render' && rehearsing ? (...what: Parameters<WebGLRenderer['render']>) => void waiting.push(real.compileAsync(...what)) : Reflect.get(real, name)),
+  })
+  const maker = new PMREMGenerator(stage)
+  maker.fromScene(room, 0.03).dispose()
+  await Promise.all(waiting)
+  rehearsing = false
   const { texture } = maker.fromScene(room, 0.03)
   maker.dispose()
   return texture
@@ -136,10 +150,11 @@ function surroundings(renderer: WebGLRenderer) {
 export async function makeCoin(renderer: WebGLRenderer) {
   await document.fonts.load('800 100px Nunito').catch(() => [])
   const coin = new Group()
-  const gold = { metalness: 1, roughness: 0.23, envMap: surroundings(renderer), envMapIntensity: 1.15 }
+  const gold = { metalness: 1, roughness: 0.23, envMap: await surroundings(renderer), envMapIntensity: 1.15 }
   const edge = new MeshStandardMaterial({ ...gold, color: 0xffcf63, roughness: 0.22, side: DoubleSide })
   for (const back of [false, true]) {
-    const face = new Mesh(new CircleGeometry(0.905, 96), new MeshStandardMaterial({ ...gold, ...maps(back) }))
+    await breath()
+    const face = new Mesh(new CircleGeometry(0.905, 96), new MeshStandardMaterial({ ...gold, ...(await maps(back)) }))
     face.position.z = back ? -0.085 : 0.085
     face.rotation.y = back ? Math.PI : 0
     coin.add(face)
