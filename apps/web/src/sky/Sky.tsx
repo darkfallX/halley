@@ -1,13 +1,25 @@
 import { useEffect, useRef, useState } from 'react'
+import { useStatus } from '../lib/api.ts'
 import { type Controls, calm, controls } from './controls.ts'
 
 /** The sky behind every page. Until it is ready, and wherever it cannot run, there is a still picture of the same view. */
 export function Sky() {
   const [canvas, labels] = [useRef<HTMLCanvasElement>(null), useRef<HTMLDivElement>(null)]
   const [state, setState] = useState<'loading' | 'flying' | 'still'>('loading')
+  // Building the sky keeps the page busy for a moment. Where the dollar is comes first.
+  const { data, error } = useStatus()
+  const [late, setLate] = useState(false)
   useEffect(() => {
+    const timer = setTimeout(() => setLate(true), 4_000)
+    return () => clearTimeout(timer)
+  }, [])
+  const go = late || !!data || !!error
+  useEffect(() => {
+    if (!go) return
     let [gone, land] = [false, () => {}]
-    import('./flight.ts')
+    // Two frames, so that the news is really on the screen.
+    new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))
+      .then(() => import('./flight.ts'))
       .then(({ takeOff }) => (gone ? undefined : takeOff(canvas.current!, labels.current!, controls, () => setState('still'))))
       .then(stop => {
         if (!stop) return
@@ -23,7 +35,7 @@ export function Sky() {
       gone = true
       land()
     }
-  }, [])
+  }, [go])
   return (
     <div className={`sky ${state}`} aria-hidden="true">
       <div className="sky-still" />
