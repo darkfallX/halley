@@ -10,6 +10,8 @@ export type OperationsReport = {
     everyMinutes: number | null
     /** Time slots that have passed, whether or not a lap was started in them. */
     due: number
+    /** Of those, the slots in which a lap got home. */
+    dueAndHome: number
     started: number
     home: number
     /** The route itself said no. */
@@ -63,11 +65,13 @@ export async function operations(db: PGlite, from: Date, everyMinutes: number | 
   // Only slots that lie wholly inside the window count, so a window that starts mid-slot blames nobody.
   const slot = (everyMinutes ?? 0) * 60_000
   const skipped: OperationsReport['laps']['skipped'] = []
-  let due = 0
+  let [due, dueAndHome] = [0, 0]
   if (slot) {
-    const seen = new Set(laps.map(l => Math.floor(l.created_at.getTime() / slot)))
+    const slotsOf = (some: Lap[]) => new Set(some.map(l => Math.floor(l.created_at.getTime() / slot)))
+    const [seen, reached] = [slotsOf(laps), slotsOf(home)]
     for (let n = Math.ceil(from.getTime() / slot); (n + 1) * slot <= to.getTime(); n++) {
       due++
+      if (reached.has(n)) dueAndHome++
       if (seen.has(n)) continue
       const last = skipped.at(-1)
       if (last?.to === iso(n * slot)) Object.assign(last, { to: iso((n + 1) * slot), laps: last.laps + 1 })
@@ -108,7 +112,7 @@ export async function operations(db: PGlite, from: Date, everyMinutes: number | 
     from: from.toISOString(),
     to: to.toISOString(),
     hours: (to.getTime() - from.getTime()) / 3_600_000,
-    laps: { everyMinutes, due, started: laps.length, home: home.length, stopped: failures.filter(f => f.whose === 'route').length, ourFault: failures.filter(f => f.whose === 'ours').length, travelling: travelling.length, skipped, failures, seconds: times(home.map(l => l.seconds!)) },
+    laps: { everyMinutes, due, dueAndHome, started: laps.length, home: home.length, stopped: failures.filter(f => f.whose === 'route').length, ourFault: failures.filter(f => f.whose === 'ours').length, travelling: travelling.length, skipped, failures, seconds: times(home.map(l => l.seconds!)) },
     settling: times(settling.map(r => r.s)),
     cost: { laps: costed.length, feesTotal: fees.toString(), feesPerLap: each(fees), lostTotal: lost.toString(), lostPerLap: each(lost) },
     transactions: { sent: sent.reduce((n, s) => n + s.n, 0), landed: outcome('success'), failed: outcome('failed'), expired: outcome('expired'), waiting: outcome('pending'), oldestWaitingSeconds: sent.find(s => s.outcome === 'pending')?.oldest ?? null },

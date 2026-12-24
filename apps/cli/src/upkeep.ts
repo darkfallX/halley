@@ -47,11 +47,12 @@ const time = (iso: string) => `${iso.slice(0, 16).replace('T', ' ')} UTC`
 
 export function operationsText(r: Operations): string {
   const { laps, cost, transactions: tx } = r
-  const share = laps.due ? ` (${((laps.home / laps.due) * 100).toFixed(1)}% of those due)` : ''
+  const share = laps.due ? `, or ${((laps.dueAndHome / laps.due) * 100).toFixed(1)}%` : ''
   const rows: [string, string][] = [
     ['Laps due', laps.everyMinutes ? `${laps.due}, one every ${laps.everyMinutes} minutes` : 'none, the schedule is off'],
+    ['Of those, got home', `${laps.dueAndHome}${share}`],
     ['Laps started', String(laps.started)],
-    ['Home', `${laps.home}${share}`],
+    ['Home', String(laps.home)],
     ['Stopped by the route', String(laps.stopped)],
     ['Failed because of us', String(laps.ourFault)],
     ['Still travelling', String(laps.travelling)],

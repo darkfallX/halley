@@ -67,6 +67,8 @@ export type Operations = {
     everyMinutes: number | null
     /** Time slots that have passed, whether or not a lap was started in them. */
     due: number
+    /** Of those, the slots in which a lap got home. */
+    dueAndHome: number
     started: number
     home: number
     /** The route itself said no. */

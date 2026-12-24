@@ -27,7 +27,7 @@ it('counts what was due against what ran, and names every lap that did not get h
   await lap('three', '10:20:01', 'FAILED', 5, { stoppedAt: { fault: 'route', reason: 'the pool is empty' }, accounting: { networkFees: '0', principalDelta: '0' } })
   await lap('four', '10:25:01', 'RECOVERY_REQUIRED', 5, null, 'our worker stopped during this lap')
   const r = await store.operations(day('09:58:00'), 5, day('10:32:00'))
-  expect(r.laps).toMatchObject({ due: 6, started: 4, home: 2, stopped: 1, ourFault: 1, travelling: 0, seconds: { n: 2, p50: 20, p95: 40, worst: 40 } })
+  expect(r.laps).toMatchObject({ due: 6, dueAndHome: 2, started: 4, home: 2, stopped: 1, ourFault: 1, travelling: 0, seconds: { n: 2, p50: 20, p95: 40, worst: 40 } })
   expect(r.laps.skipped).toEqual([{ from: '2026-12-24T10:10:00.000Z', to: '2026-12-24T10:20:00.000Z', laps: 2 }])
   expect(r.laps.failures.map(f => [f.whose, f.why])).toEqual([['route', 'the pool is empty'], ['ours', 'our worker stopped during this lap']])
   expect(r.recovered).toMatchObject([{ id: 'four', closedAs: 'RECOVERY_REQUIRED' }])
