@@ -141,6 +141,12 @@ importers:
         specifier: 0.188.0
         version: 0.188.0
     devDependencies:
+      '@orbit/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
+      '@orbit/history':
+        specifier: workspace:*
+        version: link:../../packages/history
       '@types/react':
         specifier: 19.3.4
         version: 19.3.4
