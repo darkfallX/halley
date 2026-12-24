@@ -3,7 +3,9 @@
 //! The guard pins this contract's code, and this contract pins the pool's code, so a
 //! change on either side stops the trade.
 use orbit_types::{keep_alive, math, Reason};
-use soroban_sdk::{contract, contractclient, contractimpl, contracttype, token::TokenClient, Address, BytesN, Env, Executable};
+use soroban_sdk::{
+    contract, contractclient, contractimpl, contracttype, token::TokenClient, Address, BytesN, Env, Executable,
+};
 
 #[contractclient(name = "PairClient")]
 pub trait SoroswapPair {
@@ -43,11 +45,22 @@ impl SoroswapVenue {
     pub fn quote(env: Env, token_in: Address, amount_in: i128) -> Result<i128, Reason> {
         let (forward, _) = Self::direction(&env, &token_in)?;
         let (r0, r1) = Self::pool(&env)?.get_reserves();
-        if forward { amount_out(amount_in, r0, r1) } else { amount_out(amount_in, r1, r0) }
+        if forward {
+            amount_out(amount_in, r0, r1)
+        } else {
+            amount_out(amount_in, r1, r0)
+        }
     }
 
     /// The user's own signature moves the coins straight to the pool. They never stop here.
-    pub fn swap(env: Env, user: Address, token_in: Address, amount_in: i128, min_out: i128, recipient: Address) -> Result<i128, Reason> {
+    pub fn swap(
+        env: Env,
+        user: Address,
+        token_in: Address,
+        amount_in: i128,
+        min_out: i128,
+        recipient: Address,
+    ) -> Result<i128, Reason> {
         user.require_auth();
         let (forward, token_out) = Self::direction(&env, &token_in)?;
         let out = Self::quote(env.clone(), token_in.clone(), amount_in)?;
@@ -58,11 +71,19 @@ impl SoroswapVenue {
         let paid = TokenClient::new(&env, &token_out);
         let before = paid.balance(&recipient);
         TokenClient::new(&env, &token_in).transfer(&user, &pool.address, &amount_in);
-        if forward { pool.swap(&0, &out, &recipient) } else { pool.swap(&out, &0, &recipient) }
+        if forward {
+            pool.swap(&0, &out, &recipient)
+        } else {
+            pool.swap(&out, &0, &recipient)
+        }
         keep_alive(&env);
         // Report what arrived, not what was promised.
         let received = paid.balance(&recipient) - before;
-        if received < min_out { Err(Reason::ShortDelivery) } else { Ok(received) }
+        if received < min_out {
+            Err(Reason::ShortDelivery)
+        } else {
+            Ok(received)
+        }
     }
 
     fn pool(env: &Env) -> Result<PairClient<'_>, Reason> {

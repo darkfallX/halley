@@ -54,7 +54,10 @@ impl FakePair {
     }
     fn held(env: &Env) -> (i128, i128) {
         let me = env.current_contract_address();
-        (TokenClient::new(env, &Self::token_0(env.clone())).balance(&me), TokenClient::new(env, &Self::token_1(env.clone())).balance(&me))
+        (
+            TokenClient::new(env, &Self::token_0(env.clone())).balance(&me),
+            TokenClient::new(env, &Self::token_1(env.clone())).balance(&me),
+        )
     }
 }
 
@@ -208,7 +211,10 @@ fn a_rule_without_an_end_or_a_named_coin_is_not_accepted() {
     let mut rule = a.rule.clone();
     rule.id = 5;
     assert!(a.client().try_install(&a.limits(51, 50), &rule, &a.account).is_err());
-    assert!(a.client().try_install(&a.limits(30, 50), &a.rule, &a.account).is_err(), "it cannot be reset by installing twice");
+    assert!(
+        a.client().try_install(&a.limits(30, 50), &a.rule, &a.account).is_err(),
+        "it cannot be reset by installing twice"
+    );
 }
 
 #[test]

@@ -109,7 +109,9 @@ impl OrbitConsumer {
         let amount = intent.amount_in;
         let decision = Self::go(env.clone(), intent)?;
         if decision == Decision::Accepted {
-            env.storage().instance().set(&Key::Mandate, &Mandate { budget_left: mandate.budget_left - amount, ..mandate });
+            env.storage()
+                .instance()
+                .set(&Key::Mandate, &Mandate { budget_left: mandate.budget_left - amount, ..mandate });
         }
         Ok(decision)
     }
@@ -134,7 +136,10 @@ impl OrbitConsumer {
         // The guard is called directly, but the exchange and token are deeper calls,
         // so the treasury authorizes exactly this swap and exactly this transfer.
         let guard = GuardClient::new(&env, &env.storage().instance().get(&Key::Guard).unwrap());
-        env.authorize_as_current_contract(vec![&env, Self::swap_authorization(&env, &intent, Self::floor(&env, &intent)?)]);
+        env.authorize_as_current_contract(vec![
+            &env,
+            Self::swap_authorization(&env, &intent, Self::floor(&env, &intent)?),
+        ]);
         guard.execute_exact_in(&intent);
         TradeDecision { route: intent.route, amount_in: intent.amount_in, code: 0 }.publish(&env);
         Ok(Decision::Accepted)
@@ -160,9 +165,9 @@ impl OrbitConsumer {
 
     fn floor(env: &Env, intent: &Intent) -> Result<i128, Reason> {
         let guard: Address = env.storage().instance().get(&Key::Guard).unwrap();
-        orbit_types::GuardPreviewClient::new(env, &guard).try_preview(intent).map_or(Err(Reason::BelowFloor), |r| {
-            r.map(|c| c.floor_out).map_err(|_| Reason::BelowFloor)
-        })
+        orbit_types::GuardPreviewClient::new(env, &guard)
+            .try_preview(intent)
+            .map_or(Err(Reason::BelowFloor), |r| r.map(|c| c.floor_out).map_err(|_| Reason::BelowFloor))
     }
 
     fn swap_authorization(env: &Env, i: &Intent, floor: i128) -> InvokerContractAuthEntry {

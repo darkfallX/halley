@@ -4,7 +4,9 @@
 //! float, because only the issuer could make new ones. In between, somebody has
 //! to approve the message, and the lab can simply not do that.
 use orbit_types::{keep_alive, lab_only, TTL_MIN, TTL_TARGET};
-use soroban_sdk::{contract, contracterror, contractevent, contractimpl, contracttype, token::TokenClient, Address, Env};
+use soroban_sdk::{
+    contract, contracterror, contractevent, contractimpl, contracttype, token::TokenClient, Address, Env,
+};
 
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]

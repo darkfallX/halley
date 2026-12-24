@@ -146,7 +146,10 @@ fn ten_thousand_fails_on_the_shallow_pool_and_passes_on_the_deep_one() {
     let l = Lab::new();
     // Control: with no guard the same trade goes through and delivers 9,066.
     let control = Lab::new();
-    assert_eq!(control.pool(&control.pool_a).swap(&control.judge, &control.usd, &(10_000 * U), &0, &control.judge), 90_661_089_388);
+    assert_eq!(
+        control.pool(&control.pool_a).swap(&control.judge, &control.usd, &(10_000 * U), &0, &control.judge),
+        90_661_089_388
+    );
 
     l.assert_refused(&l.intent(&l.pool_a, 10_000), Reason::BelowFloor);
     assert_eq!(l.balances(&l.judge), (1_000_000 * U, 0));
@@ -329,7 +332,12 @@ impl Desk {
     }
     fn intent(&self, units: i128) -> Intent {
         let nonce = self.lab.guard().next_nonce(&self.treasury);
-        Intent { owner: self.treasury.clone(), recipient: self.treasury.clone(), nonce, ..self.lab.intent(&self.lab.pool_b, units) }
+        Intent {
+            owner: self.treasury.clone(),
+            recipient: self.treasury.clone(),
+            nonce,
+            ..self.lab.intent(&self.lab.pool_b, units)
+        }
     }
     fn assert_blocked(&self, units: i128, reason: Reason) {
         let before = self.lab.balances(&self.treasury);
@@ -373,7 +381,10 @@ fn the_owner_can_always_leave() {
 
 #[test]
 fn the_treasury_authorizes_its_own_swap_without_mocked_signatures() {
-    use soroban_sdk::{testutils::{MockAuth, MockAuthInvoke}, IntoVal};
+    use soroban_sdk::{
+        testutils::{MockAuth, MockAuthInvoke},
+        IntoVal,
+    };
     let d = Desk::new();
     d.publish(&d.lap(Health::Returned, 1_000));
     let intent = d.intent(100);
@@ -440,7 +451,11 @@ fn an_agent_trades_within_its_limits_until_it_is_dismissed() {
 
     let now = d.lab.env.ledger().sequence();
     let mandate = Mandate { agent: agent.clone(), max_amount: 100 * U, budget_left: 150 * U, expires_ledger: now + 30 };
-    for bad in [Mandate { max_amount: 0, ..mandate.clone() }, Mandate { budget_left: 0, ..mandate.clone() }, Mandate { expires_ledger: now, ..mandate.clone() }] {
+    for bad in [
+        Mandate { max_amount: 0, ..mandate.clone() },
+        Mandate { budget_left: 0, ..mandate.clone() },
+        Mandate { expires_ledger: now, ..mandate.clone() },
+    ] {
         assert_eq!(d.treasury().try_appoint(&bad), Err(Ok(Reason::InvalidPolicy)));
     }
     d.treasury().appoint(&mandate);
@@ -467,7 +482,10 @@ fn an_agent_trades_within_its_limits_until_it_is_dismissed() {
     assert_eq!(d.treasury().trade(&planned), Decision::Accepted);
 
     d.treasury().appoint(&mandate);
-    assert_eq!(d.treasury().try_trade_as_agent(&Address::generate(&d.lab.env), &d.intent(1)), Err(Ok(Reason::NotAuthorized)));
+    assert_eq!(
+        d.treasury().try_trade_as_agent(&Address::generate(&d.lab.env), &d.intent(1)),
+        Err(Ok(Reason::NotAuthorized))
+    );
     d.later(29);
     assert_eq!(asks(1), Err(Ok(Reason::Expired)));
 }
@@ -475,17 +493,28 @@ fn an_agent_trades_within_its_limits_until_it_is_dismissed() {
 #[test]
 fn an_agent_cannot_borrow_the_owners_powers() {
     use orbit_consumer::Mandate;
-    use soroban_sdk::{testutils::{MockAuth, MockAuthInvoke}, IntoVal};
+    use soroban_sdk::{
+        testutils::{MockAuth, MockAuthInvoke},
+        IntoVal,
+    };
     let d = Desk::new();
     let e = &d.lab.env;
     let agent = Address::generate(e);
     d.publish(&d.lap(Health::Returned, 1_000));
-    d.treasury().appoint(&Mandate { agent: agent.clone(), max_amount: 100 * U, budget_left: 100 * U, expires_ledger: 2_000 });
+    d.treasury().appoint(&Mandate {
+        agent: agent.clone(),
+        max_amount: 100 * U,
+        budget_left: 100 * U,
+        expires_ledger: 2_000,
+    });
     let intent = d.intent(10);
     let elsewhere = Intent { recipient: agent.clone(), ..intent.clone() };
     assert_eq!(d.treasury().try_trade_as_agent(&agent, &elsewhere), Err(Ok(Reason::NotAuthorized)));
     let signed = |name: &'static str, args: soroban_sdk::Vec<soroban_sdk::Val>| {
-        e.mock_auths(&[MockAuth { address: &agent, invoke: &MockAuthInvoke { contract: &d.treasury, fn_name: name, args, sub_invokes: &[] } }]);
+        e.mock_auths(&[MockAuth {
+            address: &agent,
+            invoke: &MockAuthInvoke { contract: &d.treasury, fn_name: name, args, sub_invokes: &[] },
+        }]);
     };
     signed("withdraw", (&d.lab.usd, &agent, U).into_val(e));
     assert!(d.treasury().try_withdraw(&d.lab.usd, &agent, &U).is_err());
@@ -517,7 +546,11 @@ fn nothing_with_a_fault_switch_can_exist_off_the_test_network() {
     // The real network's id: SHA-256 of "Public Global Stellar Network ; September 2015".
     let mut real = [0u8; 32];
     for (i, byte) in real.iter_mut().enumerate() {
-        *byte = u8::from_str_radix(&"7ac33997544e3175d266bd022439b22cdb16508c01163f26e5cb2a3e1045a979"[2 * i..2 * i + 2], 16).unwrap();
+        *byte = u8::from_str_radix(
+            &"7ac33997544e3175d266bd022439b22cdb16508c01163f26e5cb2a3e1045a979"[2 * i..2 * i + 2],
+            16,
+        )
+        .unwrap();
     }
     assert_eq!(try_all(real), [false; 5]);
 }

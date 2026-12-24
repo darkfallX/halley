@@ -46,7 +46,8 @@ impl LabPool {
         if amount_a < 0 || amount_b < 0 {
             return Err(Reason::BadAmount);
         }
-        for (token, reserve, amount) in [(Key::TokenA, Key::ReserveA, amount_a), (Key::TokenB, Key::ReserveB, amount_b)] {
+        for (token, reserve, amount) in [(Key::TokenA, Key::ReserveA, amount_a), (Key::TokenB, Key::ReserveB, amount_b)]
+        {
             let s = env.storage().instance();
             let held: i128 = s.get(&reserve).unwrap();
             s.set(&reserve, &held.checked_add(amount).ok_or(Reason::Overflow)?);
@@ -94,12 +95,23 @@ impl LabPool {
     pub fn quote(env: Env, token_in: Address, amount_in: i128) -> Result<i128, Reason> {
         let (a_to_b, _) = Self::direction(&env, &token_in)?;
         let (a, b) = Self::reserves(env);
-        if a_to_b { math::constant_product_out(amount_in, a, b) } else { math::constant_product_out(amount_in, b, a) }
+        if a_to_b {
+            math::constant_product_out(amount_in, a, b)
+        } else {
+            math::constant_product_out(amount_in, b, a)
+        }
     }
 
     /// Returns the quoted output. With the fault on, less than that is really sent,
     /// which is exactly why the guard measures balances instead of trusting this value.
-    pub fn swap(env: Env, user: Address, token_in: Address, amount_in: i128, min_out: i128, recipient: Address) -> Result<i128, Reason> {
+    pub fn swap(
+        env: Env,
+        user: Address,
+        token_in: Address,
+        amount_in: i128,
+        min_out: i128,
+        recipient: Address,
+    ) -> Result<i128, Reason> {
         user.require_auth();
         let (a_to_b, token_out) = Self::direction(&env, &token_in)?;
         let out = Self::quote(env.clone(), token_in.clone(), amount_in)?;

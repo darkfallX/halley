@@ -29,7 +29,12 @@ pub fn constant_product_out(amount_in: i128, reserve_in: i128, reserve_out: i128
 }
 
 /// Fair output at the reference price, and the least the policy will accept.
-pub fn reference_and_floor(amount_in: i128, price: i128, max_loss_bps: u32, min_out: i128) -> Result<(i128, i128), Reason> {
+pub fn reference_and_floor(
+    amount_in: i128,
+    price: i128,
+    max_loss_bps: u32,
+    min_out: i128,
+) -> Result<(i128, i128), Reason> {
     let keep = BPS.checked_sub(max_loss_bps as i128).filter(|k| *k > 0).ok_or(Reason::InvalidPolicy)?;
     let reference = mul_div_ceil(amount_in, price, PRICE_SCALE)?;
     let floor = mul_div_ceil(reference, keep, BPS)?;
@@ -66,7 +71,11 @@ pub fn agree_on_price(prices: &Vec<Price>, now: u64, max_age: u64, max_gap_bps: 
             agreeing += 1;
         }
     }
-    if agreeing > n / 2 && agreeing >= 2 { Ok(middle) } else { Err(Reason::PricesDisagree) }
+    if agreeing > n / 2 && agreeing >= 2 {
+        Ok(middle)
+    } else {
+        Err(Reason::PricesDisagree)
+    }
 }
 
 #[cfg(test)]

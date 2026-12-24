@@ -2,7 +2,9 @@
 //! TEST NETWORK ONLY. Stands in for a savings pool. It pays no interest, and the
 //! lab can close withdrawals, which is what happens when a lender is fully borrowed.
 use orbit_types::{keep_alive, lab_only, TTL_MIN, TTL_TARGET};
-use soroban_sdk::{contract, contracterror, contractevent, contractimpl, contracttype, token::TokenClient, Address, Env};
+use soroban_sdk::{
+    contract, contracterror, contractevent, contractimpl, contracttype, token::TokenClient, Address, Env,
+};
 
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]

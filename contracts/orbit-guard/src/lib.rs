@@ -6,7 +6,8 @@
 //! * `execute_exact_in` returns an error, which undoes the whole call,
 //!   including a trade that had already happened inside it.
 use orbit_types::{
-    keep_alive, math, Checks, Decision, FeedClient, Intent, PolicyClient, Reason, Receipt, VenueClient, TTL_MIN, TTL_TARGET,
+    keep_alive, math, Checks, Decision, FeedClient, Intent, PolicyClient, Reason, Receipt, VenueClient, TTL_MIN,
+    TTL_TARGET,
 };
 use soroban_sdk::{
     contract, contractevent, contractimpl, contracttype, token::TokenClient, Address, Env, Executable, Symbol, Vec,
@@ -73,8 +74,14 @@ impl OrbitGuard {
             Err(reason) => Decision::Refused(reason as u32),
         };
         let code = if let Decision::Refused(code) = decision { code } else { 0 };
-        DecisionRecorded { owner: intent.owner, route: intent.route, amount_in: intent.amount_in, venue: intent.venue, code }
-            .publish(&env);
+        DecisionRecorded {
+            owner: intent.owner,
+            route: intent.route,
+            amount_in: intent.amount_in,
+            venue: intent.venue,
+            code,
+        }
+        .publish(&env);
         keep_alive(&env);
         decision
     }
@@ -120,7 +127,8 @@ impl OrbitGuard {
         let receipt_key = Key::Receipt(intent.owner.clone(), intent.nonce);
         store.set(&receipt_key, &receipt);
         store.extend_ttl(&receipt_key, TTL_MIN, TTL_TARGET);
-        Executed { owner: intent.owner, route: intent.route, nonce: intent.nonce, receipt: receipt.clone() }.publish(&env);
+        Executed { owner: intent.owner, route: intent.route, nonce: intent.nonce, receipt: receipt.clone() }
+            .publish(&env);
         keep_alive(&env);
         Ok(receipt)
     }

@@ -5,8 +5,8 @@
 use orbit_types::{TTL_MIN, TTL_TARGET};
 use soroban_sdk::{
     auth::{Context, ContractContext},
-    contract, contracterror, contractevent, contractimpl, contracttype, panic_with_error, symbol_short, Address, Bytes, BytesN,
-    Env, String, TryFromVal, Vec,
+    contract, contracterror, contractevent, contractimpl, contracttype, panic_with_error, symbol_short, Address, Bytes,
+    BytesN, Env, String, TryFromVal, Vec,
 };
 
 /// These three types are OpenZeppelin's (stellar-accounts v0.8.0), written out so that this
@@ -92,7 +92,12 @@ impl AgentLimit {
         let l = &install_params;
         // A rule that can end on its own, for one named coin. Anything looser is not a delegation.
         let named = matches!(context_rule.context_type, ContextRuleType::CallContract(_));
-        if l.per_payment <= 0 || l.total < l.per_payment || !named || context_rule.valid_until.is_none() || l.shop == smart_account {
+        if l.per_payment <= 0
+            || l.total < l.per_payment
+            || !named
+            || context_rule.valid_until.is_none()
+            || l.shop == smart_account
+        {
             panic_with_error!(&env, No::BadLimits)
         }
         let key = Key::Allowance(smart_account, context_rule.id);
@@ -103,7 +108,13 @@ impl AgentLimit {
     }
 
     /// The account calls this on every request the agent makes. Coming back without an error is a yes.
-    pub fn enforce(env: Env, context: Context, authenticated_signers: Vec<Signer>, context_rule: ContextRule, smart_account: Address) {
+    pub fn enforce(
+        env: Env,
+        context: Context,
+        authenticated_signers: Vec<Signer>,
+        context_rule: ContextRule,
+        smart_account: Address,
+    ) {
         smart_account.require_auth();
         if authenticated_signers.is_empty() {
             panic_with_error!(&env, No::NobodySigned)
@@ -154,7 +165,10 @@ impl AgentLimit {
 /// Reads `transfer(from, to, amount)` on the coin the rule names. Anything else is not a payment.
 fn payment(env: &Env, context: &Context, rule: &ContextRuleType) -> Option<(Address, Address, i128)> {
     let Context::Contract(ContractContext { contract, fn_name, args }) = context else { return None };
-    if *rule != ContextRuleType::CallContract(contract.clone()) || *fn_name != symbol_short!("transfer") || args.len() != 3 {
+    if *rule != ContextRuleType::CallContract(contract.clone())
+        || *fn_name != symbol_short!("transfer")
+        || args.len() != 3
+    {
         return None;
     }
     let who = |i| Address::try_from_val(env, &args.get_unchecked(i)).ok();

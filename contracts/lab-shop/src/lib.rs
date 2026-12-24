@@ -2,7 +2,9 @@
 //! TEST NETWORK ONLY. Takes payment for one item. Paying twice for the same order
 //! gives back the first receipt and takes nothing, so a retry is always safe.
 use orbit_types::{keep_alive, lab_only, TTL_MIN, TTL_TARGET};
-use soroban_sdk::{contract, contracterror, contractevent, contractimpl, contracttype, token::TokenClient, Address, BytesN, Env};
+use soroban_sdk::{
+    contract, contracterror, contractevent, contractimpl, contracttype, token::TokenClient, Address, BytesN, Env,
+};
 
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
