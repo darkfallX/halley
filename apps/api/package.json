@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@fastify/swagger": "9.10.0",
+    "@orbit/alerts": "workspace:*",
     "@orbit/db": "workspace:*",
     "@orbit/domain": "workspace:*",
     "@orbit/evidence": "workspace:*",

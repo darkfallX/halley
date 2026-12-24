@@ -23,6 +23,9 @@ importers:
       '@fastify/swagger':
         specifier: 9.10.0
         version: 9.10.0
+      '@orbit/alerts':
+        specifier: workspace:*
+        version: link:../../packages/alerts
       '@orbit/db':
         specifier: workspace:*
         version: link:../../packages/db
@@ -113,6 +116,15 @@ importers:
       '@stellar/stellar-sdk':
         specifier: 17.4.0
         version: 17.4.0
+
+  packages/alerts:
+    dependencies:
+      '@orbit/db':
+        specifier: workspace:*
+        version: link:../db
+      '@orbit/sdk':
+        specifier: workspace:*
+        version: link:../sdk
 
   packages/db:
     dependencies:
