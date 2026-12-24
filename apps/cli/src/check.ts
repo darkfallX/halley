@@ -320,6 +320,14 @@ const CLAIMS: [string, string[]][] = [
     ['approves nothing else', 'approves only what was offered', 'trades only what was approved', 'gives up waiting without trading'],
   ],
   [
+    'A contract built from this source can be matched to the live one on any system, and one changed byte is found',
+    ['differs only in the order of its functions', 'is never recognised after any single byte'],
+  ],
+  [
+    'Halley needs no settings, and will not start on one that is wrong or unsafe',
+    ['needs no settings, and the example file', 'will not start on a setting that is wrong or unsafe'],
+  ],
+  [
     'A Full Orbit is one dollar all the way, and says where it stopped',
     [
       'follows one dollar to the end',
