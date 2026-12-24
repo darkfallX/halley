@@ -1,12 +1,14 @@
 import { EventEmitter } from 'node:events'
 import { PGlite, type Transaction } from '@electric-sql/pglite'
-import { canMoveRun, canMoveStep, digest, sha256, type RunState, type StepState } from '@orbit/domain'
+import { RUN_NEXT, canMoveRun, canMoveStep, digest, sha256, type RunState, type StepState } from '@orbit/domain'
+import { Conflict, takeTurn } from './common.ts'
+import { Plans } from './plans.ts'
 import { MIGRATIONS } from './schema.ts'
 
-export class Conflict extends Error {}
-export class LimitReached extends Error {}
+export { Conflict, LimitReached } from './common.ts'
+export type { PlanRow } from './plans.ts'
 
-export type RunRequest = { network: string; actor: string; idempotencyKey: string; route: string; params: Record<string, unknown>; steps: string[] }
+export type RunRequest = { network: string; actor: string; idempotencyKey: string; route: string; params: Record<string, unknown>; steps: string[]; /** The run this one is a part of. */ parent?: string }
 export type RunEvent = { seq: number; kind: string; at: string; body: Record<string, unknown> }
 export type RunRow = {
   id: string
@@ -14,10 +16,13 @@ export type RunRow = {
   route: string
   state: RunState
   params: Record<string, string>
+  parent_id: string | null
+  cancelled: boolean
   created_at: Date
   report: Record<string, unknown> | null
 }
-const RUN_COLUMNS = 'id, actor, route, state, params, created_at, report'
+const RUN_COLUMNS = 'id, actor, route, state, params, parent_id, cancelled, created_at, report'
+export type Part = { id: string; name: string; kind: 'run' | 'plan'; state: string; report: Record<string, unknown> | null; bundle: Record<string, string> | null }
 export type SavedEvent = { id: string; ledger: number; ledgerClosedAt: string; contractId: string; txHash: string; topic: string[]; value: string }
 export type CrossingRow = { run_id: string; seq: number; direction: string; source_tx: string; amount: string; recipient: string; message: string | null; attestation: string | null; delivered_tx: string | null; state: 'left' | 'approved' | 'arrived'; created_at: Date }
 export type OrderRow = { id: string; item: string; price: string; payer: string | null; payment_digest: string | null; state: 'open' | 'paying' | 'paid'; tx_hash: string | null; answer: Record<string, string> | null; /** The last ledger in which the payment could still happen. */ valid_until: number | null }
@@ -41,8 +46,10 @@ export class Store {
   readonly db: PGlite
   /** Emits a run's id whenever it has new events. */
   readonly changes = new EventEmitter().setMaxListeners(0)
+  readonly plans: Plans
   constructor(db: PGlite) {
     this.db = db
+    this.plans = new Plans(db)
   }
   close() {
     return this.db.close()
@@ -53,9 +60,9 @@ export class Store {
     const requestDigest = digest('run-request', { route: r.route, params: r.params, steps: r.steps })
     return this.#commit(async tx => {
       const made = await tx.query(
-        `insert into runs (id, network, actor, idempotency_key, request_digest, route, params, state)
-         values ($1, $2, $3, $4, $5, $6, $7, 'REQUESTED') on conflict (network, actor, idempotency_key) do nothing returning id`,
-        [id, r.network, r.actor, r.idempotencyKey, requestDigest, r.route, JSON.stringify(r.params)],
+        `insert into runs (id, network, actor, idempotency_key, request_digest, route, params, parent_id, state)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, 'REQUESTED') on conflict (network, actor, idempotency_key) do nothing returning id`,
+        [id, r.network, r.actor, r.idempotencyKey, requestDigest, r.route, JSON.stringify(r.params), r.parent ?? null],
       )
       if (!made.rows.length) {
         const old = (await tx.query<{ id: string; request_digest: string }>(
@@ -65,11 +72,8 @@ export class Store {
         if (old.request_digest !== requestDigest) throw new Conflict('this key was already used for a different request')
         return { id: old.id, created: false }
       }
-      if (sessionId) {
-        // Only a genuinely new run costs the session anything.
-        const paid = await tx.query('update sessions set runs_left = runs_left - 1 where id = $1 and runs_left > 0 and expires_at > now() returning 1', [sessionId])
-        if (!paid.rows.length) throw new LimitReached('this session has no laps left')
-      }
+      // Only a genuinely new run costs the session anything.
+      if (sessionId) await takeTurn(tx, sessionId)
       for (const [seq, name] of r.steps.entries()) await tx.query('insert into steps (run_id, seq, name) values ($1, $2, $3)', [id, seq, name])
       await this.#emit(tx, id, 'run.requested', { route: r.route })
       return { id, created: true }
@@ -107,12 +111,13 @@ export class Store {
     return (await this.db.query<RunRow>(`select ${RUN_COLUMNS} from runs where actor = $1 order by created_at desc limit $2`, [actor, limit])).rows
   }
 
+  // The parts of a larger run are not counted: its owner was already counted once.
   async runsWaiting(routes: string[]) {
-    return (await this.db.query<{ n: number }>(`select count(*)::int n from runs where state = 'REQUESTED' and route = any($1)`, [routes])).rows[0]!.n
+    return (await this.db.query<{ n: number }>(`select count(*)::int n from runs where state = 'REQUESTED' and parent_id is null and route = any($1)`, [routes])).rows[0]!.n
   }
 
   async runsToday(routes: string[]) {
-    return (await this.db.query<{ n: number }>(`select count(*)::int n from runs where created_at > now() - interval '1 day' and route = any($1)`, [routes])).rows[0]!.n
+    return (await this.db.query<{ n: number }>(`select count(*)::int n from runs where created_at > now() - interval '1 day' and parent_id is null and route = any($1)`, [routes])).rows[0]!.n
   }
 
   saveResult(id: string, report: object, bundle: Record<string, string>) {
@@ -125,7 +130,31 @@ export class Store {
 
   /** Runs a stopped worker left part way. Waiting runs are not here: they are simply picked up again. */
   async interruptedRuns() {
-    return (await this.db.query<{ id: string; state: RunState }>(`select id, state from runs where state in ('VALIDATING', 'PLANNED', 'READY', 'RUNNING', 'RECONCILING')`)).rows
+    return (await this.db.query<{ id: string; route: string; state: RunState }>(`select id, route, state from runs where state in ('VALIDATING', 'PLANNED', 'READY', 'RUNNING', 'RECONCILING') order by created_at`)).rows
+  }
+
+  /** The parts of a larger run, by the name each was given when it was started. */
+  async partsOf(id: string) {
+    return (await this.db.query<Part>(
+      `select id, idempotency_key as name, 'run' as kind, state, report, bundle from runs where parent_id = $1
+       union all select id::text, idempotency_key, 'plan', state, report, bundle from experiments where parent_id = $1`, [id],
+    )).rows
+  }
+
+  /**
+   * A waiting run is closed at once. A larger run starts nothing more, and what has already started is seen through.
+   * Null means that it is too late: a dollar on its way is never dropped half way.
+   */
+  cancelRun(id: string, session: string): Promise<'closed' | 'starts nothing more' | null> {
+    return this.#commit(async tx => {
+      const run = (await tx.query<{ state: RunState; route: string }>('select state, route from runs where id = $1 and actor = $2 for update', [id, session])).rows[0]
+      if (run?.state === 'REQUESTED') {
+        await this.#moveRun(tx, id, 'VALIDATING', {})
+        await this.#moveRun(tx, id, 'BLOCKED', { reason: 'cancelled before it started' })
+      } else if (!run || run.route !== 'R10' || RUN_NEXT[run.state].length === 0) return null
+      await tx.query('update runs set cancelled = true where id = $1', [id])
+      return run.state === 'REQUESTED' ? 'closed' : 'starts nothing more'
+    })
   }
 
   /** Keeps only a hash of the token, so a leaked database cannot be used to start laps. */
@@ -353,14 +382,13 @@ export class Store {
         if (old.scenario !== scenario) throw new Conflict('that key was already used for a different experiment')
         return { id: old.id, created: false }
       }
-      const paid = await tx.query('update sessions set runs_left = runs_left - 1 where id = $1 and runs_left > 0 returning 1', [session])
-      if (!paid.rows.length) throw new LimitReached('this session has used all its turns')
+      await takeTurn(tx, session)
       return { id, created: true }
     })
   }
   async claimExperiment() {
     return (await this.db.query<{ id: string; scenario: string }>(
-      `update experiments set state = 'running' where id = (select id from experiments where state = 'waiting' order by created_at limit 1) and state = 'waiting' returning id, scenario`,
+      `update experiments set state = 'running' where id = (select id from experiments where state = 'waiting' and plan is null order by created_at limit 1) and state = 'waiting' returning id, scenario`,
     )).rows[0] ?? null
   }
   async addMoment(id: string, moment: object) {
@@ -371,14 +399,14 @@ export class Store {
   }
   /** Experiments a stopped worker left part way. Their contracts are thrown away, so there is nothing to repair. */
   async dropInterruptedExperiments() {
-    return (await this.db.query(`update experiments set state = 'could not finish' where state = 'running' returning id`)).rows.length
+    return (await this.db.query(`update experiments set state = 'could not finish' where state in ('running', 'your turn') returning id`)).rows.length
   }
   async experiment(id: string) {
     return (await this.db.query<{ id: string; scenario: string; state: string; created_at: Date; timeline: unknown[]; report: unknown; bundle: Record<string, string> | null }>('select id, scenario, state, created_at, timeline, report, bundle from experiments where id = $1', [id])).rows[0] ?? null
   }
   async experimentCounts() {
     return (await this.db.query<{ waiting: number; today: number }>(
-      `select count(*) filter (where state in ('waiting', 'running'))::int as waiting, count(*) filter (where created_at > now() - interval '1 day')::int as today from experiments`,
+      `select count(*) filter (where state in ('waiting', 'running'))::int as waiting, count(*) filter (where created_at > now() - interval '1 day')::int as today from experiments where plan is null`,
     )).rows[0]!
   }
 
