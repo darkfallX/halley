@@ -198,4 +198,50 @@ export const MIGRATIONS = [
   -- Set when nobody is there to choose. The best allowed offer is then taken.
   alter table experiments add column unattended boolean not null default false;
   `,
+  `
+  create table alerts (
+    id uuid primary key,
+    key text not null,
+    network text not null,
+    place text not null,
+    size text,
+    severity text not null,
+    title text not null,
+    detail jsonb not null,
+    opened_at timestamptz not null default now(),
+    last_seen timestamptz not null default now(),
+    closed_at timestamptz
+  );
+  -- One problem has one open alert.
+  create unique index open_alerts on alerts (key) where closed_at is null;
+  create index alerts_by_time on alerts (opened_at desc);
+  create table subscriptions (
+    id uuid primary key,
+    token_hash text not null,
+    url text not null,
+    network text,
+    active boolean not null default true,
+    created_at timestamptz not null default now()
+  );
+  create table seen_alerts (
+    subscription_id uuid not null references subscriptions(id),
+    alert_id uuid not null references alerts(id),
+    primary key (subscription_id, alert_id)
+  );
+  create table deliveries (
+    id uuid primary key,
+    subscription_id uuid not null references subscriptions(id),
+    alert_id uuid not null references alerts(id),
+    kind text not null,
+    n int not null,
+    body jsonb not null,
+    attempts int not null default 0,
+    next_at timestamptz not null default now(),
+    state text not null default 'waiting' check (state in ('waiting', 'sent', 'given up')),
+    last_error text,
+    created_at timestamptz not null default now(),
+    unique (subscription_id, alert_id, kind, n)
+  );
+  create index deliveries_due on deliveries (next_at) where state = 'waiting';
+  `,
 ]
