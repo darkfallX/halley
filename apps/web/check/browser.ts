@@ -26,6 +26,8 @@ export class Browser {
     this.#program = program
     this.#folder = folder
     this.#socket = socket
+    // A browser that is gone will not answer any more.
+    socket.onclose = () => this.#answers.forEach(answer => answer({ error: { message: 'the browser has closed' } }))
     socket.onmessage = ({ data }) => {
       const m = JSON.parse(String(data))
       if (m.id) this.#answers.get(m.id)?.(m)
@@ -67,6 +69,7 @@ export class Browser {
         if (m.error) fail(new Error(`${method}: ${m.error.message}`))
         else done(m.result as T)
       })
+      if (this.#socket.readyState !== WebSocket.OPEN) return fail(new Error(`${method}: the browser has closed`))
       this.#socket.send(JSON.stringify({ id, method, params }))
     })
   }
