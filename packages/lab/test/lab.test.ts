@@ -70,7 +70,7 @@ it('seals a report so that one changed word shows', async () => {
   expect(verifyBundle({ ...bundle, 'experiment.json': bundle['experiment.json']!.replace('"found":"14"', '"found":"16"') })['experiment.json']).toBe('mismatch')
 })
 
-it('covers every fault in the plan, and says what each does not show', () => {
+it('covers all 12 faults, and says what each does not show', () => {
   expect(SCENARIOS.map(s => s.id)).toEqual(['small-versus-large', 'poor-execution', 'bad-prices', 'shrinking-pool', 'locked-savings', 'slow-bridge', 'lost-answer', 'revoked-agent', 'lost-connection', 'killed-worker', 'everything-at-once', 'worried-treasury'])
   for (const s of SCENARIOS) expect([s.id, s.limits.length > 0 && s.touches.length > 0]).toEqual([s.id, true])
 })

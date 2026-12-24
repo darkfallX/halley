@@ -14,7 +14,7 @@ export { verifyExperiment } from './verify.ts'
 export { Bench, REASONS, type BenchOptions } from './bench.ts'
 export type Scenario = ScenarioInfo & { limits: string[]; run: (b: Bench) => Promise<void> }
 
-/** The 11 in section 9 of the plan, and one for a contract that relies on Halley. */
+/** Eleven faults on the road, and one for a contract that relies on Halley. */
 export const SCENARIOS: Scenario[] = [smallVersusLarge, poorExecution, badPrices, shrinkingPool, lockedSavings, slowBridge, lostAnswer, revokedAgent, lostConnection, killedWorker, everythingAtOnce, worriedTreasury]
 export const infoOf = ({ id, title, fault, expect, touches, seconds }: Scenario): ScenarioInfo => ({ id, title, fault, expect, touches, seconds })
 
