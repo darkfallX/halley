@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { formatUnits } from '@orbit/domain'
 import type { OrbitReport } from '@orbit/sdk'
 import { expect, it } from 'vitest'
+import { homeAs } from '../src/lib/playback.ts'
 import { ORBIT_ID, STORY } from '../src/pages/story.ts'
 
 const orbit = JSON.parse(readFileSync(`evidence/orbits/${ORBIT_ID}/orbit.json`, 'utf8')) as OrbitReport
@@ -26,7 +27,7 @@ it('the time and the number of trials are the real ones', () => {
 it('the February price is what the replay says', async () => {
   const { load, replay } = await import('@orbit/history')
   const lap = (await replay(await load('february'))).rules.find(r => r.id === 'lap')!
-  const cheap = lap.stretches.find(s => s.why.includes('$0.0099'))!
+  const cheap = lap.stretches.find(s => homeAs(s.why) === '0.0099')!
   expect(scene('february').big).toBe('$0.0099')
   expect(cheap.state).toBe('alarm')
   expect(cheap.to - cheap.from).toBe(79)
