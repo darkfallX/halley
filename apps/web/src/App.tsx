@@ -7,6 +7,13 @@ import { Foot } from './parts/Foot.tsx'
 import { Waiting } from './parts/States.tsx'
 import { Sky } from './sky/Sky.tsx'
 
+const Fly = lazy(() => import('./pages/Fly.tsx'))
+const Size = lazy(() => import('./pages/Size.tsx'))
+const Plan = lazy(() => import('./pages/Plan.tsx'))
+const Break = lazy(() => import('./pages/Break.tsx'))
+const Receipt = lazy(() => import('./pages/Receipt.tsx'))
+const Incidents = lazy(() => import('./pages/Incidents.tsx'))
+const Build = lazy(() => import('./pages/Build.tsx'))
 const Lost = lazy(() => import('./pages/Lost.tsx'))
 
 /** Starts each page at the top, and tells the browser what it is called. */
@@ -30,6 +37,13 @@ export function App() {
         <Suspense fallback={<Waiting>Opening the page</Waiting>}>
           <Routes>
             <Route path="/" element={<Page name={null}><Story /></Page>} />
+            <Route path="/fly/:id?" element={<Page name="Follow the dollar"><Fly /></Page>} />
+            <Route path="/size" element={<Page name="How much can go?"><Size /></Page>} />
+            <Route path="/plan/:id" element={<Page name="Your plan"><Plan /></Page>} />
+            <Route path="/break/:id?" element={<Page name="Break it"><Break /></Page>} />
+            <Route path="/receipt/:id" element={<Page name="The receipt"><Receipt /></Page>} />
+            <Route path="/incidents" element={<Page name="Incidents"><Incidents /></Page>} />
+            <Route path="/build" element={<Page name="Build with it"><Build /></Page>} />
             <Route path="*" element={<Page name="Not found"><Lost /></Page>} />
           </Routes>
         </Suspense>
