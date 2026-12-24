@@ -75,7 +75,7 @@ async function finish(halley: Halley, { id, report, state }: Plan) {
     return
   }
   console.log()
-  for (const [who, text] of Object.entries(report.outcome)) console.log(`${who === 'careless' ? 'First place' : 'You'.padEnd(11)}  ${text}`)
+  console.log(`First place  ${report.outcome.careless ?? 'not asked'}\nYou          ${report.outcome.halley ?? 'nothing happened'}`)
   console.log(`\n${report.checks.filter(c => c.ok).length} of ${report.checks.length} checks passed: ${state}.`)
   for (const c of report.checks.filter(c => !c.ok)) console.log(`! ${c.what}: expected ${c.expected}, found ${c.found}`)
   for (const limit of report.limits) console.log(`Note: ${limit}`)
