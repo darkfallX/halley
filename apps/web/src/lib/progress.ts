@@ -16,16 +16,16 @@ export type StepNow = {
   ended?: string
   left?: string | null
 }
-export type Progress = { state: RunState; steps: StepNow[]; /** The step that is going on. -1 before the first. */ now: number; startedAt: string | null; at: string | null; done: boolean }
+export type Progress = { state: RunState; steps: StepNow[]; /** The step that is going on. -1 before the first. */ now: number; startedAt: string | null; at: string | null; done: boolean; /** Why it ended, if Halley said so. */ reason: string | null }
 
-export const fresh: Progress = { state: 'REQUESTED', steps: [], now: -1, startedAt: null, at: null, done: false }
+export const fresh: Progress = { state: 'REQUESTED', steps: [], now: -1, startedAt: null, at: null, done: false, reason: null }
 
 /** Adds one event to what we know. */
 export function learn(p: Progress, e: RunEvent): Progress {
   const next = { ...p, startedAt: p.startedAt ?? e.at, at: e.at }
   if (e.kind === 'run.state') {
     const state = e.body.to as RunState
-    return { ...next, state, done: FINISHED.includes(state) }
+    return { ...next, state, done: FINISHED.includes(state), reason: typeof e.body.reason === 'string' ? e.body.reason : p.reason }
   }
   if (e.kind !== 'step.state') return next
   const { step, from: _, ...rest } = e.body as { step: number; from: string } & StepNow

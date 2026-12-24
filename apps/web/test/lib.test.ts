@@ -44,8 +44,8 @@ it('the coin goes through each ring in order, and only when the dollar really ha
 it('a dollar that stopped never flies home', () => {
   let p = fresh
   for (const e of events.slice(0, 14)) p = learn(p, e)
-  p = learn(p, { seq: 99, kind: 'run.state', at: '2026-01-01T00:00:00Z', body: { to: 'PARTIAL' } })
-  expect(p.done).toBe(true)
+  p = learn(p, { seq: 99, kind: 'run.state', at: '2026-01-01T00:00:00Z', body: { to: 'PARTIAL', reason: 'our worker stopped' } })
+  expect(p).toMatchObject({ done: true, reason: 'our worker stopped' })
   expect(plan('R01', p).stop).toBeLessThan(4)
 })
 
