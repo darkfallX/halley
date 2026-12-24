@@ -1,6 +1,6 @@
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { verifyJourney } from '@orbit/journeys'
-import type { Manifest } from '@orbit/routes'
+import { signerOf } from '@orbit/setup'
 import type { Halley, JourneyReport } from '@orbit/sdk'
 
 /** Through the public API, like a visitor would. */
@@ -52,10 +52,10 @@ function show(r: JourneyReport) {
   for (const l of r.limits) console.log(`Note: ${l}`)
 }
 
-export async function checkJourney(folder: string | undefined, manifest: Manifest) {
+export async function checkJourney(folder: string | undefined) {
   if (!folder) throw new Error('say which one with --bundle evidence/journeys/<route>')
   const files = Object.fromEntries(await Promise.all((await readdir(folder)).map(async n => [n, await readFile(`${folder}/${n}`, 'utf8')] as const)))
-  const rows = await verifyJourney(files, manifest)
+  const rows = await verifyJourney(files, await signerOf(files))
   for (const r of rows) console.log(`${r.verdict === 'verified' ? 'ok ' : 'NO '} ${r.what}${r.verdict === 'verified' ? '' : `: ${r.verdict}`}`)
   const good = rows.filter(r => r.verdict === 'verified').length
   console.log(`${good} of ${rows.length} confirmed`)

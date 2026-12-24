@@ -1,10 +1,11 @@
 /** Drill: the treasury must trade what the last lap covered, and refuse anything larger. */
+import { readManifest } from '@orbit/setup'
 import { readFile } from 'node:fs/promises'
 import { FeedKeeper, type Manifest } from '@orbit/routes'
 import { address, call, connect, intent, symbol } from '@orbit/stellar'
 import { loadKeys } from '@orbit/keys'
 
-const m: Manifest = JSON.parse(await readFile('config/testnet/manifest.json', 'utf8'))
+const m = await readManifest()
 const [keys, chain] = [await loadKeys(), await connect()]
 const json = (value: unknown) => JSON.stringify(value, (_, v) => (typeof v === 'bigint' ? v.toString() : v))
 console.log('last lap', json(await chain.read(m.registry, 'latest', symbol('OUT'))).slice(0, 260))

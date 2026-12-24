@@ -5,7 +5,8 @@ import type { Bundle } from '@orbit/evidence'
 import { LEGS, verifyOrbit } from '@orbit/full-orbit'
 import { verifyJourney } from '@orbit/journeys'
 import { verifyExperiment } from '@orbit/lab'
-import { type Manifest, verifyLap } from '@orbit/routes'
+import { verifyLap } from '@orbit/routes'
+import { signerOf } from '@orbit/setup'
 import type { Halley, OrbitReport } from '@orbit/sdk'
 
 const show = (atoms: string, decimals = 7) => formatUnits(BigInt(atoms), decimals).replace(/\.?0+$/, '')
@@ -46,10 +47,11 @@ function print(r: OrbitReport) {
   for (const [title, lines] of [['Still waiting', r.pending], ['Left behind', r.remaining], ['Not possible here', r.missing], ['Note', r.limits]] as const) for (const line of lines) console.log(`${title}: ${line}`)
 }
 
-export async function checkFull(folder: string | undefined, manifest: Manifest) {
+export async function checkFull(folder: string | undefined) {
   if (!folder) throw new Error('say which one with --bundle evidence/orbits/<number>')
   const names = (await readdir(folder, { recursive: true, withFileTypes: true })).filter(f => f.isFile()).map(f => `${f.parentPath}/${f.name}`.replaceAll('\\', '/').slice(folder.replaceAll('\\', '/').replace(/\/$/, '').length + 1))
   const files: Bundle = Object.fromEntries(await Promise.all(names.map(async n => [n, await readFile(`${folder}/${n}`, 'utf8')] as const)))
+  const manifest = await signerOf(files)
   const rows = await verifyOrbit(files, manifest.evidenceKey, async (leg, inside) => {
     if (leg.kind === 'trial') return verifyExperiment(inside, manifest)
     if (leg.route === 'R01') return Object.entries(await verifyLap(inside, manifest)).map(([what, verdict]) => ({ what, verdict }))

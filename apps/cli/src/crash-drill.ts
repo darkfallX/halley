@@ -2,6 +2,7 @@
  * Drill: stop dead right after a payment is broadcast, before anything is written down.
  * Then run `pnpm orbit reconcile`, which must find the payment and never send another.
  */
+import { readManifest } from '@orbit/setup'
 import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { openStore } from '@orbit/db'
@@ -18,7 +19,7 @@ class DoomedChain extends Chain {
   }
 }
 
-const manifest: Manifest = JSON.parse(await readFile('config/testnet/manifest.json', 'utf8'))
+const manifest = await readManifest()
 const [keys, chain, store] = [await loadKeys(), await connect(), await openStore('.data/db')]
 const account = await openAccount(chain, manifest, keys.admin, 10_000_000n)
 console.log(`account ${account.publicKey()}`)

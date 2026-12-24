@@ -2,6 +2,7 @@
  * Proves the fixed test case with real test trades. Every trial gets brand-new pools holding exactly the same amounts,
  * so nothing that happened before can affect it. Stop the server first: both use the same admin account.
  */
+import { readManifest } from '@orbit/setup'
 import { randomBytes } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { constantProductOut, formatUnits, parseUnits } from '@orbit/domain'
@@ -11,7 +12,7 @@ import { FeedKeeper, type Manifest, labCapacity, openAccount } from '@orbit/rout
 import { Refused, address, bytes, call, connect, i128, intent, list, struct, symbol, u32, u64 } from '@orbit/stellar'
 import { Address, type Keypair, Operation } from '@stellar/stellar-sdk'
 
-const m: Manifest = JSON.parse(await readFile('config/testnet/manifest.json', 'utf8'))
+const m = await readManifest()
 const [keys, chain] = [await loadKeys(), await connect()]
 const { admin } = keys
 const [usd, eur] = [m.assets.ODUSD, m.assets.ODEUR]

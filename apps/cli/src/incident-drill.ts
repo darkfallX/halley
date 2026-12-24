@@ -3,6 +3,7 @@
  * hold the recorded prices. Each moment is traded twice: once with no protection and once through the guard.
  * Nothing touches the real network or the contracts that were attacked. Stop the server first: both use the same admin account.
  */
+import { readManifest } from '@orbit/setup'
 import { randomBytes } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { formatUnits } from '@orbit/domain'
@@ -12,7 +13,7 @@ import { type Manifest, openAccount } from '@orbit/routes'
 import { address, bytes, call, connect, i128, intent, list, struct, symbol, u32, u64 } from '@orbit/stellar'
 import { Address, Operation, type xdr } from '@stellar/stellar-sdk'
 
-const m: Manifest = JSON.parse(await readFile('config/testnet/manifest.json', 'utf8'))
+const m = await readManifest()
 const [keys, chain] = [await loadKeys(), await connect()]
 const { admin } = keys
 const [usd, coin] = [m.assets.ODUSD, m.assets.ODEUR]

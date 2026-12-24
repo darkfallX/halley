@@ -5,8 +5,9 @@ import { formatUnits, parseUnits } from '@orbit/domain'
 import type { Bundle } from '@orbit/evidence'
 import { type Question } from '@orbit/market'
 import { ReadOnlyNetwork, capacity, observe, type Watch } from '@orbit/mirror'
-import { labCapacity, recover, verifyLap, type Manifest } from '@orbit/routes'
+import { labCapacity, recover, verifyLap } from '@orbit/routes'
 import { type CapacityPoint, type CapacityReport, Halley } from '@orbit/sdk'
+import { readManifest, signerOf } from '@orbit/setup'
 import { connect } from '@orbit/stellar'
 import { runExperiment, checkExperiment } from './experiment.ts'
 import { finishCrossings } from '@orbit/journeys'
@@ -21,7 +22,7 @@ const { positionals, values } = parseArgs({
   allowPositionals: true,
   options: { amount: { type: 'string' }, bundle: { type: 'string' }, server: { type: 'string', default: 'http://127.0.0.1:8787' }, route: { type: 'string' }, 'read-only': { type: 'boolean' }, json: { type: 'boolean' }, from: { type: 'string' }, to: { type: 'string' }, receive: { type: 'string' }, scenario: { type: 'string' }, amounts: { type: 'string' }, lab: { type: 'boolean' }, dataset: { type: 'string' }, speed: { type: 'string' }, delay: { type: 'string' }, sample: { type: 'string' }, moment: { type: 'string' }, first: { type: 'string' }, place: { type: 'string' }, yes: { type: 'boolean' } },
 })
-const manifest: Manifest = JSON.parse(await readFile('config/testnet/manifest.json', 'utf8'))
+const manifest = await readManifest()
 
 if (positionals[0] === 'run') await run()
 else if (positionals[0] === 'verify' && values.bundle) await verify(values.bundle)
@@ -29,11 +30,11 @@ else if (positionals[0] === 'mirror') await mirror()
 else if (positionals[0] === 'capacity') await howMuch()
 else if (positionals[0] === 'replay') await playHistory(values.dataset, values).catch(plainly)
 else if (positionals[0] === 'history') await history(positionals[1], values.dataset, values.sample).catch(plainly)
-else if (positionals[0] === 'experiment' && positionals[1] === 'verify') await checkExperiment(values.bundle, manifest).catch(plainly)
+else if (positionals[0] === 'experiment' && positionals[1] === 'verify') await checkExperiment(values.bundle).catch(plainly)
 else if (positionals[0] === 'experiment') await runExperiment(new Halley(values.server), values.scenario).catch(plainly)
-else if (positionals[0] === 'journey' && positionals[1] === 'verify') await checkJourney(values.bundle, manifest).catch(plainly)
+else if (positionals[0] === 'journey' && positionals[1] === 'verify') await checkJourney(values.bundle).catch(plainly)
 else if (positionals[0] === 'journey') await runTrip(new Halley(values.server), values.route).catch(plainly)
-else if (positionals[0] === 'full' && positionals[1] === 'verify') await checkFull(values.bundle, manifest).catch(plainly)
+else if (positionals[0] === 'full' && positionals[1] === 'verify') await checkFull(values.bundle).catch(plainly)
 else if (positionals[0] === 'full') await runFull(new Halley(values.server)).catch(plainly)
 else if (positionals[0] === 'listen') await listen(new Halley(values.server), manifest, positionals[1]).catch(plainly)
 else if (positionals[0] === 'incidents') await incidents(new Halley(values.server)).catch(plainly)
@@ -70,7 +71,7 @@ async function run() {
 async function verify(folder: string) {
   const names = await readdir(folder)
   const bundle: Bundle = Object.fromEntries(await Promise.all(names.map(async n => [n, await readFile(`${folder}/${n}`, 'utf8')] as const)))
-  const verdicts = await verifyLap(bundle, manifest)
+  const verdicts = await verifyLap(bundle, await signerOf(bundle))
   console.table(verdicts)
   if (Object.values(verdicts).some(v => v !== 'verified')) process.exitCode = 1
 }

@@ -3,13 +3,14 @@
  * Halley has to stop there, name it, and warn the treasury. Then the pool is repaired.
  * Needs a running server with public laps.
  */
+import { readManifest } from '@orbit/setup'
 import { readFile } from 'node:fs/promises'
 import { FeedKeeper, type Manifest } from '@orbit/routes'
 import { Halley, type Status } from '@orbit/sdk'
 import { address, call, connect, intent, symbol, u32 } from '@orbit/stellar'
 import { loadKeys } from '@orbit/keys'
 
-const m: Manifest = JSON.parse(await readFile('config/testnet/manifest.json', 'utf8'))
+const m = await readManifest()
 const [keys, chain, halley] = [await loadKeys(), await connect(), new Halley(process.argv[2] ?? 'http://127.0.0.1:8787')]
 const began = Date.now()
 const say = (text: string) => console.log(`${String(Math.round((Date.now() - began) / 1000)).padStart(4)}s  ${text}`)
