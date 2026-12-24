@@ -10,6 +10,3 @@ dist/
 test-results/
 playwright-report/
 test_snapshots/
-
-# Private strategy notes. The repository becomes public before submission.
-HACKATHON.md
