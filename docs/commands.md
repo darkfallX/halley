@@ -56,6 +56,16 @@
 | `node apps/cli/src/load-drill.ts --server http://127.0.0.1:8799 [--viewers 200] [--laps 30]` | Many visitors at once, on a server on this computer only |
 | `node apps/cli/src/break-drill.ts` | Breaks a pool, checks Halley names it, then repairs it. Needs a running server |
 
+If you look for something under its usual name:
+
+| Usual name | Here |
+|---|---|
+| Database migration | Nothing to run. It happens when the server starts |
+| Provisioning | The first start does it. `pnpm testnet:deploy` renews the shared addresses, and needs their keys |
+| Integration tests | `pnpm test apps/api packages/routes packages/journeys` |
+| End-to-end tests | `pnpm check:visits` and `pnpm check:access`, in a real browser |
+| Containment tests | `pnpm test packages/mirror packages/canary packages/lab` |
+
 For an outside watchdog, `GET /v1/ready` answers 200, or 503 with the reasons.
 
 Needs Node 22.18 or newer and pnpm 10. Changing the contracts also needs Rust 1.99.1 and Stellar CLI 30 or newer: the SDK refuses to build without it. No database or Docker is needed: the database is inside the program, and updates itself when it starts.
