@@ -271,3 +271,42 @@ Each trip ran through our server, as a visitor would run it, on the test network
 
 ## Open prerequisites
 - No hosting is chosen, so nothing can run around the clock yet.
+
+### The Full Orbit, your own amount, and alerts, 24 Dec 2026
+
+All on the test network, with test money, through our own server.
+
+**The Full Orbit.** One dollar goes through Stellar's exchange, the guard and Soroswap, Blend, and Circle's bridge to Arc and back. Each app gets the dollar that the one before gave back. Eight more trials run beside it, with money of their own.
+
+| Run | Result | Looked up afterwards |
+|---|---|---|
+| `evidence/orbits/84cb8513-02fb-4ffa-9d6f-6151034ec746` | 12 of 12 finished in under five minutes. 1 set off and 0.924185 came home. The bridge's delivery fee took the rest | 233 of 233 |
+| `evidence/orbits/75ec425d-48c4-4217-aa2f-65636b223e26` | 11 of 12. One trial broke off because of a fault of ours, now fixed | 229 of 229 |
+| `evidence/orbits/8c7f83d5-667c-4f70-978b-94c49c71d0c6` | 0 of 12, on purpose. The public dollar was stuck, so nothing set off | 11 of 11 |
+
+**Your own amount.** You give an amount. We copy what each place offers onto fresh test pools, show what the guard says to each, and trade only where you approve, never for less than you approved.
+
+| Choice | The first place | Where it was approved |
+|---|---|---|
+| 10,000 through our own pools (`97a059bb...`) | Refused with code 14. It would have paid about 9,041 | About 9,872 |
+| 1 in February's empty market (`7b30043d...`) | It would have paid 0.0093 | 0.9419 |
+| 100 USDC into XLM, at that moment's real offers (`0b27854f...`) | Allowed | The same place |
+
+| Check | Found | How |
+|---|---|---|
+| A pool broken in secret, with someone listening | Named 23 seconds later. The listener heard that it had started, and after the repair that it was over. Both signatures checked | `break-drill.ts` with `pnpm orbit listen` |
+| Alerts cannot be aimed inside a network | Private addresses are refused however they are written, also when a name leads to one, and redirects are never followed | `packages/alerts/test` |
+| Server killed in the middle of a Full Orbit | The restarted server looked up every payment it had sent, finished the trips it could, and closed the rest as "could not finish" | Killed on purpose |
+| Calling it off | Only its owner can, and only before a trip sets off. A Full Orbit starts nothing more | Tried live |
+| Tests | 175 of 175 pass | `pnpm test` |
+
+**Bugs found by running it**
+- After the kill, the report said the dollar came home, though it was with a trip that broke off. It now says that nobody knows. Our checker rejects that old receipt, so it is not published.
+- Dollars on Arc were counted with seven decimals instead of six. The first Full Orbit's receipt was wrong for that reason, and is not published either.
+- Some provider machines lag behind and do not know a new account yet. We took that for a refusal, which broke off one trial. The same mistake could have called a payment refused when it had landed. It is now sent again as the same bytes and looked up.
+
+**Limits**
+- Only four trips share the one dollar. The others need coins of their own.
+- Test prices are not real. Changing the test dollar gave back more than one, so the extra was set aside and never carried on.
+- "Your own amount" copies the offers for that one amount, not the whole market behind them.
+- Alerts have only been heard on the same computer, because the server is not hosted yet.
