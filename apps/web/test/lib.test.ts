@@ -1,0 +1,127 @@
+import { readFileSync, readdirSync } from 'node:fs'
+import { join, relative } from 'node:path'
+import { canonical as serverCanonical } from '@orbit/domain'
+import type { CapacityCandidate, CapacityReport, Loss, RuleReplay, RunEvent } from '@orbit/sdk'
+import { expect, it, vi } from 'vitest'
+import { canonical, checkFiles, claims, lookUp } from '../src/lib/check.ts'
+import { plan } from '../src/lib/flightplan.ts'
+import { ago, coins, howLong } from '../src/lib/format.ts'
+import { coinSize, fit, roomiest } from '../src/lib/limits.ts'
+import { lostBy, sayingAt } from '../src/lib/playback.ts'
+import { fresh, learn } from '../src/lib/progress.ts'
+import { crc32, zip } from '../src/lib/zip.ts'
+import { ORBIT_ID } from '../src/pages/story.ts'
+
+const ORBIT = `evidence/orbits/${ORBIT_ID}`
+function read(folder: string) {
+  const files: Record<string, string> = {}
+  for (const f of readdirSync(folder, { recursive: true, withFileTypes: true })) if (f.isFile()) files[relative(folder, join(f.parentPath, f.name)).replaceAll('\\', '/')] = readFileSync(join(f.parentPath, f.name), 'utf8')
+  return files
+}
+
+it('writes amounts without losing a digit', () => {
+  expect(coins('9905639')).toBe('0.9905639')
+  expect(coins('279167771269', 2)).toBe('27,916.77')
+  expect(coins('-5000000')).toBe('-0.5')
+  expect(coins(10_000_000n)).toBe('1')
+})
+it('writes times plainly', () => {
+  expect([5, 90, 3_700, 90_000].map(howLong)).toEqual(['5 s', '1 min 30 s', '1 h', '1 day'])
+  expect(ago('2026-01-01T00:00:00Z', Date.parse('2026-01-01T00:03:24Z'))).toBe('3 min ago')
+})
+
+const events = readFileSync('evidence/13b2e1f8-0bf0-424b-b950-aa9ca491421c/events.ndjson', 'utf8').trim().split('\n').map(l => JSON.parse(l) as RunEvent)
+it('the coin goes through each ring in order, and only when the dollar really has', () => {
+  let p = fresh
+  const stops = events.map(e => plan('R01', (p = learn(p, e))).stop)
+  expect(stops).toEqual([...stops].sort((a, b) => a - b))
+  expect(stops[0]).toBe(0)
+  expect(stops.at(-1)).toBe(4)
+  const sent = events.findIndex(e => e.body.to === 'SUBMITTED')
+  expect(stops[sent - 1]).toBeLessThan(1)
+  expect(stops[sent]).toBe(1)
+})
+it('a dollar that stopped never flies home', () => {
+  let p = fresh
+  for (const e of events.slice(0, 14)) p = learn(p, e)
+  p = learn(p, { seq: 99, kind: 'run.state', at: '2026-01-01T00:00:00Z', body: { to: 'PARTIAL' } })
+  expect(p.done).toBe(true)
+  expect(plan('R01', p).stop).toBeLessThan(4)
+})
+
+const candidate = (c: Partial<CapacityCandidate>) => ({ id: 'a', name: 'Pool A', points: [], passing: [], largestPassing: null, firstFailing: null, certainty: 'exact', ...c }) as CapacityCandidate
+const report = (...candidates: CapacityCandidate[]) => ({ candidates }) as CapacityReport
+it('says that an amount fits only when the answer covers it', () => {
+  const exact = candidate({ passing: [{ from: '1', to: '100' }], largestPassing: '100', firstFailing: '101', points: [{ amount: '100', verdict: 'pass' }] as never })
+  expect(fit(report(exact), 50n).answer).toBe('fits')
+  expect(fit(report(exact), 101n).answer).toBe('does not fit')
+  const sampled = candidate({ ...exact, id: 'b', certainty: 'sampled' })
+  expect(fit(report(sampled), 50n).answer).toBe('between')
+  expect(fit(report(sampled), 100n).answer).toBe('fits')
+})
+it('never calls something too much when it does not know', () => {
+  const silent = candidate({ certainty: 'incomplete', points: [{ amount: '100', verdict: 'unknown' }] as never })
+  expect(fit(report(silent), 100n).answer).toBe('cannot tell')
+  expect(fit(report(), 1n).answer).toBe('cannot tell')
+  const noLimit = candidate({ certainty: 'sampled', passing: [{ from: '1', to: '100' }], largestPassing: '100', points: [{ amount: '100', verdict: 'pass' }] as never })
+  expect(fit(report(noLimit), 500n).answer).toBe('cannot tell')
+  expect(roomiest(report(silent, noLimit))).toBe(noLimit)
+})
+it('draws a bigger amount bigger, and past the limit too big for the ring', () => {
+  const sizes = [1n, 100n, 2_500n, 27_000n, 28_000n, 1_000_000n].map(n => coinSize(n * 10_000_000n, 279_167_771_269n))
+  expect(sizes).toEqual([...sizes].sort((a, b) => a - b))
+  const ring = (1.15 * 0.78) / 0.46
+  expect(sizes[3]).toBeLessThan(ring)
+  expect(sizes[4]).toBeGreaterThan(ring - 0.01)
+})
+
+it('finds what a rule said, second by second', () => {
+  const rule = { stretches: [{ from: 10, to: 20, state: 'ok' }, { from: 20, to: 30, state: 'alarm' }] } as RuleReplay
+  expect([10, 19, 20, 99].map(t => sayingAt(rule, t)!.state)).toEqual(['ok', 'ok', 'alarm', 'alarm'])
+  const losses: Loss[] = [{ at: 5, what: '', usdc: '3', xlm: '0' }, { at: 9, what: '', usdc: '0', xlm: '4' }]
+  expect(lostBy(losses, 8)).toEqual({ count: 1, usdc: 3n, xlm: 0n })
+})
+
+it('writes data for signing exactly as the server does', () => {
+  const value = { b: [1, null, 'é'], a: { z: true, y: '"' }, 'a-1': 0 }
+  expect(canonical(value)).toBe(serverCanonical(value))
+})
+it('accepts the recorded Full Orbit, and finds any change to it', async () => {
+  const files = read(ORBIT)
+  const good = await checkFiles(files)
+  expect(good).toHaveLength(13)
+  expect(good.every(f => f.signature && Object.values(f.files).every(v => v === 'good'))).toBe(true)
+  const cheat = await checkFiles({ ...files, 'orbit.json': files['orbit.json']!.replace('9241850', '9999999'), 'lap/extra.txt': 'x' })
+  expect(cheat.find(f => f.folder === '')!.files['orbit.json']).toBe('changed')
+  expect(cheat.find(f => f.folder === 'lap/')!.files['extra.txt']).toBe('extra')
+  const manifest = JSON.parse(files['manifest.json']!) as { files: Record<string, string> }
+  manifest.files['orbit.json'] = '0'.repeat(64)
+  expect((await checkFiles({ 'manifest.json': JSON.stringify(manifest) }))[0]!.signature).toBe(false)
+})
+it('will not accept a receipt signed by somebody else', async () => {
+  const { publicKey } = (await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify'])) as CryptoKeyPair
+  const other = Buffer.from(await crypto.subtle.exportKey('spki', publicKey)).toString('base64')
+  expect((await checkFiles(read(ORBIT), other)).some(f => f.signature)).toBe(false)
+})
+it('a transaction that says something else is not called good, and silence is not called bad', async () => {
+  const [claim] = claims({ 'report.json': JSON.stringify({ legs: [{ hash: 'a'.repeat(64), ledger: 7 }] }) })
+  expect(claim).toMatchObject({ network: 'testnet', ledger: 7, ok: null })
+  const answer = (status: number, body: object = {}) => vi.stubGlobal('fetch', async () => new Response(JSON.stringify(body), { status }))
+  answer(500)
+  expect(await lookUp(claim!, 1)).toBe('no answer')
+  answer(404)
+  expect(await lookUp(claim!, 1)).toBe('not found')
+  answer(200, { successful: true, ledger: 8 })
+  expect(await lookUp(claim!, 1)).toBe('differs')
+  vi.unstubAllGlobals()
+})
+
+it('packs files into a zip that can be read back', async () => {
+  expect(crc32(new TextEncoder().encode('123456789'))).toBe(0xcbf43926)
+  const packed = new Uint8Array(await zip({ 'a.txt': 'one', 'b/é.txt': 'two' }).arrayBuffer())
+  const view = new DataView(packed.buffer)
+  const end = packed.length - 22
+  expect(view.getUint32(end, true)).toBe(0x06054b50)
+  expect(view.getUint16(end + 10, true)).toBe(2)
+  expect(view.getUint32(view.getUint32(end + 16, true), true)).toBe(0x02014b50)
+})
