@@ -38,3 +38,27 @@ jobs:
           name: fresh-copy-${{ inputs.computer }}
           path: .data/fresh
           include-hidden-files: true
+
+  container:
+    if: inputs.computer == 'ubuntu-latest'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build -t halley .
+      - name: Start it with an empty disk, wait for a lap, then start it again on the same disk
+        run: |
+          docker run -d --name first -p 8787:8787 -v halley:/app/.data halley
+          for i in $(seq 1 100); do
+            curl -s localhost:8787/v1/status | grep -q '"lastHome":"' && break
+            sleep 5
+          done
+          docker logs first
+          curl -s localhost:8787/v1/status | grep -o '"lastHome":"[^"]*"'
+          docker stop -t 90 first
+          docker run -d --name second -p 8787:8787 -v halley:/app/.data halley
+          sleep 15
+          docker logs second
+          curl -s localhost:8787/v1/status | grep -o '"lastHome":"[^"]*"'
