@@ -1,0 +1,144 @@
+/**
+ * Can everyone use every page? Checks each one in both colours, on a phone and on a desktop, in a real browser.
+ * Needs a running server and Chrome or Edge. Run: pnpm check:access [--server http://127.0.0.1:8787] [--only /fly] [--moving] [--sabotage]
+ */
+import { readFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
+import { parseArgs } from 'node:util'
+import { Halley } from '@orbit/sdk'
+import { Browser } from './browser.ts'
+
+const { values } = parseArgs({ options: { server: { type: 'string', default: 'http://127.0.0.1:8787' }, only: { type: 'string' }, moving: { type: 'boolean' }, sabotage: { type: 'boolean' } } })
+const axe = await readFile(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8')
+const halley = new Halley(values.server)
+const [receipt] = await halley.recorded()
+const PAGES = ['/', '/fly', '/size', '/break', '/incidents', '/build', `/receipt/${receipt!.id}`, '/nowhere'].filter(p => !values.only || p === values.only)
+if (!PAGES.length) throw new Error(`there is no page called ${values.only}`)
+const LOOKS = [
+  { name: 'desktop, dark', width: 1440, height: 900, theme: 'dark' }, { name: 'desktop, light', width: 1440, height: 900, theme: 'light' },
+  { name: 'phone, dark', width: 375, height: 812, theme: 'dark' }, { name: 'phone, light', width: 375, height: 812, theme: 'light' },
+] as const
+
+type Finding = { id: string; impact: string; help: string; nodes: { target: string[]; html: string; failureSummary?: string }[] }
+const found = new Map<string, Set<string>>()
+const report = (what: string, where: string) => (found.get(what) ?? found.set(what, new Set()).get(what)!).add(where)
+let checks = 0
+
+/** Goes through the page with the Tab key alone. Every stop must be named, on the screen and easy to see. */
+async function walk(browser: Browser, where: string) {
+  const seen = new Set<string>()
+  for (let presses = 0; presses < 150; presses++) {
+    await browser.key('Tab')
+    const stop = await browser.run<{ key: string; name: string; problem: string | null } | null>(`(async () => {
+      await new Promise(requestAnimationFrame)
+      const e = document.activeElement
+      if (!e || e === document.body) return null
+      const all = [...document.querySelectorAll('*')], r = e.getBoundingClientRect(), s = getComputedStyle(e)
+      const name = (e.getAttribute('aria-label') || e.labels?.[0]?.textContent || e.textContent || e.title || '').trim().slice(0, 40)
+      const problem = !name ? 'has no name' : r.width < 1 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth ? 'is not on the screen' : s.outlineStyle === 'none' || parseFloat(s.outlineWidth) < 2 ? 'does not show that it is chosen' : null
+      return { key: String(all.indexOf(e)), name: name || e.outerHTML.slice(0, 80), problem }
+    })()`)
+    if (!stop || seen.has(stop.key)) break
+    seen.add(stop.key)
+    checks++
+    if (stop.problem) report(`With the keyboard: "${stop.name}" ${stop.problem}`, where)
+  }
+  return seen.size
+}
+
+/**
+ * The rule set cannot judge words that lie over the sky. So we take the words away, look at what is behind them, and
+ * compare. Nineteen of twenty points behind the words must be far enough from their colour.
+ */
+async function overTheSky(browser: Browser, targets: string[], where: string) {
+  for (const target of targets) {
+    const words = await browser.run<{ x: number; y: number; width: number; height: number; color: number[]; large: boolean; text: string } | null>(`(async () => {
+      const e = document.querySelector(${JSON.stringify(target)})
+      if (!e || !e.innerText?.trim()) return null
+      document.documentElement.style.scrollBehavior = 'auto'
+      e.scrollIntoView({ block: 'center' })
+      await new Promise(done => setTimeout(done, 900))
+      const range = document.createRange()
+      range.selectNodeContents(e)
+      const r = range.getBoundingClientRect(), s = getComputedStyle(e), size = parseFloat(s.fontSize), color = s.color
+      for (let up = e; up; up = up.parentElement) if (parseFloat(getComputedStyle(up).opacity) < 0.98) return null // still fading in or out
+      if (r.width < 4 || r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.right > innerWidth) return null
+      e.dataset.was = e.style.cssText
+      e.style.setProperty('color', 'transparent', 'important')
+      e.style.setProperty('text-shadow', 'none', 'important')
+      await new Promise(done => setTimeout(done, 120))
+      return { x: r.x, y: r.y, width: r.width, height: r.height, color: color.match(/[\\d.]+/g).slice(0, 3).map(Number), large: size >= 24 || (size >= 18.66 && Number(s.fontWeight) >= 700), text: e.innerText.trim().slice(0, 40) }
+    })()`)
+    if (!words) continue
+    const { x, y, width, height } = words
+    const { data } = await browser.send<{ data: string }>('Page.captureScreenshot', { format: 'png' })
+    const contrast = await browser.run<number>(`(async () => {
+      const e = document.querySelector(${JSON.stringify(target)})
+      e.style.cssText = e.dataset.was
+      const image = new Image()
+      image.src = 'data:image/png;base64,${data}'
+      await image.decode()
+      const c = new OffscreenCanvas(${Math.ceil(width)}, ${Math.ceil(height)}).getContext('2d')
+      c.drawImage(image, ${-x}, ${-y})
+      const light = ([r, g, b]) => [r, g, b].map(v => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0)
+      const ours = light(${JSON.stringify(words.color)}), { data } = c.getImageData(0, 0, ${Math.floor(width)}, ${Math.floor(height)}), all = []
+      for (let i = 0; i < data.length; i += 4 * 7) { const behind = light([...data.slice(i, i + 3)]); all.push((Math.max(ours, behind) + 0.05) / (Math.min(ours, behind) + 0.05)) }
+      return all.sort((a, b) => a - b)[Math.floor(all.length / 20)]
+    })()`)
+    checks++
+    overSky++
+    lowest = Math.min(lowest, contrast)
+    if (contrast < (words.large ? 3 : 4.5)) report(`Hard to read over the sky: "${words.text}" has a contrast of ${contrast.toFixed(1)}`, where)
+  }
+}
+let [overSky, lowest] = [0, Infinity]
+
+for (const look of LOOKS) {
+  const browser = await Browser.open({ ...look, calm: !values.moving })
+  for (const page of PAGES) {
+    const where = `${page.replace(/[0-9a-f-]{36}/, '…')} (${look.name})`
+    await browser.go(values.server + page)
+    await browser.until(`document.querySelector('h1') && !document.querySelector('.state .dot')`, 60).catch((error: Error) => report(error.message, where))
+    await browser.run('new Promise(done => setTimeout(done, 1200))')
+    // Faults put in on purpose, to show that this check can find them.
+    if (values.sabotage) await browser.run(`document.querySelector('main, #content').insertAdjacentHTML('afterbegin', '<img src="/icon.svg"><button style="outline:none!important"></button><p style="color:#999;background:#aaa">Hard to read</p><i class="dot"></i>')`)
+    await browser.run(axe)
+    const { violations, unsure, passes } = await browser.run<{ violations: Finding[]; unsure: string[]; passes: number }>(`axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] }).then(r => ({ violations: r.violations, unsure: r.incomplete.filter(i => i.id === 'color-contrast').flatMap(i => i.nodes.map(n => n.target[0])), passes: r.passes.length }))`)
+    checks += passes
+    for (const v of violations) for (const n of v.nodes) report(`${v.help} [${v.id}, ${v.impact}]: ${n.target.join(' ')} ${n.html.slice(0, 110)}${v.id === 'color-contrast' ? ` ${/contrast of [\d.]+/.exec(n.failureSummary ?? '')?.[0] ?? ''}` : ''}`, where)
+    await overTheSky(browser, unsure, where)
+    await browser.run('scrollTo(0, 0)')
+    const stops = await walk(browser, where)
+    const moving = await browser.run<number>(`document.getAnimations().filter(a => a.playState === 'running').length`)
+    if (moving && !values.moving) report(`${moving} thing(s) keep moving although the visitor asked for less motion`, where)
+    console.log(`${where}: ${passes} rules passed, ${violations.length} broken, ${stops} stops with the Tab key`)
+  }
+  // The same page made four times as large on a 1280-wide screen leaves 320.
+  await browser.send('Emulation.setDeviceMetricsOverride', { width: 320, height: 640, deviceScaleFactor: 1, mobile: true })
+  if (look.name === 'phone, dark') for (const page of PAGES) {
+    await browser.go(values.server + page)
+    await browser.until(`document.querySelector('h1') && !document.querySelector('.state .dot')`, 60).catch(() => {})
+    await browser.run('new Promise(done => setTimeout(done, 800))')
+    const wide = await browser.run<number>('document.documentElement.scrollWidth')
+    checks++
+    if (wide > 320) report(`The page is ${wide} wide on a 320-wide screen, so it scrolls sideways`, page)
+  }
+  if (look.name === 'desktop, dark') {
+    // Going to another page inside the site must be noticed by someone who cannot see it.
+    await browser.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false })
+    await browser.go(values.server)
+    await browser.until(`document.querySelector('.bar nav a')`, 30)
+    await browser.run('new Promise(done => setTimeout(done, 1500))')
+    await browser.run(`document.querySelector('.bar nav a[href="/size"]').click()`)
+    await browser.run('new Promise(done => setTimeout(done, 1500))')
+    const at = await browser.run<string>(`document.activeElement?.tagName`)
+    checks++
+    if (at !== 'H1') report('After a link inside the site, the keyboard stays where it was', 'every page')
+  }
+  for (const problem of new Set(browser.problems)) report(`The page complained: ${problem}`, look.name)
+  await browser.close()
+}
+for (const [what, places] of found) console.log(`\n! ${what}\n    ${[...places].join('\n    ')}`)
+console.log(`\nWords over the sky: ${overSky} measured, lowest contrast ${lowest.toFixed(1)}.`)
+console.log(`${checks} checks, ${found.size} different problem(s).`)
+process.exitCode = found.size ? 1 : 0
