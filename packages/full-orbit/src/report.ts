@@ -2,7 +2,7 @@ import type { KeyObject } from 'node:crypto'
 import type { Part, RunEvent } from '@orbit/db'
 import { canonical, sha256 } from '@orbit/domain'
 import { type Bundle, sealBundle } from '@orbit/evidence'
-import { type Health, type JourneyReport, type LegInfo, type OrbitLeg, type OrbitReport, type Report, type RunState, FINISHED } from '@orbit/sdk'
+import { type Health, type JourneyReport, type LegInfo, type OrbitLeg, type OrbitReport, type Report, type RunState, FINISHED, isOurs } from '@orbit/sdk'
 import { LEGS } from './legs.ts'
 
 type Known = Pick<Part, 'id' | 'name' | 'state' | 'report' | 'bundle'>
@@ -15,8 +15,11 @@ export const leftBy = (part: Known | undefined) => (part && legState(part) === '
 
 function legState({ state, report }: Known): OrbitLeg['result'] {
   if (state === 'COMPLETED' || state === 'as expected') return report ? 'completed' : 'could not finish'
-  return report && state !== 'could not finish' ? 'stopped' : 'could not finish'
+  // Our own fault is never put down to the app or the pool that the leg was about.
+  return report && state !== 'could not finish' && !ourFault(report) ? 'stopped' : 'could not finish'
 }
+const problemOf = (report: Known['report']) => (report as { problem?: string | null } | null)?.problem ?? null
+const ourFault = (report: Known['report']) => isOurs(problemOf(report)) || (report as Report | null)?.stoppedAt?.fault === 'ours'
 
 /** The legs that may set off now. A leg that spends another's money waits until that money is really back. */
 export function next(parts: Known[]): LegInfo[] {
@@ -48,7 +51,7 @@ export function buildReport(parts: Known[], o: About): OrbitReport {
     pending: parts.filter(p => p.state === 'RECOVERY_REQUIRED' && p.report).map(p => `${LEGS.find(l => l.id === p.name)!.name}: we lost sight of a payment. It is looked up again when our worker starts`),
     remaining: [
       ...(dollar ? [dollar.ended ? `${show(dollar.ended)} test USDC is still in ${dollar.account}. Nothing will move it again.` : `The dollar did not come back from "${LEGS.find(l => l.id === dollar.stoppedAt)?.name}". That leg's own receipt shows how far it got.`] : []),
-      ...legs.filter(l => l.child && l.result === 'could not finish').map(l => `${l.name}: our worker stopped part way. Every payment it had sent was looked up, and whatever it still held stays where it was.`),
+      ...legs.filter(l => l.child && l.result === 'could not finish' && !by.get(l.id)?.report).map(l => `${l.name}: our worker stopped part way. Every payment it had sent was looked up, and whatever it still held stays where it was.`),
       ...(dollar && dollar.setAside !== '0' ? [`${show(dollar.setAside)} test USDC was set aside, because test prices turned the dollar into more than one. It was never carried on.`] : []),
       ...trips.flatMap(t => (t.problem ? [`${t.name}: ${t.problem}`] : [])),
     ],
@@ -75,7 +78,7 @@ function describe(leg: LegInfo, by: Map<string, Known>, halted: string | null): 
   return {
     ...leg,
     result,
-    why: result === 'completed' ? null : result === 'could not finish' ? 'our worker could not finish it' : (stopped?.reason ?? (report as { problem?: string | null }).problem ?? 'a check did not match'),
+    why: result === 'completed' ? null : (stopped?.reason ?? problemOf(report) ?? (result === 'could not finish' ? 'our worker could not finish it' : 'a check did not match')),
     child: { id: part.id, state: part.state, signed: part.bundle ? sha256(part.bundle['manifest.json']!) : null },
     brought: leg.carries ? (trip(part)?.dollar?.arrived ?? null) : null,
     left: leg.carries ? (trip(part)?.dollar?.left ?? null) : null,

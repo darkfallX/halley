@@ -59,6 +59,14 @@ it('says exactly where the dollar stopped, and what never set off', () => {
   expect(r.remaining[0]).toContain('did not come back')
 })
 
+it('never blames an app for our own fault', () => {
+  const ours = trip('choose', { arrived: ONE, left: null }, 'PARTIAL')
+  ours.report = { ...ours.report, problem: 'On our side: we lost our own connection' }
+  const r = buildReport([...all().filter(p => !['choose', 'lend', 'cross'].includes(p.name)), ours], about)
+  expect(r.legs.find(l => l.id === 'choose')).toMatchObject({ result: 'could not finish', why: 'On our side: we lost our own connection' })
+  expect(r.remaining.join()).not.toContain('our worker stopped part way')
+})
+
 it('is blocked, not finished, when the public dollar had stopped', () => {
   const r = buildReport([], { ...about, halted: 'the public dollar is not home' })
   expect([r.state, r.counts.attempted, r.legs[0]!.why, r.dollar]).toEqual(['BLOCKED', 0, 'the public dollar is not home', null])
