@@ -1,15 +1,15 @@
 # What was checked
 
-Made by `pnpm check` on 2026-12-24 16:27 UTC, at commit `c0c6620`. Run it yourself: it needs no server, key or account.
+Made by `pnpm check` on 2026-12-24 17:54 UTC, at commit `f2d02ee`. Run it yourself: it needs no server, key or account.
 
 | Check | Result | |
 |---|---|---|
 | Types | passed | No errors in strict mode |
-| Tests | passed | 243 of 243 |
+| Tests | passed | 305 of 305 |
 | Contract tests | passed | 35 passed |
-| Keys and passwords in the history | passed | Nothing found in 35,807 added lines. |
+| Keys and passwords in the history | passed | Nothing found in 38,445 added lines. |
 | Known flaws in the libraries | passed | No known vulnerabilities found |
-| Every receipt in this copy, against public records (a few minutes) | passed | 31 of 31 check out |
+| Every receipt in this copy, against public records (a few minutes) | passed | 33 of 33 check out |
 
 | What must be true | Result |
 |---|---|
@@ -28,6 +28,9 @@ Made by `pnpm check` on 2026-12-24 16:27 UTC, at commit `c0c6620`. Run it yourse
 | The Failure Lab breaks only what it made, and never passes by accident | passed, 4 tests |
 | When we lose sight of the real network, we say so, and never call it healthy or broken | passed, 5 tests |
 | Nothing here can send to the real network, or sign for it | passed, 4 tests |
+| Real money ships switched off, and one switch does not turn it on | passed, 5 tests |
+| A real-money lap that is switched off, over a limit, out of date, not approved or changed never flies | passed, 35 tests |
+| Lost, edited or shared books cannot hide a loss or free a used approval | passed, 6 tests |
 | Our Soroswap adapter pays what Soroswap says, and never keeps coins | passed, 3 tests |
 | A dollar that left for another network is delivered once, and never sent again | passed, 5 tests |
 | A program that pays is charged once, however often it asks | passed, 4 tests |
