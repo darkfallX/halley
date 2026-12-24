@@ -6,9 +6,11 @@ export default function Lost() {
   return (
     <main className="page">
       <div className="lead">
-        <h1>Nothing orbits here.</h1>
-        <p>That page does not exist. The dollar is somewhere else.</p>
-        <div className="go"><Link className="b" to="/">Back to the dollar</Link></div>
+        <div>
+          <h1>Nothing orbits here.</h1>
+          <p>That page does not exist. The dollar is somewhere else.</p>
+          <div className="go"><Link className="b" to="/fly">Find the dollar</Link></div>
+        </div>
       </div>
     </main>
   )
