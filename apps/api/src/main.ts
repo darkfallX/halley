@@ -10,16 +10,18 @@ import { TESTNET, connect, patient } from '@orbit/stellar'
 import { Alerter } from './alerts.ts'
 import { Engine } from './engine.ts'
 import { buildServer } from './server.ts'
+import { readSettings } from './settings.ts'
 import { Watcher } from './watcher.ts'
 
-const number = (name: string, fallback: number) => {
-  const value = Number(process.env[name] ?? fallback)
-  if (!Number.isFinite(value) || value < 0) throw new Error(`${name} must be a number`)
-  return value
-}
-const everyMinutes = number('LAP_EVERY_MINUTES', 5) || null
-const backUpHours = number('BACKUP_EVERY_HOURS', 6) || null
-const watchSeconds = number('WATCH_EVERY_SECONDS', 60) || null
+const settings = (() => {
+  try {
+    return readSettings(process.env)
+  } catch (error) {
+    console.error((error as Error).message)
+    process.exit(1)
+  }
+})()
+const { everyMinutes, backUpHours, watchSeconds, port } = settings
 
 const watch = JSON.parse(await readFile('config/mainnet/watch.json', 'utf8')) as Watch
 // The watcher asks the next provider when one is silent, so it is not patient.
@@ -44,18 +46,16 @@ if (await wasWiped(chain, await store.lastSettled())) {
 // Trips and experiments ask another provider, so that they can never slow the public lap down.
 const labChain = await connect(TESTNET.backupRpc).catch(() => chain)
 const { coins } = JSON.parse(await readFile('config/mainnet/coins.json', 'utf8')) as { coins: KnownCoin[] }
-const port = number('PORT', 8787)
 const looks = new Looks({ store, chain: labChain, seller: keys.seller, newest: async () => (await store.observations<object>('mainnet', 1))[0] ?? null })
 const reports = new PaidReports({ store, chain: labChain, payTo: keys.seller.publicKey(), key: keys.evidence })
 const kit: Kit = { shop: `http://127.0.0.1:${port}`, seller: keys.seller, looks, reports, evidenceKey: publicKeyOf(keys.evidence), feeders: [keys.feeder1, keys.feeder2], sponsor: keys.sponsor, traveller: keys.traveller, arcKey: keys.arc, real: new ReadOnlyNetwork(watch, fetch), coins }
-const readyTarget = number('READY_ACCOUNTS', 3)
+const readyTarget = settings.readyAccounts
 const written = await readManifest()
 // Ours, and still there: after a wipe, the addresses are only a memory.
 let manifest: Manifest | null = isOurs(written, keys) && (await chain.code(written.guard)) ? written : null
 let engine: Engine | null = null
 let settingUp: Status['settingUp'] = null
-// Only for hearing alerts on this same computer. Never set it on a public server.
-const alerts = { key: keys.evidence, allow: { local: process.env.LOCAL_ALERTS === '1' } }
+const alerts = { key: keys.evidence, allow: { local: settings.localAlerts } }
 const app = await buildServer({
   measure: async (where, from, to, question, maxLossBps) => {
     if (where === 'mainnet') return capacity(network, from, to, question, maxLossBps)
@@ -63,13 +63,13 @@ const app = await buildServer({
     await engine.wakeFeeds()
     return labCapacity(from, to, question, { live: { chain, manifest }, maxLossBps })
   },
-  alerts, shop: { looks, reports }, store, addresses: () => (engine ? manifest : null), settingUp: () => settingUp, wake: () => engine?.wake(), readyAccounts: () => engine?.readyAccounts ?? 0, everyMinutes, watchSeconds, trustProxy: process.env.TRUST_PROXY === '1',
+  alerts, shop: { looks, reports }, store, addresses: () => (engine ? manifest : null), settingUp: () => settingUp, wake: () => engine?.wake(), readyAccounts: () => engine?.readyAccounts ?? 0, everyMinutes, watchSeconds, trustProxy: settings.trustProxy,
   site: 'apps/web/dist', evidence: 'evidence',
   funds: async () => ({ account: keys.admin.publicKey(), xlm: (await chain.balance(XLM.contract, keys.admin.publicKey())).toString() }),
 })
 
 try {
-  await app.listen({ port, host: process.env.HOST ?? '127.0.0.1' })
+  await app.listen({ port, host: settings.host })
 } catch (error) {
   if ((error as NodeJS.ErrnoException).code !== 'EADDRINUSE') throw error
   console.error(`Something else is using port ${port}. Choose another one by setting PORT, for example PORT=8800.`)
