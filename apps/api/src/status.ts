@@ -61,6 +61,7 @@ export function view(run: RunRow, steps: Run['steps']): Run {
     id: run.id,
     route: run.route,
     state: run.state,
+    cancelled: run.cancelled,
     amount: formatUnits(BigInt(run.params.atoms ?? '0'), 7),
     public: run.actor === PUBLIC_LAP,
     createdAt: run.created_at.toISOString(),

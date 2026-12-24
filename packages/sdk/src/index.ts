@@ -13,7 +13,7 @@ export type Report = {
   stoppedAt: Stop | null
   accounting: { deployed: string; returned: string; principalDelta: string; returnBps: string; leftOver: string; networkFees: string }
 }
-export type Run = { id: string; route: string; state: RunState; amount: string; public: boolean; createdAt: string; steps: { name: string; state: string }[]; report: Report | null; /** For a trip through a real app. */ journey: JourneyReport | null; /** For a Full Orbit. */ orbit: OrbitReport | null }
+export type Run = { id: string; route: string; state: RunState; /** Its owner called it off. */ cancelled: boolean; amount: string; public: boolean; createdAt: string; steps: { name: string; state: string }[]; report: Report | null; /** For a trip through a real app. */ journey: JourneyReport | null; /** For a Full Orbit. */ orbit: OrbitReport | null }
 
 /** One amount of one coin moving in or out of one account. `coin` is "XLM" or "CODE:ISSUER". Out is negative. */
 export type Move = { who: string; coin: string; atoms: string }

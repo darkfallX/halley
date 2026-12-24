@@ -274,6 +274,7 @@ it('cancels your own lap before it starts, and nobody else\'s', async () => {
   const { id } = (await start(mine, 'key-00001')).json()
   expect((await post(`/v1/runs/${id}/cancel`, theirs)).statusCode).toBe(409)
   expect((await post(`/v1/runs/${id}/cancel`, mine)).json()).toEqual({ cancelled: 'closed' })
+  expect((await app.inject(`/v1/runs/${id}`)).json()).toMatchObject({ state: 'BLOCKED', cancelled: true })
   expect((await app.inject(`/v1/runs/${id}`)).json().state).toBe('BLOCKED')
 })
 
