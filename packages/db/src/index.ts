@@ -237,6 +237,14 @@ export class Store {
     )).rows
   }
 
+  /** Seconds since the oldest transaction that still has no answer was sent. Null when there is none. */
+  async longestWait() {
+    return (await this.db.query<{ s: number | null }>(
+      `select max(extract(epoch from now() - e.created_at))::float8 s from attempts a
+       join events e on e.run_id = a.run_id and e.kind = 'step.state' and e.body->>'to' = 'SUBMITTED' and e.body->>'hash' = a.tx_hash where a.outcome = 'pending'`,
+    )).rows[0]!.s
+  }
+
   /** Returns a generation number, or null if someone else holds it. A takeover always gets a higher number. */
   async lease(name: string, holder: string, seconds: number): Promise<number | null> {
     const row = (await this.db.query<{ generation: number }>(
