@@ -1,5 +1,5 @@
 import { ACESFilmicToneMapping, CatmullRomCurve3, Curve, DirectionalLight, Mesh, MeshBasicMaterial, Object3D, PerspectiveCamera, Scene, TorusGeometry, Vector3, WebGLRenderer } from 'three'
-import { makeCoin } from './coin.ts'
+import { breath, makeCoin } from './coin.ts'
 import { type Controls, clamp, ease, mix, still } from './controls.ts'
 import { ORBIT, TAU, leaves, onRing, returns, road } from './road.ts'
 import { type Gate, ROUTES, type Route, type RouteName, type Stop } from './routes.ts'
@@ -102,7 +102,11 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
 
   // Prepare and draw everything once now, so that nothing has to be prepared in mid-flight.
   await Promise.all([renderer.compileAsync(scene, camera), renderer.compileAsync(studio, eye)])
-  for (const p of pictures) renderer.initTexture(p)
+  for (const p of pictures) {
+    await breath()
+    renderer.initTexture(p)
+  }
+  await breath()
   scene.traverse(thing => (thing.userData.culled = thing.frustumCulled, (thing.frustumCulled = false)))
   renderer.render(scene, camera)
   renderer.render(studio, eye)
