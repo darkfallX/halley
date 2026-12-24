@@ -1,5 +1,6 @@
 {
   "name": "halley",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.24.0",
@@ -12,13 +13,17 @@
     "test:contracts": "cargo test --workspace",
     "contracts:build": "stellar contract build",
     "testnet:deploy": "node apps/cli/src/deploy.ts",
+    "testnet:verify": "node apps/cli/src/contracts.ts",
     "orbit": "node apps/cli/src/orbit.ts",
     "check": "node apps/cli/src/check.ts",
     "check:visits": "node apps/web/check/visits.ts",
     "check:access": "node apps/web/check/access.ts",
     "check:secrets": "node apps/cli/src/secrets.ts",
     "build": "pnpm --filter @orbit/web build",
-    "start": "pnpm build && node apps/api/src/main.ts"
+    "start": "pnpm build && node --env-file-if-exists=.env apps/api/src/main.ts",
+    "doctor": "node --env-file-if-exists=.env apps/cli/src/doctor.ts",
+    "demo": "pnpm run doctor && pnpm start",
+    "demo:offline": "node apps/cli/src/offline.ts"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
