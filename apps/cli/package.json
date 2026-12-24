@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@orbit/canary": "workspace:*",
     "@orbit/db": "workspace:*",
     "@orbit/domain": "workspace:*",
     "@orbit/evidence": "workspace:*",

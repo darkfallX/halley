@@ -85,6 +85,9 @@ importers:
 
   apps/cli:
     dependencies:
+      '@orbit/canary':
+        specifier: workspace:*
+        version: link:../../packages/canary
       '@orbit/db':
         specifier: workspace:*
         version: link:../../packages/db
