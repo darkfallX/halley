@@ -1,6 +1,7 @@
 import { generateKeyPairSync } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
+import { gunzipSync } from 'node:zlib'
 import type { FastifyInstance } from 'fastify'
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it } from 'vitest'
 import { openStore, type Store } from '@orbit/db'
@@ -27,7 +28,7 @@ beforeEach(async () => {
   await store.db.exec('truncate deliveries, seen_alerts, subscriptions, alerts, crossings, runs, steps, attempts, events, outbox, leases, sessions, observations, capacity_reports, experiments')
   woken = measured = 0
   lab = JSON.parse(await readFile('config/testnet/manifest.json', 'utf8'))
-  app = await buildServer({ store, addresses: () => lab, settingUp: () => (lab ? null : { done: 3, of: 38, problem: null }), wake: () => woken++, readyAccounts: () => 0, everyMinutes: 5, watchSeconds: 60, measure, alerts: { key: evidence.privateKey, allow: { local: true } }, limits: { subscriptionsPerHour: 6, questionsPerHour: 12, freshAnswersPerHour: 3, lapsPerSession: 2, sessionsPerHour: 3, waiting: 3, experimentsWaiting: 2, plansWaiting: 2, streamsPerVisitor: 2 } })
+  app = await buildServer({ store, addresses: () => lab, settingUp: () => (lab ? null : { done: 3, of: 38, problem: null }), wake: () => woken++, readyAccounts: () => 0, everyMinutes: 5, watchSeconds: 60, measure, alerts: { key: evidence.privateKey, allow: { local: true } }, limits: { subscriptionsPerHour: 6, questionsPerHour: 12, freshAnswersPerHour: 3, lapsPerSession: 2, sessionsPerHour: 3, waiting: 3, experimentsWaiting: 2, plansWaiting: 2, streamsPerVisitor: 2, statusMs: 0, mirrorMs: 0, routesMs: 0 } })
 })
 afterEach(() => app.close())
 
@@ -112,6 +113,14 @@ it('keeps only so many live pages open for one visitor, and frees the place when
 
 it('tells browsers not to guess, on every kind of answer', async () => {
   for (const url of ['/v1/status', '/v1/nothing-here', '/v1/runs/not-an-id']) expect((await app.inject(url)).headers).toMatchObject({ 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' })
+})
+
+it('makes a long answer small for whoever can read it that way, and changes nothing in it', async () => {
+  const plain = await app.inject('/v1/openapi.json')
+  const small = await app.inject({ url: '/v1/openapi.json', headers: { 'accept-encoding': 'gzip, br' } })
+  expect(small.headers['content-encoding']).toBe('gzip')
+  expect(small.rawPayload.length).toBeLessThan(plain.rawPayload.length / 3)
+  expect(gunzipSync(small.rawPayload).toString()).toBe(plain.body)
 })
 
 it('counts one household as one visitor', () => {

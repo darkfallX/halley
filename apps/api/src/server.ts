@@ -1,4 +1,6 @@
 import { type KeyObject, randomBytes, randomUUID } from 'node:crypto'
+import { promisify } from 'node:util'
+import { gzip } from 'node:zlib'
 import swagger from '@fastify/swagger'
 import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify'
 import type { Allow } from '@orbit/alerts'
@@ -9,6 +11,7 @@ import { SCENARIOS, infoOf } from '@orbit/lab'
 import { LEGS } from '@orbit/full-orbit'
 import { evidenceRoutes } from './evidence.ts'
 import { Recorded } from './recorded.ts'
+import { shared } from './shared.ts'
 import { siteRoutes } from './site.ts'
 import { planRoutes } from './plans.ts'
 import { operationsRoutes } from './operations.ts'
@@ -49,7 +52,7 @@ export type ServerOptions = {
   trustProxy?: boolean
 }
 export type Limits = typeof LIMITS
-const LIMITS = { lapsPerSession: 5, sessionMinutes: 60, sessionsPerHour: 20, waiting: 20, lapsPerDay: 2_000, journeysWaiting: 5, journeysPerDay: 150, plansWaiting: 8, plansPerDay: 300, orbitsWaiting: 3, orbitsPerDay: 40, subscribersMost: 200, subscriptionsPerHour: 10, approvalSeconds: 120, experimentsWaiting: 5, experimentsPerDay: 200, questionsPerHour: 60, purchasesPerHour: 300, freshAnswersPerHour: 40, answerSeconds: 60, streams: 500, streamsPerVisitor: 20 }
+const LIMITS = { lapsPerSession: 5, sessionMinutes: 60, sessionsPerHour: 20, waiting: 20, lapsPerDay: 2_000, journeysWaiting: 5, journeysPerDay: 150, plansWaiting: 8, plansPerDay: 300, orbitsWaiting: 3, orbitsPerDay: 40, subscribersMost: 200, subscriptionsPerHour: 10, approvalSeconds: 120, experimentsWaiting: 5, experimentsPerDay: 200, questionsPerHour: 60, purchasesPerHour: 300, freshAnswersPerHour: 40, answerSeconds: 60, streams: 500, streamsPerVisitor: 20, /** How long visitors share one answer. */ statusMs: 1_000, mirrorMs: 5_000, routesMs: 10_000 }
 /** Browsers must not guess what a file is, and must not tell others which page a visitor came from. */
 const SAFE = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' }
 /** One household has a whole range of IPv6 addresses, so the range counts as one visitor. */
@@ -65,6 +68,12 @@ export async function buildServer(o: ServerOptions) {
   await app.register(swagger, { openapi: { info: { title: 'Halley', version: '0.1.0', description: 'One dollar, in permanent orbit around Stellar. If it stops, you know exactly where. Test network only.' } } })
 
   app.addHook('onRequest', async (_request, reply) => void reply.headers(SAFE))
+  // The website's files were made small when it was built. Long answers are made small here.
+  app.addHook('onSend', async (request, reply, payload) => {
+    if (typeof payload !== 'string' || payload.length < 4_096 || !/\bgzip\b/.test(String(request.headers['accept-encoding']))) return payload
+    reply.header('content-encoding', 'gzip').header('vary', 'accept-encoding').removeHeader('content-length')
+    return promisify(gzip)(payload)
+  })
   const refuse = (reply: FastifyReply, status: number, code: string, message: string) => reply.code(status).send({ code, message })
   app.setErrorHandler((error: Error & { statusCode?: number; validation?: unknown }, _request, reply) => {
     if (error instanceof Conflict) return refuse(reply, 409, error.code, error.message)
@@ -95,11 +104,11 @@ export async function buildServer(o: ServerOptions) {
 
   app.get('/v1/openapi.json', { schema: { hide: true } }, async () => app.swagger())
 
-  app.get('/v1/status', { schema: { summary: 'Is the dollar home, travelling or stopped?' } }, () => statusOf(o))
+  app.get('/v1/status', { schema: { summary: 'Is the dollar home, travelling or stopped?' } }, shared(limits.statusMs, () => statusOf(o)))
   app.get('/v1/addresses', { schema: { summary: 'The contracts this copy uses on the test network, and the key it signs receipts with' } }, (_request, reply) => {
     return o.addresses() ?? refuse(reply, 503, 'SETTING_UP', 'this copy is still making its own test pools')
   })
-  app.get('/v1/mirror', { schema: { summary: 'What would happen to a real dollar right now? Read-only: nothing is ever sent.' } }, () => mirrorOf(o))
+  app.get('/v1/mirror', { schema: { summary: 'What would happen to a real dollar right now? Read-only: nothing is ever sent.' } }, shared(limits.mirrorMs, () => mirrorOf(o)))
 
   app.post<{ Body: CapacityQuestion }>(
     '/v1/capacity',
@@ -255,7 +264,7 @@ export async function buildServer(o: ServerOptions) {
   app.get<{ Params: { channel: string } }>('/v1/paid/looks/:channel', { schema: { summary: 'Take one live look on your own tab, a Stellar payment channel', params: CHANNEL } }, (request, reply) => sell(request, reply, (looks, asked) => looks.onTab(asked, request.params.channel)))
   app.get<{ Params: { channel: string } }>('/v1/paid/tabs/:channel', { schema: { summary: 'What has been promised on a tab, and whether it is closed', params: CHANNEL } }, async (request, reply) => (o.shop ? o.shop.looks.state(request.params.channel) : refuse(reply, 503, 'BUSY', 'the shop is closed here')))
 
-  app.get('/v1/routes', { schema: { summary: 'How every route has done lately, whoever ran it' } }, async () => {
+  app.get('/v1/routes', { schema: { summary: 'How every route has done lately, whoever ran it' } }, shared(limits.routesMs, async () => {
     const ran = await store.history(20)
     const names = [['R01', 'One lap through our own pools'], ...JOURNEYS.map(j => [j.id, j.name]), ['R10', 'Full Orbit']]
     return {
@@ -266,7 +275,7 @@ export async function buildServer(o: ServerOptions) {
         return { route, name, tried: runs.length, completed: good.length, seconds: times[Math.floor(times.length / 2)] ?? null, lastCompleted: good[0]?.created_at.toISOString() ?? null, runs: runs.map(r => ({ id: r.id, state: r.state, at: r.created_at.toISOString(), seconds: r.seconds })) } as RouteHistory
       }),
     }
-  })
+  }))
 
   const journeys = JOURNEYS.map(j => j.id)
   app.get('/v1/journeys', { schema: { summary: 'The trips through real apps, step by step' } }, async () => ({ journeys: JOURNEYS.map(journeyInfo) }))
