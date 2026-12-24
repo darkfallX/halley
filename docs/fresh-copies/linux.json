@@ -1,0 +1,138 @@
+{
+  "at": "2026-12-24T18:37:42.737Z",
+  "computer": "linux 7.0.0-1024-azure x64, 2 processors, Node 22.24.0",
+  "passed": 8,
+  "of": 8,
+  "steps": [
+    {
+      "what": "The website opens",
+      "ok": true,
+      "seconds": 6,
+      "said": [
+        ""
+      ]
+    },
+    {
+      "what": "It makes its own accounts and pools",
+      "ok": true,
+      "seconds": 98,
+      "said": [
+        ""
+      ]
+    },
+    {
+      "what": "Two strangers with an empty browser each send a dollar, and see its receipt",
+      "ok": true,
+      "seconds": 50,
+      "said": [
+        "┌────────────────────────┬──────────┬─────────────────┬────────────────┬───────────┐",
+        "│ (index)                │ measured │ half within (s) │ 95% within (s) │ worst (s) │",
+        "├────────────────────────┼──────────┼─────────────────┼────────────────┼───────────┤",
+        "│ first words            │ 2        │ 0.4             │ 0.5            │ 0.5       │",
+        "│ live news              │ 2        │ 0.4             │ 0.6            │ 0.6       │",
+        "│ first words, slow line │ 0        │                 │                │           │",
+        "│ live news, slow line   │ 0        │                 │                │           │",
+        "│ answer to \"Send it\"    │ 2        │ 0.1             │ 0.1            │ 0.1       │",
+        "│ sent to home           │ 2        │ 13.9            │ 18.7           │ 18.7      │",
+        "│ receipt                │ 2        │ 0.3             │ 0.3            │ 0.3       │",
+        "└────────────────────────┴──────────┴─────────────────┴────────────────┴───────────┘",
+        "2 of 2 visitors saw their dollar come home and opened its receipt."
+      ]
+    },
+    {
+      "what": "One lap from the command line",
+      "ok": true,
+      "seconds": 19,
+      "said": [
+        " 12.7s  step 2  OBSERVED  Pool A",
+        " 12.9s  step 2  QUOTED  ",
+        " 13.1s  step 2  SIMULATED  ",
+        " 13.1s  step 2  POLICY_CHECKED  ",
+        " 13.1s  step 2  RESERVED  ",
+        " 13.1s  step 2  AUTHORIZED  ",
+        " 13.1s  step 2  SUBMITTED  ",
+        " 17.8s  step 2  CONFIRMED  ",
+        " 18.0s  step 2  RECONCILED  refused with code 14",
+        " 18.0s  lap     RECONCILING  ",
+        " 18.1s  lap     COMPLETED  ",
+        "COMPLETED. Returned 0.9939325 of 1.0000000. Receipt: evidence/9515fd46-1036-4d11-bd96-75deb325344d"
+      ]
+    },
+    {
+      "what": "Its receipt is checked against Stellar's public records",
+      "ok": true,
+      "seconds": 2,
+      "said": [
+        "├──────────────────┼────────────┤",
+        "│ manifest.json    │ 'verified' │",
+        "│ signer           │ 'verified' │",
+        "│ events.ndjson    │ 'verified' │",
+        "│ report.json      │ 'verified' │",
+        "│ route.json       │ 'verified' │",
+        "│ verify.md        │ 'verified' │",
+        "│ out 596b65e8     │ 'verified' │",
+        "│ home 70c5ae15    │ 'verified' │",
+        "│ refusal 40125daf │ 'verified' │",
+        "│ sums add up      │ 'verified' │",
+        "└──────────────────┴────────────┘"
+      ]
+    },
+    {
+      "what": "A pool is broken on purpose, with and without Halley",
+      "ok": true,
+      "seconds": 120,
+      "said": [
+        "18:30:25  halley    The signed trade: the network ran it and undid it",
+        "18:30:30  lab       REPAIR: The pool is honest again",
+        "18:30:45  halley    A new order, once the pool is honest: sent 100, received 99.6006981",
+        "",
+        "halley    The short payment was undone and the 100 stayed put. After the repair, received 99.6006981",
+        "control   Sent 100, received 99.6006981",
+        "careless  Was promised 99.6006981, received 89.6406282",
+        "",
+        "7 of 7 checks passed: as expected.",
+        "Not shown: The trade had to be signed before the pool was broken. Otherwise the check beforehand refuses it, and nothing reaches Stellar at all.",
+        "",
+        "Saved in evidence/experiments/poor-execution. Check it yourself: pnpm orbit experiment verify --bundle evidence/experiments/poor-execution"
+      ]
+    },
+    {
+      "what": "A dollar goes through a real app, Soroswap",
+      "ok": true,
+      "seconds": 49,
+      "said": [
+        "    testnet 1f99aaa8cca1d8519708d77549c9267afcb324392c4c89c9ac8462affbfa6ba2",
+        "Change all the XLM back into dollars",
+        "    The place that was allowed: done",
+        "    Protected by: Our guard. It measures what arrives, and undoes everything if that is too little",
+        "    testnet 1a8439b15438bfca5bb85b93f51a9ae0917eeab0834347e801b2e5e65b3c201c",
+        "",
+        "COMPLETED. 12 of 12 checks passed.",
+        "Note: Test prices are not real prices. This dollar came back as 4.5111022, which says nothing about profit.",
+        "Note: The guard compares with real prices, from two companies, but we run both feeds that carry them. That makes them a test setup, not two independent parties.",
+        "Note: Our guard only covers the trade through Soroswap. On Stellar's own exchange the limit is inside the transaction, and the network enforces it.",
+        "",
+        "Saved in evidence/journeys/R03. Check it yourself: pnpm orbit journey verify --bundle evidence/journeys/R03"
+      ]
+    },
+    {
+      "what": "Every page works with a keyboard, a small screen and both colours",
+      "ok": true,
+      "seconds": 367,
+      "said": [
+        "/nowhere (phone, dark): 33 rules passed, 0 broken, 5 stops with the Tab key",
+        "/ (phone, light): 34 rules passed, 0 broken, 12 stops with the Tab key",
+        "/fly (phone, light): 41 rules passed, 0 broken, 18 stops with the Tab key",
+        "/size (phone, light): 49 rules passed, 0 broken, 12 stops with the Tab key",
+        "/break (phone, light): 36 rules passed, 0 broken, 30 stops with the Tab key",
+        "/incidents (phone, light): 43 rules passed, 0 broken, 14 stops with the Tab key",
+        "/build (phone, light): 40 rules passed, 0 broken, 18 stops with the Tab key",
+        "/receipt/… (phone, light): 36 rules passed, 0 broken, 10 stops with the Tab key",
+        "/nowhere (phone, light): 33 rules passed, 0 broken, 5 stops with the Tab key",
+        "",
+        "Words over the sky: 176 measured, lowest contrast 7.7.",
+        "1987 checks, 0 different problem(s)."
+      ]
+    }
+  ]
+}
