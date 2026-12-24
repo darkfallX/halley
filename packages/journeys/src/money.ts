@@ -1,6 +1,6 @@
 import { Asset, Keypair, Operation, type xdr } from '@stellar/stellar-sdk'
 import { formatUnits, parseUnits } from '@orbit/domain'
-import { type Chain, TESTNET } from '@orbit/stellar'
+import { type Chain, TESTNET, publicRecord } from '@orbit/stellar'
 import { AppFault } from './fault.ts'
 import type { Step, Trip } from './trip.ts'
 
@@ -35,19 +35,7 @@ async function ready(chain: Chain, account: Keypair, ...holds: Coin[]): Promise<
   return account
 }
 
-export async function horizon<T>(path: string): Promise<T | null> {
-  for (let tries = 1; ; tries++) {
-    try {
-      const answer = await fetch(TESTNET.horizon + path, { signal: AbortSignal.timeout(20_000) })
-      if (answer.status === 404) return null
-      if (answer.ok) return (await answer.json()) as T
-      throw new Error(`Horizon answered ${answer.status}`)
-    } catch (error) {
-      if (tries === 5) throw error
-      await new Promise(done => setTimeout(done, 400 * 2 ** tries))
-    }
-  }
-}
+export const horizon = <T>(path: string) => publicRecord<T>(path)
 
 /** The first step of a trip: one test dollar, handed over by the trip before, or bought new. */
 export async function takeDollar(trip: Trip, ...alsoHolds: Coin[]): Promise<{ who: Keypair; atoms: bigint }> {

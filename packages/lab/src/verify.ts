@@ -2,7 +2,7 @@ import { parseUnits } from '@orbit/domain'
 import { type Bundle, verifyBundle } from '@orbit/evidence'
 import type { Manifest } from '@orbit/routes'
 import type { ExperimentReport } from '@orbit/sdk'
-import { TESTNET, connect } from '@orbit/stellar'
+import { connect, publicRecord } from '@orbit/stellar'
 import { scValToNative } from '@stellar/stellar-sdk'
 import { codeOf } from './bench.ts'
 
@@ -18,12 +18,7 @@ export async function verifyExperiment(bundle: Bundle, m: Pick<Manifest, 'eviden
   if (rows.some(r => r.verdict !== 'verified')) return rows
   const report = JSON.parse(bundle['experiment.json']!) as ExperimentReport
   const chain = await connect()
-  const horizon = async <T>(path: string) => {
-    const answer = await fetch(`${TESTNET.horizon}/transactions/${path}`)
-    if (answer.status === 404) return null
-    if (!answer.ok) throw new Error(`Horizon answered ${answer.status}`)
-    return (await answer.json()) as T
-  }
+  const horizon = <T>(path: string) => publicRecord<T>(`/transactions/${path}`)
   const add = (what: string, claimed: unknown, found: unknown) =>
     rows.push({
       what,

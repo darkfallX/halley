@@ -3,7 +3,7 @@ import type { Keypair } from '@stellar/stellar-sdk'
 import type { RunEvent } from '@orbit/db'
 import { canonical, parseUnits, sha256 } from '@orbit/domain'
 import { sealBundle, verifyBundle, type Bundle } from '@orbit/evidence'
-import { type Chain, TESTNET, address, bytes, call, i128, struct, symbol, u32 } from '@orbit/stellar'
+import { type Chain, TESTNET, address, bytes, call, i128, publicRecord, struct, symbol, u32 } from '@orbit/stellar'
 import type { LapReport } from './lap.ts'
 import type { Manifest } from './manifest.ts'
 
@@ -82,14 +82,11 @@ export async function verifyLap(bundle: Bundle, m: Manifest): Promise<Record<str
 
 /** Token movements as Horizon recorded them, or null if it has no successful transaction with this hash. */
 async function transfers(hash: string) {
-  const answer = await fetch(`${TESTNET.horizon}/transactions/${hash}/operations`, { signal: AbortSignal.timeout(20_000) })
-  if (answer.status === 404) return null
-  if (!answer.ok) throw new Error(`Horizon answered ${answer.status}`)
   type Page = {
     _embedded: { records: { transaction_successful: boolean; asset_balance_changes?: { from: string; to: string; amount: string }[] }[] }
   }
-  const { records } = ((await answer.json()) as Page)._embedded
-  if (!records.length || !records.every(r => r.transaction_successful)) return null
+  const records = (await publicRecord<Page>(`/transactions/${hash}/operations`))?._embedded.records
+  if (!records?.length || !records.every(r => r.transaction_successful)) return null
   return records
     .flatMap(r => r.asset_balance_changes ?? [])
     .map(c => ({ from: c.from, to: c.to, atoms: parseUnits(c.amount, 7).toString() }))
