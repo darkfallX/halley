@@ -7,7 +7,7 @@ Halley sends a dollar through exchanges on Stellar and expects it back. Every la
 ## Status: early build. Laps use test money only
 | Works today | Not built yet |
 |---|---|
-| A dollar goes round and comes home, about 23 seconds a lap | A public link. For now you run it on your own computer |
+| A dollar goes round and comes home, usually in 20 to 55 seconds | A public link. For now you run it on your own computer |
 | A website where you follow the dollar, send your own, break a pool and check every receipt. No wallet and no account | |
 | Laps run by themselves on a schedule | |
 | When we broke a pool in secret, Halley named the right one 13 seconds later | |

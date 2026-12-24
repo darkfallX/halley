@@ -88,6 +88,7 @@ function useStart() {
 function Send() {
   const [amount, setAmount] = useState('1')
   const { start, busy, error } = useStart()
+  const usual = useLoad(halley.routes).data?.find(r => r.route === 'R01')?.seconds
   const wrong = !/^\d{1,4}(\.\d{1,7})?$/.test(amount) || Number(amount) < 0.001 || Number(amount) > 1000
   const send = (e: FormEvent) => {
     e.preventDefault()
@@ -104,7 +105,7 @@ function Send() {
         </label>
         <button className="b" disabled={busy !== null || wrong}>{busy ? 'Sending' : 'Send it'}</button>
       </form>
-      <p id="amount-help" className={wrong ? 'hint alarm' : 'hint'}>{wrong ? 'Choose an amount from 0.001 to 1000.' : 'About 25 seconds, there and back.'}</p>
+      <p id="amount-help" className={wrong ? 'hint alarm' : 'hint'}>{wrong ? 'Choose an amount from 0.001 to 1000.' : usual ? `Usually ${howLong(usual)}, there and back.` : 'Under a minute, there and back.'}</p>
       {error && <Trouble>{error}</Trouble>}
       <SettingUp />
     </>
