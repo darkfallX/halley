@@ -27,6 +27,15 @@ it('serves the page with a policy that only lets it talk to us and the public re
   expect((await app.inject('/../package.json')).statusCode).toBe(404)
   await app.close()
 })
+it('sends the small copy to a browser that can read it, under the same policy', async () => {
+  await writeFile(join(folder, 'index.html.br'), 'small')
+  const app = Fastify()
+  await siteRoutes(app, folder)
+  const page = await app.inject({ url: '/', headers: { 'accept-encoding': 'br' } })
+  expect(page.headers).toMatchObject({ 'content-encoding': 'br', 'cache-control': 'no-cache', 'content-type': expect.stringContaining('text/html') })
+  expect(page.headers['content-security-policy']).toContain("default-src 'self'")
+  await app.close()
+})
 it('says how to build the page when nobody has', async () => {
   const app = Fastify()
   expect(await siteRoutes(app, join(folder, 'nowhere'))).toBe(false)
