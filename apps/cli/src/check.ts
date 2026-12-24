@@ -29,6 +29,8 @@ async function stage(name: string, work: () => Promise<{ result: Result; detail:
   console.log(`${result}. ${detail}`)
 }
 
+const commit = (await run('git', ['rev-parse', '--short', 'HEAD'])).out.trim()
+const changed = !!(await run('git', ['status', '--porcelain'])).out.trim()
 const tests = new Map<string, boolean>()
 await stage('Types', async () => {
   const { code, out } = await run('pnpm', ['-s', 'typecheck'])
@@ -73,7 +75,7 @@ await stage('Every receipt in this copy, against public records (a few minutes)'
   await Promise.all([0, 1].map(async () => {
     for (let next = waiting.shift(); next; next = waiting.shift())
       if ((await run('pnpm', ['-s', 'orbit', ...next[0]!.split(' '), '--bundle', next[1]!])).code) bad.push(next[1]!)
-    else process.stdout.write('.')
+      else process.stdout.write('.')
   }))
   return { result: bad.length ? 'FAILED' : 'passed', detail: bad.length ? `did not check out: ${bad.join(', ')}` : `${all} of ${all} check out` }
 })
@@ -88,6 +90,7 @@ const CLAIMS: [string, string[]][] = [
   ['A trip takes every stop in order, and never repeats a trade in the same direction', ['never repeats a trade in the same direction', 'names the place where the money would be lost', 'stops a trip whose small losses add up']],
   ['A dollar goes out, comes home, and the trade that is too large is refused', ['is refused the trade that is too large', 'a_dollar_loses_exactly', 'ten_thousand_fails_on_the_shallow_pool']],
   ['After a crash nothing is paid twice, and nothing is forgotten', ['asks again when a server takes the question', 'never opens a second transaction', 'remembers an unfinished transaction', 'waits to hear about an old payment', 'does not pay again when the late one had landed', 'blocks a worker whose lease']],
+  ['If one single unit goes missing, no other dollar leaves until a person has looked', ['holds every lap when one single unit', 'sends no dollar while the books']],
   ['The guard refuses a bad price, an old price, changed terms, changed code and a used order', ['prices_must_be_fresh_and_agree', 'every_changed_term_is_refused', 'a_venue_whose_code_changed', 'an_intent_works_once', 'the_budget_covers_a_window', 'nothing_moves_without_the_right_signature']],
   ['If an exchange promises a fair price and pays less, the whole trade is undone', ['quotes_fairly_but_pays_less_is_rolled_back']],
   ['The February and August incidents play back from the original ledgers, always the same, and without knowing the future', ['a fact from the future changes nothing', 'always gives the same answer', 'a changed record is refused', 'our two rules would have refused', 'nothing warned before the first loss']],
@@ -121,10 +124,9 @@ const rows = CLAIMS.map(([claim, parts]) => {
   const result = broken.length || gone.length ? `**FAILED**: ${[...broken, ...gone.map(g => `there is no test for "${g}"`)].join('; ')}` : `passed, ${count} test${count === 1 ? '' : 's'}${lacking.length ? `. ${lacking.length} contract test(s) not run` : ''}`
   return { claim, result, ok: !broken.length && !gone.length }
 })
-const { out: commit } = await run('git', ['rev-parse', '--short', 'HEAD'])
 const text = `# What was checked
 
-Made by \`pnpm check\` on ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC, at commit \`${commit.trim()}\`. Run it yourself: it needs no server, key or account.
+Made by \`pnpm check\` on ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC, at commit \`${commit}\`${changed ? ', with changes that were not committed' : ''}. Run it yourself: it needs no server, key or account.
 
 | Check | Result | |
 |---|---|---|
