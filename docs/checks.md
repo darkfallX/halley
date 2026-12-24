@@ -1,13 +1,13 @@
 # What was checked
 
-Made by `pnpm check` on 2026-12-24 17:54 UTC, at commit `f2d02ee`. Run it yourself: it needs no server, key or account.
+Made by `pnpm check` on 2026-12-24 21:16 UTC, at commit `56eb2d3`. Run it yourself: it needs no server, key or account.
 
 | Check | Result | |
 |---|---|---|
 | Types | passed | No errors in strict mode |
-| Tests | passed | 305 of 305 |
+| Tests | passed | 324 of 324 |
 | Contract tests | passed | 35 passed |
-| Keys and passwords in the history | passed | Nothing found in 38,445 added lines. |
+| Keys and passwords in the history | passed | Nothing found in 51,993 added lines. |
 | Known flaws in the libraries | passed | No known vulnerabilities found |
 | Every receipt in this copy, against public records (a few minutes) | passed | 33 of 33 check out |
 
@@ -43,4 +43,8 @@ Made by `pnpm check` on 2026-12-24 17:54 UTC, at commit `f2d02ee`. Run it yourse
 | Alerts are signed, never go to a private address, and stop when nobody listens | passed, 4 tests |
 | The database is copied while it runs, and can be put back without forgetting money on its way | passed, 3 tests |
 | From your own amount to an approved trade: only what you approved, and only once | passed, 4 tests |
+| A server that goes silent, blank or too busy for a while does not cost a lap, and is never blamed on the route | passed, 7 tests |
+| When public servers do not answer, a receipt is "cannot tell", never "false" | passed, 2 tests |
+| A contract built from this source can be matched to the live one on any system, and one changed byte is found | passed, 2 tests |
+| Halley needs no settings, and will not start on one that is wrong or unsafe | passed, 2 tests |
 | A Full Orbit is one dollar all the way, and says where it stopped | passed, 4 tests |
