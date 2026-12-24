@@ -52,6 +52,15 @@ The first start takes a minute or two longer. Our keys are not in the code, so y
 - replay two real **incidents**, second by second
 - open any **receipt**. Your own browser checks it, and you can try to cheat
 
+## Check everything we claim
+One command runs every test, looks for leaked keys and known flaws, and looks up every receipt in this repository on Stellar. It needs no server and no key. The contract tests also need Rust, and it says so when they are left out.
+
+```sh
+pnpm check     # add --quick to leave out what needs the internet
+```
+
+[Our last run](docs/checks.md), claim by claim. We also [killed it, cut its internet and lost its keys](docs/evidence-register.md#trying-to-break-halley-itself-24-dec-2026) to see what happens.
+
 ## Check it without the website
 These need no server. Most look things up on Stellar's public records.
 
