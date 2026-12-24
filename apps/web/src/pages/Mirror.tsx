@@ -32,7 +32,7 @@ export function Mirror() {
                     <th scope="row">{name}</th>
                     {amounts.map(a => {
                       const lap = look.laps.find(l => l.route === route && l.amount === a)
-                      return <td key={a}>{lap ? <span className={`mark ${tone(lap.state)}`}>{WORDS[lap.state]}<small>{lap.lossBps !== null ? (lap.lossBps > 0 ? `loses ${percent(lap.lossBps)}` : 'loses nothing') : ''}</small></span> : ''}</td>
+                      return <td key={a} data-of={`$${coins(a)}`}>{lap ? <span className={`mark ${tone(lap.state)}`}>{WORDS[lap.state]}<small>{lap.lossBps !== null ? (lap.lossBps > 0 ? `loses ${percent(lap.lossBps)}` : 'loses nothing') : ''}</small></span> : ''}</td>
                     })}
                   </tr>
                 ))}

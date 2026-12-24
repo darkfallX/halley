@@ -157,10 +157,10 @@ function Places({ report, id, atoms, now, from, to }: { report: CapacityReport; 
             {report.candidates.map(c => (
               <tr key={c.id}>
                 <th scope="row">{c.name}</th>
-                <td><b>{c.largestPassing ? coins(c.largestPassing, 2) : 'Nothing'}</b></td>
-                <td>{c.firstFailing ? sentence(c.limitedBy?.why ?? 'it is refused') : c.largestPassing ? 'No limit in what we tried.' : sentence(c.limitedBy?.why ?? 'we could not find out')}</td>
-                <td>{SURE[c.certainty]}</td>
-                {asked && <td>{c.asked?.returned && c.asked.verdict === 'pass' ? `${coins(c.asked.returned, 4)} arrives` : c.asked?.verdict === 'fail' ? 'Too much' : 'Cannot tell'}</td>}
+                <td data-of="The most it takes"><b>{c.largestPassing ? coins(c.largestPassing, 2) : 'Nothing'}</b></td>
+                <td data-of="Above that">{c.firstFailing ? sentence(c.limitedBy?.why ?? 'it is refused') : c.largestPassing ? 'No limit in what we tried.' : sentence(c.limitedBy?.why ?? 'we could not find out')}</td>
+                <td data-of="How sure">{SURE[c.certainty]}</td>
+                {asked && <td data-of={`${coins(asked)} now`}>{c.asked?.returned && c.asked.verdict === 'pass' ? `${coins(c.asked.returned, 4)} arrives` : c.asked?.verdict === 'fail' ? 'Too much' : 'Cannot tell'}</td>}
               </tr>
             ))}
           </tbody>
