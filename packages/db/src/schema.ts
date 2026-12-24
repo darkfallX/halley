@@ -183,4 +183,19 @@ export const MIGRATIONS = [
     at timestamptz not null default now()
   );
   `,
+  `
+  -- One run can be made of others. Each part keeps its own receipt.
+  alter table runs add column parent_id text references runs(id);
+  alter table runs add column cancelled boolean not null default false;
+  create index runs_by_parent on runs (parent_id) where parent_id is not null;
+  -- A plan of someone's own is an experiment that stops half way and waits for them to choose.
+  alter table experiments add column parent_id text references runs(id);
+  alter table experiments add column plan jsonb;
+  alter table experiments add column offers jsonb not null default '[]';
+  alter table experiments add column offer_digest text;
+  alter table experiments add column approval jsonb;
+  alter table experiments add column go boolean not null default false;
+  -- Set when nobody is there to choose. The best allowed offer is then taken.
+  alter table experiments add column unattended boolean not null default false;
+  `,
 ]
