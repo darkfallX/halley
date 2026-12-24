@@ -1,5 +1,16 @@
 /** Client for the Halley API. Uses only `fetch`, so it runs in browsers and in Node. */
-export type RunState = 'REQUESTED' | 'VALIDATING' | 'PLANNED' | 'READY' | 'RUNNING' | 'RECONCILING' | 'COMPLETED' | 'PARTIAL' | 'BLOCKED' | 'FAILED' | 'RECOVERY_REQUIRED'
+export type RunState =
+  | 'REQUESTED'
+  | 'VALIDATING'
+  | 'PLANNED'
+  | 'READY'
+  | 'RUNNING'
+  | 'RECONCILING'
+  | 'COMPLETED'
+  | 'PARTIAL'
+  | 'BLOCKED'
+  | 'FAILED'
+  | 'RECOVERY_REQUIRED'
 export const FINISHED: readonly RunState[] = ['COMPLETED', 'PARTIAL', 'BLOCKED', 'FAILED', 'RECOVERY_REQUIRED']
 
 export type Stop = { step: string; venue: string; venueName: string; fault: 'route' | 'ours'; code: number | null; reason: string }
@@ -13,11 +24,31 @@ export type Report = {
   stoppedAt: Stop | null
   accounting: { deployed: string; returned: string; principalDelta: string; returnBps: string; leftOver: string; networkFees: string }
 }
-export type Run = { id: string; route: string; state: RunState; /** Its owner called it off. */ cancelled: boolean; amount: string; public: boolean; createdAt: string; steps: { name: string; state: string }[]; report: Report | null; /** For a trip through a real app. */ journey: JourneyReport | null; /** For a Full Orbit. */ orbit: OrbitReport | null }
+export type Run = {
+  id: string
+  route: string
+  state: RunState /** Its owner called it off. */
+  cancelled: boolean
+  amount: string
+  public: boolean
+  createdAt: string
+  steps: { name: string; state: string }[]
+  report: Report | null /** For a trip through a real app. */
+  journey: JourneyReport | null /** For a Full Orbit. */
+  orbit: OrbitReport | null
+}
 
 /** One amount of one coin moving in or out of one account. `coin` is "XLM" or "CODE:ISSUER". Out is negative. */
 export type Move = { who: string; coin: string; atoms: string }
-export type JourneyTx = { network: 'testnet' | 'arc-testnet'; hash: string; ledger: number; ok: boolean; sentBy: string; fee: string | null; moves: Move[] }
+export type JourneyTx = {
+  network: 'testnet' | 'arc-testnet'
+  hash: string
+  ledger: number
+  ok: boolean
+  sentBy: string
+  fee: string | null
+  moves: Move[]
+}
 export type JourneyStep = {
   name: string
   /** Whose app it was. */
@@ -54,7 +85,15 @@ export type JourneyReport = {
   problem: string | null
 }
 /** How one route has done lately, whoever ran it. `seconds` is the usual time of the trips that finished. */
-export type RouteHistory = { route: string; name: string; tried: number; completed: number; seconds: number | null; lastCompleted: string | null; runs: { id: string; state: RunState; at: string; seconds: number }[] }
+export type RouteHistory = {
+  route: string
+  name: string
+  tried: number
+  completed: number
+  seconds: number | null
+  lastCompleted: string | null
+  runs: { id: string; state: RunState; at: string; seconds: number }[]
+}
 
 /** `n` is how many were measured. Null when there were none. */
 export type Times = { n: number; p50: number; p95: number; worst: number } | null
@@ -100,14 +139,45 @@ export type Operations = {
 export type Ready = { ready: boolean; problems: string[]; settingUp: Status['settingUp']; upSeconds: number }
 
 /** One thing we keep an eye on. `good: null` means that we cannot tell. */
-export type Signal = { key: string; network: 'testnet' | 'mainnet' | 'halley'; place: string; size: string | null; severity: 'stopped' | 'would stop' | 'lost sight'; good: boolean | null; title: string; detail: Record<string, unknown> }
+export type Signal = {
+  key: string
+  network: 'testnet' | 'mainnet' | 'halley'
+  place: string
+  size: string | null
+  severity: 'stopped' | 'would stop' | 'lost sight'
+  good: boolean | null
+  title: string
+  detail: Record<string, unknown>
+}
 /** `halley` incidents are about us, not about Stellar or any app on it. */
 export type Incident = Omit<Signal, 'good'> & { id: string; started: string; lastSeen: string; ended: string | null }
-export type AlertMessage = { type: 'alert'; what: 'started' | 'still going' | 'over'; incident: Incident } | { type: 'hello'; challenge: string }
-export type Subscription = { id: string; url: string; network: string | null; active: boolean; deliveries: { id: string; kind: string; state: 'waiting' | 'sent' | 'given up'; attempts: number; lastError: string | null; at: string; incident: string }[] }
+export type AlertMessage =
+  { type: 'alert'; what: 'started' | 'still going' | 'over'; incident: Incident } | { type: 'hello'; challenge: string }
+export type Subscription = {
+  id: string
+  url: string
+  network: string | null
+  active: boolean
+  deliveries: {
+    id: string
+    kind: string
+    state: 'waiting' | 'sent' | 'given up'
+    attempts: number
+    lastError: string | null
+    at: string
+    incident: string
+  }[]
+}
 
 /** What the registry on Stellar says about the public dollar. Two of our three reporters signed it. */
-export type Health = { good: boolean; why: string | null; measuredLedger: number | null; expiresLedger: number | null; readAtLedger: number; lap: string | null }
+export type Health = {
+  good: boolean
+  why: string | null
+  measuredLedger: number | null
+  expiresLedger: number | null
+  readAtLedger: number
+  lap: string | null
+}
 export type LegInfo = {
   id: string
   route: string
@@ -136,7 +206,13 @@ export type OrbitReport = {
   endedAt: string
   /** What the registry said when the orbit set off. */
   health: Health | null
-  dollar: { account: string; started: string; ended: string | null; /** The leg it did not come back from. */ stoppedAt: string | null; setAside: string } | null
+  dollar: {
+    account: string
+    started: string
+    ended: string | null /** The leg it did not come back from. */
+    stoppedAt: string | null
+    setAside: string
+  } | null
   legs: OrbitLeg[]
   counts: { eligible: number; attempted: number; completed: number }
   /** Every coin on every network, on its own. They are never added together. Trials are not in here. */
@@ -149,7 +225,14 @@ export type OrbitReport = {
   limits: string[]
 }
 /** What there is to check about a run, a plan or an experiment, and about each of its parts. */
-export type Evidence = { id: string; kind: 'run' | 'plan' | 'experiment'; name: string; state: string; signed: string | null; parts: Evidence[] }
+export type Evidence = {
+  id: string
+  kind: 'run' | 'plan' | 'experiment'
+  name: string
+  state: string
+  signed: string | null
+  parts: Evidence[]
+}
 /** Signed files that came with this copy of Halley. */
 export type RecordedEvidence = Pick<Evidence, 'id' | 'kind' | 'name'>
 /** One real coin, seen read-only. Null means that we could not find out. */
@@ -174,7 +257,16 @@ export type CoinLook = {
   why: string | null
 }
 /** Left: it is gone from one side. Approved: Circle has signed for it. Arrived: it is there. */
-export type Crossing = { run: string; direction: string; amount: string; recipient: string; state: 'left' | 'approved' | 'arrived'; left: string; arrived: string | null; at: string }
+export type Crossing = {
+  run: string
+  direction: string
+  amount: string
+  recipient: string
+  state: 'left' | 'approved' | 'arrived'
+  left: string
+  arrived: string | null
+  at: string
+}
 export type JourneyInfo = { id: string; name: string; apps: string[]; about: string; steps: { name: string; app: string; what: string }[] }
 export type RunEvent = { seq: number; kind: string; at: string; body: Record<string, unknown> }
 export type Status = {
@@ -194,10 +286,17 @@ export type Status = {
   waiting: number
   readyAccounts: number
   /** A new copy of Halley first makes its own test pools. Null once that is done. */
-  settingUp: { done: number; of: number; /** What went wrong at the last try. It tries again by itself. */ problem: string | null } | null
+  settingUp: { done: number; of: number /** What went wrong at the last try. It tries again by itself. */; problem: string | null } | null
 }
 /** What this copy of Halley uses on the test network, and the key it signs receipts with. */
-export type Addresses = { policy: string; guard: string; registry: string; treasury: string; connected?: { agentLimit: string }; evidenceKey: string }
+export type Addresses = {
+  policy: string
+  guard: string
+  registry: string
+  treasury: string
+  connected?: { agentLimit: string }
+  evidenceKey: string
+}
 
 /**
  * - `healthy`: it would work, inside our limits
@@ -215,7 +314,8 @@ export type PaperState = 'healthy' | 'degraded' | 'unsafe_under_policy' | 'unava
  * - `whole_trip`: each stop was fine, but together they lose too much
  * - `no_price`, `no_answer`: we could not tell
  */
-export type StopReason = 'below_floor' | 'too_good' | 'no_depth' | 'too_large' | 'frozen' | 'refused' | 'whole_trip' | 'below_minimum' | 'no_price' | 'no_answer'
+export type StopReason =
+  'below_floor' | 'too_good' | 'no_depth' | 'too_large' | 'frozen' | 'refused' | 'whole_trip' | 'below_minimum' | 'no_price' | 'no_answer'
 /** Amounts are whole base units with 7 decimals. A loss below zero is a gain. */
 export type PaperStop = {
   venue: string
@@ -235,7 +335,16 @@ export type PaperStop = {
   why: string | null
 }
 /** One amount, followed from the first stop to the last, or to where it stops. */
-export type Trip = { amount: string; state: PaperState; returned: string | null; lossBps: number | null; stoppedAt: string | null; reason: StopReason | null; why: string | null; stops: PaperStop[] }
+export type Trip = {
+  amount: string
+  state: PaperState
+  returned: string | null
+  lossBps: number | null
+  stoppedAt: string | null
+  reason: StopReason | null
+  why: string | null
+  stops: PaperStop[]
+}
 export type PaperLap = { route: string; name: string } & Trip
 export type Price = { usd: string | null; used: { source: string; usd: string; at: number }[]; rejected: { source: string; why: string }[] }
 /** One read-only look at the real network. Nothing was sent, and no real money moved. */
@@ -294,11 +403,25 @@ export type CapacityCandidate = {
   certainty: 'exact' | 'sampled' | 'incomplete'
   /** The answer for the exact amount you asked about. */
   asked: CapacityPoint | null
-  toReceive: { wanted: string; send: string | null; lossBps: number | null; verdict: 'pass' | 'fail' | 'unknown'; why: string | null } | null
+  toReceive: {
+    wanted: string
+    send: string | null
+    lossBps: number | null
+    verdict: 'pass' | 'fail' | 'unknown'
+    why: string | null
+  } | null
   /** Where our maths was compared with the contract's own answer. */
   checks: { what: string; amount: string; ours: string; theirs: string; match: boolean }[]
 }
-export type CapacityQuestion = { network: 'mainnet' | 'testnet'; from: string; to: string; amount?: string; receive?: string; atLeast?: string; maxLossBps?: number }
+export type CapacityQuestion = {
+  network: 'mainnet' | 'testnet'
+  from: string
+  to: string
+  amount?: string
+  receive?: string
+  atLeast?: string
+  maxLossBps?: number
+}
 /** How much can safely go from one coin to another, or round and home again. Nothing is sent, and no account is checked. */
 export type SavedCapacity = { id: string; digest: string; report: CapacityReport }
 export type CapacityReport = {
@@ -388,7 +511,14 @@ export type PlanTerms = {
   notes: string[]
 }
 /** What our guard says about one place right now. Code 0 means yes. */
-export type Offer = { place: string; name: string; code: number; why: string | null; receives: string; /** The least you would accept there. Less than this, and the trade is undone. */ atLeast: string | null }
+export type Offer = {
+  place: string
+  name: string
+  code: number
+  why: string | null
+  receives: string /** The least you would accept there. Less than this, and the trade is undone. */
+  atLeast: string | null
+}
 export type Approval = { digest: string; place: string; atLeast: string; expires: string }
 export type Plan = {
   id: string
@@ -418,7 +548,14 @@ export type Comparison = {
   better: string | null
   state: ExperimentState
 }
-export type Experiment = { id: string; scenario: string; state: ExperimentState; createdAt: string; timeline: Moment[]; report: ExperimentReport | null }
+export type Experiment = {
+  id: string
+  scenario: string
+  state: ExperimentState
+  createdAt: string
+  timeline: Moment[]
+  report: ExperimentReport | null
+}
 
 /** Times are in seconds. A rule says one thing for a stretch, and `why` is what started it. */
 export type RuleReplay = {
@@ -432,11 +569,30 @@ export type RuleReplay = {
   atLosses: { refused: number; allowed: number; unsure: number }
 }
 /** A recorded incident, played back. `delay` is how many seconds the news took to reach us. */
-export type Replay = { dataset: string; record: string; from: number; to: number; delay: number; losses: number; firstLoss: number | null; rules: RuleReplay[]; digest: string }
+export type Replay = {
+  dataset: string
+  record: string
+  from: number
+  to: number
+  delay: number
+  losses: number
+  firstLoss: number | null
+  rules: RuleReplay[]
+  digest: string
+}
 /** A moment that can be traded through on test pools. */
 export type ReplayMoment = { id: string; title: string; at: number; basis: string; changed: string | null }
 export type Loss = { at: number; what: string; usdc: string; xlm: string }
-export type DatasetInfo = { name: string; title: string; digest: string; source: { archive: string; other: string[]; network: string }; notes: string[]; facts: number; losses: number; ledgers: { first: number; last: number; count: number } }
+export type DatasetInfo = {
+  name: string
+  title: string
+  digest: string
+  source: { archive: string; other: string[]; network: string }
+  notes: string[]
+  facts: number
+  losses: number
+  ledgers: { first: number; last: number; count: number }
+}
 
 export class ApiError extends Error {
   readonly status: number
@@ -480,22 +636,34 @@ export class Halley {
   plan = (id: string) => this.#get<Plan>(`/v1/plans/${id}`)
   /** Approves one place exactly as `plan` offered it. Nothing is traded until `executePlan`. */
   async approvePlan(plan: Pick<Plan, 'id' | 'offerDigest'>, place: string): Promise<Approval> {
-    return this.#send(`/v1/plans/${plan.id}/approve`, { digest: plan.offerDigest, place }, { authorization: `Bearer ${await this.#pass()}` })
+    return this.#send(
+      `/v1/plans/${plan.id}/approve`,
+      { digest: plan.offerDigest, place },
+      { authorization: `Bearer ${await this.#pass()}` },
+    )
   }
   async executePlan(id: string): Promise<{ id: string }> {
     return this.#send(`/v1/plans/${id}/execute`, {}, { authorization: `Bearer ${await this.#pass()}` })
   }
   /** The recorded incidents, where they came from and what they leave out. */
   datasets = async () => (await this.#get<{ datasets: DatasetInfo[] }>('/v1/datasets')).datasets
-  replay = (dataset: string, delay = 5) => this.#send<{ replay: Replay; scenarios: ReplayMoment[]; losses: Loss[] }>('/v1/replays', { dataset, delay })
+  replay = (dataset: string, delay = 5) =>
+    this.#send<{ replay: Replay; scenarios: ReplayMoment[]; losses: Loss[] }>('/v1/replays', { dataset, delay })
   /** How every route has done lately. */
   routes = async () => (await this.#get<{ routes: RouteHistory[] }>('/v1/routes')).routes
   /** How the laps have been running since then: due, home, failed, how long and what it cost. */
-  operations = (since: { hours: number } | { from: string } = { hours: 24 }) => this.#get<Operations>(`/v1/operations?${new URLSearchParams(Object.fromEntries(Object.entries(since).map(([k, v]) => [k, String(v)])))}`)
+  operations = (since: { hours: number } | { from: string } = { hours: 24 }) =>
+    this.#get<Operations>(
+      `/v1/operations?${new URLSearchParams(Object.fromEntries(Object.entries(since).map(([k, v]) => [k, String(v)])))}`,
+    )
   comparisons = async () => (await this.#get<{ comparisons: Comparison[] }>('/v1/comparisons')).comparisons
 
   incidents = async (o: { open?: boolean; network?: Signal['network'] } = {}) =>
-    (await this.#get<{ incidents: Incident[] }>(`/v1/incidents?${new URLSearchParams(Object.fromEntries(Object.entries(o).map(([k, v]) => [k, String(v)])))}`)).incidents
+    (
+      await this.#get<{ incidents: Incident[] }>(
+        `/v1/incidents?${new URLSearchParams(Object.fromEntries(Object.entries(o).map(([k, v]) => [k, String(v)])))}`,
+      )
+    ).incidents
   /** Your address must answer our first message by repeating its word. Check every message with `readAlert`. */
   async subscribe(url: string, network?: Signal['network']): Promise<{ id: string; token: string }> {
     return this.#send('/v1/subscriptions', { url, ...(network ? { network } : {}) }, { authorization: `Bearer ${await this.#pass()}` })
@@ -583,7 +751,11 @@ export class Halley {
     return answer.json() as Promise<T>
   }
   async #send<T>(path: string, body: unknown, headers: Record<string, string> = {}): Promise<T> {
-    const answer = await fetch(this.base + path, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) })
+    const answer = await fetch(this.base + path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...headers },
+      body: JSON.stringify(body),
+    })
     if (!answer.ok) throw await problem(answer)
     return answer.json() as Promise<T>
   }
@@ -593,12 +765,19 @@ export class Halley {
  * Checks that a message really came from Halley and is not an old one sent again. `publicKey` is `evidenceKey` in
  * config/testnet/manifest.json. A message can still arrive twice, so remember the numbers you have handled.
  */
-export async function readAlert(headers: Record<string, string | string[] | undefined>, body: string, publicKey: string, maxAgeSeconds = 300): Promise<{ id: string; message: AlertMessage }> {
+export async function readAlert(
+  headers: Record<string, string | string[] | undefined>,
+  body: string,
+  publicKey: string,
+  maxAgeSeconds = 300,
+): Promise<{ id: string; message: AlertMessage }> {
   const [id, at, signature] = ['halley-id', 'halley-time', 'halley-signature'].map(name => String(headers[name] ?? ''))
-  if (!/^\d+$/.test(at!) || Math.abs(Date.now() / 1_000 - Number(at)) > maxAgeSeconds) throw new Error('that message is too old, or its time is wrong')
+  if (!/^\d+$/.test(at!) || Math.abs(Date.now() / 1_000 - Number(at)) > maxAgeSeconds)
+    throw new Error('that message is too old, or its time is wrong')
   const bytes = (text: string) => Uint8Array.from(atob(text), c => c.charCodeAt(0))
   const key = await crypto.subtle.importKey('spki', bytes(publicKey), 'Ed25519', false, ['verify'])
-  if (!(await crypto.subtle.verify('Ed25519', key, bytes(signature!), new TextEncoder().encode(`halley-alert.${id}.${at}.${body}`)))) throw new Error('that message was not signed by Halley')
+  if (!(await crypto.subtle.verify('Ed25519', key, bytes(signature!), new TextEncoder().encode(`halley-alert.${id}.${at}.${body}`))))
+    throw new Error('that message was not signed by Halley')
   return { id: id!, message: JSON.parse(body) as AlertMessage }
 }
 
