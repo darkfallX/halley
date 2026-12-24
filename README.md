@@ -21,7 +21,7 @@ Halley sends a dollar through exchanges on Stellar and expects it back. Every la
 | Replays the February and August 2026 incidents from the original ledgers, second by second | |
 | A Failure Lab: 12 things broken on purpose, with and without Halley | |
 
-**What is simulated:** in the laps and the Failure Lab, the dollar (ODUSD), the euro (ODEUR), the exchanges, price feeds, vault, bridge and shop are ours. The trips use the real apps' own test-network contracts and Circle's test USDC. In those, the buyer and the shop are both us, and the passkeys are made in software. Nothing here has real value.
+**What is simulated:** in the laps and the Failure Lab, the dollar (ODUSD), the euro (ODEUR), the exchanges, price feeds, vault, bridge and shop are ours. The trips use the real apps' own test-network contracts and Circle's test USDC. In those, the buyer and the shop are both us, and the passkeys are made in software. For your own amount, real offers are copied onto our test pools. Nothing here has real value.
 
 ## The trips through real apps
 | Trip | What happens | Real apps |
