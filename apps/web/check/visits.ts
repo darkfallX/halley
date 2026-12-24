@@ -42,7 +42,8 @@ for (let n = 0; n < Number(values.visits); n++) {
     if (visit.ended === 'Home.') {
       await browser.press('See the receipt')
       const asked = Date.now()
-      await browser.until(`location.pathname.startsWith('/receipt/') && document.querySelector('h1') && !document.querySelector('.state .dot')`, 120)
+      // Not when the page opens, but when the visitor's own browser has checked everything and says so.
+      await browser.until(`document.querySelector('h1')?.innerText === 'It all adds up.'`, 120)
       visit.receipt = Date.now() - asked
     }
   } catch (error) {
