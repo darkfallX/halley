@@ -10,7 +10,7 @@ export function Timeline({ moments, live }: { moments: Moment[]; live: boolean }
   return (
     <ol className="timeline">
       {list.map((m, i) => (
-        <li key={`${m.at}${i}`} className={m.what}>
+        <li key={`${m.at}${i}`} className={m.what === 'fault' ? 'fault' : undefined}>
           <time dateTime={m.at}>{clock(m.at)}</time>
           <div>
             <small>{m.what === 'fault' ? 'Broken on purpose' : m.what === 'restore' ? 'Mended' : WHO[m.who]}</small>
