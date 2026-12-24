@@ -16,6 +16,8 @@ const Incidents = lazy(() => import('./pages/Incidents.tsx'))
 const Build = lazy(() => import('./pages/Build.tsx'))
 const Lost = lazy(() => import('./pages/Lost.tsx'))
 
+let lastPlace: string | null = null
+
 /** Starts each page at the top, and tells the browser what it is called. */
 function Page({ name, children }: { name: string | null; children: ReactNode }) {
   const { pathname } = useLocation()
@@ -23,6 +25,16 @@ function Page({ name, children }: { name: string | null; children: ReactNode }) 
     if (!location.hash) scrollTo({ top: 0, behavior: 'instant' })
     document.title = name ? `${name} · Halley` : 'Halley: one dollar, in permanent orbit around Stellar'
   }, [pathname, name])
+  // Another kind of page is a new place: a screen reader hears its heading, and the keyboard starts there.
+  useEffect(() => {
+    const place = pathname.split('/')[1]!
+    const heading = document.querySelector<HTMLElement>('#content h1')
+    if (lastPlace !== null && lastPlace !== place && heading) {
+      heading.tabIndex = -1
+      heading.focus({ preventScroll: true })
+    }
+    lastPlace = place
+  }, [pathname])
   return children
 }
 

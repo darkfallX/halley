@@ -60,6 +60,7 @@ code { font: 500 15px/1.6 ui-monospace, Consolas, monospace; }
 
 /* The front page */
 #content { position: relative; z-index: 2; }
+h1:focus { outline: none; }
 .story section { min-height: 100svh; margin-bottom: 70svh; padding: 13svh max(20px, 6vw) 0; display: flex; align-items: flex-start; justify-content: center; text-align: center; }
 .story section:last-child { margin-bottom: 0; }
 .story section > div { width: min(88vw, 880px); will-change: transform, opacity; }
@@ -167,7 +168,7 @@ td b { white-space: nowrap; }
 .three > div { border-top: 3px solid var(--edge); padding-top: 16px; }
 .three .halley { border-color: var(--ink); }
 
-footer { position: relative; z-index: 2; padding: 34px max(20px, 6vw) 44px; background: linear-gradient(180deg, transparent, var(--bg) 40%); }
+footer { position: relative; z-index: 2; padding: 34px max(20px, 6vw) 44px; background: linear-gradient(180deg, transparent, var(--bg) 34px); }
 footer p { max-width: 90ch; font-size: 15px; }
 
 @media (max-width: 980px) {
@@ -218,7 +219,7 @@ footer p { max-width: 90ch; font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  * { transition: none !important; }
+  *, ::before, ::after { transition: none !important; animation: none !important; }
 }
 
 /* Receipts */
