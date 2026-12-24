@@ -232,7 +232,8 @@ export type ScenarioInfo = {
   /** Roughly how long it takes. */
   seconds: number
 }
-export type ExperimentState = 'waiting' | 'running' | 'as expected' | 'not as expected' | 'could not finish'
+/** `your turn`: a plan of your own that waits for you to choose. */
+export type ExperimentState = 'waiting' | 'running' | 'your turn' | 'as expected' | 'not as expected' | 'could not finish'
 export type ExperimentReport = {
   schema: 1
   id: string
@@ -251,7 +252,49 @@ export type ExperimentReport = {
   limits: string[]
   /** Our own problem, if one stopped the experiment. It says nothing about the scenario. */
   problem: string | null
+  /** Only for a plan of your own. */
+  plan?: PlanTerms & { offers: Offer[]; choice: { place: string; atLeast: string } | null }
 }
+
+/** Where the numbers of a plan come from. */
+export type PlanBasis =
+  | { kind: 'our test case' }
+  /** An answer about the real network, or about our test pools. Our pools then pay exactly what each place offered. */
+  | { kind: 'capacity'; report: string; digest: string; network: string; at: string; from: string; to: string }
+  /** A second from a recorded incident. `changed` says what we made up, if anything. */
+  | { kind: 'moment'; dataset: string; moment: string; record: string; at: string; changed: string | null }
+/** One test pool, and what it stands for. It holds [ODUSD, ODEUR]. */
+export type Place = { id: string; name: string; standsFor: string; holds: [string, string] }
+export type PlanTerms = {
+  title: string
+  basis: PlanBasis
+  sells: 'ODUSD' | 'ODEUR'
+  amount: string
+  /** What each of the two price sources says one coin sold is worth, with 7 decimals. */
+  prices: [string, string]
+  places: Place[]
+  /** The place that is asked first, with its answer written on Stellar. */
+  first: string
+  notes: string[]
+}
+/** What our guard says about one place right now. Code 0 means yes. */
+export type Offer = { place: string; name: string; code: number; why: string | null; receives: string; /** The least you would accept there. Less than this, and the trade is undone. */ atLeast: string | null }
+export type Approval = { digest: string; place: string; atLeast: string; expires: string }
+export type Plan = {
+  id: string
+  state: ExperimentState
+  createdAt: string
+  terms: PlanTerms
+  /** Empty until the guard has answered. */
+  offers: Offer[]
+  /** Names exactly what you were shown. Send it back to approve one of the places. */
+  offerDigest: string | null
+  approval: Approval | null
+  timeline: Moment[]
+  report: ExperimentReport | null
+}
+/** Start from nothing (our own two pools), from an answer about how much can go, or from a moment in a recorded incident. */
+export type PlanQuestion = { amount?: string; capacity?: string; dataset?: string; moment?: string; first?: string }
 export type Experiment = { id: string; scenario: string; state: ExperimentState; createdAt: string; timeline: Moment[]; report: ExperimentReport | null }
 
 export class ApiError extends Error {
