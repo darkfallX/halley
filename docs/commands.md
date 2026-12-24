@@ -5,10 +5,12 @@
 |---|---|
 | `pnpm test` | Money, records and receipt tests |
 | `pnpm typecheck` | Strict type check |
+| `pnpm build` | Builds the website only. A running server shows it at once |
+| `pnpm --filter @orbit/web dev` | The website with instant reload, on port 5173. Needs a running server |
 | `pnpm test:contracts` | Contract tests |
 | `pnpm contracts:build` | Builds the deployable contracts |
-| `pnpm testnet:deploy` | Deploys the lab to the test network. Safe to rerun: it redoes only what changed |
-| `pnpm start` | The API and the worker, with a public lap every 5 minutes. Settings: `PORT`, `HOST`, `LAP_EVERY_MINUTES` (0 turns it off), `READY_ACCOUNTS`, `TRUST_PROXY`, `WATCH_EVERY_SECONDS` (0 turns the watcher off), `LOCAL_ALERTS` (1 lets alerts go to this same computer. Never set it on a public server) |
+| `pnpm testnet:deploy` | Puts newly built contracts on the test network. Safe to rerun: it redoes only what changed |
+| `pnpm start` | Builds the website, then runs it with the API and the worker on port 8787, with a public lap every 5 minutes. A new copy first makes its own test pools and writes their addresses to `.data/lab.json`. Settings: `PORT`, `HOST`, `LAP_EVERY_MINUTES` (0 turns it off), `READY_ACCOUNTS`, `TRUST_PROXY`, `WATCH_EVERY_SECONDS` (0 turns the watcher off), `LOCAL_ALERTS` (1 lets alerts go to this same computer. Never set it on a public server) |
 | `pnpm orbit run` | One lap through the running server, as a visitor would do it |
 | `pnpm orbit verify --bundle evidence/<run>` | Checks a receipt against Horizon |
 | `pnpm orbit mirror [--route R02] [--json]` | One look at the real network. Needs no server or key, and sends nothing |
@@ -33,7 +35,7 @@
 | `pnpm orbit reconcile` | Looks up anything a crash left unfinished, and delivers any dollar still between networks. Starts nothing new. Stop the server first |
 | `node apps/cli/src/break-drill.ts` | Breaks a pool, checks Halley names it, then repairs it. Needs a running server |
 
-Needs Node 22.18 or newer, pnpm 10 and Rust 1.99.1. Building contracts also needs Stellar CLI 30 or newer: the SDK refuses to build without it. No database or Docker is needed.
+Needs Node 22.18 or newer and pnpm 10. Changing the contracts also needs Rust 1.99.1 and Stellar CLI 30 or newer: the SDK refuses to build without it. No database or Docker is needed.
 
 ## Layout
 | Folder | Holds |
@@ -64,5 +66,8 @@ Needs Node 22.18 or newer, pnpm 10 and Rust 1.99.1. Building contracts also need
 | `packages/evidence` | Seals and checks receipts |
 | `packages/sdk` | Client for the API |
 | `packages/keys` | Makes and loads the test keys |
+| `packages/setup` | Makes the lab on the test network, and tells a copy's own addresses and receipts from ours |
+| `apps/web` | The website: Vite, React and three.js, built to plain files that `apps/api` serves |
+| `apps/web/src/sky` | The flight: the Earth, the Moon, the coin and the camera |
 | `apps/api` | The web API and the worker, in one process |
 | `apps/cli` | The commands above |
