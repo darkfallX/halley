@@ -5,7 +5,7 @@ import { halley, useLoad } from '../lib/api.ts'
 import { type Claim, type Files, type Looked, type Signed, checkFiles, claims, inTurn, lookUp } from '../lib/check.ts'
 import { explorer, short } from '../lib/format.ts'
 import { zip } from '../lib/zip.ts'
-import { Trouble, Tx, Waiting } from '../parts/States.tsx'
+import { NotHere, Trouble, Tx, Waiting } from '../parts/States.tsx'
 import { useSky } from '../sky/Sky.tsx'
 
 type Checked = { signed: Signed[] | null; claims: Claim[]; looked: Map<string, Looked>; problem: string | null }
@@ -71,7 +71,7 @@ export default function Receipt() {
     <main className="page">
       <section className="lead">
         <div ref={lead}>
-          {real.error ? <><h1>No receipt here.</h1><Trouble again={real.again}>{real.error}</Trouble><div className="go"><Link className="b two" to="/fly">Back to the dollar</Link></div></> : !files ? <><h1>The receipt.</h1><Waiting>Getting the signed files</Waiting></> : (
+          {real.error ? <NotHere of={real} what="receipt"><Link className="b" to="/fly">Find the dollar</Link></NotHere> : !files ? <><h1>The receipt.</h1><Waiting>Getting the signed files</Waiting></> : (
             <>
               <div aria-live="polite">
                 <h1 className={wrong ? 'alarm' : ''}>{checks.problem ? 'We cannot check it here.' : wrong ? 'Something was changed.' : done ? (silent ? 'Good so far.' : 'It all adds up.') : 'Checking it here.'}</h1>
