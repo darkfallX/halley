@@ -1,3 +1,4 @@
+import { NoAnswer } from './record.ts'
 import {
   Account,
   Address,
@@ -27,6 +28,8 @@ export const TESTNET = {
   horizon: 'https://horizon-testnet.stellar.org',
   friendbot: 'https://friendbot.stellar.org',
 } as const
+
+export { NoAnswer, isNoAnswer, publicRecord } from './record.ts'
 
 /** The most we offer to be included, in stroops. Usually only 100 is charged, and this matters when the network is busy. */
 const TOP_BID = '10000'
@@ -375,7 +378,6 @@ const LONGEST_SILENCE_MS = 180_000
 const AT_THE_START_MS = 20_000
 const UNREADABLE_MS = 45_000
 
-class NoAnswer extends Error {}
 /** We heard nothing we can use: no reply in time, no connection, a blank answer, or "too busy". */
 const heardNothing = (error: unknown) => {
   if (error instanceof TypeError) return true
