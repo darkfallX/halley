@@ -30,8 +30,6 @@ export async function siteRoutes(app: FastifyInstance, folder: string) {
       // Built files carry a fingerprint in their name, so they never change.
       reply.header('cache-control', named.includes('/assets/') ? 'public, max-age=31536000, immutable' : named.endsWith('.html') ? 'no-cache' : 'public, max-age=86400')
       if (named.endsWith('.html')) reply.header('content-security-policy', POLICY)
-      reply.header('x-content-type-options', 'nosniff')
-      reply.header('referrer-policy', 'no-referrer')
     },
   })
   return true
