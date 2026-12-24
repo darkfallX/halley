@@ -13,7 +13,7 @@ export type Report = {
   stoppedAt: Stop | null
   accounting: { deployed: string; returned: string; principalDelta: string; returnBps: string; leftOver: string; networkFees: string }
 }
-export type Run = { id: string; route: string; state: RunState; amount: string; public: boolean; createdAt: string; steps: { name: string; state: string }[]; report: Report | null; /** For a trip through a real app. */ journey: JourneyReport | null }
+export type Run = { id: string; route: string; state: RunState; amount: string; public: boolean; createdAt: string; steps: { name: string; state: string }[]; report: Report | null; /** For a trip through a real app. */ journey: JourneyReport | null; /** For a Full Orbit. */ orbit: OrbitReport | null }
 
 /** One amount of one coin moving in or out of one account. `coin` is "XLM" or "CODE:ISSUER". Out is negative. */
 export type Move = { who: string; coin: string; atoms: string }
@@ -49,6 +49,50 @@ export type JourneyReport = {
   limits: string[]
   problem: string | null
 }
+/** What the registry on Stellar says about the public dollar. Two of our three reporters signed it. */
+export type Health = { good: boolean; why: string | null; measuredLedger: number | null; expiresLedger: number | null; readAtLedger: number; lap: string | null }
+export type LegInfo = {
+  id: string
+  route: string
+  name: string
+  /** `trip` moves test money through apps. `trial` trades on test pools made for it, and brings its own coins. */
+  kind: 'trip' | 'trial'
+  /** Must have ended well first, because this leg spends what it brought back. */
+  after: string[]
+  /** True for the legs that carry the one dollar. Every other leg has money of its own. */
+  carries: boolean
+}
+export type OrbitLeg = LegInfo & {
+  result: 'completed' | 'stopped' | 'could not finish' | 'not started'
+  why: string | null
+  /** Its own run or plan. `signed` is the hash of its signed list of files. */
+  child: { id: string; state: string; signed: string | null } | null
+  brought: string | null
+  left: string | null
+  transactions: number
+}
+export type OrbitReport = {
+  schema: 1
+  runId: string
+  state: RunState
+  startedAt: string
+  endedAt: string
+  /** What the registry said when the orbit set off. */
+  health: Health | null
+  dollar: { account: string; started: string; ended: string | null; /** The leg it did not come back from. */ stoppedAt: string | null; setAside: string } | null
+  legs: OrbitLeg[]
+  counts: { eligible: number; attempted: number; completed: number }
+  /** Every coin on every network, on its own. They are never added together. Trials are not in here. */
+  totals: { network: string; coin: string; transactions: number; sent: string; received: string }[]
+  /** Money whose end we do not know yet. */
+  pending: string[]
+  /** What is left behind, or was never covered. */
+  remaining: string[]
+  missing: string[]
+  limits: string[]
+}
+/** What there is to check about a run, a plan or an experiment, and about each of its parts. */
+export type Evidence = { id: string; kind: 'run' | 'plan' | 'experiment'; name: string; state: string; signed: string | null; parts: Evidence[] }
 /** One real coin, seen read-only. Null means that we could not find out. */
 export type CoinLook = {
   code: string
@@ -370,6 +414,13 @@ export class Halley {
 
   /** The trips through real apps. */
   journeys = async () => (await this.#get<{ journeys: JourneyInfo[] }>('/v1/journeys')).journeys
+  /** The dollar goes through every app in turn, with everything else beside it. Takes several minutes. */
+  async startOrbit(key: string = crypto.randomUUID()): Promise<{ id: string; created: boolean }> {
+    return this.#send('/v1/runs', { route: 'R10' }, { authorization: `Bearer ${await this.#pass()}`, 'idempotency-key': key })
+  }
+  evidence = (id: string) => this.#get<Evidence>(`/v1/evidence/${id}`)
+  /** Every signed file. The parts of a Full Orbit are in folders named after each leg. */
+  evidenceFiles = (id: string) => this.#get<Record<string, string>>(`/v1/evidence/${id}/bundle`)
   crossings = async () => (await this.#get<{ crossings: Crossing[] }>('/v1/crossings')).crossings
   async startJourney(route: string, key: string = crypto.randomUUID()): Promise<{ id: string; created: boolean }> {
     return this.#send('/v1/runs', { route }, { authorization: `Bearer ${await this.#pass()}`, 'idempotency-key': key })

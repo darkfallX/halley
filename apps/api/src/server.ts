@@ -420,6 +420,7 @@ function view(run: RunRow, steps: Run['steps']): Run {
     createdAt: run.created_at.toISOString(),
     steps,
     report: run.route === 'R01' ? (run.report as Run['report']) : null,
-    journey: run.route === 'R01' ? null : (run.report as Run['journey']),
+    journey: run.route === 'R01' || run.route === 'R10' ? null : (run.report as Run['journey']),
+    orbit: run.route === 'R10' ? (run.report as Run['orbit']) : null,
   }
 }
