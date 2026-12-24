@@ -1,7 +1,7 @@
 import { type Chain, address, call, i128, list, struct, u32 } from '@orbit/stellar'
 import { AppFault } from './fault.ts'
 import type { Journey } from './journey.ts'
-import { ONE, XLM, newAccount, units } from './money.ts'
+import { ONE, USDC, XLM, bestWay, sellExactly, takeDollar, units } from './money.ts'
 import { reasonFor } from './trip.ts'
 
 /** From github.com/blend-capital/blend-utils, testnet.contracts.json. The code is the same as the real pool's. */
@@ -29,20 +29,30 @@ const between = (low: bigint, x: bigint, high: bigint) => low <= x && x <= high
 export const lending: Journey = {
   id: 'R04',
   name: 'Lend it out',
-  apps: ['Blend'],
-  about: "XLM is lent to Blend's test pool, part of it is taken back, and then the rest. Every rounding is checked against Blend's own rate.",
+  apps: ['Blend', "Stellar's own exchange"],
+  about: "The dollar is changed into XLM and lent to Blend's test pool. Part of it is taken back, then the rest, and it becomes a dollar again. Every rounding is checked against Blend's own rate.",
   steps: [
+    { name: 'dollar', app: "Stellar's own exchange", what: 'Start with exactly one test dollar' },
+    { name: 'change', app: "Stellar's own exchange", what: 'Change it into XLM, because Blend does not take this test dollar' },
     { name: 'look', app: 'Blend', what: 'Check the pool: its code, its rules, and whether there is enough to take back' },
-    { name: 'lend', app: 'Blend', what: 'Lend 10 XLM' },
+    { name: 'lend', app: 'Blend', what: 'Lend all of it' },
     { name: 'no-debt', app: 'Blend', what: 'Try to borrow a dollar with nothing pledged, and be turned down' },
-    { name: 'part', app: 'Blend', what: 'Take 4 XLM back' },
+    { name: 'part', app: 'Blend', what: 'Take 40% of it back' },
     { name: 'rest', app: 'Blend', what: 'Take back everything that is left' },
+    { name: 'home', app: "Stellar's own exchange", what: 'Change all of it back into dollars' },
   ],
   async run(trip) {
     const { chain } = trip
-    const who = await newAccount(chain)
+    const { who, atoms } = await takeDollar(trip)
     const me = who.publicKey()
-    const [lent, part] = [10n * ONE, 4n * ONE]
+    const change = (name: string, from: typeof USDC, to: typeof USDC, amount: bigint) => trip.step(name, async step => {
+      const { way, raw } = await bestWay(from, to, { send: amount })
+      if (!way) throw new AppFault(`there is no way from ${from.code} to ${to.code}`)
+      await step.see({ offered: raw })
+      return sellExactly(step, who, from, to, amount, way)
+    })
+    const lent = await change('change', USDC, XLM, atoms)
+    const part = (lent * 4n) / 10n
     const protectedBy = 'Blend itself, and our own checks before and after. Our guard is for trades, not loans'
 
     const index = await trip.step('look', async step => {
@@ -89,7 +99,7 @@ export const lending: Journey = {
       return now
     })
 
-    await trip.step('rest', async step => {
+    const cameBack = await trip.step('rest', async step => {
       const before = await reserve(chain)
       // Asking for more than we have takes exactly what is ours, so no dust stays behind.
       const { changed } = await step.send({ from: who, call: request(me, WITHDRAW, lent * 2n), watch: [[me, XLM]], protectedBy })
@@ -100,10 +110,13 @@ export const lending: Journey = {
       const gained = part + got - lent
       step.note({ cameBack: `${units(part + got)} XLM`, difference: `${gained} of the smallest unit` })
       step.check('we lost no more than rounding', true, gained >= -2n, 'settled')
+      return part + got
     })
+    trip.handOn(await change('home', XLM, USDC, cameBack))
 
     trip.limits.push(
-      'This is XLM from the test faucet, not the dollar from another trip.',
+      "Blend's test pool lends its own test dollar, not Circle's. So the dollar goes in as XLM.",
+      'Test prices are not real prices, so what the dollar became along the way says nothing about profit.',
       "Blend's test pool was open and full today. What happens when withdrawals close is shown by the experiment with our own vault, not here.",
       'The interest over a few seconds is too small to mean anything.',
     )
