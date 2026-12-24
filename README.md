@@ -8,8 +8,11 @@ Halley sends a dollar through exchanges on Stellar and expects it back. Every la
 | Works today | Not built yet |
 |---|---|
 | A dollar goes round and comes home, about 23 seconds a lap | A web page and a public link |
-| Laps run by themselves on a schedule | Alerts sent to people |
-| When we broke a pool in secret, Halley named the right one 13 seconds later | One journey that joins all the trips together |
+| Laps run by themselves on a schedule | |
+| When we broke a pool in secret, Halley named the right one 13 seconds later | |
+| A Full Orbit: one test dollar through four real apps in turn, with eight more trials beside it, in about five minutes and under one receipt | |
+| Bring your own amount: see what each place offers, watch the guard refuse the bad ones, approve one, and get a receipt | |
+| Signed alerts to your own web address when something stops, and when it is over | |
 | Eight trips through real apps, with test money: Soroswap, Blend, Circle's bridge to Arc and back, x402, MPP, OpenZeppelin's private token and smart accounts, and Stellar's own exchange | |
 | Another contract reads the result, and refused to trade while the dollar was stuck | |
 | Receipts checked against Stellar's own records | |
@@ -43,6 +46,7 @@ pnpm orbit replay --dataset february     # a real incident, and what each safety
 pnpm orbit history verify --dataset february     # checks our record of it against Stellar's own ledgers
 pnpm orbit experiment verify --bundle evidence/experiments/poor-execution     # an exchange that paid short, looked up on Stellar
 pnpm orbit journey verify --bundle evidence/journeys/R05     # a dollar that went to Arc and back, looked up on both networks
+pnpm orbit full verify --bundle evidence/orbits/84cb8513-02fb-4ffa-9d6f-6151034ec746     # a whole Full Orbit, added up again and looked up
 pnpm orbit verify --bundle evidence/7ea12679-2ebd-498a-b7b8-29c868fa6699
 ```
 
@@ -57,6 +61,8 @@ pnpm start          # the server, with a public lap every 5 minutes
 pnpm orbit run      # in a second terminal: one lap, watched live
 pnpm orbit experiment --scenario poor-execution     # break something on purpose
 pnpm orbit journey --route R03     # one trip through a real app
+pnpm orbit full     # the Full Orbit
+pnpm orbit plan --from USDC --to XLM --amount 100     # your own amount, at today's real offers, with test money
 ```
 
 The API describes itself at `/v1/openapi.json`.
