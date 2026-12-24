@@ -1,0 +1,61 @@
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { expect, it } from 'vitest'
+import { patient } from '../src/index.ts'
+
+const lost = (cause?: object) => Object.assign(new TypeError('fetch failed'), { cause })
+const offline = lost({ code: 'ENOTFOUND', syscall: 'getaddrinfo' })
+const cutOff = lost({ code: 'ECONNRESET', syscall: 'read' })
+
+/** Fails as told, then answers. Counts how often it was asked. */
+function flaky(...failures: Error[]) {
+  const seen: string[] = []
+  const ask = (async (input: string | URL | Request, init?: RequestInit) => {
+    seen.push(input instanceof Request ? await input.text() : String(init?.body ?? ''))
+    const failure = failures.shift()
+    if (failure) throw failure
+    return new Response('hello')
+  }) as typeof fetch
+  return { ask, seen }
+}
+const quick = { waitMs: 1, forMs: 500 }
+const post = { method: 'POST', body: 'pay' }
+
+it('waits out a lost connection, and sends the same thing again', async () => {
+  const { ask, seen } = flaky(offline, offline, lost({ code: 'UND_ERR_CONNECT_TIMEOUT' }))
+  expect(await (await patient(ask, quick)('https://a.example/', post)).text()).toBe('hello')
+  expect(seen).toEqual(['pay', 'pay', 'pay', 'pay'])
+})
+it('never repeats something that may have arrived', async () => {
+  for (const failure of [cutOff, lost(), lost({ code: 'ECONNREFUSED', errors: [{ syscall: 'connect' }, { syscall: 'read' }] })]) {
+    const { ask, seen } = flaky(failure)
+    await expect(patient(ask, quick)('https://shop.example/', post)).rejects.toBe(failure)
+    expect(seen).toHaveLength(1)
+  }
+})
+it('repeats reads, and questions to a harmless host, even when cut off', async () => {
+  const read = flaky(cutOff)
+  await patient(read.ask, quick)('https://a.example/')
+  expect(read.seen).toHaveLength(2)
+  const rpc = flaky(cutOff, cutOff)
+  await patient(rpc.ask, { ...quick, harmless: ['rpc.example'] })(new Request('https://rpc.example/', post))
+  expect(rpc.seen).toEqual(['pay', 'pay', 'pay'])
+})
+it('gives up in the end, and at once when the caller has run out of time', async () => {
+  const forever = flaky(...Array<Error>(100).fill(offline))
+  await expect(patient(forever.ask, { waitMs: 1, forMs: 30 })('https://a.example/')).rejects.toBe(offline)
+  const stopped = flaky(offline)
+  await expect(patient(stopped.ask, quick)('https://a.example/', { signal: AbortSignal.abort() })).rejects.toBe(offline)
+  expect(stopped.seen).toHaveLength(1)
+})
+it('gets through to a real server that was not up yet', async () => {
+  const server = createServer((_, reply) => reply.end('awake'))
+  await new Promise<void>(ready => server.listen(0, '127.0.0.1', ready))
+  const { port } = server.address() as AddressInfo
+  await new Promise(closed => server.close(closed))
+  const answer = patient(fetch, { waitMs: 50, forMs: 5_000 })(`http://127.0.0.1:${port}/`, post)
+  await new Promise(done => setTimeout(done, 200))
+  await new Promise<void>(ready => server.listen(port, '127.0.0.1', ready))
+  expect(await (await answer).text()).toBe('awake')
+  await new Promise(closed => server.close(closed))
+})
