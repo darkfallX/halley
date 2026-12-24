@@ -360,6 +360,13 @@ it('counts losses for a day and for good, and a gain or a new campaign does not 
   expect(await refused(flight(rules({ id: 'another' }, { totalLoss: '599999' })))).toEqual(['loss'])
 })
 
+it('counts the fees of a day, also of laps that lost nothing else', async () => {
+  await fly(flight()) // it paid 100, and the next one could pay 1000
+  net.sent = []
+  expect(await refused(flight(rules({ id: 'next' }, { dailyFees: '1099' })))).toEqual(['fee'])
+  expect((await fly(flight(rules({ id: 'next' }, { dailyFees: '1100' })))).state).toBe('reconciled')
+})
+
 it('two programs cannot both take the last of the money', async () => {
   const [a, b] = [flight(rules({ id: 'lap-a' })), flight(rules({ id: 'lap-b' }))]
   const other = new Books(books.file)
@@ -393,7 +400,7 @@ it('notices when the books were deleted, or when somebody else used the key', as
   expect(await fly({ ...flight(campaign), books: blank }).catch((e: Denied) => e.reasons.map(r => r.rule))).toEqual(['books'])
   // Rules approved on top of the old books do not work with blank ones either.
   const later = rules({ id: 'later', startsFrom: { books: books.read().last, sequence: String(net.sequence) } })
-  expect(await fly({ ...flight(later), books: blank }).catch((e: Denied) => e.reasons.map(r => r.rule))).toEqual(['books'])
+  expect(await fly({ ...flight(later), books: blank }).catch((e: Denied) => e.reasons.map(r => r.why))).toEqual(['the books are not the ones that the approver saw'])
   net.sequence++
   expect(await refused(flight(rules({ id: 'next' })))).toEqual(['books'])
   expect(net.sent).toEqual([])
