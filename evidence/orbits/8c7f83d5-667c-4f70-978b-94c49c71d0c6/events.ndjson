@@ -1,0 +1,19 @@
+{"at":"2026-12-24T03:48:25.479Z","body":{"route":"R10"},"kind":"run.requested","seq":0}
+{"at":"2026-12-24T03:48:25.509Z","body":{"from":"REQUESTED","to":"VALIDATING"},"kind":"run.state","seq":1}
+{"at":"2026-12-24T03:48:25.530Z","body":{"from":"VALIDATING","to":"PLANNED"},"kind":"run.state","seq":2}
+{"at":"2026-12-24T03:48:25.535Z","body":{"from":"PLANNED","to":"READY"},"kind":"run.state","seq":3}
+{"at":"2026-12-24T03:48:25.541Z","body":{"from":"READY","to":"RUNNING"},"kind":"run.state","seq":4}
+{"at":"2026-12-24T03:48:26.557Z","body":{"from":"PENDING","step":0,"to":"CANCELLED","why":"the public dollar has stopped"},"kind":"step.state","seq":5}
+{"at":"2026-12-24T03:48:26.564Z","body":{"from":"PENDING","step":1,"to":"CANCELLED","why":"the dollar did not come back from \"Change the dollar and change it back\""},"kind":"step.state","seq":6}
+{"at":"2026-12-24T03:48:26.573Z","body":{"from":"PENDING","step":2,"to":"CANCELLED","why":"the dollar did not come back from \"Trade it where our guard allows\""},"kind":"step.state","seq":7}
+{"at":"2026-12-24T03:48:26.580Z","body":{"from":"PENDING","step":3,"to":"CANCELLED","why":"the dollar did not come back from \"Lend it out and take it back\""},"kind":"step.state","seq":8}
+{"at":"2026-12-24T03:48:26.587Z","body":{"from":"PENDING","step":4,"to":"CANCELLED","why":"the public dollar has stopped"},"kind":"step.state","seq":9}
+{"at":"2026-12-24T03:48:26.594Z","body":{"from":"PENDING","step":5,"to":"CANCELLED","why":"the public dollar has stopped"},"kind":"step.state","seq":10}
+{"at":"2026-12-24T03:48:26.607Z","body":{"from":"PENDING","step":6,"to":"CANCELLED","why":"the public dollar has stopped"},"kind":"step.state","seq":11}
+{"at":"2026-12-24T03:48:26.617Z","body":{"from":"PENDING","step":7,"to":"CANCELLED","why":"the public dollar has stopped"},"kind":"step.state","seq":12}
+{"at":"2026-12-24T03:48:26.625Z","body":{"from":"PENDING","step":8,"to":"CANCELLED","why":"the public dollar has stopped"},"kind":"step.state","seq":13}
+{"at":"2026-12-24T03:48:26.631Z","body":{"from":"PENDING","step":9,"to":"CANCELLED","why":"the public dollar has stopped"},"kind":"step.state","seq":14}
+{"at":"2026-12-24T03:48:26.638Z","body":{"from":"PENDING","step":10,"to":"CANCELLED","why":"the public dollar has stopped"},"kind":"step.state","seq":15}
+{"at":"2026-12-24T03:48:26.646Z","body":{"from":"PENDING","step":11,"to":"CANCELLED","why":"the public dollar has stopped"},"kind":"step.state","seq":16}
+{"at":"2026-12-24T03:48:26.655Z","body":{"from":"RUNNING","to":"RECONCILING"},"kind":"run.state","seq":17}
+{"at":"2026-12-24T03:48:26.662Z","body":{"attempted":0,"completed":0,"dollar":null,"eligible":12,"from":"RECONCILING","to":"BLOCKED"},"kind":"run.state","seq":18}
