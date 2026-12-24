@@ -13,7 +13,7 @@ One dollar, in permanent orbit around Stellar. Made for Stellar Hacks: Full Orbi
 | **Stand-ins of ours** | The dollar, the euro, the exchanges, price feeds, vault, bridge and shop in the laps and the experiments |
 | **Real money** | Never switched on, never signed for, never sent. This version cannot send it. [What is missing](real-money.md) |
 
-Tried on computers that had never seen it, on 24 December 2026: Linux, macOS and Windows. Each started from nothing, made its own accounts in under two minutes, sent dollars home, checked a receipt, broke a pool, went through Soroswap, and passed every page check. 8 of 8 steps on all three. [The trial](../.github/workflows/fresh-copy.yml) can be run again by hand.
+Tried on computers that had never seen it, on 24 December 2026: Linux, macOS and Windows. Each started from nothing, made its own accounts in under two minutes, sent dollars home, checked a receipt, broke a pool, went through Soroswap, and passed every page check. 8 of 8 steps on all three. [Their reports](fresh-copies). [The trial](../.github/workflows/fresh-copy.yml) can be run again by hand.
 
 ## What is missing
 - **A public link.** Halley runs on your own computer. Everything a host needs is in [Running Halley](running-halley.md).
