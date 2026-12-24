@@ -43,9 +43,9 @@ it('follows one dollar to the end, and keeps every coin apart', () => {
   const r = buildReport(all(), about)
   expect(r).toMatchObject({ state: 'COMPLETED', counts: { eligible: 12, attempted: 12, completed: 12 }, dollar: { account: 'GDOLLAR', started: ONE, ended: '8471310', stoppedAt: null, setAside: '170000000' }, pending: [] })
   expect(r.totals).toEqual([
-    { network: 'testnet', coin: 'ODEUR', transactions: 2, sent: '9', received: '9' },
-    { network: 'testnet', coin: 'ODUSD', transactions: 2, sent: '10', received: '8' },
-    { network: 'testnet', coin: 'USDC:G', transactions: 8, sent: '40', received: '40' },
+    { network: 'testnet', coin: 'ODEUR', decimals: 7, transactions: 2, sent: '9', received: '9' },
+    { network: 'testnet', coin: 'ODUSD', decimals: 7, transactions: 2, sent: '10', received: '8' },
+    { network: 'testnet', coin: 'USDC:G', decimals: 7, transactions: 8, sent: '40', received: '40' },
   ])
   expect(r.legs.find(l => l.id === 'reroute')!.transactions).toBe(2)
 })
@@ -82,4 +82,11 @@ it('catches a swapped, missing or changed leg, and a dollar that was not the sam
   expect(await wrong(files(switched))).toEqual(['one account held the dollar through 4 legs mismatch'])
   const grown = all().map(p => (p.name === 'lend' ? trip('lend', { arrived: ONE, left: '9800000' }) : p))
   expect(await wrong(files(grown))).toEqual(['"lend" set off with exactly what "choose" brought back mismatch'])
+})
+
+it('counts dollars on Arc in their own six decimals', () => {
+  const crossing = trip('cross', { arrived: ONE, left: ONE })
+  const report = structuredClone(crossing.report) as { steps: { tx: { network: string } | null }[] }
+  report.steps[0]!.tx!.network = 'arc-testnet'
+  expect(buildReport([{ ...crossing, report }], about).totals).toMatchObject([{ network: 'arc-testnet', decimals: 6 }])
 })

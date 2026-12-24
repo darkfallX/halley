@@ -49,6 +49,9 @@ export type JourneyReport = {
   limits: string[]
   problem: string | null
 }
+/** How one route has done lately, whoever ran it. `seconds` is the usual time of the trips that finished. */
+export type RouteHistory = { route: string; name: string; tried: number; completed: number; seconds: number | null; lastCompleted: string | null; runs: { id: string; state: RunState; at: string; seconds: number }[] }
+
 /** One thing we keep an eye on. `good: null` means that we cannot tell. */
 export type Signal = { key: string; network: 'testnet' | 'mainnet' | 'halley'; place: string; size: string | null; severity: 'stopped' | 'would stop' | 'lost sight'; good: boolean | null; title: string; detail: Record<string, unknown> }
 /** `halley` incidents are about us, not about Stellar or any app on it. */
@@ -90,7 +93,7 @@ export type OrbitReport = {
   legs: OrbitLeg[]
   counts: { eligible: number; attempted: number; completed: number }
   /** Every coin on every network, on its own. They are never added together. Trials are not in here. */
-  totals: { network: string; coin: string; transactions: number; sent: string; received: string }[]
+  totals: { network: string; coin: string; decimals: number; transactions: number; sent: string; received: string }[]
   /** Money whose end we do not know yet. */
   pending: string[]
   /** What is left behind, or was never covered. */
@@ -407,7 +410,20 @@ export class Halley {
   async executePlan(id: string): Promise<{ id: string }> {
     return this.#send(`/v1/plans/${id}/execute`, {}, { authorization: `Bearer ${await this.#pass()}` })
   }
+  /** How every route has done lately. */
+  routes = async () => (await this.#get<{ routes: RouteHistory[] }>('/v1/routes')).routes
   comparisons = async () => (await this.#get<{ comparisons: Comparison[] }>('/v1/comparisons')).comparisons
+
+  incidents = async (o: { open?: boolean; network?: Signal['network'] } = {}) =>
+    (await this.#get<{ incidents: Incident[] }>(`/v1/incidents?${new URLSearchParams(Object.fromEntries(Object.entries(o).map(([k, v]) => [k, String(v)])))}`)).incidents
+  /** Your address must answer our first message by repeating its word. Check every message with `readAlert`. */
+  async subscribe(url: string, network?: Signal['network']): Promise<{ id: string; token: string }> {
+    return this.#send('/v1/subscriptions', { url, ...(network ? { network } : {}) }, { authorization: `Bearer ${await this.#pass()}` })
+  }
+  async unsubscribe({ id, token }: { id: string; token: string }): Promise<void> {
+    const answer = await fetch(`${this.base}/v1/subscriptions/${id}`, { method: 'DELETE', headers: { authorization: `Bearer ${token}` } })
+    if (!answer.ok) throw await problem(answer)
+  }
 
   /** Stops a lap or trip of yours that has not started yet. A Full Orbit starts nothing more. */
   async cancel(id: string): Promise<{ cancelled: string }> {

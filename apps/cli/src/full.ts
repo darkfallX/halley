@@ -8,7 +8,7 @@ import { verifyExperiment } from '@orbit/lab'
 import { type Manifest, verifyLap } from '@orbit/routes'
 import type { Halley, OrbitReport } from '@orbit/sdk'
 
-const show = (atoms: string) => formatUnits(BigInt(atoms), 7).replace(/\.?0+$/, '')
+const show = (atoms: string, decimals = 7) => formatUnits(BigInt(atoms), decimals).replace(/\.?0+$/, '')
 
 /** Through the public API, like a visitor would. */
 export async function runFull(halley: Halley) {
@@ -42,7 +42,7 @@ function print(r: OrbitReport) {
   if (r.dollar) console.log(r.dollar.ended ? `The dollar: ${show(r.dollar.started)} set off, ${show(r.dollar.ended)} came home.` : `The dollar: ${show(r.dollar.started)} set off, and it stopped at "${LEGS.find(l => l.id === r.dollar!.stoppedAt)!.name}".`)
   for (const l of r.legs) if (l.why) console.log(`! ${l.name}: ${l.result}. ${l.why}`)
   console.log('\nWhat moved, by coin and network:')
-  for (const t of r.totals) console.log(`  ${t.network.padEnd(12)} ${t.coin.split(':')[0]!.slice(0, 12).padEnd(12)} sent ${show(t.sent).padStart(14)}  received ${show(t.received).padStart(14)}  in ${t.transactions} transactions`)
+  for (const t of r.totals) console.log(`  ${t.network.padEnd(12)} ${t.coin.split(':')[0]!.slice(0, 12).padEnd(12)} sent ${show(t.sent, t.decimals).padStart(14)}  received ${show(t.received, t.decimals).padStart(14)}  in ${t.transactions} transactions`)
   for (const [title, lines] of [['Still waiting', r.pending], ['Left behind', r.remaining], ['Not possible here', r.missing], ['Note', r.limits]] as const) for (const line of lines) console.log(`${title}: ${line}`)
 }
 

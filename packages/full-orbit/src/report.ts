@@ -111,7 +111,7 @@ function totals(trips: JourneyReport[], lap: Report | null | undefined): OrbitRe
     add('testnet', paid!, leg.hash, -BigInt(leg.paid))
     add('testnet', got!, leg.hash, BigInt(leg.received))
   }
-  return [...sums.values()].map(({ hashes, sent, received, ...row }) => ({ ...row, transactions: hashes.size, sent: `${sent}`, received: `${received}` })).sort((a, b) => (`${a.network} ${a.coin}` < `${b.network} ${b.coin}` ? -1 : 1))
+  return [...sums.values()].map(({ hashes, sent, received, ...row }) => ({ ...row, decimals: row.network === 'arc-testnet' ? 6 : 7, transactions: hashes.size, sent: `${sent}`, received: `${received}` })).sort((a, b) => (`${a.network} ${a.coin}` < `${b.network} ${b.coin}` ? -1 : 1))
 }
 
 const show = (atoms: string) => (Number(atoms) / 1e7).toString()
