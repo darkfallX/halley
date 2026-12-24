@@ -1,0 +1,68 @@
+{
+  "at": "2026-12-24T14:22:32.064Z",
+  "laps": 26,
+  "rounds": [
+    {
+      "trouble": "stopped dead after 19.7 s",
+      "readyAgainAfter": 16.312,
+      "laps": {
+        "COMPLETED": 3
+      }
+    },
+    {
+      "trouble": "stopped dead after 20.1 s",
+      "readyAgainAfter": 19.184,
+      "laps": {
+        "RECOVERY_REQUIRED": 3
+      }
+    },
+    {
+      "trouble": "stopped dead after 6.8 s",
+      "readyAgainAfter": 19.093,
+      "laps": {
+        "RECOVERY_REQUIRED": 3
+      }
+    },
+    {
+      "trouble": "stopped dead after 16.4 s",
+      "readyAgainAfter": 12.91,
+      "laps": {
+        "RECOVERY_REQUIRED": 3
+      }
+    },
+    {
+      "trouble": "stopped dead after 23.7 s",
+      "readyAgainAfter": 23.531,
+      "laps": {
+        "RECOVERY_REQUIRED": 3
+      }
+    },
+    {
+      "trouble": "stopped dead after 8.5 s",
+      "readyAgainAfter": 99.983,
+      "laps": {
+        "BLOCKED": 3
+      }
+    },
+    {
+      "trouble": "no internet for 20 s",
+      "laps": {
+        "COMPLETED": 3
+      },
+      "nextLap": "COMPLETED"
+    },
+    {
+      "trouble": "no internet for 90 s",
+      "laps": {
+        "COMPLETED": 3
+      },
+      "nextLap": "COMPLETED"
+    }
+  ],
+  "transactions": {
+    "inOurBooks": 42,
+    "onStellar": 42,
+    "success": 42
+  },
+  "wrong": []
+}
