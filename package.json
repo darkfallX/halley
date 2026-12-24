@@ -8,12 +8,13 @@
   },
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p apps/web",
     "test:contracts": "cargo test --workspace",
     "contracts:build": "stellar contract build",
     "testnet:deploy": "node apps/cli/src/deploy.ts",
     "orbit": "node apps/cli/src/orbit.ts",
-    "start": "node apps/api/src/main.ts"
+    "build": "pnpm --filter @orbit/web build",
+    "start": "pnpm build && node apps/api/src/main.ts"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
