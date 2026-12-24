@@ -2,7 +2,7 @@ import type { Keypair } from '@stellar/stellar-sdk'
 import { Operation, Address, StrKey } from '@stellar/stellar-sdk'
 import type { Store } from '@orbit/db'
 import { type Chain, Refused, address, bytes, call, i128, u32 } from '@orbit/stellar'
-import { type Shelf, counter, stopTab, tab } from '@orbit/metered'
+import type { Shelf, tab } from '@orbit/metered'
 import { ONE, USDC, amount, asset, horizon } from './money.ts'
 
 /** Stellar's one-way payment channel, from github.com/stellar-experimental/one-way-channel at 92a6c04. It has not been audited. */
@@ -19,16 +19,18 @@ export const closeTab = (channel: string, total: bigint, signature: string) => c
 
 type LooksOptions = { store: Store; chain: Chain; seller: Keypair; /** The newest look, or null when there is none. */ newest: () => Promise<{ digest: string; body: unknown } | null> }
 
+/** The payment library is over two thousand files, so it is loaded only when somebody pays. */
+const library = () => import('@orbit/metered')
+
 /** Sells single looks at the real network, and looks on a tab. */
 export class Looks {
   readonly #o: LooksOptions
   readonly #shelf: Shelf
-  readonly #counter: ReturnType<typeof counter>
+  #counter: Promise<(request: Request, answer: unknown) => Promise<Response>> | null = null
   readonly #tabs = new Map<string, Promise<ReturnType<typeof tab>>>()
   constructor(o: LooksOptions) {
     this.#o = o
     this.#shelf = o.store.shelf()
-    this.#counter = counter({ seller: o.seller.publicKey(), coin: USDC.contract, price: amount(LOOK_ONCE), shelf: this.#shelf, rpc: o.chain.server.serverURL.toString() })
   }
 
   /** The account we are paid on must exist and be able to hold test USDC. Safe to repeat. */
@@ -46,7 +48,9 @@ export class Looks {
   /** Null means that there is nothing to sell right now, so nobody is charged. */
   async once(request: Request): Promise<Response | null> {
     const look = await this.#o.newest()
-    return look && this.#counter(request, look)
+    if (!look) return null
+    this.#counter ??= library().then(({ counter }) => counter({ seller: this.#o.seller.publicKey(), coin: USDC.contract, price: amount(LOOK_ONCE), shelf: this.#shelf, rpc: this.#o.chain.server.serverURL.toString() }))
+    return (await this.#counter)(request, look)
   }
   async onTab(request: Request, channel: string): Promise<Response | null> {
     const look = await this.#o.newest()
@@ -74,12 +78,12 @@ export class Looks {
     const { To, Token, CommitmentKey, RefundWaitingPeriod } = found.stored as { To: string; Token: string; CommitmentKey: Uint8Array; RefundWaitingPeriod: number }
     if (To !== seller.publicKey() || Token !== USDC.contract) throw new Refused('that channel does not pay us in test USDC')
     if (RefundWaitingPeriod < WAIT) throw new Refused(`that channel lets the money leave too soon. We need ${WAIT} ledgers`)
-    return tab({ channel, buyerKey: StrKey.encodeEd25519PublicKey(Buffer.from(CommitmentKey)), seller: To, coin: Token, price: amount(LOOK_ON_TAB), shelf: this.#shelf, rpc: chain.server.serverURL.toString() })
+    return (await library()).tab({ channel, buyerKey: StrKey.encodeEd25519PublicKey(Buffer.from(CommitmentKey)), seller: To, coin: Token, price: amount(LOOK_ON_TAB), shelf: this.#shelf, rpc: chain.server.serverURL.toString() })
   }
 
   /** The best promise we hold, and no more from now on. */
   async stop(channel: string) {
-    await stopTab(this.#shelf, channel)
+    await (await library()).stopTab(this.#shelf, channel)
     this.#tabs.delete(channel)
     const last = (await this.#o.store.vouchers(channel)).at(-1)
     return last ? { total: BigInt(last.total), signature: last.signature } : null

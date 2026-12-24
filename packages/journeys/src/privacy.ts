@@ -1,6 +1,6 @@
 import { randomBytes, randomInt } from 'node:crypto'
 import { Address, Asset, Operation, xdr } from '@stellar/stellar-sdk'
-import { CHECKING_KEYS, type Call, PrivateToken, PrivateWallet, Reader, newAuditor, sha256 } from '@orbit/private'
+import type { Call, Reader as AnyReader } from '@orbit/private'
 import { type Chain, TESTNET, address, bytes, call, u32 } from '@orbit/stellar'
 import type { Journey } from './journey.ts'
 import { type Coin, ONE, amount, newAccount, units } from './money.ts'
@@ -47,6 +47,8 @@ export const privacy: Journey = {
   ],
   async run(trip) {
     const { chain } = trip
+    // Loaded only for this trip: it brings its own toolkit and the machinery for proofs.
+    const { CHECKING_KEYS, PrivateToken, PrivateWallet, Reader, newAuditor, sha256 } = await import('@orbit/private')
     const protectedBy = 'The private token contract. It takes nothing without a proof that adds up'
     await trip.step('checker', async step => {
       const [checker, maker] = await Promise.all([chain.contract(PRIVATE.checker.at), chain.contract(PRIVATE.maker.at)])
@@ -144,7 +146,7 @@ export const privacy: Journey = {
       const reader = new Reader()
       const shown = await payee.show(paid, reader.request)
       await step.see({ readerAsked: reader.request.nu, about: paid })
-      const outcome = (r: Awaited<ReturnType<Reader['read']>>) => ('refused' in r ? `refused at ${r.refused}` : isRight(r.amount))
+      const outcome = (r: Awaited<ReturnType<AnyReader['read']>>) => ('refused' in r ? `refused at ${r.refused}` : isRight(r.amount))
       step.check('the chosen reader reads', 'the right amount', outcome(await reader.read(token, shown)), 'our program')
       step.check('someone else, given the same file', 'refused at verify-proof', outcome(await new Reader(reader.request).read(token, shown)), 'our program')
       step.check('the same file, used to answer a new question', 'refused at verify-proof', outcome(await reader.asksAgain().read(token, shown)), 'our program')

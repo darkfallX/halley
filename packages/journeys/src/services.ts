@@ -6,7 +6,6 @@ import type { PaymentRequired } from '@x402/core/types'
 import { createEd25519Signer } from '@x402/stellar'
 import { ExactStellarScheme } from '@x402/stellar/exact/client'
 import { type Bundle, verifyBundle } from '@orbit/evidence'
-import { Tab, payOnce } from '@orbit/metered'
 import type { Journey } from './journey.ts'
 import { ONE, USDC, buyExactly, newAccount, units } from './money.ts'
 import { FACILITATOR, REPORT_PRICE, paymentOf } from './shop.ts'
@@ -36,6 +35,8 @@ export const services: Journey = {
   ],
   async run(trip, { shop, seller, looks, evidenceKey }) {
     const { chain } = trip
+    // Loaded only for this trip: it brings its own toolkit.
+    const { Tab, payOnce } = await import('@orbit/metered')
     const us = seller.publicKey()
     // Everyone here asks the same provider, so that nobody is a few ledgers behind the others.
     const rpc = chain.server.serverURL.toString()
