@@ -8,7 +8,7 @@ const request: RunRequest = { network: 'testnet', actor: 'judge', idempotencyKey
 let store: Store
 // Starting PostgreSQL is slow, so the tests share one and empty it each time.
 beforeAll(async () => void (store = await openStore()), 60_000)
-beforeEach(() => store.db.exec('truncate crossings, runs, steps, attempts, events, outbox, leases, sessions, observations, chain_events, event_progress, event_gaps, vouchers, closed_tabs, payment_memory'))
+beforeEach(() => store.db.exec('truncate experiments, crossings, runs, steps, attempts, events, outbox, leases, sessions, observations, chain_events, event_progress, event_gaps, vouchers, closed_tabs, payment_memory'))
 afterAll(() => store.close())
 
 async function toAuthorized(s: Store, id: string, seq: number) {
@@ -138,4 +138,67 @@ it('gives a payment library a memory that two requests cannot both win', async (
   expect(await shelf.get('used')).toBe('text')
   await shelf.delete('used')
   expect(await shelf.get('used')).toBeNull()
+})
+
+const terms = { title: 'x', amount: '10' }
+const offers = [{ place: 'a', code: 14, atLeast: null }, { place: 'b', code: 0, atLeast: '9' }]
+async function offered(id = '00000000-0000-4000-8000-000000000001') {
+  await store.createSession('me', 'token', 2, 10)
+  await store.plans.create({ id, actor: 'me', key: 'k', terms, session: 'me' })
+  expect((await store.plans.claim())!.id).toBe(id)
+  await store.plans.offer(id, offers, true)
+  return { id, digest: (await store.plans.get(id))!.offer_digest! }
+}
+it('approves only what was offered, and uses an approval once', async () => {
+  const { id, digest } = await offered()
+  await expect(store.plans.execute(id, 'me')).rejects.toThrow('no approval')
+  await expect(store.plans.approve(id, 'someone else', { digest, place: 'b' }, 60)).rejects.toThrow('not a plan of yours')
+  await expect(store.plans.approve(id, 'me', { digest: 'old', place: 'b' }, 60)).rejects.toThrow('not what this plan offers')
+  await expect(store.plans.approve(id, 'me', { digest, place: 'a' }, 60)).rejects.toThrow('does not allow')
+  await store.plans.approve(id, 'me', { digest, place: 'b' }, -1)
+  await expect(store.plans.execute(id, 'me')).rejects.toThrow('expired')
+  await store.plans.approve(id, 'me', { digest, place: 'b' }, 60)
+  await expect(store.plans.execute(id, 'someone else')).rejects.toThrow(Conflict)
+  const both = await Promise.allSettled([store.plans.execute(id, 'me'), store.plans.execute(id, 'me')])
+  expect(both.map(r => r.status).sort()).toEqual(['fulfilled', 'rejected'])
+  expect(await store.plans.choice(id)).toMatchObject({ place: 'b', atLeast: '9' })
+  expect(await store.plans.stopWaiting(id)).toBe(false)
+})
+it('gives up waiting without trading, and drops a plan that a stopped worker left', async () => {
+  const { id, digest } = await offered()
+  await store.plans.approve(id, 'me', { digest, place: 'b' }, 60)
+  expect(await store.plans.stopWaiting(id)).toBe(true)
+  await expect(store.plans.execute(id, 'me')).rejects.toThrow(Conflict)
+  expect(await store.plans.choice(id)).toBe(null)
+  expect(await store.dropInterruptedExperiments()).toBe(1)
+})
+it('keeps the same plan for a repeated request, and keeps plans away from the experiment worker', async () => {
+  await store.createSession('me', 'token', 2, 10)
+  const make = (id: string, t = terms) => store.plans.create({ id, actor: 'me', key: 'k', terms: t, session: 'me' })
+  const first = '00000000-0000-4000-8000-000000000001'
+  expect([await make(first), await make('00000000-0000-4000-8000-000000000002')]).toEqual([{ id: first, created: true }, { id: first, created: false }])
+  await expect(make('00000000-0000-4000-8000-000000000003', { ...terms, amount: '11' })).rejects.toThrow(Conflict)
+  expect((await store.session('token'))!.runs_left).toBe(1)
+  expect(await store.claimExperiment()).toBe(null)
+})
+
+it('lists the parts of a larger run, and does not count them as new visitors', async () => {
+  await store.createRun('whole', { ...request, route: 'R10' })
+  await store.createRun('part', { ...request, actor: 'orbit:whole', idempotencyKey: 'exchange', route: 'R02', parent: 'whole' })
+  await store.plans.create({ id: '00000000-0000-4000-8000-000000000001', actor: 'orbit:whole', key: 'lab', terms, parent: 'whole' })
+  expect((await store.partsOf('whole')).map(p => [p.name, p.kind, p.state]).sort()).toEqual([['exchange', 'run', 'REQUESTED'], ['lab', 'plan', 'waiting']])
+  expect([await store.runsWaiting(['R02']), await store.runsToday(['R02']), (await store.plans.counts()).waiting]).toEqual([0, 0, 0])
+  expect((await store.plans.claim())!.unattended).toBe(true)
+})
+it('cancels what has not started, and never what is on its way', async () => {
+  await store.createRun('a', request)
+  expect(await store.cancelRun('a', 'someone else')).toBe(null)
+  expect(await store.cancelRun('a', 'judge')).toBe('closed')
+  expect([await store.runState('a'), await store.claimRun(['R01']), await store.cancelRun('a', 'judge')]).toEqual(['BLOCKED', null, null])
+  await store.createRun('b', { ...request, idempotencyKey: 'k2' })
+  await store.claimRun(['R01'])
+  expect(await store.cancelRun('b', 'judge')).toBe(null)
+  await store.createRun('c', { ...request, idempotencyKey: 'k3', route: 'R10' })
+  await store.claimRun(['R10'])
+  expect([await store.cancelRun('c', 'judge'), (await store.run('c'))!.cancelled, await store.runState('c')]).toEqual(['starts nothing more', true, 'VALIDATING'])
 })
