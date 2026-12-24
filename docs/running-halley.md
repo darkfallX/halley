@@ -20,7 +20,7 @@ docker run -p 8787:8787 -v halley:/app/.data halley
 ```
 The image has no keys. It makes its own test accounts on the first start, which takes a minute or two.
 
-It used 190 to 400 MB of memory here, and the database grew by under 100 MB in two days. Half a gigabyte of memory and a few of disk are enough to begin with.
+It used 190 to 400 MB of memory here, and the database held 87 MB after a day and a half of heavy testing. Half a gigabyte of memory and a few of disk are enough to begin with.
 
 **On Railway**, which builds the image from the repository:
 1. New project, from this GitHub repository. It finds the `Dockerfile` by itself.
