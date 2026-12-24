@@ -21,7 +21,8 @@ export function claim(folder: string): () => void {
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
       const owner = Number(readFileSync(file, 'utf8'))
-      if (owner && owner !== process.pid && running(owner)) throw new Error(`Halley is already running here (process ${owner}). Stop it first. If you are sure it is not, delete ${file}`)
+      if (owner && owner !== process.pid && running(owner))
+        throw new Error(`Halley is already running here (process ${owner}). Stop it first. If you are sure it is not, delete ${file}`)
       rmSync(file, { force: true }) // left by a program that was killed
     }
   }

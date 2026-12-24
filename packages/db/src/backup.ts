@@ -12,14 +12,18 @@ export type Left = { runId: string; seq: number; direction: string; sourceTx: st
  */
 const journalOf = (folder: string) => `${folder}.left.jsonl`
 // Each entry starts on a new line, so one that was cut short cannot spoil the next.
-export const writeDown = (folder: string, left: Left) => appendFile(journalOf(folder), `\n${JSON.stringify({ ...left, at: new Date().toISOString() })}`, { mode: 0o600 })
+export const writeDown = (folder: string, left: Left) =>
+  appendFile(journalOf(folder), `\n${JSON.stringify({ ...left, at: new Date().toISOString() })}`, { mode: 0o600 })
 async function writtenDown(folder: string): Promise<(Left & { at: string })[]> {
   const text = await readFile(journalOf(folder), 'utf8').catch((error: NodeJS.ErrnoException) => {
     if (error.code === 'ENOENT') return ''
     throw error
   })
   // A crash can cut a line short. Whatever it was about had not been sent yet.
-  return text.split('\n').filter(line => line.endsWith('}')).map(line => JSON.parse(line))
+  return text
+    .split('\n')
+    .filter(line => line.endsWith('}'))
+    .map(line => JSON.parse(line))
 }
 
 const NAME = /^\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d\.tar\.gz$/
@@ -36,7 +40,10 @@ export async function backUp(db: PGlite, into: string, keep: number): Promise<st
 }
 /** Newest first. */
 export async function backups(folder: string): Promise<string[]> {
-  return (await readdir(folder).catch(() => [])).filter(name => NAME.test(name)).sort().reverse()
+  return (await readdir(folder).catch(() => []))
+    .filter(name => NAME.test(name))
+    .sort()
+    .reverse()
 }
 
 /**
@@ -55,8 +62,14 @@ export async function restore(file: string, folder: string): Promise<{ movedTo: 
     try {
       for (const c of await writtenDown(folder)) {
         if ((await db.query('select 1 from crossings where source_tx = $1', [c.sourceTx])).rows.length) continue
-        await db.query(`insert into runs (id, network, actor, idempotency_key, request_digest, route, state) values ($1, 'testnet', 'restored', $1, '', 'R05', 'RECOVERY_REQUIRED') on conflict do nothing`, [c.runId])
-        await db.query('insert into crossings (run_id, seq, direction, source_tx, amount, recipient, created_at) values ($1, $2, $3, $4, $5, $6, $7)', [c.runId, c.seq, c.direction, c.sourceTx, c.amount, c.recipient, c.at])
+        await db.query(
+          `insert into runs (id, network, actor, idempotency_key, request_digest, route, state) values ($1, 'testnet', 'restored', $1, '', 'R05', 'RECOVERY_REQUIRED') on conflict do nothing`,
+          [c.runId],
+        )
+        await db.query(
+          'insert into crossings (run_id, seq, direction, source_tx, amount, recipient, created_at) values ($1, $2, $3, $4, $5, $6, $7)',
+          [c.runId, c.seq, c.direction, c.sourceTx, c.amount, c.recipient, c.at],
+        )
         addedBack.push(c.sourceTx)
       }
     } finally {

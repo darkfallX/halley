@@ -4,15 +4,27 @@ import { join } from 'node:path'
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest'
 import { Conflict, openStore, type RunRequest, type Store } from '../src/index.ts'
 
-const request: RunRequest = { network: 'testnet', actor: 'judge', idempotencyKey: 'k1', route: 'R01', params: { atoms: '10000000' }, steps: ['out', 'home'] }
+const request: RunRequest = {
+  network: 'testnet',
+  actor: 'judge',
+  idempotencyKey: 'k1',
+  route: 'R01',
+  params: { atoms: '10000000' },
+  steps: ['out', 'home'],
+}
 let store: Store
 // Starting PostgreSQL is slow, so the tests share one and empty it each time.
 beforeAll(async () => void (store = await openStore()), 60_000)
-beforeEach(() => store.db.exec('truncate experiments, crossings, runs, steps, attempts, events, outbox, leases, sessions, observations, chain_events, event_progress, event_gaps, vouchers, closed_tabs, payment_memory'))
+beforeEach(() =>
+  store.db.exec(
+    'truncate experiments, crossings, runs, steps, attempts, events, outbox, leases, sessions, observations, chain_events, event_progress, event_gaps, vouchers, closed_tabs, payment_memory',
+  ),
+)
 afterAll(() => store.close())
 
 async function toAuthorized(s: Store, id: string, seq: number) {
-  for (const state of ['OBSERVED', 'QUOTED', 'SIMULATED', 'POLICY_CHECKED', 'RESERVED', 'AUTHORIZED'] as const) await s.moveStep(id, seq, state)
+  for (const state of ['OBSERVED', 'QUOTED', 'SIMULATED', 'POLICY_CHECKED', 'RESERVED', 'AUTHORIZED'] as const)
+    await s.moveStep(id, seq, state)
 }
 const attempt = (hash: string, generation = 1) => ({ network: 'testnet', hash, source: 'GSOURCE', generation, validUntil: 100 })
 
@@ -29,7 +41,10 @@ it('saves a state change and its event together, or neither', async () => {
   await store.moveRun('a', 'VALIDATING')
   await expect(store.moveRun('a', 'COMPLETED')).rejects.toThrow(Conflict)
   expect(await store.runState('a')).toBe('VALIDATING')
-  expect((await store.events('a')).map(e => [e.seq, e.kind])).toEqual([[0, 'run.requested'], [1, 'run.state']])
+  expect((await store.events('a')).map(e => [e.seq, e.kind])).toEqual([
+    [0, 'run.requested'],
+    [1, 'run.state'],
+  ])
   expect(await store.events('a', 0)).toHaveLength(1)
 })
 
@@ -121,7 +136,10 @@ it('takes only promises that are larger than the last one', async () => {
   expect(await store.saveVoucher('C1', 20n, 'b', 's2')).toBe(2)
   for (const total of [20n, 5n]) await expect(store.saveVoucher('C1', total, 'c', 's')).rejects.toThrow('not larger')
   await store.saveVoucher('C2', 5n, 'a', 's')
-  expect((await store.vouchers('C1')).map(v => [v.n, v.total])).toEqual([[1, '10'], [2, '20']])
+  expect((await store.vouchers('C1')).map(v => [v.n, v.total])).toEqual([
+    [1, '10'],
+    [2, '20'],
+  ])
   expect(await store.openTabs(10)).toEqual([])
   await store.db.exec("update vouchers set created_at = now() - interval '11 minutes' where channel = 'C1'")
   expect(await store.openTabs(10)).toEqual(['C1'])
@@ -131,7 +149,10 @@ it('takes only promises that are larger than the last one', async () => {
 
 it('gives a payment library a memory that two requests cannot both win', async () => {
   const shelf = store.shelf()
-  const claim = () => shelf.update('used', now => (now ? { op: 'noop' as const, result: false } : { op: 'set' as const, value: { used: true }, result: true }))
+  const claim = () =>
+    shelf.update('used', now =>
+      now ? { op: 'noop' as const, result: false } : { op: 'set' as const, value: { used: true }, result: true },
+    )
   expect((await Promise.all([claim(), claim(), claim()])).filter(Boolean)).toHaveLength(1)
   expect(await shelf.get('used')).toEqual({ used: true })
   await shelf.put('used', 'text')
@@ -141,7 +162,10 @@ it('gives a payment library a memory that two requests cannot both win', async (
 })
 
 const terms = { title: 'x', amount: '10' }
-const offers = [{ place: 'a', code: 14, atLeast: null }, { place: 'b', code: 0, atLeast: '9' }]
+const offers = [
+  { place: 'a', code: 14, atLeast: null },
+  { place: 'b', code: 0, atLeast: '9' },
+]
 async function offered(id = '00000000-0000-4000-8000-000000000001') {
   await store.createSession('me', 'token', 2, 10)
   await store.plans.create({ id, actor: 'me', key: 'k', terms, session: 'me' })
@@ -176,7 +200,10 @@ it('keeps the same plan for a repeated request, and keeps plans away from the ex
   await store.createSession('me', 'token', 2, 10)
   const make = (id: string, t = terms) => store.plans.create({ id, actor: 'me', key: 'k', terms: t, session: 'me' })
   const first = '00000000-0000-4000-8000-000000000001'
-  expect([await make(first), await make('00000000-0000-4000-8000-000000000002')]).toEqual([{ id: first, created: true }, { id: first, created: false }])
+  expect([await make(first), await make('00000000-0000-4000-8000-000000000002')]).toEqual([
+    { id: first, created: true },
+    { id: first, created: false },
+  ])
   await expect(make('00000000-0000-4000-8000-000000000003', { ...terms, amount: '11' })).rejects.toThrow(Conflict)
   expect((await store.session('token'))!.runs_left).toBe(1)
   expect(await store.claimExperiment()).toBe(null)
@@ -186,7 +213,10 @@ it('lists the parts of a larger run, and does not count them as new visitors', a
   await store.createRun('whole', { ...request, route: 'R10' })
   await store.createRun('part', { ...request, actor: 'orbit:whole', idempotencyKey: 'exchange', route: 'R02', parent: 'whole' })
   await store.plans.create({ id: '00000000-0000-4000-8000-000000000001', actor: 'orbit:whole', key: 'lab', terms, parent: 'whole' })
-  expect((await store.partsOf('whole')).map(p => [p.name, p.kind, p.state]).sort()).toEqual([['exchange', 'run', 'REQUESTED'], ['lab', 'plan', 'waiting']])
+  expect((await store.partsOf('whole')).map(p => [p.name, p.kind, p.state]).sort()).toEqual([
+    ['exchange', 'run', 'REQUESTED'],
+    ['lab', 'plan', 'waiting'],
+  ])
   expect([await store.runsWaiting(['R02']), await store.runsToday(['R02']), (await store.plans.counts()).waiting]).toEqual([0, 0, 0])
   expect((await store.plans.claim())!.unattended).toBe(true)
 })
@@ -200,5 +230,9 @@ it('cancels what has not started, and never what is on its way', async () => {
   expect(await store.cancelRun('b', 'judge')).toBe(null)
   await store.createRun('c', { ...request, idempotencyKey: 'k3', route: 'R10' })
   await store.claimRun(['R10'])
-  expect([await store.cancelRun('c', 'judge'), (await store.run('c'))!.cancelled, await store.runState('c')]).toEqual(['starts nothing more', true, 'VALIDATING'])
+  expect([await store.cancelRun('c', 'judge'), (await store.run('c'))!.cancelled, await store.runState('c')]).toEqual([
+    'starts nothing more',
+    true,
+    'VALIDATING',
+  ])
 })

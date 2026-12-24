@@ -15,7 +15,15 @@ export type { PlanRow } from './plans.ts'
 export { backups, restore } from './backup.ts'
 export type { OperationsReport, Times } from './operations.ts'
 
-export type RunRequest = { network: string; actor: string; idempotencyKey: string; route: string; params: Record<string, unknown>; steps: string[]; /** The run this one is a part of. */ parent?: string }
+export type RunRequest = {
+  network: string
+  actor: string
+  idempotencyKey: string
+  route: string
+  params: Record<string, unknown>
+  steps: string[] /** The run this one is a part of. */
+  parent?: string
+}
 export type RunEvent = { seq: number; kind: string; at: string; body: Record<string, unknown> }
 export type RunRow = {
   id: string
@@ -29,10 +37,47 @@ export type RunRow = {
   report: Record<string, unknown> | null
 }
 const RUN_COLUMNS = 'id, actor, route, state, params, parent_id, cancelled, created_at, report'
-export type Part = { id: string; name: string; kind: 'run' | 'plan'; state: string; report: Record<string, unknown> | null; bundle: Record<string, string> | null }
-export type SavedEvent = { id: string; ledger: number; ledgerClosedAt: string; contractId: string; txHash: string; topic: string[]; value: string }
-export type CrossingRow = { run_id: string; seq: number; direction: string; source_tx: string; amount: string; recipient: string; message: string | null; attestation: string | null; delivered_tx: string | null; state: 'left' | 'approved' | 'arrived'; created_at: Date }
-export type OrderRow = { id: string; item: string; price: string; payer: string | null; payment_digest: string | null; state: 'open' | 'paying' | 'paid'; tx_hash: string | null; answer: Record<string, string> | null; /** The last ledger in which the payment could still happen. */ valid_until: number | null }
+export type Part = {
+  id: string
+  name: string
+  kind: 'run' | 'plan'
+  state: string
+  report: Record<string, unknown> | null
+  bundle: Record<string, string> | null
+}
+export type SavedEvent = {
+  id: string
+  ledger: number
+  ledgerClosedAt: string
+  contractId: string
+  txHash: string
+  topic: string[]
+  value: string
+}
+export type CrossingRow = {
+  run_id: string
+  seq: number
+  direction: string
+  source_tx: string
+  amount: string
+  recipient: string
+  message: string | null
+  attestation: string | null
+  delivered_tx: string | null
+  state: 'left' | 'approved' | 'arrived'
+  created_at: Date
+}
+export type OrderRow = {
+  id: string
+  item: string
+  price: string
+  payer: string | null
+  payment_digest: string | null
+  state: 'open' | 'paying' | 'paid'
+  tx_hash: string | null
+  answer: Record<string, string> | null /** The last ledger in which the payment could still happen. */
+  valid_until: number | null
+}
 export type AttemptInput = { network: string; hash: string; source: string; generation: number; validUntil: number }
 
 /** PostgreSQL running inside this process. Pass a folder to keep the data. */
@@ -80,16 +125,19 @@ export class Store {
         [id, r.network, r.actor, r.idempotencyKey, requestDigest, r.route, JSON.stringify(r.params), r.parent ?? null],
       )
       if (!made.rows.length) {
-        const old = (await tx.query<{ id: string; request_digest: string }>(
-          'select id, request_digest from runs where network = $1 and actor = $2 and idempotency_key = $3',
-          [r.network, r.actor, r.idempotencyKey],
-        )).rows[0]!
+        const old = (
+          await tx.query<{ id: string; request_digest: string }>(
+            'select id, request_digest from runs where network = $1 and actor = $2 and idempotency_key = $3',
+            [r.network, r.actor, r.idempotencyKey],
+          )
+        ).rows[0]!
         if (old.request_digest !== requestDigest) throw new Conflict('this key was already used for a different request', 'KEY_REUSED')
         return { id: old.id, created: false }
       }
       // Only a genuinely new run costs the session anything.
       if (sessionId) await takeTurn(tx, sessionId)
-      for (const [seq, name] of r.steps.entries()) await tx.query('insert into steps (run_id, seq, name) values ($1, $2, $3)', [id, seq, name])
+      for (const [seq, name] of r.steps.entries())
+        await tx.query('insert into steps (run_id, seq, name) values ($1, $2, $3)', [id, seq, name])
       await this.#emit(tx, id, 'run.requested', { route: r.route })
       return { id, created: true }
     })
@@ -114,7 +162,12 @@ export class Store {
   /** Takes the oldest waiting run on these routes. Two workers can never take the same one. */
   claimRun(routes: string[]): Promise<RunRow | null> {
     return this.#commit(async tx => {
-      const run = (await tx.query<RunRow>(`select ${RUN_COLUMNS} from runs where state = 'REQUESTED' and route = any($1) order by created_at, id limit 1 for update skip locked`, [routes])).rows[0]
+      const run = (
+        await tx.query<RunRow>(
+          `select ${RUN_COLUMNS} from runs where state = 'REQUESTED' and route = any($1) order by created_at, id limit 1 for update skip locked`,
+          [routes],
+        )
+      ).rows[0]
       if (run) await this.#moveRun(tx, run.id, 'VALIDATING', {})
       return run ?? null
     })
@@ -123,21 +176,33 @@ export class Store {
   async run(id: string) {
     const run = (await this.db.query<RunRow>(`select ${RUN_COLUMNS} from runs where id = $1`, [id])).rows[0]
     if (!run) return null
-    const steps = (await this.db.query<{ name: string; state: StepState }>('select name, state from steps where run_id = $1 order by seq', [id])).rows
+    const steps = (
+      await this.db.query<{ name: string; state: StepState }>('select name, state from steps where run_id = $1 order by seq', [id])
+    ).rows
     return { ...run, steps }
   }
 
   async latestRuns(actor: string, limit: number) {
-    return (await this.db.query<RunRow>(`select ${RUN_COLUMNS} from runs where actor = $1 order by created_at desc limit $2`, [actor, limit])).rows
+    return (
+      await this.db.query<RunRow>(`select ${RUN_COLUMNS} from runs where actor = $1 order by created_at desc limit $2`, [actor, limit])
+    ).rows
   }
 
   /** The newest finished runs of each route, whoever started them. */
   async history(each: number) {
-    return (await this.db.query<{ id: string; route: string; state: RunState; created_at: Date; seconds: number }>(
-      `select id, route, state, created_at, (select extract(epoch from max(e.created_at) - min(e.created_at) filter (where e.seq > 0))::int from events e where e.run_id = latest.id) as seconds
+    return (
+      await this.db.query<{ id: string; route: string; state: RunState; created_at: Date; seconds: number }>(
+        `select id, route, state, created_at, (select extract(epoch from max(e.created_at) - min(e.created_at) filter (where e.seq > 0))::int from events e where e.run_id = latest.id) as seconds
        from (select id, route, state, created_at, row_number() over (partition by route order by created_at desc) as n from runs where state = any($2) and not cancelled) latest
-       where n <= $1 order by route, created_at desc`, [each, Object.entries(RUN_NEXT).filter(([s, to]) => !to.length || s === 'RECOVERY_REQUIRED').map(([s]) => s)],
-    )).rows
+       where n <= $1 order by route, created_at desc`,
+        [
+          each,
+          Object.entries(RUN_NEXT)
+            .filter(([s, to]) => !to.length || s === 'RECOVERY_REQUIRED')
+            .map(([s]) => s),
+        ],
+      )
+    ).rows
   }
 
   /** Stops a route until a person has looked. The first reason is kept. */
@@ -145,7 +210,9 @@ export class Store {
     await this.db.query('insert into holds (route, run_id, why) values ($1, $2, $3) on conflict do nothing', [route, run, why])
   }
   async held(route: string): Promise<{ run: string; why: string; since: string } | null> {
-    const row = (await this.db.query<{ run_id: string; why: string; since: Date }>('select run_id, why, since from holds where route = $1', [route])).rows[0]
+    const row = (
+      await this.db.query<{ run_id: string; why: string; since: Date }>('select run_id, why, since from holds where route = $1', [route])
+    ).rows[0]
     return row ? { run: row.run_id, why: row.why, since: row.since.toISOString() } : null
   }
   async resume(route: string): Promise<boolean> {
@@ -154,11 +221,21 @@ export class Store {
 
   // The parts of a larger run are not counted: its owner was already counted once.
   async runsWaiting(routes: string[]) {
-    return (await this.db.query<{ n: number }>(`select count(*)::int n from runs where state = 'REQUESTED' and parent_id is null and route = any($1)`, [routes])).rows[0]!.n
+    return (
+      await this.db.query<{ n: number }>(
+        `select count(*)::int n from runs where state = 'REQUESTED' and parent_id is null and route = any($1)`,
+        [routes],
+      )
+    ).rows[0]!.n
   }
 
   async runsToday(routes: string[]) {
-    return (await this.db.query<{ n: number }>(`select count(*)::int n from runs where created_at > now() - interval '1 day' and parent_id is null and route = any($1)`, [routes])).rows[0]!.n
+    return (
+      await this.db.query<{ n: number }>(
+        `select count(*)::int n from runs where created_at > now() - interval '1 day' and parent_id is null and route = any($1)`,
+        [routes],
+      )
+    ).rows[0]!.n
   }
 
   saveResult(id: string, report: object, bundle: Record<string, string>) {
@@ -166,20 +243,30 @@ export class Store {
   }
 
   async bundle(id: string) {
-    return (await this.db.query<{ bundle: Record<string, string> | null }>('select bundle from runs where id = $1', [id])).rows[0]?.bundle ?? null
+    return (
+      (await this.db.query<{ bundle: Record<string, string> | null }>('select bundle from runs where id = $1', [id])).rows[0]?.bundle ??
+      null
+    )
   }
 
   /** Runs a stopped worker left part way. Waiting runs are not here: they are simply picked up again. */
   async interruptedRuns() {
-    return (await this.db.query<{ id: string; route: string; state: RunState }>(`select id, route, state from runs where state in ('VALIDATING', 'PLANNED', 'READY', 'RUNNING', 'RECONCILING') order by created_at`)).rows
+    return (
+      await this.db.query<{ id: string; route: string; state: RunState }>(
+        `select id, route, state from runs where state in ('VALIDATING', 'PLANNED', 'READY', 'RUNNING', 'RECONCILING') order by created_at`,
+      )
+    ).rows
   }
 
   /** The parts of a larger run, by the name each was given when it was started. */
   async partsOf(id: string) {
-    return (await this.db.query<Part>(
-      `select id, idempotency_key as name, 'run' as kind, state, report, bundle from runs where parent_id = $1
-       union all select id::text, idempotency_key, 'plan', state, report, bundle from experiments where parent_id = $1`, [id],
-    )).rows
+    return (
+      await this.db.query<Part>(
+        `select id, idempotency_key as name, 'run' as kind, state, report, bundle from runs where parent_id = $1
+       union all select id::text, idempotency_key, 'plan', state, report, bundle from experiments where parent_id = $1`,
+        [id],
+      )
+    ).rows
   }
 
   /**
@@ -188,7 +275,12 @@ export class Store {
    */
   cancelRun(id: string, session: string): Promise<'closed' | 'starts nothing more' | null> {
     return this.#commit(async tx => {
-      const run = (await tx.query<{ state: RunState; route: string }>('select state, route from runs where id = $1 and actor = $2 for update', [id, session])).rows[0]
+      const run = (
+        await tx.query<{ state: RunState; route: string }>('select state, route from runs where id = $1 and actor = $2 for update', [
+          id,
+          session,
+        ])
+      ).rows[0]
       if (run?.state === 'REQUESTED') {
         await this.#moveRun(tx, id, 'VALIDATING', {})
         await this.#moveRun(tx, id, 'BLOCKED', { reason: 'cancelled before it started' })
@@ -205,12 +297,21 @@ export class Store {
   }
 
   async session(token: string) {
-    return (await this.db.query<{ id: string; runs_left: number }>('select id, runs_left from sessions where token_hash = $1 and expires_at > now()', [sha256(token)])).rows[0] ?? null
+    return (
+      (
+        await this.db.query<{ id: string; runs_left: number }>(
+          'select id, runs_left from sessions where token_hash = $1 and expires_at > now()',
+          [sha256(token)],
+        )
+      ).rows[0] ?? null
+    )
   }
 
   /** Announces saved events. Anything a crash left unannounced goes out on the next call. */
   async deliver() {
-    const rows = (await this.db.query<{ run_id: string }>('update outbox set delivered_at = now() where delivered_at is null returning run_id')).rows
+    const rows = (
+      await this.db.query<{ run_id: string }>('update outbox set delivered_at = now() where delivered_at is null returning run_id')
+    ).rows
     for (const id of new Set(rows.map(r => r.run_id))) this.changes.emit(id)
   }
 
@@ -221,7 +322,11 @@ export class Store {
   /** Saves the transaction hash before it is sent. Refuses if another one could still land, or if the lease moved on. */
   recordAttempt(id: string, seq: number, a: AttemptInput) {
     return this.#commit(async tx => {
-      const lease = (await tx.query<{ generation: number }>('select generation from leases where name = $1 and expires_at > now() for update', [a.source])).rows[0]
+      const lease = (
+        await tx.query<{ generation: number }>('select generation from leases where name = $1 and expires_at > now() for update', [
+          a.source,
+        ])
+      ).rows[0]
       if (lease?.generation !== a.generation) throw new Conflict('this worker no longer controls the account')
       const open = await tx.query(`select 1 from attempts where run_id = $1 and seq = $2 and outcome in ('pending', 'success')`, [id, seq])
       if (open.rows.length) throw new Conflict('this step already has a transaction that may have landed')
@@ -240,39 +345,51 @@ export class Store {
 
   settleAttempt(id: string, seq: number, hash: string, outcome: 'success' | 'failed' | 'expired', ledger?: number) {
     return this.#commit(async tx => {
-      const done = await tx.query(`update attempts set outcome = $4, ledger = $5 where run_id = $1 and seq = $2 and tx_hash = $3 and outcome = 'pending' returning 1`, [id, seq, hash, outcome, ledger ?? null])
+      const done = await tx.query(
+        `update attempts set outcome = $4, ledger = $5 where run_id = $1 and seq = $2 and tx_hash = $3 and outcome = 'pending' returning 1`,
+        [id, seq, hash, outcome, ledger ?? null],
+      )
       if (!done.rows.length) throw new Conflict('that attempt is not waiting for a result')
-      await this.#moveStep(tx, id, seq, outcome === 'success' ? 'CONFIRMED' : outcome === 'failed' ? 'REJECTED_ONCHAIN' : 'EXPIRED', { hash, ...(ledger ? { ledger } : {}) })
+      await this.#moveStep(tx, id, seq, outcome === 'success' ? 'CONFIRMED' : outcome === 'failed' ? 'REJECTED_ONCHAIN' : 'EXPIRED', {
+        hash,
+        ...(ledger ? { ledger } : {}),
+      })
     })
   }
 
   /** What a restarted worker must look up before it may do anything else. */
   async openAttempts(network: string) {
-    return (await this.db.query<{ run_id: string; seq: number; tx_hash: string; valid_until: number }>(
-      `select run_id, seq, tx_hash, valid_until from attempts where outcome = 'pending' and network = $1 order by run_id, seq`,
-      [network],
-    )).rows
+    return (
+      await this.db.query<{ run_id: string; seq: number; tx_hash: string; valid_until: number }>(
+        `select run_id, seq, tx_hash, valid_until from attempts where outcome = 'pending' and network = $1 order by run_id, seq`,
+        [network],
+      )
+    ).rows
   }
 
   /** Seconds since the oldest transaction that still has no answer was sent. Null when there is none. */
   async longestWait() {
-    return (await this.db.query<{ s: number | null }>(
-      `select max(extract(epoch from now() - e.created_at))::float8 s from attempts a
+    return (
+      await this.db.query<{ s: number | null }>(
+        `select max(extract(epoch from now() - e.created_at))::float8 s from attempts a
        join events e on e.run_id = a.run_id and e.kind = 'step.state' and e.body->>'to' = 'SUBMITTED' and e.body->>'hash' = a.tx_hash where a.outcome = 'pending'`,
-    )).rows[0]!.s
+      )
+    ).rows[0]!.s
   }
 
   /** Returns a generation number, or null if someone else holds it. A takeover always gets a higher number. */
   async lease(name: string, holder: string, seconds: number): Promise<number | null> {
-    const row = (await this.db.query<{ generation: number }>(
-      `insert into leases values ($1, $2, 1, now() + make_interval(secs => $3))
+    const row = (
+      await this.db.query<{ generation: number }>(
+        `insert into leases values ($1, $2, 1, now() + make_interval(secs => $3))
        on conflict (name) do update set
          generation = leases.generation + case when leases.holder = excluded.holder and leases.expires_at > now() then 0 else 1 end,
          holder = excluded.holder, expires_at = excluded.expires_at
        where leases.holder = excluded.holder or leases.expires_at <= now()
        returning generation`,
-      [name, holder, seconds],
-    )).rows[0]
+        [name, holder, seconds],
+      )
+    ).rows[0]
     return row?.generation ?? null
   }
 
@@ -282,28 +399,55 @@ export class Store {
   }
 
   async events(id: string, after = -1): Promise<RunEvent[]> {
-    return (await this.db.query<RunEvent>(`select seq, kind, to_char(created_at at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') at, body from events where run_id = $1 and seq > $2 order by seq`, [id, after])).rows
+    return (
+      await this.db.query<RunEvent>(
+        `select seq, kind, to_char(created_at at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') at, body from events where run_id = $1 and seq > $2 order by seq`,
+        [id, after],
+      )
+    ).rows
   }
 
   async saveObservation(network: string, at: string, body: object): Promise<string> {
     const hash = digest('observation', body)
-    await this.db.query('insert into observations (network, observed_at, digest, body) values ($1, $2, $3, $4)', [network, at, hash, JSON.stringify(body)])
+    await this.db.query('insert into observations (network, observed_at, digest, body) values ($1, $2, $3, $4)', [
+      network,
+      at,
+      hash,
+      JSON.stringify(body),
+    ])
     return hash
   }
 
   /** Newest first. */
   async observations<T>(network: string, limit: number) {
-    return (await this.db.query<{ digest: string; observed_at: Date; body: T }>('select digest, observed_at, body from observations where network = $1 order by observed_at desc, id desc limit $2', [network, limit])).rows
+    return (
+      await this.db.query<{ digest: string; observed_at: Date; body: T }>(
+        'select digest, observed_at, body from observations where network = $1 order by observed_at desc, id desc limit $2',
+        [network, limit],
+      )
+    ).rows
   }
 
   /** The events and how far we have read are saved together, so a crash can never skip any. */
   saveEvents(network: string, events: SavedEvent[], nextLedger: number, gap: { from: number; to: number } | null) {
     return this.db.transaction(async tx => {
       for (const e of events) {
-        await tx.query('insert into chain_events values ($1, $2, $3, $4, $5, $6, $7, $8) on conflict do nothing', [network, e.id, e.ledger, e.ledgerClosedAt, e.contractId, e.txHash, JSON.stringify(e.topic), e.value])
+        await tx.query('insert into chain_events values ($1, $2, $3, $4, $5, $6, $7, $8) on conflict do nothing', [
+          network,
+          e.id,
+          e.ledger,
+          e.ledgerClosedAt,
+          e.contractId,
+          e.txHash,
+          JSON.stringify(e.topic),
+          e.value,
+        ])
       }
       if (gap) await tx.query('insert into event_gaps values ($1, $2, $3) on conflict do nothing', [network, gap.from, gap.to])
-      await tx.query('insert into event_progress values ($1, $2) on conflict (network) do update set next_ledger = greatest(event_progress.next_ledger, excluded.next_ledger)', [network, nextLedger])
+      await tx.query(
+        'insert into event_progress values ($1, $2) on conflict (network) do update set next_ledger = greatest(event_progress.next_ledger, excluded.next_ledger)',
+        [network, nextLedger],
+      )
     })
   }
 
@@ -313,18 +457,31 @@ export class Store {
 
   async saveCapacity(id: string, question: string, body: object) {
     const hash = digest('capacity', body)
-    await this.db.query('insert into capacity_reports (id, question, digest, body) values ($1, $2, $3, $4)', [id, question, hash, JSON.stringify(body)])
+    await this.db.query('insert into capacity_reports (id, question, digest, body) values ($1, $2, $3, $4)', [
+      id,
+      question,
+      hash,
+      JSON.stringify(body),
+    ])
     return hash
   }
 
   async capacity<T>(id: string) {
-    return (await this.db.query<{ id: string; digest: string; body: T }>('select id, digest, body from capacity_reports where id = $1', [id])).rows[0] ?? null
+    return (
+      (await this.db.query<{ id: string; digest: string; body: T }>('select id, digest, body from capacity_reports where id = $1', [id]))
+        .rows[0] ?? null
+    )
   }
 
   async recentCapacity<T>(question: string, seconds: number) {
-    return (await this.db.query<{ id: string; digest: string; body: T }>(
-      'select id, digest, body from capacity_reports where question = $1 and created_at > now() - make_interval(secs => $2) order by created_at desc limit 1', [question, seconds],
-    )).rows[0] ?? null
+    return (
+      (
+        await this.db.query<{ id: string; digest: string; body: T }>(
+          'select id, digest, body from capacity_reports where question = $1 and created_at > now() - make_interval(secs => $2) order by created_at desc limit 1',
+          [question, seconds],
+        )
+      ).rows[0] ?? null
+    )
   }
 
   /** A whole copy of the database, made while it keeps working. */
@@ -340,13 +497,27 @@ export class Store {
   /** Saved before the money leaves, so that it can never be lost sight of. */
   async saveCrossing(c: Left) {
     if (this.#folder) await writeDown(this.#folder, c)
-    await this.db.query('insert into crossings (run_id, seq, direction, source_tx, amount, recipient) values ($1, $2, $3, $4, $5, $6)', [c.runId, c.seq, c.direction, c.sourceTx, c.amount, c.recipient])
+    await this.db.query('insert into crossings (run_id, seq, direction, source_tx, amount, recipient) values ($1, $2, $3, $4, $5, $6)', [
+      c.runId,
+      c.seq,
+      c.direction,
+      c.sourceTx,
+      c.amount,
+      c.recipient,
+    ])
   }
   async approveCrossing(sourceTx: string, message: string, attestation: string) {
-    await this.db.query(`update crossings set message = $2, attestation = $3, state = 'approved' where source_tx = $1 and state = 'left'`, [sourceTx, message, attestation])
+    await this.db.query(`update crossings set message = $2, attestation = $3, state = 'approved' where source_tx = $1 and state = 'left'`, [
+      sourceTx,
+      message,
+      attestation,
+    ])
   }
   async finishCrossing(sourceTx: string, deliveredTx: string | null) {
-    await this.db.query(`update crossings set state = 'arrived', delivered_tx = coalesce($2, delivered_tx) where source_tx = $1`, [sourceTx, deliveredTx])
+    await this.db.query(`update crossings set state = 'arrived', delivered_tx = coalesce($2, delivered_tx) where source_tx = $1`, [
+      sourceTx,
+      deliveredTx,
+    ])
   }
   /** Only for one that is proven never to have left. */
   async dropCrossing(sourceTx: string) {
@@ -354,7 +525,11 @@ export class Store {
   }
   /** Oldest first. */
   async crossings(only: 'all' | 'unfinished') {
-    return (await this.db.query<CrossingRow>(`select run_id, seq, direction, source_tx, amount, recipient, message, attestation, delivered_tx, state, created_at from crossings ${only === 'unfinished' ? `where state <> 'arrived'` : ''} order by created_at`)).rows
+    return (
+      await this.db.query<CrossingRow>(
+        `select run_id, seq, direction, source_tx, amount, recipient, message, attestation, delivered_tx, state, created_at from crossings ${only === 'unfinished' ? `where state <> 'arrived'` : ''} order by created_at`,
+      )
+    ).rows
   }
 
   /** The same order number always means the same order. */
@@ -365,43 +540,88 @@ export class Store {
     return order
   }
   async order(id: string) {
-    return (await this.db.query<OrderRow>('select id, item, price, payer, payment_digest, state, tx_hash, answer, valid_until from orders where id = $1', [id])).rows[0] ?? null
+    return (
+      (
+        await this.db.query<OrderRow>(
+          'select id, item, price, payer, payment_digest, state, tx_hash, answer, valid_until from orders where id = $1',
+          [id],
+        )
+      ).rows[0] ?? null
+    )
   }
   async ordersBeingPaid() {
-    return (await this.db.query<OrderRow>(`select id, item, price, payer, payment_digest, state, tx_hash, answer, valid_until from orders where state = 'paying' order by created_at`)).rows
+    return (
+      await this.db.query<OrderRow>(
+        `select id, item, price, payer, payment_digest, state, tx_hash, answer, valid_until from orders where state = 'paying' order by created_at`,
+      )
+    ).rows
   }
   /** Takes the order's one chance to charge. False means that someone is already charging, or has. */
   async startPaying(id: string, paymentDigest: string, validUntil: number) {
-    return (await this.db.query(`update orders set state = 'paying', payment_digest = $2, valid_until = $3 where id = $1 and state = 'open' returning 1`, [id, paymentDigest, validUntil])).rows.length === 1
+    return (
+      (
+        await this.db.query(
+          `update orders set state = 'paying', payment_digest = $2, valid_until = $3 where id = $1 and state = 'open' returning 1`,
+          [id, paymentDigest, validUntil],
+        )
+      ).rows.length === 1
+    )
   }
   async orderPaidBy(paymentDigest: string): Promise<string | null> {
     return (await this.db.query<{ id: string }>('select id from orders where payment_digest = $1', [paymentDigest])).rows[0]?.id ?? null
   }
   /** Only for a payment that is known not to have happened. */
   async stopPaying(id: string) {
-    await this.db.query(`update orders set state = 'open', payment_digest = null, valid_until = null where id = $1 and state = 'paying'`, [id])
+    await this.db.query(`update orders set state = 'open', payment_digest = null, valid_until = null where id = $1 and state = 'paying'`, [
+      id,
+    ])
   }
   async finishOrder(id: string, payer: string, txHash: string, answer: object) {
-    await this.db.query(`update orders set state = 'paid', payer = $2, tx_hash = $3, answer = $4 where id = $1 and state = 'paying'`, [id, payer, txHash, JSON.stringify(answer)])
+    await this.db.query(`update orders set state = 'paid', payer = $2, tx_hash = $3, answer = $4 where id = $1 and state = 'paying'`, [
+      id,
+      payer,
+      txHash,
+      JSON.stringify(answer),
+    ])
   }
 
   /** Refuses anything that is not a step up from the last promise. */
   async saveVoucher(channel: string, total: bigint, service: string, signature: string): Promise<number> {
     return this.db.transaction(async tx => {
-      const last = (await tx.query<{ n: number; total: string }>('select n, total::text from vouchers where channel = $1 order by n desc limit 1', [channel])).rows[0]
+      const last = (
+        await tx.query<{ n: number; total: string }>('select n, total::text from vouchers where channel = $1 order by n desc limit 1', [
+          channel,
+        ])
+      ).rows[0]
       if (last && total <= BigInt(last.total)) throw new Conflict('that promise is not larger than the last one')
       const n = (last?.n ?? 0) + 1
-      await tx.query('insert into vouchers (channel, n, total, service, signature) values ($1, $2, $3, $4, $5)', [channel, n, total.toString(), service, signature])
+      await tx.query('insert into vouchers (channel, n, total, service, signature) values ($1, $2, $3, $4, $5)', [
+        channel,
+        n,
+        total.toString(),
+        service,
+        signature,
+      ])
       return n
     })
   }
   async vouchers(channel: string) {
-    return (await this.db.query<{ n: number; total: string; service: string; signature: string }>('select n, total::text, service, signature from vouchers where channel = $1 order by n', [channel])).rows
+    return (
+      await this.db.query<{ n: number; total: string; service: string; signature: string }>(
+        'select n, total::text, service, signature from vouchers where channel = $1 order by n',
+        [channel],
+      )
+    ).rows
   }
 
   /** Tabs with promises on them that nobody has added to for this long. */
   async openTabs(idleMinutes: number) {
-    return (await this.db.query<{ channel: string }>('select channel from vouchers where channel not in (select channel from closed_tabs) group by channel having max(created_at) < now() - make_interval(mins => $1)', [idleMinutes])).rows.map(r => r.channel)
+    return (
+      await this.db.query<{ channel: string }>(
+        'select channel from vouchers where channel not in (select channel from closed_tabs) group by channel having max(created_at) < now() - make_interval(mins => $1)',
+        [idleMinutes],
+      )
+    ).rows.map(r => r.channel)
   }
   async closedTab(channel: string) {
     await this.db.query('insert into closed_tabs (channel) values ($1) on conflict do nothing', [channel])
@@ -413,12 +633,20 @@ export class Store {
   /** The memory a payment library asks for. `update` reads and writes in one piece, even with several servers. */
   shelf() {
     type Row = { value: unknown }
-    const put = (db: Pick<Transaction, 'query'>, key: string, value: unknown) => db.query('insert into payment_memory (key, value) values ($1, $2) on conflict (key) do update set value = excluded.value, at = now()', [key, JSON.stringify(value)])
+    const put = (db: Pick<Transaction, 'query'>, key: string, value: unknown) =>
+      db.query(
+        'insert into payment_memory (key, value) values ($1, $2) on conflict (key) do update set value = excluded.value, at = now()',
+        [key, JSON.stringify(value)],
+      )
     return {
-      get: async (key: string) => (await this.db.query<Row>('select value from payment_memory where key = $1', [key])).rows[0]?.value ?? null,
+      get: async (key: string) =>
+        (await this.db.query<Row>('select value from payment_memory where key = $1', [key])).rows[0]?.value ?? null,
       put: async (key: string, value: unknown) => void (await put(this.db, key, value)),
       delete: async (key: string) => void (await this.db.query('delete from payment_memory where key = $1', [key])),
-      update: <R>(key: string, change: (now: any) => { op: 'noop'; result: R } | { op: 'delete'; result: R } | { op: 'set'; value: unknown; result: R }): Promise<R> =>
+      update: <R>(
+        key: string,
+        change: (now: any) => { op: 'noop'; result: R } | { op: 'delete'; result: R } | { op: 'set'; value: unknown; result: R },
+      ): Promise<R> =>
         this.db.transaction(async tx => {
           await tx.query('select pg_advisory_xact_lock(hashtextextended($1, 0))', [key])
           const to = change((await tx.query<Row>('select value from payment_memory where key = $1', [key])).rows[0]?.value ?? null)
@@ -431,9 +659,15 @@ export class Store {
 
   async watchSummary(network: string) {
     const [looks, events, gaps] = await Promise.all([
-      this.db.query<{ n: number; since: Date | null }>('select count(*)::int n, min(observed_at) since from observations where network = $1', [network]),
+      this.db.query<{ n: number; since: Date | null }>(
+        'select count(*)::int n, min(observed_at) since from observations where network = $1',
+        [network],
+      ),
       this.db.query<{ n: number }>('select count(*)::int n from chain_events where network = $1', [network]),
-      this.db.query<{ from: number; to: number }>('select from_ledger "from", to_ledger "to" from event_gaps where network = $1 order by 1', [network]),
+      this.db.query<{ from: number; to: number }>(
+        'select from_ledger "from", to_ledger "to" from event_gaps where network = $1 order by 1',
+        [network],
+      ),
     ])
     return { looks: looks.rows[0]!.n, since: looks.rows[0]!.since, events: events.rows[0]!.n, gaps: gaps.rows }
   }
@@ -441,9 +675,17 @@ export class Store {
   /** Uses up one of the session's turns, like a lap does. The same key gives back the same experiment. */
   async createExperiment(id: string, session: string, key: string, scenario: string): Promise<{ id: string; created: boolean }> {
     return this.#commit(async tx => {
-      const made = await tx.query('insert into experiments (id, actor, idempotency_key, scenario) values ($1, $2, $3, $4) on conflict (actor, idempotency_key) do nothing returning id', [id, session, key, scenario])
+      const made = await tx.query(
+        'insert into experiments (id, actor, idempotency_key, scenario) values ($1, $2, $3, $4) on conflict (actor, idempotency_key) do nothing returning id',
+        [id, session, key, scenario],
+      )
       if (!made.rows.length) {
-        const old = (await tx.query<{ id: string; scenario: string }>('select id, scenario from experiments where actor = $1 and idempotency_key = $2', [session, key])).rows[0]!
+        const old = (
+          await tx.query<{ id: string; scenario: string }>(
+            'select id, scenario from experiments where actor = $1 and idempotency_key = $2',
+            [session, key],
+          )
+        ).rows[0]!
         if (old.scenario !== scenario) throw new Conflict('that key was already used for a different experiment', 'KEY_REUSED')
         return { id: old.id, created: false }
       }
@@ -452,27 +694,51 @@ export class Store {
     })
   }
   async claimExperiment() {
-    return (await this.db.query<{ id: string; scenario: string }>(
-      `update experiments set state = 'running' where id = (select id from experiments where state = 'waiting' and plan is null order by created_at limit 1) and state = 'waiting' returning id, scenario`,
-    )).rows[0] ?? null
+    return (
+      (
+        await this.db.query<{ id: string; scenario: string }>(
+          `update experiments set state = 'running' where id = (select id from experiments where state = 'waiting' and plan is null order by created_at limit 1) and state = 'waiting' returning id, scenario`,
+        )
+      ).rows[0] ?? null
+    )
   }
   async addMoment(id: string, moment: object) {
     await this.db.query('update experiments set timeline = timeline || $2::jsonb where id = $1', [id, JSON.stringify([moment])])
   }
   async finishExperiment(id: string, state: string, report: object, bundle: Record<string, string> | null) {
-    await this.db.query('update experiments set state = $2, report = $3, bundle = $4 where id = $1', [id, state, JSON.stringify(report), bundle && JSON.stringify(bundle)])
+    await this.db.query('update experiments set state = $2, report = $3, bundle = $4 where id = $1', [
+      id,
+      state,
+      JSON.stringify(report),
+      bundle && JSON.stringify(bundle),
+    ])
   }
   /** Experiments a stopped worker left part way. Their contracts are thrown away, so there is nothing to repair. */
   async dropInterruptedExperiments() {
-    return (await this.db.query(`update experiments set state = 'could not finish' where state in ('running', 'your turn') returning id`)).rows.length
+    return (await this.db.query(`update experiments set state = 'could not finish' where state in ('running', 'your turn') returning id`))
+      .rows.length
   }
   async experiment(id: string) {
-    return (await this.db.query<{ id: string; scenario: string; state: string; created_at: Date; timeline: unknown[]; report: unknown; bundle: Record<string, string> | null }>('select id, scenario, state, created_at, timeline, report, bundle from experiments where id = $1', [id])).rows[0] ?? null
+    return (
+      (
+        await this.db.query<{
+          id: string
+          scenario: string
+          state: string
+          created_at: Date
+          timeline: unknown[]
+          report: unknown
+          bundle: Record<string, string> | null
+        }>('select id, scenario, state, created_at, timeline, report, bundle from experiments where id = $1', [id])
+      ).rows[0] ?? null
+    )
   }
   async experimentCounts() {
-    return (await this.db.query<{ waiting: number; today: number }>(
-      `select count(*) filter (where state in ('waiting', 'running'))::int as waiting, count(*) filter (where created_at > now() - interval '1 day')::int as today from experiments where plan is null`,
-    )).rows[0]!
+    return (
+      await this.db.query<{ waiting: number; today: number }>(
+        `select count(*) filter (where state in ('waiting', 'running'))::int as waiting, count(*) filter (where created_at > now() - interval '1 day')::int as today from experiments where plan is null`,
+      )
+    ).rows[0]!
   }
 
   async #commit<T>(work: (tx: Transaction) => Promise<T>): Promise<T> {
@@ -489,7 +755,8 @@ export class Store {
   }
 
   async #moveStep(tx: Transaction, id: string, seq: number, to: StepState, body: Record<string, unknown>) {
-    const from = (await tx.query<{ state: StepState }>('select state from steps where run_id = $1 and seq = $2 for update', [id, seq])).rows[0]?.state
+    const from = (await tx.query<{ state: StepState }>('select state from steps where run_id = $1 and seq = $2 for update', [id, seq]))
+      .rows[0]?.state
     if (!from || !canMoveStep(from, to)) throw new Conflict(`step cannot go from ${from} to ${to}`)
     await tx.query('update steps set state = $3 where run_id = $1 and seq = $2', [id, seq, to])
     await this.#emit(tx, id, 'step.state', { step: seq, from, to, ...body })
@@ -497,10 +764,12 @@ export class Store {
 
   async #emit(tx: Transaction, id: string, kind: string, body: Record<string, unknown>) {
     await tx.query('select 1 from runs where id = $1 for update', [id])
-    const seq = (await tx.query<{ seq: number }>(
-      'insert into events (run_id, seq, kind, body) select $1, coalesce(max(seq) + 1, 0), $2, $3 from events where run_id = $1 returning seq',
-      [id, kind, JSON.stringify(body)],
-    )).rows[0]!.seq
+    const seq = (
+      await tx.query<{ seq: number }>(
+        'insert into events (run_id, seq, kind, body) select $1, coalesce(max(seq) + 1, 0), $2, $3 from events where run_id = $1 returning seq',
+        [id, kind, JSON.stringify(body)],
+      )
+    ).rows[0]!.seq
     await tx.query('insert into outbox (run_id, event_seq) values ($1, $2)', [id, seq])
   }
 }

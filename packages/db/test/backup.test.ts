@@ -18,7 +18,14 @@ beforeEach(() => {
 })
 afterEach(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
 const lap = (id: string, route = 'R01') => ({ network: 'testnet', actor: 'someone', idempotencyKey: id, route, params: {}, steps: ['out'] })
-const crossing = (runId: string, sourceTx: string) => ({ runId, seq: 0, direction: 'to-arc', sourceTx, amount: '10000000', recipient: '0xabc' })
+const crossing = (runId: string, sourceTx: string) => ({
+  runId,
+  seq: 0,
+  direction: 'to-arc',
+  sourceTx,
+  amount: '10000000',
+  recipient: '0xabc',
+})
 
 it('goes back to a backup, and remembers money that left after it, past a line that a crash cut short', async () => {
   const store = await openStore(folder)
@@ -26,7 +33,10 @@ it('goes back to a backup, and remembers money that left after it, past a line t
   await store.createRun(before, lap(before, 'R05'))
   await store.saveCrossing(crossing(before, 'left-before'))
   // Made while the database is busy.
-  const [file] = await Promise.all([store.backUp(copies, 3), ...Array.from({ length: 10 }, (_, i) => store.createRun(randomUUID(), lap(`busy-${i}`)))])
+  const [file] = await Promise.all([
+    store.backUp(copies, 3),
+    ...Array.from({ length: 10 }, (_, i) => store.createRun(randomUUID(), lap(`busy-${i}`))),
+  ])
   await store.createRun(after, lap(after, 'R05'))
   await store.saveCrossing(crossing(after, 'left-after'))
   await store.close()
