@@ -4,7 +4,7 @@ import { type Chain, address, call, i128, intent, list, symbol, u64 } from '@orb
 import type { Keypair } from '@stellar/stellar-sdk'
 import { AppFault } from './fault.ts'
 import type { Journey, Kit } from './journey.ts'
-import { type Coin, ONE, USDC, XLM, bestWay, buyExactly, newAccount, sellExactly, units } from './money.ts'
+import { type Coin, ONE, USDC, XLM, bestWay, sellExactly, takeDollar, units } from './money.ts'
 import { type Step, reasonFor } from './trip.ts'
 
 /** From github.com/soroswap/core, public/testnet.contracts.json. */
@@ -41,31 +41,30 @@ export const liquidity: Journey = {
     const { chain, manifest: m } = trip
     if (!m.connected) throw new Error('the Soroswap adapter has not been deployed')
     const { venue } = m.connected
-    const who = await newAccount(chain, USDC)
+    const { who, atoms: start } = await takeDollar(trip)
     const me = who.publicKey()
-    await trip.step('dollar', step => buyExactly(step, who, USDC, ONE))
 
     await trip.step('compare', async step => {
       const pair = (await chain.read(SOROSWAP.factory, 'get_pair', address(USDC.contract), address(XLM.contract))) as string
       const router = async (from: Coin, to: Coin, atoms: bigint) => ((await chain.read(SOROSWAP.router, 'router_get_amounts_out', i128(atoms), list([address(from.contract), address(to.contract)]))) as bigint[])[1]!
       const [theirs, ours, classic, back, pinned, code] = await Promise.all([
-        router(USDC, XLM, ONE), quote(chain, venue, USDC, ONE), bestWay(USDC, XLM, { send: ONE }), bestWay(XLM, USDC, { send: 10n * ONE }), chain.read(venue, 'pair'), chain.code(venue),
+        router(USDC, XLM, start), quote(chain, venue, USDC, start), bestWay(USDC, XLM, { send: start }), bestWay(XLM, USDC, { send: 10n * ONE }), chain.read(venue, 'pair'), chain.code(venue),
       ])
       const home = await router(XLM, USDC, 10n * ONE)
       await step.see({
-        soroswap: `1 USDC gives ${units(theirs)} XLM, and 10 XLM gives ${units(home)} USDC`,
-        stellarExchange: `1 USDC gives ${classic.way ? units(classic.way.receive) : 'nothing'} XLM, and 10 XLM gives ${back.way ? units(back.way.receive) : 'nothing'} USDC`,
+        soroswap: `${units(start)} USDC gives ${units(theirs)} XLM, and 10 XLM gives ${units(home)} USDC`,
+        stellarExchange: `${units(start)} USDC gives ${classic.way ? units(classic.way.receive) : 'nothing'} XLM, and 10 XLM gives ${back.way ? units(back.way.receive) : 'nothing'} USDC`,
         pool: pair,
       })
       step.check("our adapter uses the pool Soroswap's own factory names", pair, pinned, 'read')
       step.check('our adapter runs the code we deployed', m.code['soroswap-venue'], code, 'read')
       step.check("our adapter gives the same price as Soroswap's own router", units(theirs), units(ours), 'simulated')
       // A place nobody approved gets nothing, however good its price is.
-      const order = await orderFor(chain, m, me, 'out', ONE, m.pools.A)
+      const order = await orderFor(chain, m, me, 'out', start, m.pools.A)
       step.check('a place we never approved is refused with code', 10, await reasonFor(() => chain.read(m.guard, 'preview', order)), 'simulated')
     })
 
-    let atoms = ONE
+    let atoms = start
     for (const way of ['out', 'home'] as const) {
       const [from, to] = way === 'out' ? [USDC, XLM] : [XLM, USDC]
       const allowed = await trip.step(`ask-${way}`, step => ask(step, trip.chain, m, kit, who, way, atoms))
@@ -77,6 +76,7 @@ export const liquidity: Journey = {
         return sellExactly(step, who, from, to, atoms, classic)
       })
     }
+    trip.handOn(atoms)
     trip.limits.push(
       `Test prices are not real prices. This dollar came back as ${units(atoms)}, which says nothing about profit.`,
       'The guard compares with real prices, from two companies, but we run both feeds that carry them. That makes them a test setup, not two independent parties.',
