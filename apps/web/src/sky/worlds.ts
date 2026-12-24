@@ -1,6 +1,6 @@
 import {
-  AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, CanvasTexture, Color, type Curve, Group, Mesh, Points, PointsMaterial, RepeatWrapping, SRGBColorSpace, ShaderMaterial,
-  SphereGeometry, Sprite, SpriteMaterial, type Texture, TextureLoader, TubeGeometry, Vector2, Vector3,
+  AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, CanvasTexture, Color, type Curve, Group, Mesh, Points, PointsMaterial, ImageBitmapLoader, RepeatWrapping, SRGBColorSpace, ShaderMaterial,
+  SphereGeometry, Sprite, SpriteMaterial, Texture, TubeGeometry, Vector2, Vector3,
 } from 'three'
 import { EARTH, MOON, MOON_AT } from './road.ts'
 
@@ -17,9 +17,12 @@ void main() {
 /** 1 in the light theme, where the whole Earth is lit. 0 in the dark one, with a real day and night. */
 export const day = { value: 0 }
 
-const loader = new TextureLoader()
+// Unpacks the pictures away from the page's own thread, so that the page stays quick while they load.
+const loader = new ImageBitmapLoader().setOptions({ imageOrientation: 'flipY', premultiplyAlpha: 'none' })
 async function picture(name: string, colour: boolean): Promise<Texture> {
-  const t = await loader.loadAsync(`/sky/${name}.jpg`)
+  const t = new Texture(await loader.loadAsync(`/sky/${name}.jpg`))
+  t.flipY = false
+  t.needsUpdate = true
   if (colour) t.colorSpace = SRGBColorSpace
   t.anisotropy = 8
   t.wrapS = RepeatWrapping
