@@ -3,7 +3,7 @@ import { useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { halley, plainly, sentence, useLoad, useNow } from '../lib/api.ts'
 import { howLong } from '../lib/format.ts'
-import { Trouble, Waiting } from '../parts/States.tsx'
+import { NotHere, Trouble, Waiting } from '../parts/States.tsx'
 import { Timeline } from '../parts/Timeline.tsx'
 import { useSky } from '../sky/Sky.tsx'
 
@@ -83,11 +83,12 @@ async function find(id: string): Promise<Experiment> {
 const ARMS: [Arm, string][] = [['control', 'The healthy copy'], ['careless', 'No protection'], ['halley', 'With Halley']]
 function One({ id }: { id: string }) {
   const [finished, setFinished] = useState(false)
-  const { data: e, error, again } = useLoad(async () => {
+  const load = useLoad(async () => {
     const found = await find(id)
     setFinished(ended(found))
     return found
   }, finished ? null : 1_500, id)
+  const { data: e, error } = load
   const scenarios = useLoad(halley.scenarios)
   const info = scenarios.data?.find(s => s.id === e?.scenario)
   const now = useNow(!finished)
@@ -100,7 +101,7 @@ function One({ id }: { id: string }) {
     <main className="page">
       <section className="lead">
         <div ref={lead}>
-          {error && !e ? <><h1>We cannot find it.</h1><Trouble again={again}>{error}</Trouble></> : !e ? <><h1>One moment.</h1><Waiting>Looking for this experiment</Waiting></> : ended(e) ? <Outcome e={e} info={info} /> : (
+          {error && !e ? <NotHere of={load} what="experiment"><Link className="b" to="/break">Break something</Link></NotHere> : !e ? <><h1>One moment.</h1><Waiting>Looking for this experiment</Waiting></> : ended(e) ? <Outcome e={e} info={info} /> : (
             <div aria-live="polite">
               <h1 className="longer">{broken ? <span className="alarm">It is broken now.</span> : info?.title ?? 'Breaking it.'}</h1>
               <p className="fact">{newest ? `${newest.text}.` : 'Waiting for its turn.'}</p>
