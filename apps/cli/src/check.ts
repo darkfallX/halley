@@ -1,0 +1,137 @@
+/**
+ * Everything we claim, checked by one command, from a fresh copy. Each line of the table names what must be true and
+ * shows whether the checks behind it passed just now. Needs no server, key or account.
+ * Run: pnpm check [--out docs/checks.md] [--quick]     (--quick leaves out what needs the internet)
+ */
+import { spawn } from 'node:child_process'
+import { readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { parseArgs } from 'node:util'
+
+const { values } = parseArgs({ options: { out: { type: 'string' }, quick: { type: 'boolean' } } })
+type Result = 'passed' | 'FAILED' | 'not run'
+type Stage = { name: string; result: Result; detail: string; seconds: number }
+const stages: Stage[] = []
+
+/** `null` means that the program is not on this computer. */
+const run = (command: string, args: string[]) => new Promise<{ code: number | null; out: string }>(done => {
+  // Windows starts pnpm through a script, which needs a shell. Nothing in these commands comes from outside.
+  const child = spawn([command, ...args].join(' '), { shell: true, env: { ...process.env, NO_COLOR: '1', FORCE_COLOR: '0' } })
+  let out = ''
+  child.stdout.on('data', chunk => (out += chunk))
+  child.stderr.on('data', chunk => (out += chunk))
+  child.on('close', code => done({ code, out }))
+})
+async function stage(name: string, work: () => Promise<{ result: Result; detail: string }>) {
+  const began = Date.now()
+  process.stdout.write(`${name} ... `)
+  const { result, detail } = await work().catch((error: Error) => ({ result: 'FAILED' as const, detail: error.message }))
+  stages.push({ name, result, detail, seconds: Math.round((Date.now() - began) / 1_000) })
+  console.log(`${result}. ${detail}`)
+}
+
+const tests = new Map<string, boolean>()
+await stage('Types', async () => {
+  const { code, out } = await run('pnpm', ['-s', 'typecheck'])
+  return { result: code ? 'FAILED' : 'passed', detail: code ? out.slice(0, 500) : 'No errors in strict mode' }
+})
+await stage('Tests', async () => {
+  const file = `node_modules/.halley-tests-${process.pid}.json`
+  const { code } = await run('pnpm', ['exec', 'vitest', 'run', '--reporter=json', `--outputFile=${file}`])
+  const { testResults } = JSON.parse(await readFile(file, 'utf8')) as { testResults: { name: string; assertionResults: { fullName: string; status: string }[] }[] }
+  await rm(file)
+  for (const t of testResults) for (const a of t.assertionResults) tests.set(`${t.name.replaceAll('\\', '/')} ${a.fullName}`, a.status === 'passed')
+  const good = [...tests.values()].filter(Boolean).length
+  return { result: code ? 'FAILED' : 'passed', detail: `${good} of ${tests.size}` }
+})
+await stage('Contract tests', async () => {
+  if ((await run('cargo', ['--version'])).code) return { result: 'not run', detail: 'Needs Rust, which is not on this computer' }
+  const { code, out } = await run('cargo', ['test', '--workspace'])
+  let good = 0
+  for (const [, name, how] of out.matchAll(/^test (\S+) \.\.\. (ok|FAILED)$/gm)) {
+    tests.set(`contracts ${name}`, how === 'ok')
+    if (how === 'ok') good++
+  }
+  return { result: code ? 'FAILED' : 'passed', detail: code ? out.slice(-500) : `${good} passed` }
+})
+await stage('Keys and passwords in the history', async () => {
+  const { code, out } = await run('pnpm', ['-s', 'check:secrets'])
+  return { result: code ? 'FAILED' : 'passed', detail: out.trim().split('\n').at(-1)! }
+})
+await stage('Known flaws in the libraries', async () => {
+  if (values.quick) return { result: 'not run', detail: 'Left out by --quick' }
+  const { code, out } = await run('pnpm', ['audit'])
+  return { result: code ? 'FAILED' : 'passed', detail: out.trim().split('\n').at(-1)! }
+})
+await stage('Every receipt in this copy, against public records', async () => {
+  if (values.quick) return { result: 'not run', detail: 'Left out by --quick' }
+  const inside = async (place: string) => (await readdir(`evidence/${place}`, { withFileTypes: true })).filter(e => e.isDirectory()).map(e => `evidence/${place ? `${place}/` : ''}${e.name}`)
+  const laps = (await inside('')).filter(f => /[0-9a-f-]{36}$/.test(f)).map(f => ['verify', f])
+  const others = (await Promise.all([['experiments', 'experiment verify'], ['plans', 'experiment verify'], ['journeys', 'journey verify'], ['orbits', 'full verify']].map(async ([place, how]) => (await inside(place!)).map(f => [how!, f])))).flat()
+  const waiting = [...laps, ...others]
+  const [all, bad] = [waiting.length, [] as string[]]
+  // Two at a time, so that the public servers are asked politely.
+  await Promise.all([0, 1].map(async () => {
+    for (let next = waiting.shift(); next; next = waiting.shift()) if ((await run('pnpm', ['-s', 'orbit', ...next[0]!.split(' '), '--bundle', next[1]!])).code) bad.push(next[1]!)
+  }))
+  return { result: bad.length ? 'FAILED' : 'passed', detail: bad.length ? `did not check out: ${bad.join(', ')}` : `${all} of ${all} check out` }
+})
+
+/** What must be true, and the tests that show it. Each piece of text must match at least one test, or the line fails. */
+const CLAIMS: [string, string[]][] = [
+  ['A new copy makes its own test pools, can be stopped half way, and starts from an empty database', ['makes everything once', 'goes on from where it stopped', 'still making its own test pools', 'does not invent numbers']],
+  ['If Stellar wipes its test network, a copy notices, keeps the old records and starts again', ['puts our code back after Stellar', 'knows a wiped network']],
+  ['Amounts are exact to the last digit, and rounding is always against us', ['matches every value in the fixed test case', 'refuses anything that is not an exact amount', 'survives being written down', 'rounds a loss against us', 'matches_every_value']],
+  ['No trade can take value out of a pool, whatever the numbers', ['never worth less after a trade', 'there and back never makes money', 'cutting a trade in two', 'a_pool_never_gives_away_value']],
+  ['The largest safe amount is the real edge: it passes, and one unit more does not', ['finds the exact edge', 'the limit we report is the real one', 'never calls a sampled answer exact']],
+  ['A trip takes every stop in order, and never repeats a trade in the same direction', ['never repeats a trade in the same direction', 'names the place where the money would be lost', 'stops a trip whose small losses add up']],
+  ['A dollar goes out, comes home, and the trade that is too large is refused', ['is refused the trade that is too large', 'a_dollar_loses_exactly', 'ten_thousand_fails_on_the_shallow_pool']],
+  ['After a crash nothing is paid twice, and nothing is forgotten', ['never opens a second transaction', 'remembers an unfinished transaction', 'waits to hear about an old payment', 'does not pay again when the late one had landed', 'blocks a worker whose lease']],
+  ['The guard refuses a bad price, an old price, changed terms, changed code and a used order', ['prices_must_be_fresh_and_agree', 'every_changed_term_is_refused', 'a_venue_whose_code_changed', 'an_intent_works_once', 'the_budget_covers_a_window', 'nothing_moves_without_the_right_signature']],
+  ['If an exchange promises a fair price and pays less, the whole trade is undone', ['quotes_fairly_but_pays_less_is_rolled_back']],
+  ['The February and August incidents play back from the original ledgers, always the same, and without knowing the future', ['a fact from the future changes nothing', 'always gives the same answer', 'a changed record is refused', 'our two rules would have refused', 'nothing warned before the first loss']],
+  ['The Failure Lab breaks only what it made, and never passes by accident', ['breaks only what it made itself', 'never says "as expected" unless', 'covers all 12 faults', 'nothing_with_a_fault_switch_can_exist_off']],
+  ['When we lose sight of the real network, we say so, and never call it healthy or broken', ['switches to a backup', 'the answer is unknown, not bad', "apart from our own lost connection", 'stops vouching for it once it is old', 'never settles a price from one source']],
+  ['Nothing here can send to the real network, or sign for it', ['refuses to send even a perfectly good', 'has no way to sign', 'asks only read-only questions', 'cannot be reached from the code that watches the real network']],
+  ['Our Soroswap adapter pays what Soroswap says, and never keeps coins', ['quotes_exactly_what_soroswaps_own_router', 'never_holds_the_coins', 'refuses_a_bad_price_a_short_payment']],
+  ['A dollar that left for another network is delivered once, and never sent again', ['finishes a crossing by delivering it once', 'leaves a crossing alone', 'forgets a crossing that never left', 'keeps the digit that cannot cross', 'never writes off a payment']],
+  ['A program that pays is charged once, however often it asks', ['charges once, however often', 'finds a payment whose answer was lost', 'never lets one payment buy two', 'paying_twice_for_one_order']],
+  ['An agent can spend within its limits and no further, and can be dismissed', ['an_agent_can_pay_within_its_limits', 'an_agent_can_do_nothing_but', 'removing_the_rule_ends', 'cannot_borrow_the_owners_powers']],
+  ['Private amounts and keys cannot be written down, not even in an error', ['cannot write a secret down', 'lets the named auditor read', 'refuses to export secrets']],
+  ['Another contract can refuse to trade while the dollar has not come home, and one reporter alone cannot mislead it', ['the_treasury_only_trades_while', 'one_reporter_is_never_enough', 'old_future_and_overlong_reports', 'the_owner_can_always_leave']],
+  ['A receipt that was changed, or signed by somebody else, is found out', ['names exactly what is wrong', 'signed by someone else', 'catches every kind of lie', 'catches a swapped, missing or changed leg', 'finds any change to it']],
+  ['The live page goes on after a lost connection, without gaps or repeats', ['continues after a reconnect', 'an expired session stops working']],
+  ['Strangers cannot use up the server, act for others, or reach our files', ['turns down bodies that are too large', 'as text, never as a command', "lets no visitor act on what belongs to another", 'believes a claimed address only', 'limits sessions per visitor', 'where our keys are']],
+  ['Alerts are signed, never go to a private address, and stop when nobody listens', ['knows a private address', 'never follows a redirect', 'signs so that nothing can be changed', 'stops after three of those']],
+  ['The database is copied while it runs, and can be put back without forgetting money on its way', ['goes back to a backup', 'reads past a line that a crash cut short', 'refuses a database that another program']],
+  ['From your own amount to an approved trade: only what you approved, and only once', ['approves nothing else', 'approves only what was offered', 'trades only what was approved', 'gives up waiting without trading']],
+  ['A Full Orbit is one dollar all the way, and says where it stopped', ['follows one dollar to the end', 'says exactly where the dollar stopped', 'never blames an app for our own fault', 'without starting any leg twice']],
+]
+const names = [...tests]
+const contracts = stages.find(s => s.name === 'Contract tests')!.result
+const rows = CLAIMS.map(([claim, parts]) => {
+  const looked = parts.map(part => names.filter(([name]) => name.includes(part)))
+  const missing = parts.filter((part, i) => !looked[i]!.length)
+  // Contract tests are named like_this. Without Rust they are left out, and the line says so.
+  const lacking = contracts === 'not run' ? missing.filter(m => /^\w+$/.test(m) && m.includes('_')) : []
+  const broken = looked.flat().filter(([, ok]) => !ok).map(([name]) => name)
+  const gone = missing.filter(m => !lacking.includes(m))
+  const count = new Set(looked.flat().map(([name]) => name)).size
+  const result = broken.length || gone.length ? `**FAILED**: ${[...broken, ...gone.map(g => `there is no test for "${g}"`)].join('; ')}` : `passed, ${count} test${count === 1 ? '' : 's'}${lacking.length ? `. ${lacking.length} contract test(s) not run` : ''}`
+  return { claim, result, ok: !broken.length && !gone.length }
+})
+const { out: commit } = await run('git', ['rev-parse', '--short', 'HEAD'])
+const text = `# What was checked
+
+Made by \`pnpm check\` on ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC, at commit \`${commit.trim()}\`. Run it yourself: it needs no server, key or account.
+
+| Check | Result | |
+|---|---|---|
+${stages.map(s => `| ${s.name} | ${s.result === 'FAILED' ? '**FAILED**' : s.result} | ${s.detail.replaceAll('|', '/').replaceAll('\n', ' ')} |`).join('\n')}
+
+| What must be true | Result |
+|---|---|
+${rows.map(r => `| ${r.claim} | ${r.result.replaceAll('|', '/')} |`).join('\n')}
+`
+console.log(`\n${text}`)
+if (values.out) await writeFile(values.out, text)
+process.exitCode = rows.every(r => r.ok) && stages.every(s => s.result !== 'FAILED') ? 0 : 1
