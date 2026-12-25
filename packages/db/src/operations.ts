@@ -40,7 +40,7 @@ export type OperationsReport = {
 const LAP = 'public-lap'
 const OUR_WORKER = 'our worker stopped during this lap'
 
-function times(values: number[]): Times {
+export function times(values: number[]): Times {
   if (!values.length) return null
   const sorted = values.toSorted((a, b) => a - b)
   const at = (share: number) => sorted[Math.max(0, Math.ceil(share * sorted.length) - 1)]!

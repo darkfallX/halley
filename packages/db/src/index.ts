@@ -14,7 +14,7 @@ export { Conflict, LimitReached } from './common.ts'
 export { type AlertRow, type Delivery, type DeliveryRow, shown as shownAlert } from './alerts.ts'
 export type { PlanRow } from './plans.ts'
 export { backups, restore } from './backup.ts'
-export type { OperationsReport, Times } from './operations.ts'
+export { type OperationsReport, type Times, times } from './operations.ts'
 
 export type RunRequest = {
   network: string
@@ -230,13 +230,23 @@ export class Store {
     ).rows[0]!.n
   }
 
-  async runsToday(routes: string[]) {
+  /** `notBy` leaves out what one actor started, such as our own scheduled runs. */
+  async runsToday(routes: string[], notBy = '') {
     return (
       await this.db.query<{ n: number }>(
-        `select count(*)::int n from runs where created_at > now() - interval '1 day' and parent_id is null and route = any($1)`,
-        [routes],
+        `select count(*)::int n from runs where created_at > now() - interval '1 day' and parent_id is null and route = any($1) and actor <> $2`,
+        [routes, notBy],
       )
     ).rows[0]!.n
+  }
+  /** Everything that one actor started since then, oldest first. */
+  async runsSince(actor: string, from: Date) {
+    return (
+      await this.db.query<RunRow>(`select ${RUN_COLUMNS} from runs where actor = $1 and created_at >= $2 order by created_at`, [
+        actor,
+        from,
+      ])
+    ).rows
   }
 
   saveResult(id: string, report: object, bundle: Record<string, string>) {
