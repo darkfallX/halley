@@ -1,4 +1,5 @@
 import { EventEmitter } from 'node:events'
+import { statfs } from 'node:fs/promises'
 import { PGlite, type Transaction } from '@electric-sql/pglite'
 import { RUN_NEXT, canMoveRun, canMoveStep, digest, sha256, type RunState, type StepState } from '@orbit/domain'
 import { Alerts } from './alerts.ts'
@@ -8,6 +9,7 @@ import { claim } from './lock.ts'
 import { operations } from './operations.ts'
 import { Plans } from './plans.ts'
 import { MIGRATIONS } from './schema.ts'
+import { SMALL_LOG, tidy } from './tidy.ts'
 
 export { Conflict, LimitReached } from './common.ts'
 export { type AlertRow, type Delivery, type DeliveryRow, shown as shownAlert } from './alerts.ts'
@@ -83,7 +85,7 @@ export type AttemptInput = { network: string; hash: string; source: string; gene
 /** PostgreSQL running inside this process. Pass a folder to keep the data. */
 export async function openStore(folder?: string) {
   const letGo = folder ? claim(folder) : () => {}
-  const db = folder ? new PGlite(folder) : new PGlite()
+  const db = new PGlite({ ...(folder && { dataDir: folder }), startParams: [...PGlite.defaultStartParams, ...SMALL_LOG] })
   await db.exec('create table if not exists migrations (n int primary key)')
   for (const [n, sql] of MIGRATIONS.entries()) {
     await db.transaction(async tx => {
@@ -488,6 +490,16 @@ export class Store {
   backUp(into: string, keep: number) {
     return backUp(this.db, into, keep)
   }
+  /** Keeps the disk from filling up. Meant for every hour. */
+  tidy(now?: Date) {
+    return tidy(this.db, now)
+  }
+  /** Bytes left on the disk that holds the database, and how many there are. Null if it is only in memory. */
+  async disk() {
+    if (!this.#folder) return null
+    const { bavail, blocks, bsize } = await statfs(this.#folder)
+    return { free: bavail * bsize, size: blocks * bsize }
+  }
 
   /** How everything has been running since then. */
   operations(from: Date, everyMinutes: number | null, to?: Date) {
@@ -663,7 +675,10 @@ export class Store {
         'select count(*)::int n, min(observed_at) since from observations where network = $1',
         [network],
       ),
-      this.db.query<{ n: number }>('select count(*)::int n from chain_events where network = $1', [network]),
+      this.db.query<{ n: number }>(
+        'select ((select count(*) from chain_events where network = $1) + coalesce((select let_go from event_progress where network = $1), 0))::int n',
+        [network],
+      ),
       this.db.query<{ from: number; to: number }>(
         'select from_ledger "from", to_ledger "to" from event_gaps where network = $1 order by 1',
         [network],

@@ -253,4 +253,8 @@ export const MIGRATIONS = [
     since timestamptz not null default now()
   );
   `,
+  `
+  -- Old events are let go, so that a small disk never fills up. How many there were is kept.
+  alter table event_progress add column let_go bigint not null default 0;
+  `,
 ]
