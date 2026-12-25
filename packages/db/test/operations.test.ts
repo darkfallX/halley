@@ -30,7 +30,7 @@ it('counts every lap that was ever due, also the ones that never left', async ()
   const s = await openStore()
   const laps = async (now: string) => {
     const r = await s.record('public-lap', 5, day(now).getTime())
-    return r && [r.since, r.due, r.home]
+    return r && [r.since, r.due, r.home, r.neverLeft]
   }
   expect(await laps('08:00:00')).toBeNull()
   const add = (id: string, time: string, state: string, actor = 'public-lap') =>
@@ -46,9 +46,9 @@ it('counts every lap that was ever due, also the ones that never left', async ()
   await add('f', '08:25:00', 'COMPLETED') // too early to count
   await add('g', '08:15:00', 'COMPLETED', 'a visitor')
   const since = day('08:01:00').toISOString()
-  expect(await laps('08:27:00')).toEqual([since, 5, 3])
-  expect(await laps('08:31:00')).toEqual([since, 6, 4])
-  expect(await laps('08:04:00')).toEqual([since, 0, 0])
+  expect(await laps('08:27:00')).toEqual([since, 5, 3, 1])
+  expect(await laps('08:31:00')).toEqual([since, 6, 4, 1])
+  expect(await laps('08:04:00')).toEqual([since, 0, 0, 0])
   await s.close()
 }, 60_000)
 

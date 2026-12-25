@@ -33,10 +33,12 @@ it('writes times plainly', () => {
 })
 it('says "every time" only when it was every time', () => {
   const since = '2026-12-25T01:55:00Z'
-  expect(tally({ since, due: 1_204, home: 1_204 })).toBe('Due home 1,204 times since 25 December. Came home every time.')
-  expect(tally({ since, due: 1_204, home: 1_203 })).toBe('Due home 1,204 times since 25 December. Came home 1,203 times.')
-  expect(tally({ since, due: 1, home: 1 })).toBe('Due home once since 25 December. Came home once.')
-  expect(tally({ since, due: 1, home: 0 })).toBe('Due home once since 25 December. Came home 0 times.')
+  const said = (due: number, home: number, neverLeft = 0) => tally({ since, due, home, neverLeft })
+  expect(said(1_204, 1_204)).toBe('Due home 1,204 times since 25 December. Came home every time.')
+  expect(said(1_204, 1_203)).toBe('Due home 1,204 times since 25 December. Came home 1,203 times.')
+  expect(said(9, 5, 3)).toBe('Due home 9 times since 25 December. Came home 5 times. Never left 3 times.')
+  expect(said(1, 1)).toBe('Due home once since 25 December. Came home once.')
+  expect(said(1, 0, 1)).toBe('Due home once since 25 December. Came home 0 times. Never left once.')
 })
 
 const events = readFileSync('evidence/13b2e1f8-0bf0-424b-b950-aa9ca491421c/events.ndjson', 'utf8')

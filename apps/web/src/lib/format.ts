@@ -1,3 +1,5 @@
+import type { Status } from '@orbit/sdk'
+
 /** Whole base units with 7 decimals, as people write them: "9905639" is 0.9905639. */
 export function coins(atoms: string | bigint, most = 7): string {
   const n = BigInt(atoms)
@@ -20,10 +22,11 @@ export function ago(at: string, now = Date.now()) {
   return s < 5 ? 'just now' : `${howLong(s < 60 ? s : s - (s % 60))} ago`
 }
 const times = (n: number) => (n === 1 ? 'once' : `${n.toLocaleString('en-US')} times`)
-/** Every public lap there ever was, in two sentences. The ones that never left or never got home are among those that were due. */
-export function tally({ since, due, home }: { since: string; due: number; home: number }): string {
+/** Every public lap there ever was. It never left while Halley was off or on hold, and that is said too. */
+export function tally({ since, due, home, neverLeft }: NonNullable<Status['record']>): string {
   const day = new Date(since).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' })
-  return `Due home ${times(due)} since ${day}. Came home ${home === due && due > 1 ? 'every time' : times(home)}.`
+  const came = home === due && due > 1 ? 'every time' : times(home)
+  return `Due home ${times(due)} since ${day}. Came home ${came}.${neverLeft ? ` Never left ${times(neverLeft)}.` : ''}`
 }
 /** "Pool B, ten times deeper" is Pool B in a sentence. */
 export const brief = (place: string) => place.split(',')[0]!

@@ -249,17 +249,20 @@ export class Store {
     return (await this.db.query<Packed<RunRow>>(found, [actor, from])).rows.map(opened<RunRow>)
   }
 
-  /** Since the first run of one actor: how many were due, one in each slot, and how many of those got home. None is ever left out. */
+  /** Since the first run of one actor: how many were due, one in each slot, how many got home, and how many never left. */
   async record(actor: string, everyMinutes: number, now = Date.now()) {
     const slotOf = (at: number) => Math.floor(at / (everyMinutes * 60_000))
-    const { since, home } = (
-      await this.db.query<{ since: Date | null; home: number }>(
-        `select min(created_at) since, count(distinct slot) filter (where state = 'COMPLETED' and slot < $3)::int home
+    const { since, home, started } = (
+      await this.db.query<{ since: Date | null; home: number; started: number }>(
+        `select min(created_at) since, count(distinct slot) filter (where state = 'COMPLETED' and slot < $3)::int home,
+           count(distinct slot) filter (where slot < $3)::int started
          from (select created_at, state, floor(extract(epoch from created_at) / $2) slot from runs where actor = $1) all_of_them`,
         [actor, everyMinutes * 60, slotOf(now)],
       )
     ).rows[0]!
-    return since && { since: since.toISOString(), due: slotOf(now) - slotOf(since.getTime()), home }
+    if (!since) return null
+    const due = slotOf(now) - slotOf(since.getTime())
+    return { since: since.toISOString(), due, home, neverLeft: due - started }
   }
 
   saveResult(id: string, report: object, bundle: Record<string, string>) {

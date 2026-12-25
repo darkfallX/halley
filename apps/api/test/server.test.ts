@@ -258,7 +258,7 @@ it('shows how every public lap so far has ended', async () => {
   await publicLap('first', 'slot-1')
   await finish('first', 'COMPLETED', { stoppedAt: null })
   await store.db.exec(`update runs set created_at = now() - interval '20 minutes'`)
-  expect((await app.inject('/v1/status')).json().record).toMatchObject({ due: 4, home: 1 })
+  expect((await app.inject('/v1/status')).json().record).toMatchObject({ due: 4, home: 1, neverLeft: 3 })
 })
 
 it('tells home, travelling, stopped and unknown apart', async () => {
