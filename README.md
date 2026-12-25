@@ -2,6 +2,8 @@
 
 **One dollar, in permanent orbit around Stellar. If it stops, you know exactly where.**
 
+**[See it flying now](https://orbitapi-production-374bf4ee.up.railway.app)**. No wallet and no account.
+
 Halley sends a dollar through exchanges on Stellar and expects it back. Every lap leaves receipts anyone can check. A guard contract refuses unsafe trades, and other contracts can refuse to trade when the dollar did not come home.
 
 ![The dollar's path around the Earth, with its last lap home](docs/pictures/home.png)
@@ -14,23 +16,23 @@ A price tells you what a dollar should be worth. Only a round trip tells you whe
 ![Two traders meet the same broken pool. The one with Halley keeps its money](docs/pictures/break.png)
 
 ## Status: test money only
-| Works today | Not built yet |
-|---|---|
-| A dollar goes round and comes home, usually in 20 to 55 seconds | A public link. For now you run it on your own computer |
-| A website where you follow the dollar, send your own, break a pool and check every receipt. No wallet and no account | |
-| Laps run by themselves on a schedule | |
-| When we broke a pool in secret, Halley named the right one 13 seconds later | |
-| A Full Orbit: one test dollar through four real apps in turn, with eight more trials beside it, in about five minutes and under one receipt | |
-| Bring your own amount: see what each place offers, watch the guard refuse the bad ones, approve one, and get a receipt | |
-| Signed alerts to your own web address when something stops, and when it is over | |
-| Eight trips through real apps, with test money: Soroswap, Blend, Circle's bridge to Arc and back, x402, MPP, OpenZeppelin's private token and smart accounts, and Stellar's own exchange | |
-| Another contract reads the result, and refused to trade while the dollar was stuck | |
-| Receipts checked against Stellar's own records | |
-| Watches the real Stellar network and works out what would happen to a real dollar, sending nothing | |
-| Finds how much can safely go each way, and which stop is the limit | |
-| Replays the February and August 2026 incidents from the original ledgers, second by second | |
-| A Failure Lab: 12 things broken on purpose, with and without Halley | |
-| A lap for one real dollar, [switched off](docs/real-money.md). You can rehearse it at real prices, and the same code flies with test money | Sending real money. This version cannot |
+**Works today**
+- A dollar goes round and comes home, usually within a minute. On our [public copy](https://orbitapi-production-374bf4ee.up.railway.app), one leaves by itself every 5 minutes
+- Once an hour, one goes the long way by itself, a Full Orbit: through four real apps in turn, over to another network and back, with eight more trials beside it. About five minutes, under one receipt
+- A website where you follow the dollar, send your own, break a pool and check every receipt
+- When we broke a pool in secret, Halley named the right one 13 seconds later
+- Bring your own amount: see what each place offers, watch the guard refuse the bad ones, approve one, and get a receipt
+- Signed alerts to your own web address when something stops, and when it is over
+- Eight trips through real apps, with test money: Soroswap, Blend, Circle's bridge to Arc and back, x402, MPP, OpenZeppelin's private token and smart accounts, and Stellar's own exchange
+- Another contract reads the result, and refused to trade while the dollar was stuck
+- Receipts checked against Stellar's own records
+- Watches the real Stellar network and works out what would happen to a real dollar, sending nothing
+- Finds how much can safely go each way, and which stop is the limit
+- Replays the February and August 2026 incidents from the original ledgers, second by second
+- A Failure Lab: 12 things broken on purpose, with and without Halley
+- A lap for one real dollar, [switched off](docs/real-money.md). You can rehearse it at real prices, and the same code flies with test money
+
+**Not built:** sending real money. This version cannot.
 
 **What is simulated:** in the laps and the Failure Lab, the dollar (ODUSD), the euro (ODEUR), the exchanges, price feeds, vault, bridge and shop are ours. The trips use the real apps' own test-network contracts and Circle's test USDC. In those, the buyer and the shop are both us, and the passkeys are made in software. For your own amount, real offers are copied onto our test pools. Nothing here has real value.
 
@@ -47,6 +49,15 @@ A price tells you what a dollar should be worth. Only a round trip tells you whe
 | R09 | Who may hold a restricted asset, and who can get out | Stellar's asset controls. Ondo, Etherfuse and Franklin Templeton funds, read-only |
 
 ## See it for yourself
+**[Open the public copy](https://orbitapi-production-374bf4ee.up.railway.app)**, and there is nothing to install. You can:
+
+- **Follow** the dollar, send your own, or send one through real apps
+- ask **how much** can safely go, up to 1,000,000, on our test pools or the real network
+- **break** one of twelve things, and watch what happens with and without Halley
+- replay two real **incidents**, second by second
+- open any **receipt**. Your own browser checks it, and you can try to cheat
+
+### Or start your own copy
 Needs Node 22.18 or newer and pnpm 10. No Rust, no wallet and no key.
 
 ```sh
@@ -56,13 +67,7 @@ pnpm demo        # checks this computer, starts Halley and opens http://127.0.0.
 
 `pnpm start` does the same without the check and the browser. No settings are needed. [`.env.example`](.env.example) lists the few there are, and none is a secret.
 
-The first start takes a minute or two longer. Our keys are not in the code, so your copy makes its own test accounts and pools with free test money, from the contract code that is already on the network. You can look round meanwhile, and the page shows how far it is. After that a public lap runs every 5 minutes, and you can:
-
-- **Follow** the dollar, send your own, or send one through real apps
-- ask **how much** can safely go, up to 1,000,000, on our test pools or the real network
-- **break** one of twelve things, and watch what happens with and without Halley
-- replay two real **incidents**, second by second
-- open any **receipt**. Your own browser checks it, and you can try to cheat
+The first start takes a minute or two longer. Our keys are not in the code, so your copy makes its own test accounts and pools with free test money, from the contract code that is already on the network. You can look round meanwhile, and the page shows how far it is. After that it flies by itself, just like the public copy: a lap every 5 minutes, and a Full Orbit every hour.
 
 ## Check everything we claim
 One command runs every test, looks for leaked keys and known flaws, and looks up every receipt in this repository on Stellar. It needs no server and no key. The contract tests also need Rust, and it says so when they are left out.
@@ -92,10 +97,15 @@ The last command checks our first lap against Stellar's public records. You can 
 
 Without internet, `pnpm demo:offline` shows the fixed test case, the February incident, our contracts and every saved receipt, and says what each one is. It blocks its own internet to prove it.
 
-With `pnpm demo` running, do what the website does from a second terminal:
+Do what the website does, from a terminal. This asks the public copy. With `pnpm demo` running, leave out `--server` and it asks yours:
 
 ```sh
-pnpm orbit run      # one lap, watched live
+pnpm orbit run --server https://orbitapi-production-374bf4ee.up.railway.app     # one lap of your own, watched live
+```
+
+The same goes for the rest:
+
+```sh
 pnpm orbit experiment --scenario poor-execution     # break something on purpose
 pnpm orbit journey --route R03     # one trip through a real app
 pnpm orbit full     # the Full Orbit
@@ -108,7 +118,7 @@ Build on it: [`examples/payout`](examples/payout/ask.ts) is a small payout progr
 node examples/payout/pay.ts --amount 1000000     # looks at the real network, and sends nothing
 ```
 
-The API describes itself at `/v1/openapi.json`.
+The API [describes itself](https://orbitapi-production-374bf4ee.up.railway.app/v1/openapi.json), at `/v1/openapi.json`.
 
 To change the contracts you need Rust 1.99.1 and Stellar CLI 30 or newer. Then `pnpm contracts:build` and `pnpm testnet:deploy`. `pnpm testnet:verify` shows that the contracts on Stellar are the ones in this repository.
 
