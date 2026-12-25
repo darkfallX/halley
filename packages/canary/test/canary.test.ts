@@ -1,9 +1,9 @@
-import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { readdir, readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Account, Asset, Keypair, Memo, Operation, TransactionBuilder } from '@stellar/stellar-sdk'
-import { beforeEach, expect, it } from 'vitest'
+import { afterAll, beforeEach, expect, it } from 'vitest'
 import {
   evidenceDigest,
   Books,
@@ -92,8 +92,17 @@ let net: {
   onSend: () => void
   lie: Partial<Holdings>
 }
+const shelf = mkdtempSync(join(tmpdir(), 'halley-canary-'))
+afterAll(() => rmSync(shelf, { recursive: true, force: true }))
+let shelved = 0
+/** Every test gets books of its own, in one folder that is gone when all of them have run. */
+function emptyBooks() {
+  const folder = join(shelf, String(++shelved))
+  mkdirSync(folder)
+  return new Books(join(folder, 'books.jsonl'))
+}
 beforeEach(() => {
-  books = new Books(join(mkdtempSync(join(tmpdir(), 'halley-canary-')), 'books.jsonl'))
+  books = emptyBooks()
   now = START
   net = {
     usdc: 5n * DOLLAR,
@@ -684,7 +693,7 @@ it('notices when the books were deleted, or when somebody else used the key', as
   const campaign = rules()
   await fly(flight(campaign))
   net.sent = []
-  const blank = new Books(join(mkdtempSync(join(tmpdir(), 'halley-canary-')), 'books.jsonl'))
+  const blank = emptyBooks()
   // Every memory of the first lap is gone, but the account on Stellar still counts it.
   expect(await fly({ ...flight(campaign), books: blank }).catch((e: Denied) => e.reasons.map(r => r.rule))).toEqual(['books'])
   // Rules approved on top of the old books do not work with blank ones either.
@@ -701,7 +710,7 @@ it('notices when the books were deleted, or when somebody else used the key', as
 
 it('a crash at any moment never pays twice and never loses track', async () => {
   for (const when of ['before sending', 'after sending'] as const) {
-    books = new Books(join(mkdtempSync(join(tmpdir(), 'halley-canary-')), 'books.jsonl'))
+    books = emptyBooks()
     net.sequence = 100n
     const f = flight()
     let crashed = false
@@ -766,7 +775,7 @@ it('stops when the record of a lap is strange in any way', async () => {
     [{}, { spendableXlm: String(20n * DOLLAR - 101n) }, "the account's XLM changed by -101, and the lap explains -100"],
   ]
   for (const [found, after, why] of strange) {
-    books = new Books(join(mkdtempSync(join(tmpdir(), 'halley-canary-')), 'books.jsonl'))
+    books = emptyBooks()
     Object.assign(net, { usdc: 5n * DOLLAR, xlm: 20n * DOLLAR, sequence: 100n, landed: new Map() })
     const f = flight()
     const odd: Rail = {
