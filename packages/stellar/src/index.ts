@@ -40,14 +40,24 @@ const RESEND_MS = 8_000
 /** How long the network may take to pick up what we signed. After that it can never count, and a new one is safe. */
 const GOOD_FOR_SECONDS = 60
 
+/** One coin going from one owner to another. */
+export type Move = { coin: string; from: string; to: string; amount: bigint }
+/** What one contract answered another during a call. */
+export type Answer = { by: string; method: string; value: unknown }
+/** What happened inside a call, in order. When the call fails, Stellar undoes all of it, and still remembers it for about a week. */
+export type Trip = { moves: Move[]; answers: Answer[] }
+
 export class Refused extends Error {
   readonly code: number | undefined
   /** The contract that said no. Contracts use the same numbers for different things, so a code means nothing without it. */
   readonly by: string | undefined
-  constructor(message: string, code?: number, by?: string) {
+  /** How far it had come by then. */
+  readonly trip: Trip
+  constructor(message: string, code?: number, by?: string, trip: Trip = { moves: [], answers: [] }) {
     super(message)
     this.code = code
     this.by = by
+    this.trip = trip
   }
 }
 
@@ -262,6 +272,13 @@ export class Chain {
     return whoRefused(found.diagnosticEventsXdr ?? [])?.code ?? null
   }
 
+  /** Every coin that moved in a transaction, and every answer inside it, as the network noted them down while it ran. */
+  async tripOf(hash: string): Promise<Trip> {
+    const found = await this.#current(() => this.server.getTransaction(hash))
+    if (found.status === rpc.Api.GetTransactionStatus.NOT_FOUND) throw new Error(`this server does not know ${hash}`)
+    return tripIn(found.diagnosticEventsXdr ?? [])
+  }
+
   /** What a contract answered, word for word. Undefined once this server has forgotten it. */
   async words(hash: string): Promise<string | undefined> {
     const found = await this.#current(() => this.server.getTransaction(hash))
@@ -272,8 +289,9 @@ export class Chain {
   async whyUndone(hash: string): Promise<Error> {
     const found = await this.#current(() => this.server.getTransaction(hash))
     if (found.status !== rpc.Api.GetTransactionStatus.FAILED) return new Error(`Stellar undid ${hash}, and we could not find out why`)
-    const no = whoRefused(found.diagnosticEventsXdr ?? [])
-    if (no) return new Refused(`the contract refused with code ${no.code}`, no.code, no.by)
+    const events = found.diagnosticEventsXdr ?? []
+    const no = whoRefused(events)
+    if (no) return new Refused(`the contract refused with code ${no.code}`, no.code, no.by, tripIn(events))
     const name = operationNames(found.resultXdr).find(n => !/Success$/.test(n))
     if (!name) return new Error(`Stellar undid ${hash}, and we could not find out why`)
     const why = `Stellar undid ${hash}: ${IN_WORDS[name] ?? name}`
@@ -500,6 +518,26 @@ const IN_WORDS: Record<string, string> = {
 /** These say that we asked badly or could not pay, and nothing about whoever we asked. */
 const OUR_DOING = /Malformed|Underfunded|SrcNoTrust|LowReserve|ResourceLimitExceeded|InsufficientRefundableFee|EntryArchived/
 
+/**
+ * Reads what the network noted down while it ran a call. Every coin on Stellar reports a payment in the same words. The amount
+ * stands alone, or beside a note about who it is for.
+ */
+export function tripIn(events: xdr.DiagnosticEvent[]): Trip {
+  const trip: Trip = { moves: [], answers: [] }
+  for (const { event } of events) {
+    if (!event.contractId) continue
+    const by = Address.contract(event.contractId.toBytes()).toString()
+    const [what, first, second] = event.body.v0.topics.map(t => scValToNative(t) as unknown)
+    const said = () => scValToNative(event.body.v0.data) as unknown
+    if (event.type.name === 'diagnostic' && what === 'fn_return') trip.answers.push({ by, method: String(first), value: said() })
+    if (event.type.name === 'contract' && what === 'transfer') {
+      const paid = said() as bigint | { amount: bigint }
+      trip.moves.push({ coin: by, from: String(first), to: String(second), amount: typeof paid === 'bigint' ? paid : paid.amount })
+    }
+  }
+  return trip
+}
+
 /** The first contract that said no. When an account is asked for approval, its reason is only in the events. */
 function whoRefused(events: xdr.DiagnosticEvent[]): { code: number; by: string | undefined } | null {
   const within = (value: xdr.ScVal): number | null => {
@@ -525,6 +563,6 @@ function refusal(text: string, events: xdr.DiagnosticEvent[] = []) {
   const no = whoRefused(events)
   const code = Number(/Error\(Contract, #(\d+)\)/.exec(text)?.[1] ?? no?.code)
   return code
-    ? new Refused(`the contract refused with code ${code}`, code, no?.code === code ? no.by : undefined)
+    ? new Refused(`the contract refused with code ${code}`, code, no?.code === code ? no.by : undefined, tripIn(events))
     : new Refused(text.slice(0, 400))
 }
