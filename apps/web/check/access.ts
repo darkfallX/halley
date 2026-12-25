@@ -170,10 +170,16 @@ for (const look of LOOKS) {
     await browser.until(`document.querySelector('.bar nav a')`, 30)
     await browser.run('new Promise(done => setTimeout(done, 1500))')
     await browser.run(`document.querySelector('.bar nav a[href="/size"]').click()`)
-    await browser.run('new Promise(done => setTimeout(done, 1500))')
-    const at = await browser.run<string>(`document.activeElement?.tagName`)
+    const settled = () => browser.run('new Promise(done => setTimeout(done, 500))')
+    await settled()
+    const onTheTitle = `document.activeElement?.tagName === 'H1'`
     checks++
-    if (at !== 'H1') report('After a link inside the site, the keyboard stays where it was', 'every page')
+    if (!(await browser.run<boolean>(onTheTitle))) report('After a link inside the site, the keyboard stays where it was', 'every page')
+    // The answer brings another title with it.
+    await browser.until(`!document.querySelector('#content h1').textContent.includes('How much')`, 60).catch(() => {})
+    await settled()
+    checks++
+    if (!(await browser.run<boolean>(onTheTitle))) report('When the title changes, the keyboard loses its place', 'every page')
   }
   // An address that leads nowhere has to answer 404, and a browser complains about exactly that.
   const leadsNowhere = (problem: string) => problem.includes('404') && problem.endsWith('/nowhere')
