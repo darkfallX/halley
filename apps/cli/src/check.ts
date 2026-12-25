@@ -274,6 +274,15 @@ const CLAIMS: [string, string[]][] = [
     ],
   ],
   [
+    'A buyer signs again only when its last approval can never be used, also when the payment service accepts one and never sends it',
+    [
+      'signs another approval only once the last one can never be used',
+      'shows the same approval again for as long as it could still be used',
+      'only after it accepted three and sent none',
+      'does not try again when the payment itself is wrong',
+    ],
+  ],
+  [
     'An agent can spend within its limits and no further, and can be dismissed',
     ['an_agent_can_pay_within_its_limits', 'an_agent_can_do_nothing_but', 'removing_the_rule_ends', 'cannot_borrow_the_owners_powers'],
   ],
@@ -358,6 +367,21 @@ const CLAIMS: [string, string[]][] = [
     ],
   ],
   [
+    'A refusal is put down to the contract that gave it, in its own words. One that only means we were too late is our fault',
+    [
+      'reads who said no, and why',
+      'tells a no from the market apart from our own bad estimate',
+      'admits it when nobody kept the reason',
+      'blames the route only for what the route did',
+      "never reads one contract's number with the words of another",
+      'names the pool only when the pool or the guard said no',
+      "takes our guard's no as a no only when it came in time",
+      'our own connection was too slow, and judges nobody',
+      'writes a refusal down only when the guard could judge',
+      'counts the age of a price from when it was set',
+    ],
+  ],
+  [
     "A trip is as patient with other people's servers, and calls our own silence our fault",
     [
       'asks again after silence and after an answer it cannot use',
@@ -365,6 +389,8 @@ const CLAIMS: [string, string[]][] = [
       'looks real coins up again until all of them are there',
       'waits for a silent server, on both sides of the counter',
       'reaches the network through the same fetch',
+      'never takes silence for a no',
+      "believes Arc's own record when the answer to sending was lost",
     ],
   ],
   [
@@ -407,6 +433,7 @@ const CLAIMS: [string, string[]][] = [
       'measures how long a transaction took to settle',
     ],
   ],
+  ['Any website may read from Halley and ask how much can go. None can start anything', ['lets a page on any other website read']],
   [
     'A link leads anyone to its page, and shows the right address and picture when it is shared',
     ['knows every page of the website', 'gives a link preview the whole address of its picture'],
