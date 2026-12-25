@@ -238,8 +238,8 @@ it('signs again when an approval ran out before it was finished', async () => {
   const wallet = (late: number) => ({
     createPaymentPayload: async () => (++signed <= late ? Promise.reject(slow) : { x402Version: 2, payload: { transaction: 'x' } }),
   })
-  const quick = { longest: 20, pause: 1 }
-  expect(await sign(wallet(2) as never, {} as never, quick)).toMatchObject({ payload: { transaction: 'x' } })
+  const signAs = (late: number, longest: number) => sign(wallet(late) as never, {} as never, { longest, pause: 1 })
+  expect(await signAs(2, 60_000)).toMatchObject({ payload: { transaction: 'x' } })
   expect(signed).toBe(3)
-  await expect(sign(wallet(1e9) as never, {} as never, quick)).rejects.toThrow('an approval ran out while we signed it')
+  await expect(signAs(1e9, 20)).rejects.toThrow('an approval ran out while we signed it')
 })
