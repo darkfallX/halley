@@ -496,6 +496,15 @@ input[aria-invalid="true"] {
 .lead .state {
   justify-content: center;
 }
+/* The dot stays beside its words, also when they need two lines. */
+.lead p.state {
+  display: block;
+}
+.lead p.state .dot {
+  display: inline-block;
+  margin-right: 10px;
+  vertical-align: 1px;
+}
 .dot {
   width: 9px;
   height: 9px;
