@@ -88,6 +88,19 @@ it('waits for a provider that lags, and gives up on one that is broken', async (
   ).rejects.toThrow('stuck')
 })
 
+it('reaches the network through the same fetch as the rest of Halley', async () => {
+  const asked: string[] = []
+  vi.stubGlobal('fetch', async (request: Request) => {
+    asked.push(request.url)
+    throw new TypeError('no connection')
+  })
+  const id = StrKey.encodeContract(Buffer.alloc(32, 1))
+  const { client } = new PrivateToken({ id, rpc: 'https://stellar.test/', passphrase: 'a test', since: 1, seen: () => 1 })
+  await expect(client.confidentialBalanceAt(Keypair.random().publicKey())).rejects.toThrow()
+  vi.unstubAllGlobals()
+  expect(asked[0]).toBe('https://stellar.test/')
+})
+
 it('uses the same three rules that OpenZeppelin published', () => {
   expect(CHECKING_KEYS.map(k => `${k.number} ${k.name} ${k.sha256.slice(0, 12)}`)).toEqual([
     '0 Register f994f89b761f',

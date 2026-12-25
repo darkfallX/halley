@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { UltraHonkBackend } from '@aztec/bb.js'
 import type { xdr } from '@stellar/stellar-sdk'
@@ -47,6 +48,10 @@ import { type CircuitName, loadCircuit } from 'stellar-confidential-token-sdk/pr
 
 // The preview library for private transfers needs an older Stellar toolkit than the rest of Halley, so it lives here alone.
 // It never sends anything: it hands back a call as plain text, and Halley sends that the way it sends everything else.
+
+// That toolkit reaches the network in a way of its own. Through `fetch`, it is as patient with a bad connection as we are.
+const toolkit = createRequire(createRequire(import.meta.url).resolve('@stellar/stellar-sdk'))
+toolkit('axios').defaults.adapter = 'fetch'
 
 /** A contract call. The arguments are XDR in base64. */
 export type Call = { method: string; args: string[] }
