@@ -23,8 +23,8 @@ beforeEach(async () => {
 })
 
 let nonce = 1n
-/** A payment as a buyer's wallet would build it, valid until ledger 110. */
-function pay(o: { atoms?: bigint; to?: string; coin?: string; method?: string; claims?: object } = {}) {
+/** A payment as a buyer's wallet would build it, valid until ledger 110 unless told otherwise. */
+function pay(o: { atoms?: bigint; to?: string; coin?: string; method?: string; claims?: object; until?: number } = {}) {
   const plain = call(o.coin ?? USDC.contract, o.method ?? 'transfer', address(buyer), address(o.to ?? us), i128(o.atoms ?? REPORT_PRICE))
   const func = plain.body.type === 'invokeHostFunction' ? plain.body.invokeHostFunctionOp.hostFunction : null
   if (func?.type !== 'hostFunctionTypeInvokeContract') throw new Error('not a call')
@@ -33,7 +33,7 @@ function pay(o: { atoms?: bigint; to?: string; coin?: string; method?: string; c
       new xdr.SorobanAddressCredentials({
         address: address(buyer).type === 'scvAddress' ? (address(buyer) as { address: xdr.ScAddress }).address : null!,
         nonce: nonce++,
-        signatureExpirationLedger: 110,
+        signatureExpirationLedger: o.until ?? 110,
         signature: xdr.ScVal.scvVoid(),
       }),
     ),
@@ -105,7 +105,8 @@ it('lets the buyer pay again only once the first payment can no longer happen', 
   expect(settled).toHaveLength(1)
   ledger = 116
   expect((await ask(shop(), order)).body.code).toBe('PAYMENT_REQUIRED')
-  expect((await ask(shop(), order, pay())).status).toBe(200)
+  expect((await ask(shop(), order, pay())).body.code).toBe('EXPIRED')
+  expect((await ask(shop(), order, pay({ until: 126 }))).status).toBe(200)
 })
 
 it('settles what a crash left open, without the buyer', async () => {

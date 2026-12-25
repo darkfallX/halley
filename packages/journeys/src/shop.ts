@@ -128,6 +128,7 @@ export class PaidReports {
     const wrong = this.#problem(offered)
     if (typeof wrong === 'string') return ask(wrong, WRONG[wrong])
     if ((await store.orderPaidBy(markOf(wrong))) !== null) return ask('PAYMENT_USED', 'this payment was already used for another order')
+    if ((await this.#o.chain.ledger()) > wrong.until) return ask('EXPIRED', 'that approval ran out before it was used, so sign a new one')
     const verdict = await this.#facilitator
       .verify(offered, this.terms)
       .catch((error: unknown) => ({ isValid: false, invalidReason: null, problem: error }))
