@@ -4,11 +4,11 @@ import { BPS, formatUnits, lapResult, mulDivCeil } from '@orbit/domain'
 import { type Chain, type Outcome, Refused, type Signed, TESTNET, address, call, i128, intent, symbol } from '@orbit/stellar'
 import type { Manifest } from './manifest.ts'
 import type { FeedKeeper } from './upkeep.ts'
-import { guardSaid, untilInTime } from './reasons.ts'
+import { guardSaid, unlessTooLate, untilInTime } from './reasons.ts'
 
 export const R01_STEPS = ['out', 'home', 'refusal']
-/** This much through the shallow pool must always be refused. */
-const TOO_MUCH = 100_000_000_000n
+/** This much through the shallow pool must always be refused, because it would lose too much. Another reason proves nothing. */
+const [TOO_MUCH, WOULD_LOSE_TOO_MUCH] = [100_000_000_000n, 14]
 
 type Leg = { name: string; route: string; venue: string; venueName: string; tokenIn: string; tokenOut: string; revision: number }
 export type LegResult = { name: string; hash: string; ledger: number; paid: string; received: string; floor: string; networkFee: string }
@@ -178,7 +178,11 @@ export async function runLap(o: {
   const refuse = async (seq: number) => {
     const draft = await untilInTime(m.guard, async first => {
       const { order } = await quoteStep(seq, out, TOO_MUCH, first)
-      return chain.simulate(owner, call(m.guard, 'check_and_record', order(0n)))
+      const wanted = order(0n)
+      const draft = await chain.simulate(owner, call(m.guard, 'check_and_record', wanted))
+      // Any "no" would be written down. Asked like this, one that only came too late is an error, and is asked for again.
+      await unlessTooLate(m.guard, chain.read(m.guard, 'preview', wanted))
+      return draft
     })
     await store.moveStep(id, seq, 'SIMULATED')
     await store.moveStep(id, seq, 'POLICY_CHECKED', { expected: 'refusal' })
@@ -187,6 +191,7 @@ export async function runLap(o: {
     const now = await holdings(chain, m, owner)
     if (now.ODUSD !== held.ODUSD || now.ODEUR !== held.ODEUR) await holdRoute('money moved in a trade that was meant to be refused')
     if (answer !== 'Refused') throw new Refused('an unsafe trade was not refused')
+    if (code !== WOULD_LOSE_TOO_MUCH) throw new Refused('refused for another reason', code, m.guard)
     refusal = { hash: settled.hash, ledger: settled.ledger, code, amount: TOO_MUCH.toString(), networkFee: settled.feePaid.toString() }
     await store.moveStep(id, seq, 'RECONCILED', { refusedWith: code })
   }

@@ -16,8 +16,11 @@ beforeAll(async () => {
 }, 60_000)
 afterAll(() => store.close())
 
-/** A network that does what the contracts do: 0.7% lost on the way out, 0.3% on the way home, and no to anything huge. */
-function pretend(owner: string, thief = 0n) {
+/**
+ * A network that does what the contracts do: 0.7% lost on the way out, 0.3% on the way home, and no to anything huge.
+ * `noes` are the reasons our guard gives for that last no, one for each time it is asked.
+ */
+function pretend(owner: string, thief = 0n, noes = [14]) {
   const held = { ODUSD: 1_000_0000000n, ODEUR: 0n }
   const name = (token: string) => (token === manifest.assets.ODUSD ? 'ODUSD' : 'ODEUR') as keyof typeof held
   let sent = 0
@@ -27,6 +30,7 @@ function pretend(owner: string, thief = 0n) {
     read: async (contract: string, method: string) => {
       if (method === 'active_policy') return [1, null]
       if (method === 'next_nonce') return 1n
+      if (method === 'preview' && sent === 2) throw new Refused('x', noes.length > 1 ? noes.shift() : noes[0], manifest.guard)
       if (method === 'preview') return { floor_out: 1n }
       return contract === manifest.pools.A ? 9_930_000n : 9_900_000n
     },
@@ -41,7 +45,7 @@ function pretend(owner: string, thief = 0n) {
         ][sent] ?? []
       if (sent === 0) [held.ODUSD, held.ODEUR] = [held.ODUSD - debit!, credit!]
       if (sent === 1) [held.ODUSD, held.ODEUR] = [held.ODUSD + credit! - thief, 0n]
-      return { ...settled, value: sent++ === 2 ? ['Refused', 14] : { debit, credit } }
+      return { ...settled, value: sent++ === 2 ? ['Refused', noes[0]] : { debit, credit } }
     },
   }
   return chain as unknown as Chain
@@ -102,6 +106,18 @@ it('asks again with new prices when ours had become too old, as long as nothing 
     stoppedAt: { fault: 'route' },
     seen: { asked: 1, sent: 0 },
   })
+})
+
+it('counts the last trade as refused only when size was the reason', async () => {
+  const last = async (...noes: number[]) => {
+    const { state, refusal, stoppedAt } = await fly(`no ${noes}`, pretend(`no ${noes}`, 0n, noes))
+    return [state, refusal?.code ?? stoppedAt?.fault, stoppedAt?.reason]
+  }
+  expect(await last(14)).toEqual(['COMPLETED', 14, undefined])
+  expect(await last(5)).toEqual(['PARTIAL', 'route', 'this route is paused'])
+  // Old prices: it is asked again before anything is written down. If they got too old after that, the trade proves nothing.
+  expect(await last(12, 14)).toEqual(['COMPLETED', 14, undefined])
+  for (const noes of [[12], [14, 12]]) expect(await last(...noes)).toEqual(['PARTIAL', 'ours', expect.stringContaining('too old')])
 })
 
 it("lets our guard's no pass as an answer, but no other error", async () => {
