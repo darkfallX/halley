@@ -2,7 +2,8 @@ import { createPublicKey, sign, verify, type KeyObject } from 'node:crypto'
 import { canonical, digest, sha256 } from '@orbit/domain'
 
 export type Bundle = Record<string, string>
-export type Verdict = 'verified' | 'mismatch' | 'missing' | 'unsupported'
+/** `forgotten`: nobody can look this up any more. That says nothing against the receipt. */
+export type Verdict = 'verified' | 'mismatch' | 'missing' | 'unsupported' | 'forgotten'
 type Manifest = { schema: 1; runId: string; network: string; files: Record<string, string>; publicKey: string; signature: string }
 
 /** Stellar secret keys, signed envelopes and access tokens must never leave in a bundle. */
