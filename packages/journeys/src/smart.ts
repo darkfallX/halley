@@ -1,6 +1,6 @@
 import { Keypair, Operation, TransactionBuilder } from '@stellar/stellar-sdk'
 import { MemoryStorage } from 'smart-account-kit'
-import { TESTNET, address, i128, struct, u32 } from '@orbit/stellar'
+import { TESTNET, address, i128, isNoAnswer, struct, u32 } from '@orbit/stellar'
 import type { Journey } from './journey.ts'
 import { ONE, USDC, XLM, buyExactly, newAccount, units } from './money.ts'
 import { Passkey } from './passkey.ts'
@@ -77,7 +77,10 @@ export const smart: Journey = {
     await trip.step('other-site', async step => {
       const said = await kitFor(passkey, sponsor, rpc, storage, 'https://halley-rewards.example')
         .connectWallet({ credentialId: passkey.id, fresh: true })
-        .then(() => 'let in', plainError)
+        .then(
+          () => 'let in',
+          error => (isNoAnswer(error) ? Promise.reject(error) : plainError(error)),
+        )
       await step.see({ otherSite: 'halley-rewards.example', said })
       step.check('the passkey will not sign for it', true, said.includes('belongs to halley.example'), 'simulated')
       await step.refused('The passkey. On a real device, the browser and the phone do this')

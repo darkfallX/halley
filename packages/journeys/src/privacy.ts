@@ -294,9 +294,10 @@ export const privacy: Journey = {
       step.check(
         'taking out more than there is',
         'refused',
-        (await reasonFor(async () => payee.takeOut(100n * ONE, auditor.publicKey)).catch(e =>
-          /exceeds/.test(String(e)) ? 'refused' : String(e),
-        )) || 'allowed',
+        (await reasonFor(async () => payee.takeOut(100n * ONE, auditor.publicKey)).catch(e => {
+          if (/exceeds/.test(String(e))) return 'refused'
+          throw e
+        })) || 'allowed',
         'our program',
       )
       step.check('secrets our program tried to write in this report', 0, trip.leaks, 'our program')
