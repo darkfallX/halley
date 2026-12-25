@@ -1,5 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
+import { useStatus } from '../lib/api.ts'
+import { tally } from '../lib/format.ts'
 import { useSky } from '../sky/Sky.tsx'
 import { clamp, ease, still } from '../sky/controls.ts'
 import { STORY, type Scene } from './story.ts'
@@ -73,11 +75,25 @@ export function Story() {
     <main ref={main} className="story">
       {STORY.map((s, i) => (
         <section key={s.id} id={s.id}>
-          <div>{s.id === 'break' ? <Snap scene={s} broken={broken} setBroken={setBroken} /> : <Words scene={s} first={i === 0} />}</div>
+          <div>
+            {s.id === 'break' ? (
+              <Snap scene={s} broken={broken} setBroken={setBroken} />
+            ) : (
+              <Words scene={s} first={i === 0}>
+                {i === 0 && <Tally />}
+              </Words>
+            )}
+          </div>
         </section>
       ))}
     </main>
   )
+}
+
+/** Not part of the story: this is how the public dollar has really been doing, up to a minute ago. */
+function Tally() {
+  const record = useStatus().data?.record
+  return record?.due ? <p className="hint">{tally(record)}</p> : null
 }
 
 function Words({ scene: s, first = false, children }: { scene: Scene; first?: boolean; children?: ReactNode }) {

@@ -337,6 +337,8 @@ export type Status = {
   /** `how` tells a real stop from a lap that we dropped ourselves. */
   laps: { state: RunState; at: string; id: string; how: 'home' | 'stopped' | 'our fault' | 'flying' }[]
   everyMinutes: number | null
+  /** All the way back to the first public lap: how many were due by now, and how many of those got home. */
+  record: { since: string; due: number; home: number } | null
   /** The long way round: a Full Orbit through real apps, which also flies by itself, only less often. Newest first. */
   orbits: { everyMinutes: number | null; next: string | null; latest: OrbitNews[] }
   waiting: number

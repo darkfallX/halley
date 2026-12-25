@@ -5,7 +5,7 @@ import type { CapacityCandidate, CapacityReport, Loss, RuleReplay, RunEvent } fr
 import { expect, it, vi } from 'vitest'
 import { HALLEY, canonical, checkFiles, claims, lookUp } from '../src/lib/check.ts'
 import { plan } from '../src/lib/flightplan.ts'
-import { ago, coins, howLong } from '../src/lib/format.ts'
+import { ago, coins, howLong, tally } from '../src/lib/format.ts'
 import { coinSize, fit, roomiest } from '../src/lib/limits.ts'
 import { lostBy, sayingAt } from '../src/lib/playback.ts'
 import { fresh, learn } from '../src/lib/progress.ts'
@@ -30,6 +30,13 @@ it('writes amounts without losing a digit', () => {
 it('writes times plainly', () => {
   expect([5, 90, 3_700, 90_000].map(howLong)).toEqual(['5 s', '1 min 30 s', '1 h', '1 day'])
   expect(ago('2026-01-01T00:00:00Z', Date.parse('2026-01-01T00:03:24Z'))).toBe('3 min ago')
+})
+it('says "every time" only when it was every time', () => {
+  const since = '2026-12-25T01:55:00Z'
+  expect(tally({ since, due: 1_204, home: 1_204 })).toBe('Due home 1,204 times since 25 December. Came home every time.')
+  expect(tally({ since, due: 1_204, home: 1_203 })).toBe('Due home 1,204 times since 25 December. Came home 1,203 times.')
+  expect(tally({ since, due: 1, home: 1 })).toBe('Due home once since 25 December. Came home once.')
+  expect(tally({ since, due: 1, home: 0 })).toBe('Due home once since 25 December. Came home 0 times.')
 })
 
 const events = readFileSync('evidence/13b2e1f8-0bf0-424b-b950-aa9ca491421c/events.ndjson', 'utf8')

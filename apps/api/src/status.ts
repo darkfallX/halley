@@ -14,6 +14,17 @@ type Settings = {
   settingUp?: () => Status['settingUp']
 }
 
+/** It looks all the way back, so it is worked out only once a minute. */
+const records = new WeakMap<Settings, { at: number; record: Status['record'] }>()
+async function recordOf(o: Settings) {
+  if (!o.everyMinutes) return null
+  const kept = records.get(o)
+  if (kept && Date.now() - kept.at < 60_000) return kept.record
+  const record = await o.store.record(PUBLIC_LAP, o.everyMinutes)
+  if (record) records.set(o, { at: Date.now(), record })
+  return record
+}
+
 function how({ state, report }: Pick<RunRow, 'state' | 'report'>): Status['laps'][number]['how'] {
   if (state === 'COMPLETED') return 'home'
   if (!FINISHED.includes(state)) return 'flying'
@@ -41,6 +52,7 @@ export async function statusOf(o: Settings): Promise<Status> {
     lastHome: laps.find(r => r.state === 'COMPLETED')?.created_at.toISOString() ?? null,
     laps: laps.map(r => ({ id: r.id, state: r.state, how: how(r), at: r.created_at.toISOString() })),
     everyMinutes: o.everyMinutes,
+    record: await recordOf(o),
     orbits: {
       everyMinutes: o.orbitMinutes ?? null,
       next: o.orbitMinutes ? new Date(slotAt(Date.now(), o.orbitMinutes).next).toISOString() : null,

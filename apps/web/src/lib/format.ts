@@ -19,6 +19,12 @@ export function ago(at: string, now = Date.now()) {
   const s = (now - Date.parse(at)) / 1000
   return s < 5 ? 'just now' : `${howLong(s < 60 ? s : s - (s % 60))} ago`
 }
+const times = (n: number) => (n === 1 ? 'once' : `${n.toLocaleString('en-US')} times`)
+/** Every public lap there ever was, in two sentences. The ones that never left or never got home are among those that were due. */
+export function tally({ since, due, home }: { since: string; due: number; home: number }): string {
+  const day = new Date(since).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+  return `Due home ${times(due)} since ${day}. Came home ${home === due && due > 1 ? 'every time' : times(home)}.`
+}
 /** "Pool B, ten times deeper" is Pool B in a sentence. */
 export const brief = (place: string) => place.split(',')[0]!
 export const short = (id: string) => (id.length > 14 ? `${id.slice(0, 6)}…${id.slice(-4)}` : id)

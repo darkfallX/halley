@@ -3,7 +3,7 @@ import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'rea
 import { Link, useNavigate, useParams } from 'react-router'
 import { halley, isLost, plainly, sentence, useLoad, useNow, useStatus } from '../lib/api.ts'
 import { plan } from '../lib/flightplan.ts'
-import { ago, coins, explorer, howLong } from '../lib/format.ts'
+import { ago, coins, explorer, howLong, tally } from '../lib/format.ts'
 import { type Progress, type StepNow, fresh, isOver, learn } from '../lib/progress.ts'
 import { NotHere, SettingUp, Trouble, Tx, Waiting } from '../parts/States.tsx'
 import { useSky } from '../sky/Sky.tsx'
@@ -400,7 +400,10 @@ function PublicDollar() {
   return (
     <section className="sheet">
       <h2>The public dollar</h2>
-      <p>One dollar goes round by itself, all day. Nobody presses anything.</p>
+      <p>
+        One dollar goes round by itself, all day. Nobody presses anything.
+        {data?.record?.due ? ` ${tally(data.record)}` : ''}
+      </p>
       {error && (
         <Trouble again={again}>
           {data ? 'We lost touch, so this may be old. ' : ''}

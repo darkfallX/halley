@@ -253,6 +253,14 @@ it('warns an outside watchdog before the disk is full', async () => {
   }
 })
 
+it('shows how every public lap so far has ended', async () => {
+  expect((await app.inject('/v1/status')).json().record).toBeNull()
+  await publicLap('first', 'slot-1')
+  await finish('first', 'COMPLETED', { stoppedAt: null })
+  await store.db.exec(`update runs set created_at = now() - interval '20 minutes'`)
+  expect((await app.inject('/v1/status')).json().record).toMatchObject({ due: 4, home: 1 })
+})
+
 it('tells home, travelling, stopped and unknown apart', async () => {
   const dollar = async () => (await app.inject('/v1/status')).json().dollar
   const id = (n: number) => `00000000-0000-4000-8000-00000000000${n}`
