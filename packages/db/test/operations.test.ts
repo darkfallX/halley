@@ -79,6 +79,7 @@ it('measures how long a transaction took to settle, and notices one that never d
     await store.recordAttempt(id, seq, { network: 'testnet', hash, source: 'acc', generation, validUntil: 1 })
   }
   await store.settleAttempt(id, 0, 'aa', 'success', 7)
+  await store.db.query('update runs set created_at = $2 where id = $1', [id, day('12:00:00')])
   await store.db.query(
     `update events set created_at = $2::timestamptz + make_interval(secs => case when body->>'to' = 'CONFIRMED' then 4 else 0 end) where run_id = $1`,
     [id, day('12:00:00')],

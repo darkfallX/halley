@@ -261,4 +261,9 @@ export const MIGRATIONS = [
   -- The report and the receipt of an old run, packed together. The two columns they came from are then empty.
   alter table runs add column packed bytea;
   `,
+  `
+  -- What the statistics need from a packed run, and how many of its first events only its receipt still has.
+  alter table runs add column facts jsonb;
+  alter table runs add column let_go int not null default 0;
+  `,
 ]

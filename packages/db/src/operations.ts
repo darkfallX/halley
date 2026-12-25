@@ -1,4 +1,5 @@
 import type { PGlite } from '@electric-sql/pglite'
+import { FACTS, type Facts, type Outcome, type RunFacts } from './facts.ts'
 
 /** `n` is how many were measured. Null when there were none. */
 export type Times = { n: number; p50: number; p95: number; worst: number } | null
@@ -47,7 +48,6 @@ export type OperationsReport = {
 }
 
 const LAP = 'public-lap'
-const OUR_WORKER = 'our worker stopped during this lap'
 
 export function times(values: number[]): Times {
   if (!values.length) return null
@@ -60,25 +60,15 @@ const iso = (ms: number) => new Date(ms).toISOString()
 /** How the whole thing has been running, straight from its own records. Failures are counted, never dropped. */
 export async function operations(db: PGlite, from: Date, everyMinutes: number | null, to = new Date()): Promise<OperationsReport> {
   const rows = async <T>(sql: string, ...more: unknown[]) => (await db.query<T>(sql, [from, to, ...more])).rows
-  type Lap = {
-    id: string
-    state: string
-    created_at: Date
-    fault: string | null
-    reason: string | null
-    fees: string | null
-    delta: string | null
-    seconds: number | null
-    why: string | null
-  }
-  const laps = await rows<Lap>(
-    `select id, state, created_at, report->'stoppedAt'->>'fault' fault, report->'stoppedAt'->>'reason' reason,
-       report->'accounting'->>'networkFees' fees, report->'accounting'->>'principalDelta' delta,
-       (select extract(epoch from max(e.created_at) - min(e.created_at))::float8 from events e where e.run_id = runs.id) seconds,
-       (select body->>'reason' from events e where e.run_id = runs.id and body ? 'reason' order by seq desc limit 1) why
-     from runs where actor = $3 and created_at >= $1 and created_at < $2 order by created_at`,
-    LAP,
+  // A run lasts minutes, unless our worker stopped during it. Those are not packed, so their own events tell.
+  const runs = await rows<RunFacts>(
+    `select id, actor, route, state, created_at, ${FACTS} facts from runs r where created_at < $2 and (
+       created_at >= $1::timestamptz - interval '1 day'
+       or facts is null and exists (select from events e where e.run_id = r.id and e.created_at >= $1)
+     ) order by created_at`,
   )
+  const inside = (at: number) => at >= from.getTime() && at < to.getTime()
+  const laps = runs.filter(r => r.actor === LAP && inside(r.created_at.getTime()))
   const home = laps.filter(l => l.state === 'COMPLETED')
   const travelling = laps.filter(l => ['REQUESTED', 'VALIDATING', 'PLANNED', 'READY', 'RUNNING', 'RECONCILING'].includes(l.state))
   const failures = laps
@@ -86,8 +76,8 @@ export async function operations(db: PGlite, from: Date, everyMinutes: number | 
     .map(l => ({
       id: l.id,
       at: l.created_at.toISOString(),
-      whose: l.fault === 'route' ? ('route' as const) : ('ours' as const),
-      why: l.reason ?? l.why ?? 'no reason was saved',
+      whose: l.facts.fault === 'route' ? ('route' as const) : ('ours' as const),
+      why: l.facts.why ?? 'no reason was saved',
     }))
 
   // Only slots that lie wholly inside the window count, so a window that starts mid-slot blames nobody.
@@ -95,7 +85,7 @@ export async function operations(db: PGlite, from: Date, everyMinutes: number | 
   const skipped: OperationsReport['laps']['skipped'] = []
   let [due, dueAndHome] = [0, 0]
   if (slot) {
-    const slotsOf = (some: Lap[]) => new Set(some.map(l => Math.floor(l.created_at.getTime() / slot)))
+    const slotsOf = (some: RunFacts[]) => new Set(some.map(l => Math.floor(l.created_at.getTime() / slot)))
     const [seen, reached] = [slotsOf(laps), slotsOf(home)]
     for (let n = Math.ceil(from.getTime() / slot); (n + 1) * slot <= to.getTime(); n++) {
       due++
@@ -107,27 +97,11 @@ export async function operations(db: PGlite, from: Date, everyMinutes: number | 
     }
   }
 
-  const settling = await rows<{ s: number }>(
-    `select extract(epoch from done.created_at - sent.created_at)::float8 s from events sent
-     join events done on done.run_id = sent.run_id and done.body->>'step' = sent.body->>'step' and done.kind = 'step.state' and done.body->>'to' in ('CONFIRMED', 'REJECTED_ONCHAIN')
-     where sent.kind = 'step.state' and sent.body->>'to' = 'SUBMITTED' and sent.created_at >= $1 and sent.created_at < $2 and done.body->>'hash' = sent.body->>'hash'`,
-  )
-  type Sent = { outcome: 'pending' | 'success' | 'refused' | 'failed' | 'expired'; n: number; oldest: number }
-  const sent = await rows<Sent>(
-    `select case when a.outcome = 'failed' and jsonb_path_exists(r.report,
-         '$.steps[*] ? (@.result == "refused, as it should be" && @.tx.hash == $hash)', jsonb_build_object('hash', a.tx_hash))
-       then 'refused' else a.outcome end outcome, count(*)::int n, max(extract(epoch from $2::timestamptz - e.created_at))::float8 oldest
-     from attempts a join runs r on r.id = a.run_id
-     join events e on e.run_id = a.run_id and e.kind = 'step.state' and e.body->>'to' = 'SUBMITTED' and e.body->>'hash' = a.tx_hash
-     where e.created_at >= $1 and e.created_at < $2 group by 1`,
-  )
-  const outcome = (name: Sent['outcome']) => sent.find(s => s.outcome === name)?.n ?? 0
+  const sent = runs.flatMap(r => r.facts.sent).filter(([at]) => inside(at * 1_000))
+  const ended = (how: Outcome) => sent.filter(([, , outcome]) => outcome === how)
+  const waiting = ended('pending').map(([at]) => to.getTime() / 1_000 - at)
+  const recovered = runs.filter(r => r.facts.dropped && inside(Date.parse(r.facts.dropped)))
 
-  const recovered = await rows<{ id: string; route: string; at: Date; state: string }>(
-    `select distinct on (r.id) r.id, r.route, e.created_at at, r.state from events e join runs r on r.id = e.run_id
-     where e.body->>'reason' = $3 and e.created_at >= $1 and e.created_at < $2 order by r.id, e.created_at`,
-    OUR_WORKER,
-  )
   const [crossed] = await rows<{ n: number; arrived: number; oldest: number | null }>(
     `select count(*)::int n, count(*) filter (where state = 'arrived')::int arrived, max(extract(epoch from $2::timestamptz - created_at)) filter (where state <> 'arrived')::float8 oldest
      from crossings where created_at >= $1 and created_at < $2`,
@@ -142,8 +116,8 @@ export async function operations(db: PGlite, from: Date, everyMinutes: number | 
   )
 
   // A lap that never got as far as a report has no known cost, so it is not averaged in.
-  const costed = laps.filter(l => l.fees !== null)
-  const sum = (pick: (l: Lap) => string | null) => costed.reduce((total, l) => total + BigInt(pick(l) ?? 0), 0n)
+  const costed = laps.filter(l => l.facts.fees !== null)
+  const sum = (pick: (l: Facts) => string | null) => costed.reduce((total, l) => total + BigInt(pick(l.facts) ?? 0), 0n)
   const [fees, lost] = [sum(l => l.fees), -sum(l => l.delta)]
   const each = (total: bigint) => (costed.length ? (total / BigInt(costed.length)).toString() : null)
   return {
@@ -161,20 +135,22 @@ export async function operations(db: PGlite, from: Date, everyMinutes: number | 
       travelling: travelling.length,
       skipped,
       failures,
-      seconds: times(home.map(l => l.seconds!)),
+      seconds: times(home.map(l => l.facts.seconds!)),
     },
-    settling: times(settling.map(r => r.s)),
+    settling: times(sent.flatMap(([, seconds]) => seconds ?? [])),
     cost: { laps: costed.length, feesTotal: fees.toString(), feesPerLap: each(fees), lostTotal: lost.toString(), lostPerLap: each(lost) },
     transactions: {
-      sent: sent.reduce((n, s) => n + s.n, 0),
-      landed: outcome('success'),
-      refused: outcome('refused'),
-      failed: outcome('failed'),
-      expired: outcome('expired'),
-      waiting: outcome('pending'),
-      oldestWaitingSeconds: sent.find(s => s.outcome === 'pending')?.oldest ?? null,
+      sent: sent.filter(([, , outcome]) => outcome).length,
+      landed: ended('success').length,
+      refused: ended('refused').length,
+      failed: ended('failed').length,
+      expired: ended('expired').length,
+      waiting: waiting.length,
+      oldestWaitingSeconds: waiting.length ? Math.max(...waiting) : null,
     },
-    recovered: recovered.map(r => ({ id: r.id, route: r.route, at: r.at.toISOString(), closedAs: r.state })),
+    recovered: recovered
+      .map(r => ({ id: r.id, route: r.route, at: r.facts.dropped!, closedAs: r.state }))
+      .toSorted((a, b) => (a.id < b.id ? -1 : 1)),
     crossings: {
       began: crossed!.n,
       arrived: crossed!.arrived,
