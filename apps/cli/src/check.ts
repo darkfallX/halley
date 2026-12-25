@@ -381,13 +381,15 @@ const CLAIMS: [string, string[]][] = [
     ['approves nothing else', 'approves only what was offered', 'trades only what was approved', 'gives up waiting without trading'],
   ],
   [
-    'A server that goes silent, blank or too busy for a while does not cost a lap, and is never blamed on the route',
+    'A server that goes silent, blank or too busy for a while, or loses a payment we gave it, does not cost a lap, and is never blamed on the route',
     [
       'asks again when a server takes the question',
       'keeps asking through a long silence',
       'outlasts any mix of silence',
       'outlasts a server that says',
       'its whole minute, however long the network took',
+      'sends the same transaction again when the network drops it',
+      'gives the same transaction to the other provider too',
     ],
   ],
   [
