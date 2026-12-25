@@ -531,9 +531,10 @@ function Trips({ trips, error, again }: { trips: JourneyInfo[] | null; error: st
   const { start, busy, error: failed } = useStart()
   const past = (route: string) => {
     const h = history.data?.find(r => r.route === route)
-    return h?.tried
-      ? `${h.completed} of the last ${h.tried} finished${h.seconds ? `, usually in ${howLong(h.seconds)}` : ''}`
-      : 'Not flown here yet'
+    if (!h?.tried) return 'Not flown here yet'
+    const time = h.seconds && howLong(h.seconds)
+    if (h.tried === 1) return h.completed ? `The last one finished${time ? ` in ${time}` : ''}` : 'The last one did not finish'
+    return `${h.completed === h.tried ? 'All' : h.completed} of the last ${h.tried} finished${time ? `, usually in ${time}` : ''}`
   }
   return (
     <section className="sheet">
