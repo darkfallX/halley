@@ -151,8 +151,13 @@ const CLAIMS: [string, string[]][] = [
     ],
   ],
   [
-    'A dollar goes out, comes home, and the trade that is too large is refused',
-    ['is refused the trade that is too large', 'a_dollar_loses_exactly', 'ten_thousand_fails_on_the_shallow_pool'],
+    'A dollar goes out, comes home, and the trade that is too large is refused for being too large',
+    [
+      'is refused the trade that is too large',
+      'as refused only when size was the reason',
+      'a_dollar_loses_exactly',
+      'ten_thousand_fails_on_the_shallow_pool',
+    ],
   ],
   [
     'After a crash nothing is paid twice, and nothing is forgotten',
@@ -382,6 +387,16 @@ const CLAIMS: [string, string[]][] = [
       'our own connection was too slow, and judges nobody',
       'writes a refusal down only when the guard could judge',
       'counts the age of a price from when it was set',
+    ],
+  ],
+  [
+    'When our own prices got too old, we set new ones and ask again, and only while nothing was sent',
+    [
+      'as long as nothing was sent',
+      'writes down only the last answer',
+      "lets our guard's no pass as an answer, but no other error",
+      'lets a step ask again only until our guard has allowed it',
+      'shares one refresh while the price is young',
     ],
   ],
   [
