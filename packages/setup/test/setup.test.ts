@@ -7,7 +7,7 @@ import { afterEach, beforeEach, expect, it } from 'vitest'
 import { sealBundle } from '@orbit/evidence'
 import { ROLES, type loadKeys, publicKeyOf } from '@orbit/keys'
 import type { Chain } from '@orbit/stellar'
-import { ORIGINAL, STEPS, isOurs, setAside, setUp, signerOf, wasWiped } from '../src/index.ts'
+import { ORIGINAL, PUBLIC, STEPS, isOurs, setAside, setUp, signerOf, wasWiped } from '../src/index.ts'
 
 const newKeys = () =>
   ({
@@ -109,4 +109,13 @@ it('knows its own receipts from ours, and trusts nobody else', async () => {
   expect((await signerOf(sealed(mine), file)).evidenceKey).toBe(publicKeyOf(mine))
   expect((await signerOf(sealed(stranger), file)).evidenceKey).toBe(original.evidenceKey)
   expect((await signerOf(sealed(mine), join(folder, 'none.json'))).evidenceKey).toBe(original.evidenceKey)
+})
+
+it('knows a receipt from the public link, which signs with a key of its own', async () => {
+  const flown = 'evidence/orbits/42498130-6053-4070-ac0b-f1ac444034f9'
+  const names = (await readdir(flown, { withFileTypes: true })).filter(e => e.isFile()).map(e => e.name)
+  const files = Object.fromEntries(await Promise.all(names.map(async n => [n, await readFile(join(flown, n), 'utf8')] as const)))
+  const signer = await signerOf(files, join(folder, 'none.json'))
+  expect(signer).toEqual(JSON.parse(await readFile(PUBLIC, 'utf8')))
+  expect(signer.evidenceKey).not.toBe(original.evidenceKey)
 })

@@ -10,6 +10,8 @@ export { STEPS, setUp } from './setup.ts'
 
 /** The addresses that Halley itself uses. */
 export const ORIGINAL = 'config/testnet/manifest.json'
+/** The addresses of the copy behind our public link. It made its own, and signs with its own key. */
+export const PUBLIC = 'config/testnet/public.json'
 /** The addresses of a copy that somebody else runs. Our keys are not in the code, so every copy makes its own test pools. */
 export const OWN = '.data/lab.json'
 
@@ -43,9 +45,10 @@ export async function setAside(folder = '.data'): Promise<string[]> {
   return moved
 }
 
-/** Whose receipt is this? The original's, or this copy's. Anything else is checked against the original, and fails. */
+/** Whose receipt is this? This copy's, the public link's or the original's. Anything else is checked against the original, and fails. */
 export async function signerOf(files: Bundle, ownFile?: string): Promise<Manifest> {
   const [original, mine] = [await read(ORIGINAL), await own(ownFile)]
   const top = Object.fromEntries(Object.entries(files).filter(([name]) => !name.includes('/')))
-  return mine && verifyBundle(top, mine.evidenceKey).signer === 'verified' ? mine : original
+  const signed = (m: Manifest | null) => m && verifyBundle(top, m.evidenceKey).signer === 'verified'
+  return [mine, await read(PUBLIC)].find(signed) ?? original
 }
