@@ -1,4 +1,5 @@
 import { evidenceKey } from '../../../../config/testnet/manifest.json'
+import { evidenceKey as publicKey } from '../../../../config/testnet/public.json'
 
 export type Files = Record<string, string>
 export type Verdict = 'good' | 'changed' | 'missing' | 'extra'
@@ -9,7 +10,8 @@ export type Signed = {
   files: Record<string, Verdict>
 }
 export type Signer = { name: string; key: string }
-export const HALLEY: Signer = { name: 'Halley', key: evidenceKey }
+/** The copy that made the addresses in the code, and the one behind our public link. Each signs with a key of its own. */
+export const HALLEY: Signer[] = [evidenceKey, publicKey].map(key => ({ name: 'Halley', key }))
 /** A transaction that a file mentions, and what the file says about it. */
 export type Claim = {
   network: 'testnet' | 'arc-testnet'
@@ -32,8 +34,8 @@ const bytes = (base64: string) => Uint8Array.from(atob(base64), c => c.charCodeA
 export const sha256 = async (data: string) =>
   [...new Uint8Array(await crypto.subtle.digest('SHA-256', text.encode(data)))].map(b => b.toString(16).padStart(2, '0')).join('')
 
-/** Checks every signature and every file against the key that is built into this page, never the one in the files. */
-export async function checkFiles(files: Files, signers: Signer[] = [HALLEY]): Promise<Signed[]> {
+/** Checks every signature and every file against the keys that are built into this page, never the one in the files. */
+export async function checkFiles(files: Files, signers: Signer[] = HALLEY): Promise<Signed[]> {
   const keys = await Promise.all(
     signers.map(async ({ name, key }) => ({ name, key: await crypto.subtle.importKey('spki', bytes(key), 'Ed25519', false, ['verify']) })),
   )

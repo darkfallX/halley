@@ -9,7 +9,7 @@ import { NotHere, Tx, Waiting } from '../parts/States.tsx'
 import { useSky } from '../sky/Sky.tsx'
 
 type Checked = { signed: Signed[] | null; claims: Claim[]; looked: Map<string, Looked>; problem: string | null }
-const THIS_COPY = 'this copy'
+const THIS_SITE = 'this site'
 const NOTHING: Checked = { signed: null, claims: [], looked: new Map(), problem: null }
 
 /** Runs every check in the visitor's own browser, and starts again when the files change. */
@@ -23,9 +23,10 @@ function useChecks(files: Files | null) {
         // Somebody else's copy of Halley signs with its own key. We say so, because then you are trusting whoever runs it.
         const own = await halley.addresses().then(
           a => a.evidenceKey,
-          () => HALLEY.key,
+          () => null,
         )
-        const signed = await checkFiles(files, own === HALLEY.key ? [HALLEY] : [HALLEY, { name: THIS_COPY, key: own }])
+        const known = own === null || HALLEY.some(h => h.key === own)
+        const signed = await checkFiles(files, known ? HALLEY : [...HALLEY, { name: THIS_SITE, key: own }])
         const list = claims(files)
         if (gone) return
         setState({ ...NOTHING, signed, claims: list })
@@ -71,6 +72,7 @@ export default function Receipt() {
   const wrong = parts.some(p => !p.signature) || all.some(v => v !== 'good') || results.some(r => r === 'differs' || r === 'not found')
   const silent = results.filter(r => r === 'no answer').length
   const done = checks.signed !== null && results.length === checks.claims.length
+  const command = files?.['verify.md']?.match(/`(.+)`/)?.[1]
 
   /** Changes one digit, to show that the check is real. Nothing is sent anywhere. */
   const forge = () => {
@@ -195,10 +197,14 @@ export default function Receipt() {
               </details>
             ))}
             <p className="hint">
-              {parts.some(p => p.signature === THIS_COPY)
-                ? 'This was made by your copy of Halley, with a key that only it has. Its transactions are on the public record all the same.'
-                : 'Our key is built into this page. It is also in config/testnet/manifest.json in the code.'}{' '}
-              The command line tool checks the amounts too.
+              {parts.some(p => p.signature === THIS_SITE)
+                ? 'The copy of Halley behind this page signed it, with a key that only it has. Its transactions are on the public record all the same.'
+                : 'Our keys are built into this page. They are also in config/testnet in the code.'}{' '}
+              {command && (
+                <>
+                  To check every amount as well, unpack the download, and run this in a copy of our code: <code>{command}</code>
+                </>
+              )}
             </p>
           </section>
         </div>

@@ -131,12 +131,17 @@ it('accepts the recorded Full Orbit, and finds any change to it', async () => {
   manifest.files['orbit.json'] = '0'.repeat(64)
   expect((await checkFiles({ 'manifest.json': JSON.stringify(manifest) }))[0]!.signature).toBeNull()
 })
+it('accepts a Full Orbit that was flown and signed behind the public link', async () => {
+  const good = await checkFiles(read('evidence/orbits/42498130-6053-4070-ac0b-f1ac444034f9'))
+  expect(good).toHaveLength(13)
+  expect(good.every(f => f.signature === 'Halley' && Object.values(f.files).every(v => v === 'good'))).toBe(true)
+})
 it('will not accept a receipt signed by somebody else', async () => {
   const { publicKey } = (await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify'])) as CryptoKeyPair
   const other = Buffer.from(await crypto.subtle.exportKey('spki', publicKey)).toString('base64')
   expect((await checkFiles(read(ORBIT), [{ name: 'Somebody', key: other }])).some(f => f.signature)).toBe(false)
   // A copy's own key is accepted beside ours, and the page says whose it was.
-  expect((await checkFiles(read(ORBIT), [{ name: 'this copy', key: other }, HALLEY])).every(f => f.signature === 'Halley')).toBe(true)
+  expect((await checkFiles(read(ORBIT), [{ name: 'this site', key: other }, ...HALLEY])).every(f => f.signature === 'Halley')).toBe(true)
 })
 it('a transaction that says something else is not called good, and silence is not called bad', async () => {
   const [claim] = claims({ 'report.json': JSON.stringify({ legs: [{ hash: 'a'.repeat(64), ledger: 7 }] }) })
