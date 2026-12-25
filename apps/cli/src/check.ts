@@ -384,7 +384,13 @@ const CLAIMS: [string, string[]][] = [
   ],
   [
     'The report of how it has been running hides nothing: what was due, what got home, and why the rest did not',
-    ['counts what was due against what ran', 'counts every slot, and hides no orbit', 'measures how long a transaction took to settle'],
+    [
+      'counts what was due against what ran',
+      'counts every lap that was ever due',
+      'counts every slot, and hides no orbit',
+      'counts a payment when it was sent',
+      'measures how long a transaction took to settle',
+    ],
   ],
   [
     'A link leads anyone to its page, and shows the right address and picture when it is shared',
