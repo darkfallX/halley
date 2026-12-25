@@ -330,7 +330,9 @@ const CLAIMS: [string, string[]][] = [
     'A small disk does not fill up: old details go and old receipts are packed, and every answer stays the same',
     [
       'lets go of old details, and changes no count',
-      'packs an old lap into half the room',
+      'everything anyone can ask about it stays exactly the same',
+      'gives every part of a real Full Orbit back exactly, and packs it far smaller',
+      'packs an old trial as well, and gives it back exactly',
       "keeps the database's own log small",
       'keeps fewer copies on a small disk',
       'warns an outside watchdog before the disk is full',
@@ -347,6 +349,7 @@ const CLAIMS: [string, string[]][] = [
       'keeps asking through a long silence',
       'outlasts any mix of silence',
       'outlasts a server that says',
+      'its whole minute, however long the network took',
     ],
   ],
   [
