@@ -386,7 +386,6 @@ function withRoom(estimate: SorobanDataBuilder) {
     .setResourceFee((resourceFee * 125n) / 100n)
 }
 
-/** Tries again after a dropped connection. A refusal is an answer, so it is never retried. */
 /** The dollar can wait for a bad connection, so a lap outlasts one this long. At the start, a person is waiting. */
 const LONGEST_SILENCE_MS = 180_000
 const AT_THE_START_MS = 20_000
@@ -398,7 +397,10 @@ const heardNothing = (error: unknown) => {
   return response ? response.status === 429 || response.status >= 500 : isAxiosError === true
 }
 
-/** Only for questions, and for sending the same signed bytes: asking those twice changes nothing. */
+/**
+ * Tries again after a dropped connection. A refusal is an answer, so it is never retried.
+ * Only for questions, and for sending the same signed bytes: asking those twice changes nothing.
+ */
 async function retry<T>(work: () => Promise<T>, longest = LONGEST_SILENCE_MS): Promise<T> {
   const began = Date.now()
   for (let tries = 1; ; tries++) {
