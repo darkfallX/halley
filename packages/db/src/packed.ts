@@ -1,7 +1,9 @@
 import { brotliCompressSync, brotliDecompressSync, constants } from 'node:zlib'
+import type { StepState } from '@orbit/domain'
 
-/** The report and the signed receipt of an old run, in about half of the room. */
-export type Kept = { report: Record<string, unknown> | null; bundle: Record<string, string> }
+export type Step = { name: string; state: StepState }
+/** The report, the signed receipt and the steps of an old run, in about half of the room. */
+export type Kept = { report: Record<string, unknown> | null; bundle: Record<string, string>; steps: Step[] }
 type Row = { report?: Kept['report']; bundle?: Kept['bundle'] | null }
 
 export const pack = (kept: Kept) => brotliCompressSync(JSON.stringify(kept), { params: { [constants.BROTLI_PARAM_QUALITY]: 9 } })

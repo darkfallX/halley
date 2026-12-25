@@ -6,7 +6,7 @@ import { type Left, backUp, diskOf, writeDown } from './backup.ts'
 import { Conflict, takeTurn } from './common.ts'
 import { claim } from './lock.ts'
 import { operations } from './operations.ts'
-import { opened } from './packed.ts'
+import { type Step, opened, unpack } from './packed.ts'
 import { Plans } from './plans.ts'
 import { MIGRATIONS } from './schema.ts'
 import { SMALL_LOG, tidy } from './tidy.ts'
@@ -177,12 +177,14 @@ export class Store {
   }
 
   async run(id: string) {
-    const run = (await this.db.query<Packed<RunRow>>(`select ${RUN_COLUMNS} from runs where id = $1`, [id])).rows[0]
-    if (!run) return null
-    const steps = (
-      await this.db.query<{ name: string; state: StepState }>('select name, state from steps where run_id = $1 order by seq', [id])
-    ).rows
-    return { ...opened<RunRow>(run), steps }
+    const found = (await this.db.query<Packed<RunRow>>(`select ${RUN_COLUMNS} from runs where id = $1`, [id])).rows[0]
+    if (!found) return null
+    const { packed, ...run } = found
+    if (packed) {
+      const { report, steps } = unpack(packed)
+      return { ...run, report, steps }
+    }
+    return { ...run, steps: (await this.db.query<Step>('select name, state from steps where run_id = $1 order by seq', [id])).rows }
   }
 
   async latestRuns(actor: string, limit: number) {
@@ -190,12 +192,13 @@ export class Store {
     return (await this.db.query<Packed<RunRow>>(found, [actor, limit])).rows.map(opened<RunRow>)
   }
 
-  /** The newest finished runs of each route, whoever started them. How long an old one took is only in its receipt. */
+  /** The newest finished runs of each route, whoever started them. */
   async history(each: number) {
     return (
       await this.db.query<{ id: string; route: string; state: RunState; created_at: Date; seconds: number | null }>(
-        `select id, route, state, created_at, (select extract(epoch from max(e.created_at) - min(e.created_at) filter (where e.seq > 0))::int from events e where e.run_id = latest.id) as seconds
-       from (select id, route, state, created_at, row_number() over (partition by route order by created_at desc) as n from runs where state = any($2) and not cancelled) latest
+        `select id, route, state, created_at, coalesce((facts->>'trip')::numeric,
+         (select extract(epoch from max(e.created_at) - min(e.created_at) filter (where e.seq > 0)) from events e where e.run_id = latest.id))::int as seconds
+       from (select id, route, state, created_at, facts, row_number() over (partition by route order by created_at desc) as n from runs where state = any($2) and not cancelled) latest
        where n <= $1 order by route, created_at desc`,
         [
           each,
@@ -410,10 +413,14 @@ export class Store {
       [id, after],
     )
     if (rows[0]?.seq === after + 1) return rows
-    // The first ones are gone, because the signed receipt has them too. See `tidy`.
-    const signed = (await this.bundle(id))?.['events.ndjson']
-    const kept = signed?.split('\n').flatMap(line => (line ? (JSON.parse(line) as RunEvent) : [])) ?? []
-    return [...kept.filter(e => e.seq > after && e.seq < (rows[0]?.seq ?? Infinity)), ...rows]
+    // The first ones of an old run are let go, because its signed receipt has them too. See `tidy`.
+    const old = (await this.db.query<{ packed: Uint8Array }>('select packed from runs where id = $1 and let_go > $2', [id, after + 1]))
+      .rows[0]
+    if (!old) return rows
+    const signed = unpack(old.packed)
+      .bundle['events.ndjson']!.split('\n')
+      .flatMap(line => (line ? (JSON.parse(line) as RunEvent) : []))
+    return [...signed.filter(e => e.seq > after), ...rows]
   }
 
   async saveObservation(network: string, at: string, body: object): Promise<string> {
@@ -783,11 +790,11 @@ export class Store {
   }
 
   async #emit(tx: Transaction, id: string, kind: string, body: Record<string, unknown>) {
-    await tx.query('select 1 from runs where id = $1 for update', [id])
+    const { let_go } = (await tx.query<{ let_go: number }>('select let_go from runs where id = $1 for update', [id])).rows[0]!
     const seq = (
       await tx.query<{ seq: number }>(
-        'insert into events (run_id, seq, kind, body) select $1, coalesce(max(seq) + 1, 0), $2, $3 from events where run_id = $1 returning seq',
-        [id, kind, JSON.stringify(body)],
+        'insert into events (run_id, seq, kind, body) select $1, coalesce(max(seq) + 1, $4), $2, $3 from events where run_id = $1 returning seq',
+        [id, kind, JSON.stringify(body), let_go],
       )
     ).rows[0]!.seq
     await tx.query('insert into outbox (run_id, event_seq) values ($1, $2)', [id, seq])
