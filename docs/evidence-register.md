@@ -446,6 +446,7 @@ It showed us what a small server that never stops needs. We fixed all of this on
 - Payments that a trip sends to be turned down were counted as failures. They now have a count of their own.
 - A receipt from the public link was a stranger's to every other copy. Its addresses are now in the repository.
 - That half hour ended one Full Orbit, and another had ended in the same way shortly before. Both asked the real network for prices or coins only once, and one of them blamed the coin. They now ask for up to three minutes, and call it our fault if that is not enough.
+- One trip dropped its payments on a tab, because Stellar's payment library stops waiting for a silent server after ten seconds. It now waits as long as a lap does. That library and the private one also went around our own patience with dropped connections. They no longer do.
 - When a page's answer arrived, its title was replaced, and someone using only a keyboard lost their place. The keyboard now follows the title.
 - Twice, Stellar's test server took 38 and 73 seconds to answer while a payment was being prepared. Its 60 seconds were already running, so it was sent too late and that trip was dropped. The minute now starts at the signing.
 
