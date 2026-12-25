@@ -17,7 +17,7 @@ export function total(rows: Row[]) {
   console.log(`${good} of ${rows.length - forgotten} confirmed`)
   if (forgotten)
     console.log(
-      `${forgotten} more cannot be asked for: why Stellar undid a transaction is only known for about a week. That it was undone is confirmed.`,
+      `${forgotten} more cannot be asked for: Stellar's servers remember for about a week why something was refused or undone. That it moved nothing is confirmed.`,
     )
   if (good + forgotten !== rows.length) process.exitCode = 1
 }
