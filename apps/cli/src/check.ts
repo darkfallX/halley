@@ -390,6 +390,7 @@ const CLAIMS: [string, string[]][] = [
       'its whole minute, however long the network took',
       'sends the same transaction again when the network drops it',
       'gives the same transaction to the other provider too',
+      'stops waiting when an answer breaks off half way',
     ],
   ],
   [
