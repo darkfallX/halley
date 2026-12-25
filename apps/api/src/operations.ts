@@ -11,8 +11,11 @@ type Tools = {
   settingUp?: () => Ready['settingUp'] /** The account that pays for everything here, in units of 0.0000001 XLM. */
   funds?: () => Promise<{ account: string; xlm: string }>
 }
-/** Looking through every event is slow, so many visitors share one answer. */
-const KEEP_MS = 30_000
+/** After a month of laps, a week of them takes a second or more to add up, and everything else waits. So answers are shared. */
+const KEEP_MS = 60_000
+/** Any number of different start times could be asked for, so only a few are worked out in that time. */
+const DIFFERENT = 3
+const USUAL = '24 hours'
 /** Sent and unanswered for longer than this is a problem: a signed transaction is only good for one minute. */
 const ANSWER_WITHIN = 300
 /** Room for several days of laps, or for one more copy of the database. */
@@ -75,11 +78,10 @@ export function operationsRoutes(app: FastifyInstance, o: Tools) {
       const age = Date.now() - from
       if (age < 60_000 || age > 168 * 3_600_000)
         return reply.code(400).send({ code: 'BAD_WINDOW', message: 'ask for the last minute at least, and the last 7 days at most' })
-      const key = query.from ?? `${query.hours ?? 24} hours`
+      const key = query.from ?? (query.hours ? `${query.hours} hours` : USUAL)
       for (const [name, { at }] of answers) if (Date.now() - at > KEEP_MS) answers.delete(name)
       if (!answers.has(key)) {
-        // Any number of different start times could be asked for, so only a few are worked out at once.
-        if (answers.size >= 8)
+        if (key !== USUAL && answers.size >= DIFFERENT)
           return reply.code(503).send({ code: 'BUSY', message: 'too many different questions at once, please try again in a minute' })
         const answer = Promise.all([store.operations(new Date(from), everyMinutes), o.funds?.().catch(() => null) ?? null]).then(
           ([report, funds]) => ({

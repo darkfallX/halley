@@ -180,6 +180,14 @@ it('tells an outside watchdog the truth, and reports how the laps have been runn
     expect((await app.inject(`/v1/operations?${bad}`)).statusCode, bad).toBe(400)
 })
 
+it('does not let one visitor keep it busy with statistics', async () => {
+  const ask = async (window: string) => (await app.inject(`/v1/operations?${window}`)).statusCode
+  const since = (hours: number) => `from=${new Date(Date.now() - hours * 3_600_000).toISOString()}`
+  expect([await ask(since(1)), await ask(since(2)), await ask(since(3))]).toEqual([200, 200, 200])
+  expect(await ask(since(4))).toBe(503)
+  expect(await ask('')).toBe(200) // what everyone asks for is always answered
+})
+
 it('says that it is not ready when a transaction never gets an answer', async () => {
   await publicLap('stuck', 'slot-1')
   for (const s of ['OBSERVED', 'QUOTED', 'SIMULATED', 'POLICY_CHECKED', 'RESERVED', 'AUTHORIZED'] as const)
