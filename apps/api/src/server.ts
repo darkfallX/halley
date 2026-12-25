@@ -24,7 +24,7 @@ import { LEGS } from '@orbit/full-orbit'
 import { evidenceRoutes } from './evidence.ts'
 import { Recorded } from './recorded.ts'
 import { shared } from './shared.ts'
-import { siteRoutes } from './site.ts'
+import { isPage, siteRoutes } from './site.ts'
 import { planRoutes } from './plans.ts'
 import { operationsRoutes } from './operations.ts'
 import { mirrorOf, statusOf, view } from './status.ts'
@@ -156,10 +156,13 @@ export async function buildServer(o: ServerOptions) {
     console.error(error)
     return refuse(reply, 500, 'INTERNAL', 'something went wrong on our side')
   })
-  const site = o.site ? await siteRoutes(app, o.site) : false
-  app.setNotFoundHandler((request, reply) => {
-    const page = site && request.method === 'GET' && !request.url.startsWith('/v1') && request.headers.accept?.includes('text/html')
-    return page ? reply.sendFile('index.html') : refuse(reply, 404, 'NOT_FOUND', 'there is nothing here')
+  const page = o.site ? await siteRoutes(app, o.site) : null
+  app.setNotFoundHandler(async (request, reply) => {
+    const looks = page && ['GET', 'HEAD'].includes(request.method) && !request.url.startsWith('/v1')
+    // Programs follow links too, and do not say that they want a page. Only a browser gets one that says it is lost.
+    if (looks && isPage(request.url)) return page(request, reply)
+    if (looks && request.headers.accept?.includes('text/html')) return page(request, reply, 404)
+    return refuse(reply, 404, 'NOT_FOUND', 'there is nothing here')
   })
 
   const sessionOf = async (header = '') => {

@@ -1,24 +1,25 @@
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import Fastify from 'fastify'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { verifyBundle } from '@orbit/evidence'
+import { signerOf } from '@orbit/setup'
 import { Recorded } from '../src/recorded.ts'
-import { siteRoutes } from '../src/site.ts'
+import { isPage, siteRoutes } from '../src/site.ts'
 
 let folder: string
 beforeAll(async () => {
   folder = await mkdtemp(join(tmpdir(), 'halley-site-'))
   await mkdir(join(folder, 'assets'))
-  await writeFile(join(folder, 'index.html'), '<!doctype html><title>Halley</title>')
+  await copyFile('apps/web/index.html', join(folder, 'index.html'))
   await writeFile(join(folder, 'assets', 'app-1.js'), '1')
 })
 afterAll(() => rm(folder, { recursive: true }))
 
 it('serves the page with a policy that only lets it talk to us and the public records', async () => {
   const app = Fastify()
-  expect(await siteRoutes(app, folder)).toBe(true)
+  expect(await siteRoutes(app, folder)).not.toBeNull()
   const page = await app.inject('/')
   expect(page.statusCode).toBe(200)
   expect(page.headers['content-security-policy']).toContain(
@@ -29,34 +30,49 @@ it('serves the page with a policy that only lets it talk to us and the public re
   expect((await app.inject('/../package.json')).statusCode).toBe(404)
   await app.close()
 })
-it('sends the small copy to a browser that can read it, under the same policy', async () => {
-  await writeFile(join(folder, 'index.html.br'), 'small')
+it('sends the small copy of a file to a browser that can read it', async () => {
+  await writeFile(join(folder, 'assets', 'app-1.js.br'), 'small')
   const app = Fastify()
   await siteRoutes(app, folder)
-  const page = await app.inject({ url: '/', headers: { 'accept-encoding': 'br' } })
-  expect(page.headers).toMatchObject({
-    'content-encoding': 'br',
-    'cache-control': 'no-cache',
-    'content-type': expect.stringContaining('text/html'),
-  })
-  expect(page.headers['content-security-policy']).toContain("default-src 'self'")
+  const file = await app.inject({ url: '/assets/app-1.js', headers: { 'accept-encoding': 'br' } })
+  expect(file.headers['content-encoding']).toBe('br')
+  expect(file.body).toBe('small')
   await app.close()
+})
+it('gives a link preview the whole address of its picture, and believes no odd address', async () => {
+  const app = Fastify()
+  await siteRoutes(app, folder)
+  const picture = async (headers: Record<string, string>) =>
+    /og:image" content="([^"]*)"/.exec((await app.inject({ url: '/', headers })).body)?.[1]
+  expect(await picture({ host: 'halley.example', 'x-forwarded-proto': 'https' })).toBe('https://halley.example/card.jpg')
+  expect(await picture({ host: 'localhost:8787' })).toBe('http://localhost:8787/card.jpg')
+  expect(await picture({ host: 'a"><script>' })).toBe('/card.jpg')
+  await app.close()
+})
+it('knows every page of the website', async () => {
+  const routes = [...(await readFile('apps/web/src/App.tsx', 'utf8')).matchAll(/path="(\/[^"]*)"/g)].map(m => m[1]!)
+  expect(routes.length).toBeGreaterThan(7)
+  for (const route of routes) {
+    expect(isPage(route.replace(':id?', 'x').replace(':id', 'x')), route).toBe(true)
+    if (route.endsWith('/:id?')) expect(isPage(route.replace('/:id?', '')), route).toBe(true)
+  }
+  expect(isPage('/size?from=USDC')).toBe(true)
+  for (const other of ['/wp-admin', '/.env', '/receipt', '/receipt/a/b', '/sizes', '//size']) expect(isPage(other), other).toBe(false)
 })
 it('says how to build the page when nobody has', async () => {
   const app = Fastify()
-  expect(await siteRoutes(app, join(folder, 'nowhere'))).toBe(false)
+  expect(await siteRoutes(app, join(folder, 'nowhere'))).toBeNull()
   expect((await app.inject('/')).body).toContain('pnpm build')
   await app.close()
 })
 
 it('hands out the signed files that came with this copy, whole', async () => {
-  const { evidenceKey } = JSON.parse(await readFile('config/testnet/manifest.json', 'utf8')) as { evidenceKey: string }
   const recorded = new Recorded('evidence')
   const list = await recorded.list()
   expect(list.filter(r => r.kind === 'experiment')).toHaveLength(12)
   const orbit = (await recorded.find(list.find(r => r.name === 'R10')!.id))!
   expect(orbit.about.parts).toHaveLength(12)
   const top = Object.fromEntries(Object.entries(orbit.files).filter(([name]) => !name.includes('/')))
-  expect(new Set(Object.values(verifyBundle(top, evidenceKey)))).toEqual(new Set(['verified']))
+  expect(new Set(Object.values(verifyBundle(top, (await signerOf(top)).evidenceKey)))).toEqual(new Set(['verified']))
   expect(await recorded.find('../../package.json')).toBeNull()
 })

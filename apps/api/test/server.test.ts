@@ -69,6 +69,39 @@ const finish = async (id: string, to: 'COMPLETED' | 'PARTIAL', report: object | 
   if (report) await store.saveResult(id, report, { 'manifest.json': '{}' })
 }
 
+it('gives the page to anyone who follows a link, and tells the rest that there is nothing', async () => {
+  // The page as it is written, before it is built.
+  const site = await buildServer({
+    store,
+    addresses: () => lab,
+    wake: () => woken++,
+    readyAccounts: () => 0,
+    everyMinutes: 5,
+    site: 'apps/web',
+  })
+  const get = (url: string, headers = {}, method: 'GET' | 'HEAD' | 'POST' = 'GET') => site.inject({ method, url, headers })
+  const browser = { accept: 'text/html,*/*;q=0.8' }
+  for (const url of ['/', '/fly', '/receipt/22f138bb-2444-4050-910c-be0ca02f293c', '/size?from=USDC'])
+    for (const headers of [browser, {}, { accept: '*/*' }]) {
+      const page = await get(url, headers)
+      expect(page.statusCode, url).toBe(200)
+      expect(page.headers['content-type']).toContain('text/html')
+      expect(page.headers['content-security-policy']).toContain("default-src 'self'")
+      expect(page.body).toContain('If it stops, you know exactly where')
+    }
+  expect((await get('/receipt/x', {}, 'HEAD')).statusCode).toBe(200)
+  const lost = await get('/nowhere', browser)
+  expect(lost.statusCode).toBe(404)
+  expect(lost.headers['content-type']).toContain('text/html')
+  for (const [url, headers] of [
+    ['/nowhere', {}],
+    ['/v1/nowhere', browser],
+    ['/v1/receipt/x', {}],
+  ] as const)
+    expect((await get(url, headers)).json(), url).toMatchObject({ code: 'NOT_FOUND' })
+  expect((await get('/fly', {}, 'POST')).statusCode).toBe(404)
+  await site.close()
+})
 it('a double click starts one lap and costs one lap', async () => {
   const token = await session()
   const both = await Promise.all([start(token, 'same-key-1'), start(token, 'same-key-1')])

@@ -1,7 +1,8 @@
 import { existsSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import files from '@fastify/static'
-import type { FastifyInstance } from 'fastify'
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 
 /** The page may only talk to us, and to the public records it checks receipts against. */
 const POLICY = [
@@ -15,28 +16,47 @@ const POLICY = [
   "frame-ancestors 'none'",
 ].join('; ')
 
-/** Serves the built website. Any address that is not a file is one of its pages. */
+/** The website's pages. The website itself decides what to show on each, so all of them are the same file. */
+const PAGES = /^\/(fly(\/[^/]+)?|size|plan\/[^/]+|break(\/[^/]+)?|receipt\/[^/]+|incidents|build)?\/?$/
+export const isPage = (url: string) => PAGES.test(url.split('?')[0]!)
+
+/** A preview of a link needs the whole address of its picture, so it is filled in as the visitor wrote it. */
+const PICTURE = 'content="/card.jpg"'
+function addressOf({ headers }: FastifyRequest) {
+  const host = headers.host ?? ''
+  if (!/^[a-z0-9.-]+(:\d+)?$/i.test(host)) return ''
+  return `${headers['x-forwarded-proto'] === 'https' ? 'https' : 'http'}://${host}`
+}
+
+/** Serves the built website, and gives back the way to answer with one of its pages. */
 export async function siteRoutes(app: FastifyInstance, folder: string) {
   const root = resolve(folder)
   if (!existsSync(join(root, 'index.html'))) {
     app.get('/', { schema: { hide: true } }, async (_request, reply) =>
       reply.type('text/plain').send('The website has not been built yet. Run: pnpm build\nThe API is ready at /v1/status\n'),
     )
-    return false
+    return null
   }
+  const page = async (request: FastifyRequest, reply: FastifyReply, status = 200) => {
+    const html = await readFile(join(root, 'index.html'), 'utf8')
+    return reply
+      .code(status)
+      .type('text/html; charset=utf-8')
+      .headers({ 'cache-control': 'no-cache', 'content-security-policy': POLICY })
+      .send(html.replace(PICTURE, `content="${addressOf(request)}/card.jpg"`))
+  }
+  app.get('/', { schema: { hide: true } }, (request, reply) => page(request, reply))
   await app.register(files, {
     root,
+    index: false,
     cacheControl: false,
     preCompressed: true,
     setHeaders(reply, path) {
       const named = path.replaceAll('\\', '/').replace(/\.(br|gz)$/, '')
       // Built files carry a fingerprint in their name, so they never change.
-      reply.header(
-        'cache-control',
-        named.includes('/assets/') ? 'public, max-age=31536000, immutable' : named.endsWith('.html') ? 'no-cache' : 'public, max-age=86400',
-      )
+      reply.header('cache-control', named.includes('/assets/') ? 'public, max-age=31536000, immutable' : 'public, max-age=86400')
       if (named.endsWith('.html')) reply.header('content-security-policy', POLICY)
     },
   })
-  return true
+  return page
 }
