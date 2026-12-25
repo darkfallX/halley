@@ -28,12 +28,26 @@ function Page({ name, children }: { name: string | null; children: ReactNode }) 
   // Another kind of page is a new place: a screen reader hears its heading, and the keyboard starts there.
   useEffect(() => {
     const place = pathname.split('/')[1]!
-    const heading = document.querySelector<HTMLElement>('#content h1')
-    if (lastPlace !== null && lastPlace !== place && heading) {
-      heading.tabIndex = -1
-      heading.focus({ preventScroll: true })
-    }
+    const isNew = lastPlace !== null && lastPlace !== place
     lastPlace = place
+    const content = document.querySelector('#content')!
+    let heading: HTMLElement | null = null
+    const take = () => {
+      heading = content.querySelector('h1')
+      if (heading) heading.tabIndex = -1
+      heading?.focus({ preventScroll: true })
+    }
+    // An answer often brings another heading with it. The keyboard goes along, until the visitor moves on.
+    const watch = new MutationObserver(() => {
+      const at = document.activeElement
+      if (at !== (heading?.isConnected ? heading : document.body)) watch.disconnect()
+      else if (at !== heading) take()
+    })
+    if (isNew) {
+      take()
+      watch.observe(content, { childList: true, subtree: true })
+    }
+    return () => watch.disconnect()
   }, [pathname])
   return children
 }
