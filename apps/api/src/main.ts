@@ -21,7 +21,7 @@ const settings = (() => {
     process.exit(1)
   }
 })()
-const { everyMinutes, backUpHours, watchSeconds, port } = settings
+const { everyMinutes, orbitMinutes, backUpHours, watchSeconds, port } = settings
 
 const watch = JSON.parse(await readFile('config/mainnet/watch.json', 'utf8')) as Watch
 // The watcher asks the next provider when one is silent, so it is not patient.
@@ -91,6 +91,7 @@ const app = await buildServer({
   wake: () => engine?.wake(),
   readyAccounts: () => engine?.readyAccounts ?? 0,
   everyMinutes,
+  orbitMinutes,
   watchSeconds,
   trustProxy: settings.trustProxy,
   visitorHeader: settings.visitorHeader,
@@ -110,7 +111,7 @@ try {
 console.log(`Halley is listening on ${app.listeningOrigin}. Laps run on the test network. The real network is only watched.`)
 const watcher = watchSeconds ? new Watcher(store, network, watchSeconds) : null
 watcher?.start()
-const alerter = new Alerter({ store, ...alerts, everyMinutes, watchSeconds, readyAccounts: () => engine?.readyAccounts ?? 0 })
+const alerter = new Alerter({ store, ...alerts, everyMinutes, orbitMinutes, watchSeconds, readyAccounts: () => engine?.readyAccounts ?? 0 })
 alerter.start()
 // The database runs inside this program, so only this program can copy it while it works.
 const backUp = () =>
@@ -160,5 +161,5 @@ while (!manifest) {
   }
 }
 settingUp = null
-engine = new Engine({ store, chain, labChain, manifest, keys, everyMinutes, kit, readyTarget })
+engine = new Engine({ store, chain, labChain, manifest, keys, everyMinutes, orbitMinutes, kit, readyTarget })
 await engine.start()

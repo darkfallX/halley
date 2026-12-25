@@ -6,9 +6,12 @@ import { type RunRow, type Store, openStore } from '@orbit/db'
 import { canonical } from '@orbit/domain'
 import { sealBundle } from '@orbit/evidence'
 import { LEGS, verifyOrbit } from '@orbit/full-orbit'
+import { OUR_SIDE } from '@orbit/sdk'
 import { type Chain, Refused } from '@orbit/stellar'
+import { PUBLIC_ORBIT, orbitSignals, orbitStatistics, scheduleOrbit, slotAt } from '../src/long-way.ts'
 import { conduct, dollarAccount, dollarFor } from '../src/orbits.ts'
 import { buildServer } from '../src/server.ts'
+import { statusOf } from '../src/status.ts'
 
 let store: Store
 beforeAll(async () => void (store = await openStore()), 60_000)
@@ -24,8 +27,8 @@ const chain = { read: async () => ({ ...registry }), ledger: async () => 100 } a
 const signedFiles = (id: string, name: string, report: object) =>
   sealBundle({ runId: id, network: 'testnet' }, { [name]: canonical(report) }, privateKey)
 
-/** Does the legs' work at once: `stops` is the leg where the dollar is lost. */
-function worker(o: { stops?: string; after?: (leg: string) => void | Promise<void> } = {}) {
+/** Does the legs' work at once: `stops` is the leg where the dollar is lost, by its app or by us. */
+function worker(o: { stops?: string; ours?: boolean; after?: (leg: string) => void | Promise<void> } = {}) {
   const started: string[] = []
   const brought: Record<string, string> = {}
   let busy: Promise<void> = Promise.resolve()
@@ -47,7 +50,7 @@ function worker(o: { stops?: string; after?: (leg: string) => void | Promise<voi
         state,
         name: leg.name,
         missing: [],
-        problem: good ? null : 'it broke',
+        problem: good ? null : `${o.ours ? OUR_SIDE : ''}it broke`,
         steps: [],
         dollar: dollar && {
           account: dollar.account.publicKey(),
@@ -164,4 +167,108 @@ it('goes on after a restart without starting any leg twice', async () => {
   // Worked out again from the orbit's number, so the new worker holds the same account.
   expect(dollarAccount(keys.sponsor, run.id).publicKey()).toBe(dollarAccount(keys.sponsor, run.id).publicKey())
   expect(dollarAccount(keys.sponsor, 'another').publicKey()).not.toBe(dollarAccount(keys.sponsor, run.id).publicKey())
+})
+
+const HOUR = 3_600_000
+const today = (time: string) => Date.parse(`2026-12-25T${time}Z`)
+/** One of our own scheduled orbits, flown to its end, that set off so many hours ago. */
+async function flown(hoursAgo: number, o: { stops?: string; ours?: boolean } = {}) {
+  const { began } = slotAt(Date.now(), 60)
+  expect(await scheduleOrbit(store, 60, began - Math.ceil(hoursAgo) * HOUR)).toBe(true)
+  const run = (await store.claimRun(['R10']))!
+  await conduct(run, { ...options, store, wake: worker(o).wake })
+  await store.db.query(`update runs set created_at = now() - $2 * interval '1 hour' where id = $1`, [run.id, hoursAgo])
+  return run.id
+}
+
+it('sends one orbit in each slot, half way between two laps, however often it is asked', async () => {
+  expect(slotAt(today('10:02:29'), 60)).toMatchObject({ n: slotAt(today('09:30:00'), 60).n, next: today('10:02:30') })
+  expect(slotAt(today('10:02:30'), 60)).toMatchObject({ began: today('10:02:30'), next: today('11:02:30'), inTime: true })
+  const send = (time: string) => scheduleOrbit(store, 60, today(time))
+  expect(await send('09:40:00')).toBe(false) // it only just started, and this slot is long under way
+  expect(await Promise.all(['10:02:30', '10:02:35', '10:07:00'].map(send))).toEqual([true, false, false])
+  expect(await send('10:08:00')).toBe(false)
+  expect(await send('11:03:00')).toBe(true)
+  expect((await store.latestRuns(PUBLIC_ORBIT, 9)).map(r => r.route)).toEqual(['R10', 'R10'])
+  await store.hold('R01', randomUUID(), 'money is missing')
+  expect(await send('12:03:00')).toBe(false)
+  await store.resume('R01')
+})
+
+it('leaves visitors all of their own orbits, and shows them ours', async () => {
+  const limits = { orbitsPerDay: 1, orbitsWaiting: 9 }
+  const app = await buildServer({
+    store,
+    addresses: () => manifest,
+    wake: () => {},
+    readyAccounts: () => 0,
+    everyMinutes: null,
+    orbitMinutes: 60,
+    limits,
+  })
+  const id = await flown(2)
+  const token = (await app.inject({ method: 'POST', url: '/v1/sessions' })).json().token
+  const start = (key: string) =>
+    app.inject({
+      method: 'POST',
+      url: '/v1/runs',
+      headers: { authorization: `Bearer ${token}`, 'idempotency-key': key },
+      payload: { route: 'R10' },
+    })
+  expect([(await start('one-of-mine')).statusCode, (await start('and-another')).statusCode]).toEqual([202, 503])
+  const { orbits } = (await app.inject('/v1/status')).json()
+  expect(orbits).toMatchObject({ everyMinutes: 60, latest: [{ id, how: 'home', place: null, started: '10000000', ended: '9999996' }] })
+  expect(Date.parse(orbits.next)).toBeGreaterThan(Date.now())
+  expect((await app.inject(`/v1/runs/${id}`)).json()).toMatchObject({ public: true, state: 'COMPLETED' })
+  await app.close()
+})
+
+it('opens an incident at the app that stopped the dollar, never for our own fault, and lets old news go', async () => {
+  const look = async (upSeconds = 9e9) => {
+    const found = orbitSignals(await store.latestRuns(PUBLIC_ORBIT, 24), { everyMinutes: 60, upSeconds })
+    return Object.fromEntries(found.map(s => [s.key, s.good]))
+  }
+  const sight = 'halley/orbits'
+  expect([await look(), await look(60)]).toEqual([{ [sight]: false }, { [sight]: null }]) // nothing yet, and too soon to say
+  const lent = 'testnet/R10/lend'
+  await flown(2, { stops: 'lend' })
+  expect(await look()).toMatchObject({ [sight]: true, 'testnet/R10/choose': true, [lent]: false })
+  expect(await look()).not.toHaveProperty('testnet/R10/cross') // the dollar never got there, so we cannot tell
+  await flown(1, { stops: 'lend', ours: true })
+  expect(await look()).toMatchObject({ [lent]: false }) // we dropped it ourselves, which is no news about Blend
+  await flown(0)
+  expect(await look()).toMatchObject({ [sight]: true, [lent]: true, 'testnet/R10/cross': true })
+  await store.db.exec(`update runs set created_at = created_at - interval '3 hours'`)
+  expect(await look()).toEqual({ [sight]: false })
+  expect(orbitSignals(await store.latestRuns(PUBLIC_ORBIT, 24), { everyMinutes: null, upSeconds: 9e9 })).toEqual([])
+})
+
+it('counts every slot, and hides no orbit that did not get home', async () => {
+  const [home, stopped, dropped] = [await flown(4), await flown(3, { stops: 'choose' }), await flown(2, { stops: 'cross', ours: true })]
+  const { began } = slotAt(Date.now(), 60)
+  // Four whole slots: one home, one stopped, one dropped by us, and one in which nothing of ours was running.
+  for (const [id, slotsAgo] of [
+    [home, 4],
+    [stopped, 3],
+    [dropped, 2],
+  ] as const)
+    await store.db.query('update runs set created_at = $2 where id = $1', [id, new Date(began - slotsAgo * HOUR + 5_000)])
+  const from = began - 4 * HOUR
+  const report = orbitStatistics(await store.runsSince(PUBLIC_ORBIT, new Date(from)), from, Date.now(), 60)
+  expect(report).toMatchObject({ due: 4, dueAndHome: 1, started: 3, home: 1, stopped: 1, ourFault: 1, notSent: 0, travelling: 0 })
+  expect(report.failures.map(f => [f.id, f.how, f.place])).toEqual([
+    [stopped, 'stopped', "Soroswap and Stellar's exchange"],
+    [dropped, 'our fault', "Circle's bridge to Arc"],
+  ])
+  expect(report.apps.map(a => [a.place, a.worked, a.stopped, a.dropped])).toEqual([
+    ["Stellar's own exchange", 3, 0, 0],
+    ["Soroswap and Stellar's exchange", 2, 1, 0],
+    ['Blend', 2, 0, 0],
+    ["Circle's bridge to Arc", 1, 0, 1],
+    ['x402 and MPP', 3, 0, 0],
+    ["OpenZeppelin's private token", 3, 0, 0],
+    ["OpenZeppelin's smart accounts", 3, 0, 0],
+    ["Stellar's asset controls", 3, 0, 0],
+  ])
+  expect((await statusOf({ store, everyMinutes: null, readyAccounts: () => 0 })).orbits).toMatchObject({ everyMinutes: null, next: null })
 })

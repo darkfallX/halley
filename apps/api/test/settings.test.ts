@@ -10,6 +10,7 @@ it('needs no settings, and the example file holds exactly the defaults', async (
     host: '127.0.0.1',
     port: 8787,
     everyMinutes: 5,
+    orbitMinutes: 60,
     watchSeconds: 60,
     backUpHours: 6,
     readyAccounts: 3,
@@ -21,8 +22,11 @@ it('needs no settings, and the example file holds exactly the defaults', async (
   expect(Object.keys(example).sort()).toEqual([...new Set(used)].sort())
 })
 it('turns parts off with a zero', () => {
-  expect(readSettings({ LAP_EVERY_MINUTES: '0', WATCH_EVERY_SECONDS: '0', BACKUP_EVERY_HOURS: '0' })).toMatchObject({
+  expect(
+    readSettings({ LAP_EVERY_MINUTES: '0', ORBIT_EVERY_MINUTES: '0', WATCH_EVERY_SECONDS: '0', BACKUP_EVERY_HOURS: '0' }),
+  ).toMatchObject({
     everyMinutes: null,
+    orbitMinutes: null,
     watchSeconds: null,
     backUpHours: null,
   })

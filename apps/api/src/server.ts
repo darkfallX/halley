@@ -26,6 +26,7 @@ import { Recorded } from './recorded.ts'
 import { shared } from './shared.ts'
 import { isPage, siteRoutes } from './site.ts'
 import { planRoutes } from './plans.ts'
+import { PUBLIC_ORBIT } from './long-way.ts'
 import { operationsRoutes } from './operations.ts'
 import { mirrorOf, statusOf, view } from './status.ts'
 import { alertRoutes } from './alerts.ts'
@@ -54,6 +55,8 @@ export type ServerOptions = {
   wake: () => void
   readyAccounts: () => number
   everyMinutes: number | null
+  /** Minutes between Full Orbits that fly by themselves. */
+  orbitMinutes?: number | null
   /** How often the watcher looks at the real network. */
   watchSeconds?: number | null
   /** What pays for everything here, for the running report. */
@@ -537,7 +540,10 @@ export async function buildServer(o: ServerOptions) {
       }
       if (route === 'R10') {
         if (request.body.amount) return refuse(reply, 400, 'BAD_AMOUNT', 'a Full Orbit always starts with one dollar')
-        if ((await store.runsWaiting(['R10'])) >= limits.orbitsWaiting || (await store.runsToday(['R10'])) >= limits.orbitsPerDay)
+        if (
+          (await store.runsWaiting(['R10'])) >= limits.orbitsWaiting ||
+          (await store.runsToday(['R10'], PUBLIC_ORBIT)) >= limits.orbitsPerDay
+        )
           return refuse(reply, 503, 'BUSY', 'too many Full Orbits are waiting, please try again later')
         return start(
           {},

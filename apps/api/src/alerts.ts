@@ -4,6 +4,7 @@ import { type Allow, NotAllowed, greet, sendDue, signals } from '@orbit/alerts'
 import { type Store, shownAlert } from '@orbit/db'
 import type { Subscription } from '@orbit/sdk'
 import { ID, type Limits } from './server.ts'
+import { PUBLIC_ORBIT, RECENT, orbitSignals } from './long-way.ts'
 import { mirrorOf, statusOf } from './status.ts'
 
 type Tools = {
@@ -147,6 +148,7 @@ type Settings = {
   key: KeyObject
   allow?: Allow
   everyMinutes: number | null
+  orbitMinutes: number | null
   watchSeconds: number | null
   readyAccounts: () => number
 }
@@ -173,11 +175,13 @@ export class Alerter {
     await this.#working
   }
   async look() {
-    const { store, key, allow, watchSeconds } = this.#o
+    const { store, key, allow, watchSeconds, orbitMinutes } = this.#o
+    const upSeconds = (Date.now() - this.#began) / 1_000
     const [status, mirror] = [await statusOf(this.#o), await mirrorOf(this.#o)]
-    const { opened, closed } = await store.alerts.apply(
-      signals(status, mirror, { upSeconds: (Date.now() - this.#began) / 1_000, watchSeconds }),
-    )
+    const { opened, closed } = await store.alerts.apply([
+      ...signals(status, mirror, { upSeconds, watchSeconds }),
+      ...orbitSignals(await store.latestRuns(PUBLIC_ORBIT, RECENT), { everyMinutes: orbitMinutes, upSeconds }),
+    ])
     for (const what of opened) console.log(`alert: ${what} started`)
     for (const what of closed) console.log(`alert: ${what} is over`)
     await sendDue(store, key, allow)

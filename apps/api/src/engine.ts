@@ -20,6 +20,7 @@ import {
   sealLap,
 } from '@orbit/routes'
 import type { Chain } from '@orbit/stellar'
+import { scheduleOrbit } from './long-way.ts'
 import { conduct, dollarFor } from './orbits.ts'
 import { PUBLIC_LAP } from './server.ts'
 
@@ -45,7 +46,8 @@ type Options = {
   labChain?: Chain
   manifest: Manifest
   keys: Awaited<ReturnType<typeof loadKeys>>
-  everyMinutes: number | null
+  everyMinutes: number | null /** Between Full Orbits that fly by themselves. */
+  orbitMinutes: number | null
   readyTarget: number /** For the trips through real apps. */
   kit: Kit
 }
@@ -82,7 +84,7 @@ export class Engine {
   wakeFeeds = () => this.#feeds.fresh()
 
   async start() {
-    const { store, chain, manifest, keys, everyMinutes, kit } = this.#o
+    const { store, chain, manifest, keys, everyMinutes, orbitMinutes, kit } = this.#o
     const { finished } = await beginRecovery(store, chain, () => !this.#stopping)
     await store.deliver()
     const dropped = await store.dropInterruptedExperiments()
@@ -119,6 +121,10 @@ export class Engine {
     if (everyMinutes) {
       this.#timers.push(setInterval(() => void this.#schedule(everyMinutes).catch(complain('schedule')), 5_000))
       await this.#schedule(everyMinutes)
+    }
+    if (orbitMinutes) {
+      const send = () => scheduleOrbit(store, orbitMinutes).then(sent => sent && this.wake())
+      this.#timers.push(setInterval(() => void send().catch(complain('schedule')), 5_000))
     }
     this.wake()
   }

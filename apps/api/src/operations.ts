@@ -1,11 +1,13 @@
 import type { FastifyInstance } from 'fastify'
 import type { Store } from '@orbit/db'
 import type { Operations, Ready } from '@orbit/sdk'
+import { PUBLIC_ORBIT, orbitStatistics } from './long-way.ts'
 import { mirrorOf, statusOf } from './status.ts'
 
 type Tools = {
   store: Store
   everyMinutes: number | null
+  orbitMinutes?: number | null
   watchSeconds?: number | null
   readyAccounts: () => number
   settingUp?: () => Ready['settingUp'] /** The account that pays for everything here, in units of 0.0000001 XLM. */
@@ -83,14 +85,17 @@ export function operationsRoutes(app: FastifyInstance, o: Tools) {
       if (!answers.has(key)) {
         if (key !== USUAL && answers.size >= DIFFERENT)
           return reply.code(503).send({ code: 'BUSY', message: 'too many different questions at once, please try again in a minute' })
-        const answer = Promise.all([store.operations(new Date(from), everyMinutes), o.funds?.().catch(() => null) ?? null]).then(
-          ([report, funds]) => ({
-            ...report,
-            upSeconds: Math.floor((Date.now() - began) / 1_000),
-            readyAccounts: o.readyAccounts(),
-            funds,
-          }),
-        )
+        const answer = Promise.all([
+          store.operations(new Date(from), everyMinutes),
+          store.runsSince(PUBLIC_ORBIT, new Date(from)),
+          o.funds?.().catch(() => null) ?? null,
+        ]).then(([report, orbits, funds]) => ({
+          ...report,
+          orbits: orbitStatistics(orbits, from, Date.now(), o.orbitMinutes ?? null),
+          upSeconds: Math.floor((Date.now() - began) / 1_000),
+          readyAccounts: o.readyAccounts(),
+          funds,
+        }))
         answer.catch(() => answers.delete(key))
         answers.set(key, { at: Date.now(), answer })
       }

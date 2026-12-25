@@ -120,6 +120,23 @@ export type Operations = {
     failures: { id: string; at: string; whose: 'route' | 'ours'; why: string }[]
     seconds: Times
   }
+  /** The same for the Full Orbits that fly by themselves. */
+  orbits: {
+    everyMinutes: number | null
+    due: number
+    dueAndHome: number
+    started: number
+    home: number
+    /** An app stopped the dollar. */
+    stopped: number
+    ourFault: number
+    notSent: number
+    travelling: number
+    failures: { id: string; at: string; how: OrbitVerdict['how']; place: string | null; why: string }[]
+    seconds: Times
+    /** Every trip to each real app in those orbits. `dropped` are the ones that ended because of us, so they say nothing about it. */
+    apps: { place: string; worked: number; stopped: number; dropped: number }[]
+  }
   /** From sending a transaction to a definite answer, in seconds. Every route is in here. */
   settling: Times
   /** In units of 0.0000001 XLM (fees) and 0.0000001 test dollars (lost on the way). Public laps only. */
@@ -311,6 +328,8 @@ export type Status = {
   /** `how` tells a real stop from a lap that we dropped ourselves. */
   laps: { state: RunState; at: string; id: string; how: 'home' | 'stopped' | 'our fault' | 'flying' }[]
   everyMinutes: number | null
+  /** The long way round: a Full Orbit through real apps, which also flies by itself, only less often. Newest first. */
+  orbits: { everyMinutes: number | null; next: string | null; latest: OrbitNews[] }
   waiting: number
   readyAccounts: number
   /** A new copy of Halley first makes its own test pools. Null once that is done. */

@@ -2,11 +2,13 @@ import type { RunRow, Store } from '@orbit/db'
 import { formatUnits } from '@orbit/domain'
 import { confirm } from '@orbit/mirror'
 import { FINISHED, type Mirror, type Observation, type Run, type Status } from '@orbit/sdk'
+import { PUBLIC_ORBIT, RECENT, newsOf, slotAt } from './long-way.ts'
 
 export const PUBLIC_LAP = 'public-lap'
 type Settings = {
   store: Store
   everyMinutes: number | null
+  orbitMinutes?: number | null
   readyAccounts: () => number
   watchSeconds?: number | null
   settingUp?: () => Status['settingUp']
@@ -39,6 +41,11 @@ export async function statusOf(o: Settings): Promise<Status> {
     lastHome: laps.find(r => r.state === 'COMPLETED')?.created_at.toISOString() ?? null,
     laps: laps.map(r => ({ id: r.id, state: r.state, how: how(r), at: r.created_at.toISOString() })),
     everyMinutes: o.everyMinutes,
+    orbits: {
+      everyMinutes: o.orbitMinutes ?? null,
+      next: o.orbitMinutes ? new Date(slotAt(Date.now(), o.orbitMinutes).next).toISOString() : null,
+      latest: (await store.latestRuns(PUBLIC_ORBIT, RECENT)).map(newsOf),
+    },
     waiting: await store.runsWaiting(['R01']),
     readyAccounts: o.readyAccounts(),
     settingUp: o.settingUp?.() ?? null,
@@ -83,7 +90,7 @@ export function view(run: RunRow, steps: Run['steps']): Run {
     state: run.state,
     cancelled: run.cancelled,
     amount: formatUnits(BigInt(run.params.atoms ?? '0'), 7),
-    public: run.actor === PUBLIC_LAP,
+    public: run.actor === PUBLIC_LAP || run.actor === PUBLIC_ORBIT,
     createdAt: run.created_at.toISOString(),
     steps,
     report: run.route === 'R01' ? (run.report as Run['report']) : null,

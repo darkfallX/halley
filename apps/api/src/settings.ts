@@ -2,6 +2,7 @@ export type Settings = {
   host: string
   port: number
   everyMinutes: number | null
+  orbitMinutes: number | null
   watchSeconds: number | null
   backUpHours: number | null
   readyAccounts: number
@@ -28,6 +29,7 @@ export function readSettings(env: Record<string, string | undefined>): Settings 
     host: env.HOST?.trim() || '127.0.0.1',
     port: number('PORT', 8787, 65_535),
     everyMinutes: number('LAP_EVERY_MINUTES', 5, 1_440, false) || null,
+    orbitMinutes: number('ORBIT_EVERY_MINUTES', 60, 1_440) || null,
     watchSeconds: number('WATCH_EVERY_SECONDS', 60, 86_400) || null,
     backUpHours: number('BACKUP_EVERY_HOURS', 6, 168, false) || null,
     readyAccounts: number('READY_ACCOUNTS', 3, 50),
