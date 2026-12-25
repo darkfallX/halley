@@ -7,8 +7,10 @@ import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vite
 import { openStore, type Store } from '@orbit/db'
 import { Halley, type RunEvent, readAlert } from '@orbit/sdk'
 import { sendDue } from '@orbit/alerts'
+import { verifyBundle } from '@orbit/evidence'
+import { publicKeyOf } from '@orbit/keys'
 import { NoAnswer } from '@orbit/market'
-import { type Manifest, labCapacity } from '@orbit/routes'
+import { type LapReport, type Manifest, labCapacity, sealLap } from '@orbit/routes'
 import { PUBLIC_LAP, buildServer, visitorOf } from '../src/server.ts'
 
 const evidence = generateKeyPairSync('ed25519')
@@ -162,6 +164,32 @@ it('streams live events in order, and continues after a reconnect without gaps o
   for await (const event of halley.watch(id, 4)) rest.push(event.seq)
   expect(rest).toEqual([5, 6])
   await expect(halley.watch('00000000-0000-4000-8000-000000000000').next()).rejects.toMatchObject({ status: 404 })
+})
+
+it('shows every time that a lap asked for its price, live and in a receipt that holds after it is packed away', async () => {
+  const halley = new Halley(await app.listen({ port: 0, host: '127.0.0.1' }))
+  const { id } = await halley.startLap()
+  for (const to of ['VALIDATING', 'PLANNED', 'READY', 'RUNNING'] as const) await store.moveRun(id, to)
+  // Our own prices had become too old by the time our guard was asked, so the pool was asked again.
+  const way = ['OBSERVED', 'QUOTED', 'OBSERVED', 'QUOTED', 'REJECTED_PREFLIGHT'] as const
+  for (const to of way) await store.moveStep(id, 0, to)
+  for (const to of ['RECONCILING', 'FAILED'] as const) await store.moveRun(id, to)
+  const report = { runId: id, state: 'FAILED', legs: [], refusal: null, accounting: {} } as unknown as LapReport
+  await store.saveResult(id, report, sealLap(lab!, report, await store.events(id), evidence.privateKey))
+
+  const asked = (events: RunEvent[]) => events.filter(e => e.kind === 'step.state').map(e => e.body.to)
+  const live: RunEvent[] = []
+  for await (const event of halley.watch(id)) live.push(event)
+  expect(asked(live)).toEqual(way)
+  const receipt = await halley.receipt(id)
+  expect(new Set(Object.values(verifyBundle(receipt, publicKeyOf(evidence.privateKey))))).toEqual(new Set(['verified']))
+  const lines = receipt['events.ndjson']!.split('\n')
+  expect(asked(lines.map(line => JSON.parse(line) as RunEvent))).toEqual(way)
+
+  await store.tidy(new Date(Date.now() + 2 * 86_400_000))
+  expect((await store.db.query('select 1 from events where run_id = $1', [id])).rows).toEqual([])
+  expect(await halley.receipt(id)).toEqual(receipt)
+  expect(asked(await store.events(id))).toEqual(way)
 })
 
 it('keeps only so many live pages open for one visitor, and frees the place when one closes', async () => {
