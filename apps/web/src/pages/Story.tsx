@@ -93,7 +93,14 @@ export function Story() {
 /** Not part of the story: this is how the public dollar has really been doing, up to a minute ago. */
 function Tally() {
   const record = useStatus().data?.record
-  return record?.due ? <p className="hint">{tally(record)}</p> : null
+  if (!record?.due) return null
+  return (
+    <p className="hint so-far">
+      {tally(record).map(sentence => (
+        <span key={sentence}>{sentence}</span>
+      ))}
+    </p>
+  )
 }
 
 function Words({ scene: s, first = false, children }: { scene: Scene; first?: boolean; children?: ReactNode }) {

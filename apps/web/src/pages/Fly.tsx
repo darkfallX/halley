@@ -402,7 +402,7 @@ function PublicDollar() {
       <h2>The public dollar</h2>
       <p>
         One dollar goes round by itself, all day. Nobody presses anything.
-        {data?.record?.due ? ` ${tally(data.record)}` : ''}
+        {data?.record?.due ? ` ${tally(data.record).join(' ')}` : ''}
       </p>
       {error && (
         <Trouble again={again}>

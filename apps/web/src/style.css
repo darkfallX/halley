@@ -382,6 +382,13 @@ h1:focus {
 .next + .hint {
   margin-top: 14px;
 }
+.so-far {
+  max-width: none;
+}
+.so-far span {
+  display: inline-block;
+  padding-inline: 0.13em;
+}
 .hint.alarm {
   color: var(--red);
 }
