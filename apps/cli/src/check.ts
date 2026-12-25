@@ -358,6 +358,16 @@ const CLAIMS: [string, string[]][] = [
     ],
   ],
   [
+    "A trip is as patient with other people's servers, and calls our own silence our fault",
+    [
+      'asks again after silence and after an answer it cannot use',
+      'gives what the last try got once the time is up',
+      'looks real coins up again until all of them are there',
+      'waits for a silent server, on both sides of the counter',
+      'reaches the network through the same fetch',
+    ],
+  ],
+  [
     'When public servers do not answer, a receipt is "cannot tell", never "false"',
     ['asks the public record again', 'apart from "we could not find out"'],
   ],
