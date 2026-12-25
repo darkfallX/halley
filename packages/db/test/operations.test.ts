@@ -40,7 +40,8 @@ it('counts every lap that was ever due, also the ones that never left', async ()
     )
   await add('a', '08:01:00', 'COMPLETED')
   await add('b', '08:05:01', 'FAILED')
-  await add('c', '08:07:00', 'COMPLETED') // the same five minutes again, so it was due once and got home once
+  await add('c', '08:07:00', 'COMPLETED') // the same five minutes again, twice, so it was due once and got home once
+  await add('h', '08:08:00', 'COMPLETED')
   await add('d', '08:10:00', 'PARTIAL')
   await add('e', '08:20:02', 'COMPLETED') // nothing left at 08:15
   await add('f', '08:25:00', 'COMPLETED') // too early to count
