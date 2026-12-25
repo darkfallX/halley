@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { formatUnits } from '@orbit/domain'
-import { type Manifest, REASONS_GUARD, tooLate } from '@orbit/routes'
+import { type Manifest, REASONS_GUARD, tooLate, unlessTooLate, untilInTime } from '@orbit/routes'
 import type { Arm, Check, Moment, Proof } from '@orbit/sdk'
 import {
   type Chain,
@@ -213,11 +213,14 @@ export class Bench {
     Object.assign(known, { price, ageSeconds, setAt: Date.now() })
     await this.break(feed, 'set', [i128(price), u64(BigInt(ageSeconds))], text, what)
   }
-  /** Healthy feeds go stale after a minute, so they are set again to what they already say. A delayed feed stays delayed. */
-  async fresh() {
+  /**
+   * Healthy feeds go stale after a minute, so they are set again to what they already say. A delayed feed stays delayed.
+   * `anyway` is for when our guard already called them too old.
+   */
+  async fresh(anyway = false) {
     const hand = await this.hand()
     for (const p of this.#prices) {
-      if (p.ageSeconds || Date.now() - p.setAt < 20_000) continue
+      if (p.ageSeconds || (!anyway && Date.now() - p.setAt < 20_000)) continue
       const setAt = Date.now()
       await this.chain.send(hand, call(p.feed, 'set', i128(p.price), u64(0n)))
       p.setAt = setAt
@@ -234,8 +237,8 @@ export class Bench {
     return ((await this.chain.read(pool, 'reserves')) as [bigint, bigint]).join()
   }
 
-  async order(o: Order) {
-    await this.fresh()
+  async order(o: Order, anyway = false) {
+    await this.fresh(anyway)
     const [nonce, ledger, revision] = await Promise.all([
       this.chain.read(this.manifest.guard, 'next_nonce', address(o.owner)) as Promise<bigint>,
       this.chain.ledger(),
@@ -267,11 +270,12 @@ export class Bench {
 
   /** Runs one trade through the guard and checks what really arrived. */
   async guarded(arm: Arm, who: Keypair, o: Omit<Order, 'owner'>, expected: bigint, text: string) {
+    const { guard } = this.manifest
     const before = await this.holds(who.publicKey())
-    const done = await this.chain.send(
-      who,
-      call(this.manifest.guard, 'execute_exact_in', await this.order({ ...o, owner: who.publicKey() })),
-    )
+    const done = await untilInTime(guard, async first => {
+      const order = await this.order({ ...o, owner: who.publicKey() }, !first)
+      return this.chain.send(who, call(guard, 'execute_exact_in', order))
+    })
     const after = await this.holds(who.publicKey())
     const got = o.back ? after.usd - before.usd : after.eur - before.eur
     this.say(arm, 'act', `${text}: sent ${units(o.amount)}, received ${units(got)}`, done.hash)
@@ -287,9 +291,15 @@ export class Bench {
   async answered(arm: Arm, who: Keypair, o: Omit<Order, 'owner'>, code: number, text: string) {
     const state = async () =>
       JSON.stringify([await this.holds(who.publicKey()), await this.reserves(o.venue)], (_, v) => (typeof v === 'bigint' ? `${v}` : v))
-    const order = await this.order({ ...o, owner: who.publicKey() })
+    const { guard } = this.manifest
+    const order = await untilInTime(guard, async first => {
+      const order = await this.order({ ...o, owner: who.publicKey() }, !first)
+      // Asked once before it is written down, so that an answer that only came too late can be asked for again.
+      if (!tooLate(code)) await unlessTooLate(guard, this.chain.read(guard, 'preview', order))
+      return order
+    })
     const before = await state()
-    const done = await this.chain.send(who, call(this.manifest.guard, 'check_and_record', order))
+    const done = await this.chain.send(who, call(guard, 'check_and_record', order))
     const said = this.inTime(code, codeOf(done))
     this.say(arm, 'act', `${text}: ${said ? `refused with code ${said} (${REASONS[said] ?? 'unknown'})` : 'allowed'}`, done.hash)
     this.check(

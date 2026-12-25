@@ -1,6 +1,6 @@
 import { generateKeyPairSync, randomBytes } from 'node:crypto'
 import { readFile, readdir } from 'node:fs/promises'
-import { Keypair, type Operation, StrKey } from '@stellar/stellar-sdk'
+import { Keypair, type Operation, StrKey, type xdr } from '@stellar/stellar-sdk'
 import { expect, it, vi } from 'vitest'
 import { verifyBundle } from '@orbit/evidence'
 import type { Manifest } from '@orbit/routes'
@@ -108,6 +108,44 @@ it('writes a refusal down only when the guard could judge', async () => {
   expect(await asked(14)).toMatchObject({ state: 'as expected', problem: null })
   expect(await asked(12)).toMatchObject({ state: 'could not finish', checks: [] })
   expect((await asked(13)).state).toBe('not as expected')
+})
+
+it('asks again with new prices when ours had become too old, and writes down only the last answer', async () => {
+  const [who, order] = [Keypair.random(), { route: 'OUT', venue: manifest.pools.A, amount: 1n }]
+  /** A guard that calls our prices too old the first `late` times that it is asked. */
+  const asked = async (late: number, trial: (b: Bench) => Promise<unknown>) => {
+    const seen = { asked: 0, renewed: 0, written: 0 }
+    const answer = () => (seen.asked++ < late ? 12 : 14)
+    const chain = Object.assign(pretend().chain, {
+      ledger: async () => 1,
+      balance: async () => 0n,
+      read: async (_: string, method: string) => {
+        if (method === 'preview') throw new Refused('x', answer(), manifest.guard)
+        return method === 'active_policy' ? [1, null] : method === 'reserves' ? [0n, 0n] : 0n
+      },
+      send: async (_: Keypair, op: xdr.Operation) => {
+        const asks = (method: string) => JSON.stringify(op).includes(`"${method}"`)
+        const value = asks('check_and_record') ? ['Refused', answer()] : pretend().made
+        if (asks('execute_exact_in') && answer() === 12) throw new Refused('x', 12, manifest.guard)
+        seen.renewed += Number(asks('set'))
+        seen.written += Number(asks('check_and_record') || asks('execute_exact_in'))
+        return { hash: 'c'.repeat(64), value }
+      },
+    })
+    const run: Scenario['run'] = async b => {
+      await b.feed('a feed')
+      seen.renewed = 0
+      await trial(b)
+    }
+    return [(await experiment(scenario(run), { chain, manifest, keys, seed })).state, seen]
+  }
+  const refused = (code: number) => (b: Bench) => b.refused('halley', who, order, code, 'A trade')
+  expect(await asked(2, refused(14))).toEqual(['as expected', { asked: 4, renewed: 2, written: 1 }])
+  expect(await asked(9, refused(14))).toEqual(['could not finish', { asked: 3, renewed: 2, written: 0 }])
+  // When old prices are what the trial is about, that is the answer, and nothing makes them new.
+  expect(await asked(9, refused(12))).toEqual(['as expected', { asked: 1, renewed: 0, written: 1 }])
+  const trade = await asked(2, b => b.guarded('halley', who, order, 0n, 'A trade'))
+  expect(trade).toEqual(['as expected', { asked: 3, renewed: 2, written: 1 }])
 })
 
 it('counts the age of a price from when it was set, not from when we heard about it', async () => {
