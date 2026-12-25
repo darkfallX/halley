@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { openStore } from '@orbit/db'
 import { loadKeys, publicKeyOf } from '@orbit/keys'
-import { type Kit, Looks, PaidReports, XLM } from '@orbit/journeys'
+import { type Kit, Looks, PaidReports, XLM, loadLibraries } from '@orbit/journeys'
 import { type KnownCoin, ReadOnlyNetwork, type Watch, capacity } from '@orbit/mirror'
 import { type Manifest, labCapacity } from '@orbit/routes'
 import type { Status } from '@orbit/sdk'
@@ -100,6 +100,7 @@ const app = await buildServer({
   funds: async () => ({ account: keys.admin.publicKey(), xlm: (await chain.balance(XLM.contract, keys.admin.publicKey())).toString() }),
 })
 
+await loadLibraries().catch((error: Error) => console.error('loading:', error.message))
 try {
   await app.listen({ port, host: settings.host })
 } catch (error) {

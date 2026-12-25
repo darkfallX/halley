@@ -54,7 +54,7 @@ export const privacy: Journey = {
   ],
   async run(trip) {
     const { chain } = trip
-    // Loaded only for this trip: it brings its own toolkit and the machinery for proofs.
+    // Loaded only when needed, or early by `loadLibraries`: it brings its own toolkit and the machinery for proofs.
     const { CHECKING_KEYS, PrivateToken, PrivateWallet, Reader, newAuditor, sha256 } = await import('@orbit/private')
     const protectedBy = 'The private token contract. It takes nothing without a proof that adds up'
     await trip.step('checker', async step => {
