@@ -210,7 +210,7 @@ export const privacy: Journey = {
       const { hash } = await step.sendToFail(
         {
           from: first,
-          draft: await chain.repeat(a, draft),
+          draft: await chain.launch(a, draft),
           watch: [
             [a, coin],
             [b, coin],

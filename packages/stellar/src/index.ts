@@ -188,12 +188,29 @@ export class Chain {
     return rpc.assembleTransaction(draft, { ...answer, transactionData: withRoom(answer.transactionData) }).build()
   }
 
-  /** For a test: the same call in a new transaction, without asking the network first whether it would work. */
-  async repeat(source: string, before: Transaction) {
+  /**
+   * A call like one that worked before, ready to sign, without asking anybody first whether it would work this time. Then the trip
+   * itself is the test, and a "no" is written on Stellar. `instead` names the stored entries that differ, because a call has to say
+   * beforehand everything it will touch.
+   */
+  async launch(
+    source: string,
+    before: Transaction,
+    operation?: xdr.Operation,
+    instead: [was: xdr.LedgerKey, is: xdr.LedgerKey][] = [],
+  ): Promise<Transaction> {
     const was = before.toEnvelope()
     if (was.type !== 'envelopeTypeTx' || was.v1.tx.ext.type !== 'sorobanData') throw new Error('only a contract call can be repeated')
-    const fresh = this.#builder(await this.#account(source))
-    return fresh.addOperation(was.v1.tx.operations[0]!).setSorobanData(was.v1.tx.ext.sorobanData).build()
+    const { resources, resourceFee, ext } = was.v1.tx.ext.sorobanData
+    const other = new Map(instead.map(([from, to]) => [from.toXDR('base64'), to]))
+    const swapped = (keys: xdr.LedgerKey[]) => keys.map(key => other.get(key.toXDR('base64')) ?? key)
+    const { readOnly, readWrite } = resources.footprint
+    const footprint = new xdr.LedgerFootprint({ readOnly: swapped(readOnly), readWrite: swapped(readWrite) })
+    const data = new xdr.SorobanTransactionData({ ext, resourceFee, resources: new xdr.SorobanResources({ ...resources, footprint }) })
+    return this.#builder(await this.#account(source))
+      .addOperation(operation ?? was.v1.tx.operations[0]!)
+      .setSorobanData(data)
+      .build()
   }
 
   /** Ordinary Stellar operations, not signed yet. They run without a contract, so there is nothing to simulate. */
