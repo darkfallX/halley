@@ -92,6 +92,28 @@ it('counts what was due against what ran, and names every lap that did not get h
   expect(r.cost).toEqual({ laps: 3, feesTotal: '1000', feesPerLap: '333', lostTotal: '400', lostPerLap: '133' })
 })
 
+it('counts a payment when it was sent, whenever its run had begun', async () => {
+  const s = await openStore()
+  const send = async (id: string, began: string, sentAt: string) => {
+    await s.createRun(id, { network: 'testnet', actor: 'visitor', idempotencyKey: id, route: 'R01', params: {}, steps: ['a'] })
+    for (const state of ['OBSERVED', 'QUOTED', 'SIMULATED', 'POLICY_CHECKED', 'RESERVED', 'AUTHORIZED'] as const)
+      await s.moveStep(id, 0, state)
+    const generation = (await s.lease(id, id, 60))!
+    await s.recordAttempt(id, 0, { network: 'testnet', hash: id, source: id, generation, validUntil: 1 })
+    await s.db.query('update runs set created_at = $2 where id = $1', [id, new Date(began)])
+    await s.db.query(
+      `update events set created_at = case when body->>'to' = 'SUBMITTED' then $3 else $2 end::timestamptz where run_id = $1`,
+      [id, began, sentAt],
+    )
+  }
+  await send('just before', '2026-12-24T09:59:50Z', '2026-12-24T10:00:10Z')
+  await send('days before', '2026-12-21T10:00:00Z', '2026-12-24T10:30:00Z') // our worker had stopped, and a new one went on with it
+  await send('too early', '2026-12-24T09:50:00Z', '2026-12-24T09:59:59Z')
+  await send('too late', '2026-12-24T10:59:50Z', '2026-12-24T11:00:05Z')
+  expect((await s.operations(day('10:00:00'), null, day('11:00:00'))).transactions.sent).toBe(2)
+  await s.close()
+}, 60_000)
+
 it('measures how long a transaction took to settle, and notices one that never did', async () => {
   const id = 'sender'
   await store.createRun(id, { network: 'testnet', actor: 'visitor', idempotencyKey: id, route: 'R01', params: {}, steps: ['a', 'b'] })
