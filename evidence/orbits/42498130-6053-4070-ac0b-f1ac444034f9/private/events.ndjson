@@ -1,0 +1,126 @@
+{"at":"2026-12-25T02:01:07.714Z","body":{"route":"R07"},"kind":"run.requested","seq":0}
+{"at":"2026-12-25T02:01:52.112Z","body":{"from":"REQUESTED","to":"VALIDATING"},"kind":"run.state","seq":1}
+{"at":"2026-12-25T02:01:52.114Z","body":{"from":"VALIDATING","to":"PLANNED"},"kind":"run.state","seq":2}
+{"at":"2026-12-25T02:01:52.117Z","body":{"from":"PLANNED","to":"READY"},"kind":"run.state","seq":3}
+{"at":"2026-12-25T02:01:52.118Z","body":{"from":"READY","to":"RUNNING"},"kind":"run.state","seq":4}
+{"at":"2026-12-25T02:01:52.680Z","body":{"app":"OpenZeppelin's private token","checker":"CAN45PFA5CVUCU3JB77IE2JNWNTRCDWMRNG55U452L3N2IOCAGOLTUVQ","from":"PENDING","maker":"CAWPCXMW47UET5Z4N5T44PRDGAY6CZVP2O2JDEBL7YWEUHJGQ2BR4L6R","step":0,"to":"OBSERVED","version":"stellar-confidential 0.8.0"},"kind":"step.state","seq":5}
+{"at":"2026-12-25T02:01:53.254Z","body":{"from":"OBSERVED","step":0,"to":"CHECKED"},"kind":"step.state","seq":6}
+{"at":"2026-12-25T02:01:55.772Z","body":{"app":"Stellar's asset controls","asset":"ODPRIV:GCY5LGSUU47OJNSEOIBQDQ5JC5KPTEHUR64I6URU7LQ2DI2TGS2SCQKF","from":"PENDING","meaning":"A test asset we made. It is backed by nothing","step":1,"to":"OBSERVED"},"kind":"step.state","seq":7}
+{"at":"2026-12-25T02:02:05.778Z","body":{"from":"OBSERVED","step":1,"to":"QUOTED"},"kind":"step.state","seq":8}
+{"at":"2026-12-25T02:02:05.935Z","body":{"from":"QUOTED","note":"an ordinary Stellar operation, which cannot be simulated","step":1,"to":"SIMULATED"},"kind":"step.state","seq":9}
+{"at":"2026-12-25T02:02:05.939Z","body":{"from":"SIMULATED","protectedBy":"Stellar's own payment rules","step":1,"to":"POLICY_CHECKED"},"kind":"step.state","seq":10}
+{"at":"2026-12-25T02:02:06.160Z","body":{"from":"POLICY_CHECKED","step":1,"to":"RESERVED"},"kind":"step.state","seq":11}
+{"at":"2026-12-25T02:02:06.163Z","body":{"from":"RESERVED","step":1,"to":"AUTHORIZED"},"kind":"step.state","seq":12}
+{"at":"2026-12-25T02:02:06.167Z","body":{"from":"AUTHORIZED","hash":"c6d569ad398caee48956fb3275d88293d8cff74e9f47b23ac8079d258c343c38","step":1,"to":"SUBMITTED"},"kind":"step.state","seq":13}
+{"at":"2026-12-25T02:02:10.874Z","body":{"from":"SUBMITTED","hash":"c6d569ad398caee48956fb3275d88293d8cff74e9f47b23ac8079d258c343c38","ledger":6428094,"step":1,"to":"CONFIRMED"},"kind":"step.state","seq":14}
+{"at":"2026-12-25T02:02:11.077Z","body":{"from":"CONFIRMED","moves":[{"atoms":"100000000","coin":"ODPRIV:GCY5LGSUU47OJNSEOIBQDQ5JC5KPTEHUR64I6URU7LQ2DI2TGS2SCQKF","who":"GCIX66K5WBDTJBLEY2WKBGBC4WKZQJNQKVFBVA6HBX5MYURVGD6K7SVE"}],"step":1,"to":"RECONCILED"},"kind":"step.state","seq":15}
+{"at":"2026-12-25T02:02:11.088Z","body":{"app":"OpenZeppelin's private token","from":"PENDING","step":2,"to":"OBSERVED"},"kind":"step.state","seq":16}
+{"at":"2026-12-25T02:02:11.091Z","body":{"from":"OBSERVED","step":2,"to":"QUOTED"},"kind":"step.state","seq":17}
+{"at":"2026-12-25T02:02:11.466Z","body":{"from":"QUOTED","step":2,"to":"SIMULATED"},"kind":"step.state","seq":18}
+{"at":"2026-12-25T02:02:11.469Z","body":{"from":"SIMULATED","protectedBy":"Only its maker can name an auditor","step":2,"to":"POLICY_CHECKED"},"kind":"step.state","seq":19}
+{"at":"2026-12-25T02:02:11.472Z","body":{"from":"POLICY_CHECKED","step":2,"to":"RESERVED"},"kind":"step.state","seq":20}
+{"at":"2026-12-25T02:02:11.476Z","body":{"from":"RESERVED","step":2,"to":"AUTHORIZED"},"kind":"step.state","seq":21}
+{"at":"2026-12-25T02:02:11.480Z","body":{"from":"AUTHORIZED","hash":"04bd61e195f24007bb6c48e43f26f22a1d21fd80c8bd952e59bb477efd1daf6c","step":2,"to":"SUBMITTED"},"kind":"step.state","seq":22}
+{"at":"2026-12-25T02:02:15.296Z","body":{"from":"SUBMITTED","hash":"04bd61e195f24007bb6c48e43f26f22a1d21fd80c8bd952e59bb477efd1daf6c","ledger":6428095,"step":2,"to":"CONFIRMED"},"kind":"step.state","seq":23}
+{"at":"2026-12-25T02:02:15.298Z","body":{"from":"CONFIRMED","moves":[],"step":2,"to":"RECONCILED"},"kind":"step.state","seq":24}
+{"at":"2026-12-25T02:02:15.300Z","body":{"app":"OpenZeppelin's private token","auditorKey":"02b4d9b0dc413524d6c881a8d63c792de7a4cb8ae4acc979e19f780b1470439c1c4a1bb5d3bfb4b405e9b814fbb9206bf6bf836e44e731293d7a4e90c583fdcb","from":"PENDING","list":"CCDTNBRVBH32Q6GKAWMNVLDLUP6BXYFXTL3CM4ETMNISR4N4O7N6IJEU","step":3,"to":"OBSERVED"},"kind":"step.state","seq":25}
+{"at":"2026-12-25T02:02:15.301Z","body":{"from":"OBSERVED","step":3,"to":"QUOTED"},"kind":"step.state","seq":26}
+{"at":"2026-12-25T02:02:15.678Z","body":{"from":"QUOTED","step":3,"to":"SIMULATED"},"kind":"step.state","seq":27}
+{"at":"2026-12-25T02:02:15.680Z","body":{"from":"SIMULATED","protectedBy":"Only its maker can name an auditor","step":3,"to":"POLICY_CHECKED"},"kind":"step.state","seq":28}
+{"at":"2026-12-25T02:02:15.682Z","body":{"from":"POLICY_CHECKED","step":3,"to":"RESERVED"},"kind":"step.state","seq":29}
+{"at":"2026-12-25T02:02:15.685Z","body":{"from":"RESERVED","step":3,"to":"AUTHORIZED"},"kind":"step.state","seq":30}
+{"at":"2026-12-25T02:02:15.686Z","body":{"from":"AUTHORIZED","hash":"f2e6d193775a48c5523a772ec1a503978f5459a5585566c4e0c3e245a00f8d21","step":3,"to":"SUBMITTED"},"kind":"step.state","seq":31}
+{"at":"2026-12-25T02:02:20.190Z","body":{"from":"SUBMITTED","hash":"f2e6d193775a48c5523a772ec1a503978f5459a5585566c4e0c3e245a00f8d21","ledger":6428096,"step":3,"to":"CONFIRMED"},"kind":"step.state","seq":32}
+{"at":"2026-12-25T02:02:20.199Z","body":{"from":"CONFIRMED","moves":[],"step":3,"to":"RECONCILED"},"kind":"step.state","seq":33}
+{"at":"2026-12-25T02:02:20.388Z","body":{"app":"OpenZeppelin's private token","from":"PENDING","step":4,"to":"OBSERVED"},"kind":"step.state","seq":34}
+{"at":"2026-12-25T02:02:20.390Z","body":{"from":"OBSERVED","step":4,"to":"QUOTED"},"kind":"step.state","seq":35}
+{"at":"2026-12-25T02:02:20.741Z","body":{"from":"QUOTED","step":4,"to":"SIMULATED"},"kind":"step.state","seq":36}
+{"at":"2026-12-25T02:02:20.743Z","body":{"from":"SIMULATED","protectedBy":"OpenZeppelin's token maker. Nobody has the power to freeze this token or take from it","step":4,"to":"POLICY_CHECKED"},"kind":"step.state","seq":37}
+{"at":"2026-12-25T02:02:20.745Z","body":{"from":"POLICY_CHECKED","step":4,"to":"RESERVED"},"kind":"step.state","seq":38}
+{"at":"2026-12-25T02:02:20.747Z","body":{"from":"RESERVED","step":4,"to":"AUTHORIZED"},"kind":"step.state","seq":39}
+{"at":"2026-12-25T02:02:20.749Z","body":{"from":"AUTHORIZED","hash":"64ed8590be49375602e9e1c8b0ec32988ac0fec2f3a2e436f10b78462d2785fb","step":4,"to":"SUBMITTED"},"kind":"step.state","seq":40}
+{"at":"2026-12-25T02:02:25.344Z","body":{"from":"SUBMITTED","hash":"64ed8590be49375602e9e1c8b0ec32988ac0fec2f3a2e436f10b78462d2785fb","ledger":6428097,"step":4,"to":"CONFIRMED"},"kind":"step.state","seq":41}
+{"at":"2026-12-25T02:02:25.348Z","body":{"from":"CONFIRMED","moves":[],"step":4,"to":"RECONCILED"},"kind":"step.state","seq":42}
+{"at":"2026-12-25T02:02:26.665Z","body":{"app":"OpenZeppelin's private token","from":"PENDING","step":5,"to":"OBSERVED"},"kind":"step.state","seq":43}
+{"at":"2026-12-25T02:02:26.668Z","body":{"from":"OBSERVED","step":5,"to":"QUOTED"},"kind":"step.state","seq":44}
+{"at":"2026-12-25T02:02:27.046Z","body":{"from":"QUOTED","step":5,"to":"SIMULATED"},"kind":"step.state","seq":45}
+{"at":"2026-12-25T02:02:27.048Z","body":{"from":"SIMULATED","protectedBy":"The private token contract. It takes nothing without a proof that adds up","step":5,"to":"POLICY_CHECKED"},"kind":"step.state","seq":46}
+{"at":"2026-12-25T02:02:27.050Z","body":{"from":"POLICY_CHECKED","step":5,"to":"RESERVED"},"kind":"step.state","seq":47}
+{"at":"2026-12-25T02:02:27.053Z","body":{"from":"RESERVED","step":5,"to":"AUTHORIZED"},"kind":"step.state","seq":48}
+{"at":"2026-12-25T02:02:27.055Z","body":{"from":"AUTHORIZED","hash":"86704f7ebb6523e88011ab134f1bfbf6715d4b46f306a25fe5e52e657eebbd13","step":5,"to":"SUBMITTED"},"kind":"step.state","seq":49}
+{"at":"2026-12-25T02:02:31.288Z","body":{"from":"SUBMITTED","hash":"86704f7ebb6523e88011ab134f1bfbf6715d4b46f306a25fe5e52e657eebbd13","ledger":6428098,"step":5,"to":"CONFIRMED"},"kind":"step.state","seq":50}
+{"at":"2026-12-25T02:02:31.291Z","body":{"from":"CONFIRMED","moves":[],"step":5,"to":"RECONCILED"},"kind":"step.state","seq":51}
+{"at":"2026-12-25T02:02:32.276Z","body":{"app":"OpenZeppelin's private token","from":"PENDING","step":6,"to":"OBSERVED"},"kind":"step.state","seq":52}
+{"at":"2026-12-25T02:02:32.278Z","body":{"from":"OBSERVED","step":6,"to":"QUOTED"},"kind":"step.state","seq":53}
+{"at":"2026-12-25T02:02:32.811Z","body":{"from":"QUOTED","step":6,"to":"SIMULATED"},"kind":"step.state","seq":54}
+{"at":"2026-12-25T02:02:32.814Z","body":{"from":"SIMULATED","protectedBy":"The private token contract. It takes nothing without a proof that adds up","step":6,"to":"POLICY_CHECKED"},"kind":"step.state","seq":55}
+{"at":"2026-12-25T02:02:32.816Z","body":{"from":"POLICY_CHECKED","step":6,"to":"RESERVED"},"kind":"step.state","seq":56}
+{"at":"2026-12-25T02:02:32.824Z","body":{"from":"RESERVED","step":6,"to":"AUTHORIZED"},"kind":"step.state","seq":57}
+{"at":"2026-12-25T02:02:32.827Z","body":{"from":"AUTHORIZED","hash":"a874290edef44d7226250ceedff7dc581fce50d1e1177c5926655c34580f6ae4","step":6,"to":"SUBMITTED"},"kind":"step.state","seq":58}
+{"at":"2026-12-25T02:02:36.201Z","body":{"from":"SUBMITTED","hash":"a874290edef44d7226250ceedff7dc581fce50d1e1177c5926655c34580f6ae4","ledger":6428099,"step":6,"to":"CONFIRMED"},"kind":"step.state","seq":59}
+{"at":"2026-12-25T02:02:36.204Z","body":{"from":"CONFIRMED","moves":[],"step":6,"to":"RECONCILED"},"kind":"step.state","seq":60}
+{"at":"2026-12-25T02:02:36.207Z","body":{"app":"OpenZeppelin's private token","from":"PENDING","step":7,"to":"OBSERVED"},"kind":"step.state","seq":61}
+{"at":"2026-12-25T02:02:36.209Z","body":{"from":"OBSERVED","step":7,"to":"QUOTED"},"kind":"step.state","seq":62}
+{"at":"2026-12-25T02:02:36.559Z","body":{"from":"QUOTED","step":7,"to":"SIMULATED"},"kind":"step.state","seq":63}
+{"at":"2026-12-25T02:02:36.561Z","body":{"from":"SIMULATED","protectedBy":"The private token contract. It takes nothing without a proof that adds up","step":7,"to":"POLICY_CHECKED"},"kind":"step.state","seq":64}
+{"at":"2026-12-25T02:02:36.737Z","body":{"from":"POLICY_CHECKED","step":7,"to":"RESERVED"},"kind":"step.state","seq":65}
+{"at":"2026-12-25T02:02:36.743Z","body":{"from":"RESERVED","step":7,"to":"AUTHORIZED"},"kind":"step.state","seq":66}
+{"at":"2026-12-25T02:02:36.745Z","body":{"from":"AUTHORIZED","hash":"e1470cb31eb08d178a21c84913eb04d76a578e0ea0b15ae4887af0a3bb4cfb69","step":7,"to":"SUBMITTED"},"kind":"step.state","seq":67}
+{"at":"2026-12-25T02:02:40.535Z","body":{"from":"SUBMITTED","hash":"e1470cb31eb08d178a21c84913eb04d76a578e0ea0b15ae4887af0a3bb4cfb69","ledger":6428100,"step":7,"to":"CONFIRMED"},"kind":"step.state","seq":68}
+{"at":"2026-12-25T02:02:40.705Z","body":{"from":"CONFIRMED","moves":[{"atoms":"-100000000","coin":"ODPRIV:GCY5LGSUU47OJNSEOIBQDQ5JC5KPTEHUR64I6URU7LQ2DI2TGS2SCQKF","who":"GCIX66K5WBDTJBLEY2WKBGBC4WKZQJNQKVFBVA6HBX5MYURVGD6K7SVE"},{"atoms":"100000000","coin":"ODPRIV:GCY5LGSUU47OJNSEOIBQDQ5JC5KPTEHUR64I6URU7LQ2DI2TGS2SCQKF","who":"CBKMHQ6WU42RIQUO7RRCCQ2UARC4RB26ZWS5P2F7ZSSPJ6KONTMLBLP6"}],"step":7,"to":"RECONCILED"},"kind":"step.state","seq":69}
+{"at":"2026-12-25T02:02:40.709Z","body":{"app":"OpenZeppelin's private token","from":"PENDING","step":8,"to":"OBSERVED"},"kind":"step.state","seq":70}
+{"at":"2026-12-25T02:02:40.711Z","body":{"from":"OBSERVED","step":8,"to":"QUOTED"},"kind":"step.state","seq":71}
+{"at":"2026-12-25T02:02:41.040Z","body":{"from":"QUOTED","step":8,"to":"SIMULATED"},"kind":"step.state","seq":72}
+{"at":"2026-12-25T02:02:41.043Z","body":{"from":"SIMULATED","protectedBy":"The private token contract. It takes nothing without a proof that adds up","step":8,"to":"POLICY_CHECKED"},"kind":"step.state","seq":73}
+{"at":"2026-12-25T02:02:41.207Z","body":{"from":"POLICY_CHECKED","step":8,"to":"RESERVED"},"kind":"step.state","seq":74}
+{"at":"2026-12-25T02:02:41.210Z","body":{"from":"RESERVED","step":8,"to":"AUTHORIZED"},"kind":"step.state","seq":75}
+{"at":"2026-12-25T02:02:41.211Z","body":{"from":"AUTHORIZED","hash":"5099ba1acc8dc3b54636a8f5a1523a03d3e5e417b54abe19f0984b86315c725c","step":8,"to":"SUBMITTED"},"kind":"step.state","seq":76}
+{"at":"2026-12-25T02:02:45.839Z","body":{"from":"SUBMITTED","hash":"5099ba1acc8dc3b54636a8f5a1523a03d3e5e417b54abe19f0984b86315c725c","ledger":6428101,"step":8,"to":"CONFIRMED"},"kind":"step.state","seq":77}
+{"at":"2026-12-25T02:02:46.046Z","body":{"from":"CONFIRMED","moves":[],"step":8,"to":"RECONCILED"},"kind":"step.state","seq":78}
+{"at":"2026-12-25T02:02:51.393Z","body":{"app":"OpenZeppelin's private token","from":"PENDING","step":9,"to":"OBSERVED"},"kind":"step.state","seq":79}
+{"at":"2026-12-25T02:02:52.810Z","body":{"from":"OBSERVED","refused":["claiming to have 1,000 more than is true, with a real proof of the lie","changing the amount after the proof was made","sending a proof made for one person to another"],"step":9,"to":"REJECTED_PREFLIGHT"},"kind":"step.state","seq":80}
+{"at":"2026-12-25T02:02:53.190Z","body":{"app":"OpenZeppelin's private token","from":"PENDING","step":10,"to":"OBSERVED"},"kind":"step.state","seq":81}
+{"at":"2026-12-25T02:02:53.192Z","body":{"from":"OBSERVED","step":10,"to":"QUOTED"},"kind":"step.state","seq":82}
+{"at":"2026-12-25T02:02:53.193Z","body":{"from":"QUOTED","step":10,"to":"SIMULATED"},"kind":"step.state","seq":83}
+{"at":"2026-12-25T02:02:53.195Z","body":{"from":"SIMULATED","protectedBy":"The private token contract. It takes nothing without a proof that adds up","step":10,"to":"POLICY_CHECKED"},"kind":"step.state","seq":84}
+{"at":"2026-12-25T02:02:53.371Z","body":{"from":"POLICY_CHECKED","step":10,"to":"RESERVED"},"kind":"step.state","seq":85}
+{"at":"2026-12-25T02:02:53.375Z","body":{"from":"RESERVED","step":10,"to":"AUTHORIZED"},"kind":"step.state","seq":86}
+{"at":"2026-12-25T02:02:53.376Z","body":{"from":"AUTHORIZED","hash":"5460802f1f755fbf06c3a82b08addc0551ca20f379bc2e817f4802328bbfb947","step":10,"to":"SUBMITTED"},"kind":"step.state","seq":87}
+{"at":"2026-12-25T02:02:55.586Z","body":{"from":"SUBMITTED","hash":"5460802f1f755fbf06c3a82b08addc0551ca20f379bc2e817f4802328bbfb947","ledger":6428103,"step":10,"to":"CONFIRMED"},"kind":"step.state","seq":88}
+{"at":"2026-12-25T02:02:55.762Z","body":{"from":"CONFIRMED","moves":[],"step":10,"to":"RECONCILED"},"kind":"step.state","seq":89}
+{"at":"2026-12-25T02:02:55.919Z","body":{"app":"OpenZeppelin's private token","from":"PENDING","step":11,"to":"OBSERVED"},"kind":"step.state","seq":90}
+{"at":"2026-12-25T02:02:55.922Z","body":{"from":"OBSERVED","step":11,"to":"QUOTED"},"kind":"step.state","seq":91}
+{"at":"2026-12-25T02:02:55.924Z","body":{"from":"QUOTED","step":11,"to":"SIMULATED"},"kind":"step.state","seq":92}
+{"at":"2026-12-25T02:02:55.925Z","body":{"from":"SIMULATED","protectedBy":"The private token contract. It takes nothing without a proof that adds up","step":11,"to":"POLICY_CHECKED"},"kind":"step.state","seq":93}
+{"at":"2026-12-25T02:02:56.135Z","body":{"from":"POLICY_CHECKED","step":11,"to":"RESERVED"},"kind":"step.state","seq":94}
+{"at":"2026-12-25T02:02:56.141Z","body":{"from":"RESERVED","step":11,"to":"AUTHORIZED"},"kind":"step.state","seq":95}
+{"at":"2026-12-25T02:02:56.143Z","body":{"from":"AUTHORIZED","hash":"ffcf00a4a0ff110d388354e9d9ab7854fec149903b12046ab39a2026d35fc259","step":11,"to":"SUBMITTED"},"kind":"step.state","seq":96}
+{"at":"2026-12-25T02:03:01.303Z","body":{"from":"SUBMITTED","hash":"ffcf00a4a0ff110d388354e9d9ab7854fec149903b12046ab39a2026d35fc259","ledger":6428104,"step":11,"to":"REJECTED_ONCHAIN"},"kind":"step.state","seq":97}
+{"at":"2026-12-25T02:03:02.324Z","body":{"anyoneCanSee":"GCIX66K5WBDTJBLEY2WKBGBC4WKZQJNQKVFBVA6HBX5MYURVGD6K7SVE paid GDDKYBHINHZECWQO7A2IRMM6TD3R4QP4ESICWXYP2JFZ6Y7KLEAEZP7Y in ledger 6428103","app":"Public records","from":"PENDING","nobodyCanSee":"how much","step":12,"to":"OBSERVED"},"kind":"step.state","seq":98}
+{"at":"2026-12-25T02:03:02.818Z","body":{"from":"OBSERVED","step":12,"to":"CHECKED"},"kind":"step.state","seq":99}
+{"at":"2026-12-25T02:03:04.120Z","body":{"app":"OpenZeppelin's private token","from":"PENDING","step":13,"to":"OBSERVED"},"kind":"step.state","seq":100}
+{"at":"2026-12-25T02:03:04.123Z","body":{"from":"OBSERVED","step":13,"to":"CHECKED"},"kind":"step.state","seq":101}
+{"at":"2026-12-25T02:03:05.360Z","body":{"about":"5460802f1f755fbf06c3a82b08addc0551ca20f379bc2e817f4802328bbfb947","app":"OpenZeppelin's private token","from":"PENDING","readerAsked":"0x26e264aaf12efb70c45427f92ac5d1d78c5e74d8bf0a553ec78fa536817550a2","step":14,"to":"OBSERVED"},"kind":"step.state","seq":102}
+{"at":"2026-12-25T02:03:09.896Z","body":{"from":"OBSERVED","step":14,"to":"CHECKED"},"kind":"step.state","seq":103}
+{"at":"2026-12-25T02:03:09.916Z","body":{"app":"OpenZeppelin's private token","from":"PENDING","step":15,"to":"OBSERVED"},"kind":"step.state","seq":104}
+{"at":"2026-12-25T02:03:09.919Z","body":{"from":"OBSERVED","step":15,"to":"CHECKED"},"kind":"step.state","seq":105}
+{"at":"2026-12-25T02:03:09.922Z","body":{"app":"OpenZeppelin's private token","from":"PENDING","step":16,"to":"OBSERVED"},"kind":"step.state","seq":106}
+{"at":"2026-12-25T02:03:09.924Z","body":{"from":"OBSERVED","step":16,"to":"QUOTED"},"kind":"step.state","seq":107}
+{"at":"2026-12-25T02:03:10.261Z","body":{"from":"QUOTED","step":16,"to":"SIMULATED"},"kind":"step.state","seq":108}
+{"at":"2026-12-25T02:03:10.264Z","body":{"from":"SIMULATED","protectedBy":"The private token contract. It takes nothing without a proof that adds up","step":16,"to":"POLICY_CHECKED"},"kind":"step.state","seq":109}
+{"at":"2026-12-25T02:03:10.423Z","body":{"from":"POLICY_CHECKED","step":16,"to":"RESERVED"},"kind":"step.state","seq":110}
+{"at":"2026-12-25T02:03:10.426Z","body":{"from":"RESERVED","step":16,"to":"AUTHORIZED"},"kind":"step.state","seq":111}
+{"at":"2026-12-25T02:03:10.427Z","body":{"from":"AUTHORIZED","hash":"b5b938970eeed9b0f068bbc6dac1bdfdce5a064c8a484f3fa13a4b0df89cdfc2","step":16,"to":"SUBMITTED"},"kind":"step.state","seq":112}
+{"at":"2026-12-25T02:03:15.884Z","body":{"from":"SUBMITTED","hash":"b5b938970eeed9b0f068bbc6dac1bdfdce5a064c8a484f3fa13a4b0df89cdfc2","ledger":6428107,"step":16,"to":"CONFIRMED"},"kind":"step.state","seq":113}
+{"at":"2026-12-25T02:03:16.057Z","body":{"from":"CONFIRMED","moves":[],"step":16,"to":"RECONCILED"},"kind":"step.state","seq":114}
+{"at":"2026-12-25T02:03:18.114Z","body":{"app":"OpenZeppelin's private token","from":"PENDING","step":17,"to":"OBSERVED"},"kind":"step.state","seq":115}
+{"at":"2026-12-25T02:03:18.117Z","body":{"from":"OBSERVED","step":17,"to":"QUOTED"},"kind":"step.state","seq":116}
+{"at":"2026-12-25T02:03:18.808Z","body":{"from":"QUOTED","step":17,"to":"SIMULATED"},"kind":"step.state","seq":117}
+{"at":"2026-12-25T02:03:18.812Z","body":{"from":"SIMULATED","protectedBy":"The private token contract. It takes nothing without a proof that adds up","step":17,"to":"POLICY_CHECKED"},"kind":"step.state","seq":118}
+{"at":"2026-12-25T02:03:18.988Z","body":{"from":"POLICY_CHECKED","step":17,"to":"RESERVED"},"kind":"step.state","seq":119}
+{"at":"2026-12-25T02:03:18.993Z","body":{"from":"RESERVED","step":17,"to":"AUTHORIZED"},"kind":"step.state","seq":120}
+{"at":"2026-12-25T02:03:18.995Z","body":{"from":"AUTHORIZED","hash":"3b4f775bb1acef89e9c459e0db1ec7366b38a9af2d2e559850d040385c2e94fd","step":17,"to":"SUBMITTED"},"kind":"step.state","seq":121}
+{"at":"2026-12-25T02:03:25.823Z","body":{"from":"SUBMITTED","hash":"3b4f775bb1acef89e9c459e0db1ec7366b38a9af2d2e559850d040385c2e94fd","ledger":6428109,"step":17,"to":"CONFIRMED"},"kind":"step.state","seq":122}
+{"at":"2026-12-25T02:03:26.009Z","body":{"from":"CONFIRMED","moves":[{"atoms":"10000000","coin":"ODPRIV:GCY5LGSUU47OJNSEOIBQDQ5JC5KPTEHUR64I6URU7LQ2DI2TGS2SCQKF","who":"GDDKYBHINHZECWQO7A2IRMM6TD3R4QP4ESICWXYP2JFZ6Y7KLEAEZP7Y"},{"atoms":"-10000000","coin":"ODPRIV:GCY5LGSUU47OJNSEOIBQDQ5JC5KPTEHUR64I6URU7LQ2DI2TGS2SCQKF","who":"CBKMHQ6WU42RIQUO7RRCCQ2UARC4RB26ZWS5P2F7ZSSPJ6KONTMLBLP6"}],"step":17,"to":"RECONCILED"},"kind":"step.state","seq":123}
+{"at":"2026-12-25T02:03:28.251Z","body":{"from":"RUNNING","to":"RECONCILING"},"kind":"run.state","seq":124}
+{"at":"2026-12-25T02:03:28.254Z","body":{"from":"RECONCILING","missing":0,"problem":null,"to":"COMPLETED"},"kind":"run.state","seq":125}
