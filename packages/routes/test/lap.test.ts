@@ -47,12 +47,12 @@ function pretend(owner: string, thief = 0n) {
   return chain as unknown as Chain
 }
 const account = Keypair.random()
-const feeds = { fresh: async () => {} } as unknown as FeedKeeper
-async function lap(id: string, thief = 0n) {
+async function fly(id: string, chain: Chain, feeds = { fresh: async () => {} } as unknown as FeedKeeper) {
   await store.createRun(id, { network: 'testnet', actor: 'someone', idempotencyKey: id, route: 'R01', params: {}, steps: R01_STEPS })
   await store.claimRun(['R01'])
-  return runLap({ chain: pretend(id, thief), store, manifest, feeds, account, id, atoms: 10_000_000n })
+  return runLap({ chain, store, manifest, feeds, account, id, atoms: 10_000_000n })
 }
+const lap = (id: string, thief = 0n) => fly(id, pretend(id, thief))
 
 it('goes out, comes home, and is refused the trade that is too large', async () => {
   expect(await lap('one')).toMatchObject({
@@ -64,16 +64,44 @@ it('goes out, comes home, and is refused the trade that is too large', async () 
 
 it('names the pool only when the pool or the guard said no, also when that was after sending', async () => {
   const undone = async (id: string, code: number) => {
-    await store.createRun(id, { network: 'testnet', actor: 'someone', idempotencyKey: id, route: 'R01', params: {}, steps: R01_STEPS })
-    await store.claimRun(['R01'])
     const chain = Object.assign(pretend(id), {
       submit: async ({ hash }: { hash: string }) => ({ status: 'failed', hash, ledger: 101, feePaid: 100n }),
       whyUndone: async () => new Refused('x', code, manifest.guard),
     })
-    return (await runLap({ chain, store, manifest, feeds, account, id, atoms: 10_000_000n })).stoppedAt
+    return (await fly(id, chain)).stoppedAt
   }
   expect(await undone('too slow', 12)).toMatchObject({ fault: 'ours', reason: expect.stringContaining('too old'), venueName: 'Pool A' })
   expect(await undone('too thin', 14)).toMatchObject({ fault: 'route', reason: 'it would lose too much', venueName: 'Pool A' })
+})
+
+/** A lap whose first questions to our guard get this "no". Counts how often it asked, set new prices at once, and sent something. */
+async function turnedDown(id: string, times: number, code: number) {
+  const [chain, seen] = [pretend(id), { asked: 0, renewed: 0, sent: 0 }]
+  const { submit } = chain
+  Object.assign(chain, {
+    simulate: async () => {
+      if (++seen.asked <= times) throw new Refused('x', code, manifest.guard)
+      return {}
+    },
+    submit: (signed: Parameters<Chain['submit']>[0]) => (seen.sent++, submit(signed)),
+  })
+  const report = await fly(id, chain, { fresh: async (anyway = false) => void (seen.renewed += Number(anyway)) } as FeedKeeper)
+  return { ...report, seen }
+}
+
+it('asks again with new prices when ours had become too old, as long as nothing was sent', async () => {
+  expect(await turnedDown('old prices', 2, 12)).toMatchObject({ state: 'COMPLETED', seen: { asked: 5, renewed: 2, sent: 3 } })
+  expect(await turnedDown('always old', 1e9, 12)).toMatchObject({
+    state: 'FAILED',
+    stoppedAt: { fault: 'ours', reason: expect.stringContaining('too old') },
+    seen: { asked: 3, renewed: 2, sent: 0 },
+  })
+  // A real "no" is taken the first time.
+  expect(await turnedDown('a real no', 1, 14)).toMatchObject({
+    state: 'FAILED',
+    stoppedAt: { fault: 'route' },
+    seen: { asked: 1, sent: 0 },
+  })
 })
 
 it("lets our guard's no pass as an answer, but no other error", async () => {

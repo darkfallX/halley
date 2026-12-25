@@ -4,7 +4,7 @@ import { BPS, formatUnits, lapResult, mulDivCeil } from '@orbit/domain'
 import { type Chain, type Outcome, Refused, type Signed, TESTNET, address, call, i128, intent, symbol } from '@orbit/stellar'
 import type { Manifest } from './manifest.ts'
 import type { FeedKeeper } from './upkeep.ts'
-import { guardSaid } from './reasons.ts'
+import { guardSaid, untilInTime } from './reasons.ts'
 
 export const R01_STEPS = ['out', 'home', 'refusal']
 /** This much through the shallow pool must always be refused. */
@@ -112,8 +112,8 @@ export async function runLap(o: {
     throw new Error(why)
   }
 
-  const quoteStep = async (seq: number, leg: Leg, amount: bigint) => {
-    await o.feeds.fresh()
+  const quoteStep = async (seq: number, leg: Leg, amount: bigint, first: boolean) => {
+    await o.feeds.fresh(!first)
     await store.moveStep(id, seq, 'OBSERVED', {
       venue: leg.venueName,
       amount: amount.toString(),
@@ -144,12 +144,14 @@ export async function runLap(o: {
   }
 
   const trade = async (seq: number, leg: Leg) => {
-    const { quote, order } = await quoteStep(seq, leg, carrying)
-    const wanted = order(mulDivCeil(quote, BPS - 50n, BPS))
-    const [draft, checks] = await Promise.all([
-      chain.simulate(owner, call(m.guard, 'execute_exact_in', wanted)),
-      chain.read(m.guard, 'preview', wanted) as Promise<{ floor_out: bigint }>,
-    ])
+    const [draft, checks] = await untilInTime(m.guard, async first => {
+      const { quote, order } = await quoteStep(seq, leg, carrying, first)
+      const wanted = order(mulDivCeil(quote, BPS - 50n, BPS))
+      return Promise.all([
+        chain.simulate(owner, call(m.guard, 'execute_exact_in', wanted)),
+        chain.read(m.guard, 'preview', wanted) as Promise<{ floor_out: bigint }>,
+      ])
+    })
     await store.moveStep(id, seq, 'SIMULATED')
     await store.moveStep(id, seq, 'POLICY_CHECKED', { floor: checks.floor_out.toString() })
     const settled = await settledBy(o, seq, draft)
@@ -174,8 +176,10 @@ export async function runLap(o: {
   }
 
   const refuse = async (seq: number) => {
-    const { order } = await quoteStep(seq, out, TOO_MUCH)
-    const draft = await chain.simulate(owner, call(m.guard, 'check_and_record', order(0n)))
+    const draft = await untilInTime(m.guard, async first => {
+      const { order } = await quoteStep(seq, out, TOO_MUCH, first)
+      return chain.simulate(owner, call(m.guard, 'check_and_record', order(0n)))
+    })
     await store.moveStep(id, seq, 'SIMULATED')
     await store.moveStep(id, seq, 'POLICY_CHECKED', { expected: 'refusal' })
     const settled = await settledBy(o, seq, draft)
