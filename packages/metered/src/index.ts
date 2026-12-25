@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto'
+import { createRequire } from 'node:module'
 import { Keypair } from '@stellar/stellar-sdk'
 import { stellar as chargeBuyer } from '@stellar/mpp/charge/client'
 import { stellar as chargeSeller } from '@stellar/mpp/charge/server'
@@ -9,7 +10,15 @@ import { Mppx as Client } from 'mppx/client'
 import { Mppx as Server } from 'mppx/server'
 
 // Stellar's payment library needs an older Stellar toolkit than the rest of Halley, so it lives here alone. Only plain text goes in and out.
+// That toolkit reaches the network in a way of its own. Through `fetch`, it is as patient with a bad connection as we are.
+const toolkit = createRequire(createRequire(import.meta.url).resolve('@stellar/stellar-sdk'))
+toolkit('axios').defaults.adapter = 'fetch'
+
 const NETWORK = 'stellar:testnet'
+/** The library gives up on a silent server after ten seconds. We wait as long as a lap does: once it took 73. */
+const PATIENT = { simulationTimeoutMs: 180_000 }
+/** One payment can still land for five minutes, and its answer comes after that. */
+const LONGEST_ANSWER_MS = 360_000
 
 /** Where the library remembers what was already used. It must survive a restart, and `update` must happen in one piece. */
 export type Shelf = Store.AtomicStore
@@ -20,7 +29,7 @@ export function counter(o: { seller: string; coin: string; price: string; shelf:
   const mpp = Server.create({
     realm: 'halley',
     secretKey: randomBytes(32).toString('hex'),
-    methods: [chargeSeller.charge({ recipient: o.seller, currency: o.coin, network: NETWORK, rpcUrl: o.rpc, store: o.shelf })],
+    methods: [chargeSeller.charge({ recipient: o.seller, currency: o.coin, network: NETWORK, rpcUrl: o.rpc, store: o.shelf, ...PATIENT })],
   })
   return async (request: Request, answer: unknown): Promise<Response> => {
     const result = await mpp.charge({ amount: o.price, description: 'The newest look at the real network' })(request)
@@ -50,6 +59,7 @@ export function tab(o: { channel: string; buyerKey: string; seller: string; coin
         rpcUrl: o.rpc,
         store: o.shelf,
         checkOnChainState: false,
+        ...PATIENT,
       }),
     ],
   })
@@ -82,7 +92,7 @@ function promiseIn(request: Request): Promised | null {
 export const stopTab = (shelf: Shelf, channel: string) => shelf.put(`stellar:channel:settling:${channel}`, { at: new Date().toISOString() })
 
 const ask = (url: string, authorization?: string) =>
-  fetch(url, { headers: authorization ? { authorization } : {}, signal: AbortSignal.timeout(60_000) })
+  fetch(url, { headers: authorization ? { authorization } : {}, signal: AbortSignal.timeout(LONGEST_ANSWER_MS) })
 const terms = async (url: string) => {
   const response = await ask(url)
   if (response.status !== 402)
@@ -130,6 +140,7 @@ export class Tab {
           allowedChannels: [o.channel],
           network: NETWORK,
           rpcUrl: o.rpc,
+          ...PATIENT,
         }),
       ],
     })
