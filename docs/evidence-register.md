@@ -63,7 +63,7 @@ Facts checked by running something, with the date. Anything not listed here is u
 **Bugs found by running it:** both reporters signed at once, so laps were not published. Reused accounts ran short on 1,000-unit laps. The alarm would have flickered off during each new attempt. All fixed.
 
 **Limits**
-- The server runs on one computer. It is not hosted, so there is no public link.
+- The server runs on one computer. There was no public link until [25 December](#on-a-public-server-25-dec-2026).
 - How fast a broken stop is named depends on the schedule. At the default of one lap every 5 minutes it could take over 5 minutes.
 - A person broke the pool on purpose. No real outage has been caught.
 
@@ -309,7 +309,7 @@ All on the test network, with test money, through our own server.
 - Only four trips share the one dollar. The others need coins of their own.
 - Test prices are not real. Changing the test dollar gave back more than one, so the extra was set aside and never carried on.
 - "Your own amount" copies the offers for that one amount, not the whole market behind them.
-- Alerts have only been heard on the same computer, because the server is not hosted yet.
+- Alerts have only been heard on the same computer.
 
 ### The website, and a copy that sets itself up, 24 Dec 2026
 
@@ -334,7 +334,7 @@ The website shows what the API says. It holds no figures of its own.
 
 **Limits**
 - The phone sizes were tried in a desktop browser, not on a real phone.
-- The website is not hosted yet, so there is no public link.
+- There was no public link until [25 December](#on-a-public-server-25-dec-2026).
 - A copy's receipt is signed by that copy. It proves nothing about who runs it, but its transactions are on the public record.
 
 ### Trying to break Halley itself, 24 Dec 2026
@@ -414,3 +414,38 @@ Real money is off. This version has no signer for the real network and nothing t
 - The first Windows try failed. That computer had no graphics card, so drawing the sky used all of its processor. One visitor waited 71 seconds and was dropped. The page now notices, draws only when something changes, and rests in between.
 - The first long run lost 10 of its 49 laps, all because of us, while our internet kept failing. A lap gave up after about a minute of silence, and at once after a blank answer. It now waits up to three minutes. We stopped that run, [kept its record](first-long-run.md) and began again.
 - On the same bad internet, `pnpm check` called 14 good receipts false, because it could not look them up. It now says "cannot tell", and only a receipt that Stellar contradicts is a failure.
+
+### On a public server, 25 Dec 2026
+
+[The public copy](https://orbitapi-production-374bf4ee.up.railway.app) runs on Railway, on a trial plan: 1 GB of memory and a disk of 454 MB. It made its own accounts and pools there, and signs with a key that we do not have.
+
+| Check | Found | How |
+|---|---|---|
+| From an empty disk to the first dollar | 90 seconds | The first start, 01:53 UTC |
+| Its first laps by itself | 27 of 27 that were due came home, half of them within 19 seconds. One transaction usually settled in 4.2 seconds | `pnpm orbit operations --server` with the address |
+| Every trip through real apps, started by a visitor | 8 of 8 finished, in 29 to 98 seconds. A Full Orbit took 201 seconds, 12 of 12 parts | `/v1/routes`. The Full Orbit's receipt is in `evidence/orbits/42498130-6053-4070-ac0b-f1ac444034f9` |
+| Someone who claims to be somebody else each time | 13 tries with made-up addresses. Stopped after 10, as one visitor would be | `VISITOR_HEADER`, tried from outside |
+| Asking for our keys, settings and database | "There is nothing here", or refused | Tried from outside |
+| An update while a dollar is flying | No answer for 45 seconds. Then the same addresses, laps and receipts. That one payment had landed, was looked up and not sent again, and its lap was closed as "could not finish" | One update, watched from outside |
+
+It showed us what a small server that never stops needs. We fixed all of this on a copy on another computer first.
+
+| Check | Found | How |
+|---|---|---|
+| A month on its small disk | With 388 laps and 34 Full Orbits a day, it never held more than 277 of 434 MB, and 157 MB were free on day 30. Without the clean-up, the same test is full on day 2 | `node apps/cli/src/month-drill.ts`, and once more with `--no-clean-up` |
+| Old receipts are packed, and must come back exactly | 691 real runs and 68 trials gave the same answers before and after, byte for byte. What those runs left behind shrank from 17 MB to 2 | A real database, asked everything, packed, and asked again |
+| A Full Orbit by itself | One every ten minutes for two hours: 12 of 12 came home, in 4 to 7 minutes. 142 of their 144 parts finished. The other two were our fault, the last bug below | A copy of the server, `ORBIT_EVERY_MINUTES=10` |
+| Is anyone kept waiting while the first Full Orbit loads? | 833 questions were asked meanwhile. Half were answered within 7 ms, 95 in 100 within 31 ms, and the slowest took 0.4 s | One question after another, on that copy |
+| Would our tests notice a mistake? | 38 faults planted one at a time in the clean-up, the statistics and the signing. Six got through at first. After new tests, none did | Each rule taken out or changed, in a clone |
+
+**Bugs found by running it**
+- The disk would have been full within days. Every run left about 25 kB for good, a Full Orbit leaves thirteen of them, and the copies of the database took as much again.
+- The first Full Orbit after a start stopped the whole server for over five seconds, while two libraries loaded. They now load before it opens its doors.
+- Copying the database held everyone up for five seconds and took 300 MB of memory, once the database was 170 MB large. The server has 1 GB. It is now 1.3 seconds and 120 MB.
+- Payments that a trip sends to be turned down were counted as failures. They now have a count of their own.
+- A receipt from the public link was a stranger's to every other copy. Its addresses are now in the repository.
+- Twice, Stellar's test server took 38 and 73 seconds to answer while a payment was being prepared. Its 60 seconds were already running, so it was sent too late and that trip was dropped. The minute now starts at the signing.
+
+**Limits**
+- It is one small server on a trial plan. If it is down, so is the link.
+- An update still cuts off a dollar on its way. Its money is found again, but the lap counts as not finished.
