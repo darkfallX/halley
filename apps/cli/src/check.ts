@@ -202,6 +202,7 @@ const CLAIMS: [string, string[]][] = [
       'breaks only what it made itself',
       'never says "as expected" unless',
       'covers all 12 faults',
+      'really loses an answer, also inside a server',
       'nothing_with_a_fault_switch_can_exist_off',
     ],
   ],

@@ -4,8 +4,9 @@ import { Account, Keypair, Operation, StrKey, TransactionBuilder, xdr } from '@s
 import { expect, it, vi } from 'vitest'
 import { verifyBundle } from '@orbit/evidence'
 import type { Manifest } from '@orbit/routes'
-import { type Chain, Refused, TESTNET, list, symbol, u32 } from '@orbit/stellar'
+import { type Chain, Refused, TESTNET, list, patient, symbol, u32 } from '@orbit/stellar'
 import { Bench, SCENARIOS, type Scenario, experiment, sealExperiment, verifyExperiment } from '../src/index.ts'
+import { reportShop } from '../src/waiting.ts'
 
 const manifest: Manifest = JSON.parse(await readFile('config/testnet/manifest.json', 'utf8'))
 const keys = { admin: Keypair.random(), issuer: Keypair.random() }
@@ -245,6 +246,21 @@ it('checks a refusal for good, and an undone trade for as long as somebody remem
     'mismatch: Stellar says 14',
     'mismatch: Stellar says 9',
   ])
+})
+
+it('really loses an answer, also inside a server that asks everyone again', async () => {
+  const shop = await reportShop(async order => order === 'paid')
+  // Halley's server does this for the whole program, because other people's libraries give up too soon.
+  vi.stubGlobal('fetch', patient(fetch, { waitMs: 1 }))
+  try {
+    shop.loseNextAnswer('paid')
+    await expect(shop.collect('paid')).rejects.toThrow('no answer')
+    expect(await shop.collect('paid')).toBe('Report for order paid')
+    await expect(shop.collect('another')).rejects.toThrow('the shop answered 402')
+  } finally {
+    vi.unstubAllGlobals()
+    await shop.close()
+  }
 })
 
 it('covers all 12 faults, and says what each does not show', () => {

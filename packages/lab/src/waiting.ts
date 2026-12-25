@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
-import { createServer } from 'node:http'
+import { createServer, get } from 'node:http'
 import type { AddressInfo } from 'node:net'
+import { text } from 'node:stream/consumers'
 import { type StepState, canMoveStep, sha256 } from '@orbit/domain'
 import type { Arm } from '@orbit/sdk'
 import { address, bytes, call, i128, u64 } from '@orbit/stellar'
@@ -173,6 +174,35 @@ export const slowBridge: Scenario = {
   },
 }
 
+/** A small web shop on this computer. It gives a report only for an order that was paid for. */
+export async function reportShop(paid: (order: string) => Promise<boolean>) {
+  const lose = new Set<string>()
+  const service = createServer(async (request, reply) => {
+    const order = request.url?.slice(1) ?? ''
+    const sold = await paid(order)
+    if (lose.delete(order)) return void request.socket.destroy()
+    reply.writeHead(sold ? 200 : 402).end(sold ? `Report for order ${order}` : 'Not paid')
+  })
+  await new Promise<void>(ready => service.listen(0, '127.0.0.1', ready))
+  const { port } = service.address() as AddressInfo
+  return {
+    loseNextAnswer: (order: string) => void lose.add(order),
+    /** Asks once. Not with `fetch`: Halley's server makes that ask again after a lost answer, and then nothing would be lost here. */
+    collect: (order: string) =>
+      new Promise<string>((arrived, failed) => {
+        get({ host: '127.0.0.1', port, path: `/${order}`, agent: false }, answer => {
+          if (answer.statusCode === 200) return void text(answer).then(arrived, failed)
+          answer.resume()
+          failed(new Error(`the shop answered ${answer.statusCode}`))
+        }).on('error', () => failed(new Error('no answer')))
+      }),
+    async close() {
+      service.closeAllConnections()
+      await new Promise(done => service.close(done))
+    },
+  }
+}
+
 export const lostAnswer: Scenario = {
   id: 'lost-answer',
   title: 'You paid, and the shop never answered',
@@ -190,33 +220,23 @@ export const lostAnswer: Scenario = {
       b.account("Halley's account", { usd: 5n * UNIT }),
     ])
 
-    const lose = new Set<string>()
-    // Gives the report only to orders that are paid for on Stellar.
-    const service = createServer(async (request, reply) => {
-      const order = request.url?.slice(1) ?? ''
-      const sale = /^[0-9a-f]{64}$/.test(order) ? await b.chain.read(shop, 'sale', bytes(order)).catch(() => null) : null
-      if (lose.delete(order)) return void request.socket.destroy()
-      reply.writeHead(sale ? 200 : 402).end(sale ? `Report for order ${order}` : 'Not paid')
-    })
-    await new Promise<void>(ready => service.listen(0, '127.0.0.1', ready))
-    const base = `http://127.0.0.1:${(service.address() as AddressInfo).port}`
+    // Whether an order was paid for is read from Stellar, not taken from the buyer.
+    const { collect, loseNextAnswer, close } = await reportShop(
+      async order => /^[0-9a-f]{64}$/.test(order) && !!(await b.chain.read(shop, 'sale', bytes(order)).catch(() => null)),
+    )
+    const said = (id: string) => collect(id).catch((e: Error) => e.message)
     const order = () => randomBytes(32).toString('hex')
     const pay = async (arm: Arm, who: typeof control, id: string, text: string) => {
       const done = await b.chain.send(who, call(shop, 'pay', address(who.publicKey()), bytes(id)))
       b.say(arm, 'act', text, done.hash)
       return done
     }
-    const collect = async (id: string) => {
-      const answer = await fetch(`${base}/${id}`)
-      if (!answer.ok) throw new Error(`the shop answered ${answer.status}`)
-      return answer.text()
-    }
     const spent = async (who: typeof control) => units(5n * UNIT - (await b.holds(who.publicKey())).usd)
     const wanted = (id: string) => sha256(`Report for order ${id}`)
 
     try {
       const calm = order()
-      b.check('control', 'asking before paying', 'the shop answered 402', await collect(calm).catch((e: Error) => e.message), 'our program')
+      b.check('control', 'asking before paying', 'the shop answered 402', await said(calm), 'our program')
       await pay('control', control, calm, 'Paid 1 for a report')
       b.check('control', 'the report arrived', wanted(calm), sha256(await collect(calm)), 'our program')
       b.check('control', 'spent', units(UNIT), await spent(control), 'read')
@@ -224,18 +244,9 @@ export const lostAnswer: Scenario = {
 
       b.say('lab', 'fault', 'The shop will lose its next answer to each of the other two')
       const first = order()
-      lose.add(first)
+      loseNextAnswer(first)
       await pay('careless', careless, first, 'Paid 1 for a report')
-      b.check(
-        'careless',
-        'the answer was lost',
-        'lost',
-        await collect(first).then(
-          () => 'arrived',
-          () => 'lost',
-        ),
-        'our program',
-      )
+      b.check('careless', 'the answer was lost', 'no answer', await said(first), 'our program')
       const second = order()
       await pay('careless', careless, second, 'Heard nothing, so placed a new order and paid again')
       await collect(second)
@@ -243,25 +254,15 @@ export const lostAnswer: Scenario = {
       b.outcome.careless = 'Paid 2 for one report'
 
       const only = order()
-      lose.add(only)
+      loseNextAnswer(only)
       await pay('halley', halley, only, 'Paid 1 for a report')
-      b.check(
-        'halley',
-        'the answer was lost',
-        'lost',
-        await collect(only).then(
-          () => 'arrived',
-          () => 'lost',
-        ),
-        'our program',
-      )
+      b.check('halley', 'the answer was lost', 'no answer', await said(only), 'our program')
       await pay('halley', halley, only, 'Paid for the same order again. The shop gives back the first receipt and takes nothing')
       b.check('halley', 'the report for that same order arrived', wanted(only), sha256(await collect(only)), 'our program')
       b.check('halley', 'spent', units(UNIT), await spent(halley), 'read')
       b.outcome.halley = 'Paid 1, asked again with the same order, got the report'
     } finally {
-      service.closeAllConnections()
-      await new Promise(done => service.close(done))
+      await close()
     }
   },
 }
