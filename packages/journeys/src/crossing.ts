@@ -93,7 +93,7 @@ export function arcMoves(receipt: Pick<TransactionReceipt, 'logs'>, who: string)
 }
 /** What one Arc transaction did, from Arc's own record. Fees are left out, as everywhere else. */
 export async function arcTx(hash: Hex, who: string): Promise<Omit<JourneyTx, 'sentBy'>> {
-  const receipt = await arc.waitForTransactionReceipt({ hash, timeout: 120_000, pollingInterval: 1_000 })
+  const receipt = await arc.waitForTransactionReceipt({ hash, timeout: 300_000, pollingInterval: 1_000 })
   const atoms = arcMoves(receipt, who)
   const moves: Move[] = atoms ? [{ who, coin: ARC_USDC, atoms: atoms.toString() }] : []
   return { network: 'arc-testnet', hash, ledger: Number(receipt.blockNumber), ok: receipt.status === 'success', fee: null, moves }
@@ -119,8 +119,21 @@ export async function sendOnArc(key: Hex, to: Hex, data: Hex, saved: (hash: Hex)
   })
   const hash = keccak256(signed)
   await saved(hash)
-  await arc.sendRawTransaction({ serializedTransaction: signed })
-  return arcTx(hash, account.address)
+  // Arc runs the same signed bytes once, however often they are sent, so after silence they are sent again. Its answer may
+  // have been lost after it had taken them, and then it only says "already known". So from then on its own record decides.
+  let lost = false
+  const send = () =>
+    arc.sendRawTransaction({ serializedTransaction: signed }).then(
+      () => null,
+      (error: unknown) => {
+        if (!arcWasSilent(error)) return error
+        lost = true
+        throw error
+      },
+    )
+  const problem = await patiently(send).catch((error: unknown) => error)
+  if (problem && !lost) throw problem
+  return arcTx(hash, account.address).catch((error: unknown) => Promise.reject(problem ?? error))
 }
 export const approveOnArc = (atoms: bigint) => encodeFunctionData({ abi: erc20Abi, functionName: 'approve', args: [ARC.messenger, atoms] })
 export const leaveArc = (atoms: bigint, home: string) => {
