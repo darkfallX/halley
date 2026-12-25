@@ -174,10 +174,11 @@ for (const look of LOOKS) {
     await browser.run('new Promise(done => setTimeout(done, 1500))')
     await browser.run(`document.querySelector('.bar nav a[href="/size"]').click()`)
     const settled = () => browser.run('new Promise(done => setTimeout(done, 500))')
-    await settled()
     const onTheTitle = `document.activeElement?.tagName === 'H1'`
     checks++
-    if (!(await browser.run<boolean>(onTheTitle))) report('After a link inside the site, the keyboard stays where it was', 'every page')
+    // The first visit fetches the page's code, which takes as long as the connection is slow.
+    const moved = await browser.until(onTheTitle, 20).catch(() => null)
+    if (moved === null) report('After a link inside the site, the keyboard stays where it was', 'every page')
     // The answer brings another title with it.
     await browser.until(`!document.querySelector('#content h1').textContent.includes('How much')`, 60).catch(() => {})
     await settled()
