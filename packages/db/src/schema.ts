@@ -275,4 +275,10 @@ export const MIGRATIONS = [
   create index runs_first on runs (route) where packed is not null and packed_like is null;
   create index experiments_first on experiments (scenario) where packed is not null and packed_like is null;
   `,
+  `
+  -- What is not packed yet, so that finding the next one takes as long after a year as on the first day.
+  create index runs_whole on runs (created_at) where bundle is not null;
+  create index experiments_whole on experiments (created_at) where bundle is not null;
+  create index attempts_by_run on attempts (run_id);
+  `,
 ]
