@@ -18,6 +18,7 @@ import type { JourneyTx, Move } from '@orbit/sdk'
 import { type Chain, bytes, call } from '@orbit/stellar'
 import type { Keypair } from '@stellar/stellar-sdk'
 import { AppFault } from './fault.ts'
+import { patiently } from './patience.ts'
 
 /** Circle's own contracts, from developers.circle.com/cctp. The code is what we looked at on 2026-12-23. */
 export const CIRCLE = {
@@ -134,19 +135,13 @@ type Message = {
   forwardState?: string | null
   decodedMessage?: { destinationDomain: string } | null
 }
-export async function circle<T>(path: string): Promise<T | null> {
-  for (let tries = 1; ; tries++) {
-    try {
-      const answer = await fetch(CIRCLE.api + path, { signal: AbortSignal.timeout(20_000) })
-      if (answer.status === 404) return null
-      if (answer.ok) return (await answer.json()) as T
-      throw new Error(`Circle answered ${answer.status}`)
-    } catch (error) {
-      if (tries === 5) throw error
-      await new Promise(done => setTimeout(done, 500 * 2 ** tries))
-    }
-  }
-}
+export const circle = <T>(path: string): Promise<T | null> =>
+  patiently(async () => {
+    const answer = await fetch(CIRCLE.api + path, { signal: AbortSignal.timeout(20_000) })
+    if (answer.status === 404) return null
+    if (answer.ok) return (await answer.json()) as T
+    throw new Error(`Circle answered ${answer.status}`)
+  })
 
 /** Waits for Circle to approve what has already left. Asking is harmless, so it can be repeated for as long as it takes. */
 export async function approval(store: Store, c: Pick<CrossingRow, 'direction' | 'source_tx'>, minutes = 20): Promise<Message> {
