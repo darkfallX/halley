@@ -20,7 +20,7 @@ docker run -p 8787:8787 -v halley:/app/.data halley
 ```
 The image has no keys. It makes its own test accounts on the first start, which takes a minute or two.
 
-It used 190 to 400 MB of memory here, and the database held 87 MB after a day and a half of heavy testing. Half a gigabyte of memory and a few of disk are enough to begin with.
+It used 190 to 400 MB of memory here. Half a gigabyte of memory and of disk are enough to begin with, and [what it keeps](#what-it-keeps) says how that disk lasts.
 
 ### On Railway
 [Our public copy](https://orbitapi-production-374bf4ee.up.railway.app) runs there, on the trial plan: 1 GB of memory and half a gigabyte of disk. Railway builds the image from the repository.
@@ -46,12 +46,23 @@ What to expect, measured there on 25 December 2026:
 ## While it runs
 | Look at | How | Good |
 |---|---|---|
-| Is it up, and is it doing its work? | `/v1/ready` | 200 |
+| Is it up, and is it doing its work? | `/v1/ready` | 200. It also says how much disk is left, and how much memory is used |
 | The last day | `pnpm orbit operations --hours 24` | Laps due and laps home match. Every failure has a reason |
 | What stopped | `pnpm orbit incidents` | Nothing open |
 | Copies of the database | `.data/backups` | A new one every 6 hours |
 
 Money is added up after every lap. Contract storage and test accounts are topped up without help.
+
+A lap leaves every 5 minutes, and a Full Orbit every hour. `LAP_EVERY_MINUTES` and `ORBIT_EVERY_MINUTES` change that, and 0 turns them off.
+
+## What it keeps
+Halley never stops, so whatever it keeps for ever has to be small. It cleans up after itself once an hour.
+- For one day, everything stays just as it was written down.
+- After that, a finished run is packed: its receipt, its report and its steps. It is opened again and compared before the loose copy is let go. Every lap, failure and receipt stays, and every count.
+- After a day it also lets go of the prices behind each look at the real network, and of events there. When each look was, and what it found wrong, stays.
+- It keeps 8 copies of the database, or fewer on a small disk. They may use a fifth of it, and must leave 100 MB free. The newest always stays.
+
+Half a gigabyte of disk really holds about 434 MB. In [our test](commands.md), a month of 388 laps and 34 Full Orbits a day left 157 MB of it free. After that it fills by about 5 MB a day. `/v1/ready` says "the disk is nearly full" when less than 60 MB is left: give it a larger one then.
 
 ## When something goes wrong
 
