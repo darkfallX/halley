@@ -267,4 +267,12 @@ export const MIGRATIONS = [
   alter table runs add column let_go int not null default 0;
   create index runs_by_actor on runs (actor, created_at);
   `,
+  `
+  -- Old runs and trials are packed like the first one of their kind, so that each takes only a little room.
+  alter table runs add column packed_like text references runs(id);
+  alter table experiments add column packed bytea;
+  alter table experiments add column packed_like uuid references experiments(id);
+  create index runs_first on runs (route) where packed is not null and packed_like is null;
+  create index experiments_first on experiments (scenario) where packed is not null and packed_like is null;
+  `,
 ]

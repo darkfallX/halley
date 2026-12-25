@@ -1,6 +1,7 @@
 import type { PGlite } from '@electric-sql/pglite'
 import { canonical, digest } from '@orbit/domain'
 import { Conflict, takeTurn } from './common.ts'
+import { type Packed, opened, packedIn } from './packed.ts'
 
 type Approval = { digest: string; place: string; atLeast: string; expires: string }
 type Offer = { place: string; code: number; atLeast: string | null }
@@ -16,7 +17,7 @@ export type PlanRow = {
   timeline: unknown[]
   report: unknown
 }
-const COLUMNS = 'id, actor, state, created_at, plan, offers, offer_digest, approval, timeline, report'
+const COLUMNS = `id, actor, state, created_at, plan, offers, offer_digest, approval, timeline, report, ${packedIn('experiments')}`
 
 /** Plans of someone's own. They are kept with the experiments, because that is what they are. */
 export class Plans {
@@ -63,7 +64,9 @@ export class Plans {
   }
 
   async get(id: string) {
-    return (await this.#db.query<PlanRow>(`select ${COLUMNS} from experiments where id = $1 and plan is not null`, [id])).rows[0] ?? null
+    const found = `select ${COLUMNS} from experiments where id = $1 and plan is not null`
+    const row = (await this.#db.query<Packed<PlanRow>>(found, [id])).rows[0]
+    return row ? opened<PlanRow>(row) : null
   }
 
   /** The digest names the plan, every offer and nothing else, so an approval cannot be moved to anything different. */
@@ -139,10 +142,10 @@ export class Plans {
   /** Newest first. Only plans that ended with an answer. */
   async finished(limit: number) {
     return (
-      await this.#db.query<PlanRow>(
+      await this.#db.query<Packed<PlanRow>>(
         `select ${COLUMNS} from experiments where plan is not null and state in ('as expected', 'not as expected') order by created_at desc limit $1`,
         [limit],
       )
-    ).rows
+    ).rows.map(opened<PlanRow>)
   }
 }

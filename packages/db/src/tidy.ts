@@ -1,14 +1,12 @@
-import type { PGlite } from '@electric-sql/pglite'
-import { RUN_NEXT } from '@orbit/domain'
+import type { PGlite, Transaction } from '@electric-sql/pglite'
+import { RUN_NEXT, canonical } from '@orbit/domain'
 import { FACTS } from './facts.ts'
-import { type Kept, type Step, pack } from './packed.ts'
+import { type Kept, type Step, pack, unpack } from './packed.ts'
 
 /** The database's own log may grow to this. By default it grows until the disk is full, because nothing here trims it. */
 export const SMALL_LOG = ['-c', 'max_wal_size=32MB', '-c', 'min_wal_size=32MB']
-/** For so long, a look at the real network is kept with every price in it. */
-const WHOLE_DAYS = 3
-/** After that, nobody is watching a run any more, and what it leaves behind is packed. */
-const RUN_DAYS = 1
+/** For so long, everything is kept just as it was written down. After that, nobody is watching a run any more. */
+const WHOLE_MS = 86_400_000
 const ENDED = Object.entries(RUN_NEXT).flatMap(([state, next]) => (next.length ? [] : state))
 
 /**
@@ -16,8 +14,7 @@ const ENDED = Object.entries(RUN_NEXT).flatMap(([state, next]) => (next.length ?
  * ask for any more, and packs what is old. Every lap, receipt and failure stays, and so does every count.
  */
 export async function tidy(db: PGlite, now = new Date()) {
-  const daysAgo = (days: number) => new Date(now.getTime() - days * 86_400_000)
-  const old = daysAgo(WHOLE_DAYS)
+  const old = new Date(now.getTime() - WHOLE_MS)
   await db.transaction(async tx => {
     await tx.query('delete from outbox where delivered_at is not null')
     // Its time and its problems stay, because they are counted. Its digest stays too, and is still that of the whole look.
@@ -34,7 +31,7 @@ export async function tidy(db: PGlite, now = new Date()) {
     )
   })
   // One at a time, so that whoever is asking for something never waits for all of them.
-  while (await packOldest(db, daysAgo(RUN_DAYS))) await new Promise(setImmediate)
+  while ((await packRun(db, old)) || (await packTrial(db, old))) await new Promise(setImmediate)
   // A database server does these two by itself. Inside our program, nobody else will. The first makes the freed room usable
   // again, and the second lets go of the log.
   await db.exec('vacuum')
@@ -47,7 +44,7 @@ export async function tidy(db: PGlite, now = new Date()) {
  * worked out first. An answer that came after the signing is only in the table, and stays there.
  * A run waits while a payment or a dollar of its own is still on the way, and for good when an alert was about it.
  */
-async function packOldest(db: PGlite, before: Date): Promise<boolean> {
+async function packRun(db: PGlite, before: Date): Promise<boolean> {
   return db.transaction(async tx => {
     const run = (
       await tx.query<Omit<Kept, 'steps'> & { id: string }>(
@@ -64,15 +61,45 @@ async function packOldest(db: PGlite, before: Date): Promise<boolean> {
     const { id, report, bundle } = run
     const { rows: steps } = await tx.query<Step>('select name, state from steps where run_id = $1 order by seq', [id])
     const signed = bundle['events.ndjson']?.split('\n').filter(Boolean).length ?? 0
-    await tx.query(`update runs r set facts = ${FACTS}, let_go = $3, packed = $2, report = null, bundle = null where id = $1`, [
-      id,
-      pack({ report, bundle, steps }),
-      signed,
-    ])
+    await tx.query(`update runs r set facts = ${FACTS}, let_go = $2 where id = $1`, [id, signed])
+    await putAway(tx, 'runs', 'route', id, { report, bundle, steps })
     await tx.query('delete from events where run_id = $1 and seq < $2', [id, signed])
     // The newest settled payment of all stays: that is how we notice that Stellar has wiped its test network.
     await tx.query('delete from attempts where run_id = $1 and ledger is distinct from (select max(ledger) from attempts)', [id])
     await tx.query('delete from steps s where run_id = $1 and not exists (select from attempts where run_id = $1 and seq = s.seq)', [id])
     return true
   })
+}
+
+/** A trial kept its whole story in its receipt from the start, so there is nothing else to let go of. */
+async function packTrial(db: PGlite, before: Date): Promise<boolean> {
+  return db.transaction(async tx => {
+    const trial = (
+      await tx.query<Omit<Kept, 'steps'> & { id: string }>(
+        'select id, report, bundle from experiments where bundle is not null and created_at < $1 order by created_at limit 1 for update',
+        [before],
+      )
+    ).rows[0]
+    if (!trial) return false
+    await putAway(tx, 'experiments', 'scenario', trial.id, { report: trial.report, bundle: trial.bundle, steps: [] })
+    return true
+  })
+}
+
+/** Packs one like the first of its kind. It is opened again and compared before anything is let go. */
+async function putAway(tx: Transaction, table: 'runs' | 'experiments', kind: 'route' | 'scenario', id: string, kept: Kept) {
+  const first = (
+    await tx.query<{ id: string; packed: Uint8Array }>(
+      `select id, packed from ${table} where packed is not null and packed_like is null and ${kind} = (select ${kind} from ${table} where id = $1)`,
+      [id],
+    )
+  ).rows[0]
+  const pattern = first?.packed ?? null
+  const packed = pack(kept, pattern)
+  if (canonical(unpack(packed, pattern)) !== canonical(kept)) throw new Error(`${id} did not come back as it was, so it stays as it is`)
+  await tx.query(`update ${table} set packed = $2, packed_like = $3, report = null, bundle = null where id = $1`, [
+    id,
+    packed,
+    first?.id ?? null,
+  ])
 }

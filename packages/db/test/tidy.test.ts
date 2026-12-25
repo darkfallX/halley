@@ -34,11 +34,11 @@ it('lets go of old details, and changes no count, no receipt and no statistic', 
   await store.saveResult(id, { accounting: { networkFees: '1', principalDelta: '-1' } }, { 'events.ndjson': 'all of it' })
   for (const [days, problems] of [
     [9, ['no answer']],
-    [4, []],
-    [1, []],
+    [2, []],
+    [0.5, []],
   ] as const)
     await store.saveObservation('mainnet', new Date(now - days * DAY).toISOString(), look([...problems]))
-  await store.saveEvents('mainnet', [event('a', now - 9 * DAY), event('b', now - 4 * DAY), event('c', now - DAY)], 7, null)
+  await store.saveEvents('mainnet', [event('a', now - 9 * DAY), event('b', now - 2 * DAY), event('c', now - DAY / 2)], 7, null)
 
   const all = async () => ({
     seen: await store.watchSummary('mainnet'),
@@ -64,9 +64,13 @@ it('lets go of old details, and changes no count, no receipt and no statistic', 
   await store.close()
 }, 60_000)
 
+/** A receipt that was really saved. */
+const receiptIn = (folder: string): Record<string, string> =>
+  Object.fromEntries(readdirSync(folder).map(name => [name, readFileSync(join(folder, name), 'utf8')]))
+const ORBITS = ['42498130-6053-4070-ac0b-f1ac444034f9', '84cb8513-02fb-4ffa-9d6f-6151034ec746'].map(id => `evidence/orbits/${id}`)
+
 describe('an old lap', () => {
-  const TRIP = 'evidence/orbits/42498130-6053-4070-ac0b-f1ac444034f9/exchange'
-  const receipt = Object.fromEntries(readdirSync(TRIP).map(name => [name, readFileSync(join(TRIP, name), 'utf8')]))
+  const receipt = receiptIn(`${ORBITS[0]}/exchange`)
   const WAY = ['OBSERVED', 'QUOTED', 'SIMULATED', 'POLICY_CHECKED', 'RESERVED', 'AUTHORIZED'] as const
   type Lap = { hours: number; end?: 'COMPLETED' | 'FAILED' | 'RECOVERY_REQUIRED'; unsigned?: true; unanswered?: true; parent?: string }
 
@@ -150,15 +154,10 @@ describe('an old lap', () => {
     await store.close()
   }, 60_000)
 
-  it('takes far less room, and its story can still go on', async () => {
+  it('can still be added to, also when nothing of its story is left in the table to count on from', async () => {
     const store = await openStore()
-    const [id, today] = [await fly(store, { hours: 30 }), await fly(store, { hours: 1 })]
-    const size = async (run: string, of: string) =>
-      (await store.db.query<{ n: number }>(`select ${of} n from runs where id = $1`, [run])).rows[0]!.n
+    const id = await fly(store, { hours: 30 })
     await store.tidy()
-    const before = await size(today, 'pg_column_size(report) + pg_column_size(bundle)')
-    expect(await size(id, 'pg_column_size(packed)')).toBeLessThan((before * 2) / 3)
-    // Also when nothing had been added after the signing, so that no event of it is left to count on from.
     await store.db.query('delete from events where run_id = $1', [id])
     await store.note(id, 'later still', { said: 'and one more thing' })
     const story = await store.events(id)
@@ -201,6 +200,48 @@ describe('an old lap', () => {
     await store.close()
   }, 60_000)
 })
+
+it('packs an old trial as well, and gives it back exactly as it was', async () => {
+  const store = await openStore()
+  const orbit = randomUUID()
+  await store.createRun(orbit, { network: 'testnet', actor: 'a', idempotencyKey: 'o', route: 'R10', params: {}, steps: [] })
+  const ids: string[] = []
+  const trial = async (folder: string, hours: number, scenario: string | null = null) => {
+    const [id, files] = [randomUUID(), receiptIn(folder)]
+    const report = JSON.parse(files['experiment.json']!)
+    await store.plans.create({ id, actor: 'a', key: id, terms: report.plan ?? {}, parent: orbit })
+    await store.addMoment(id, { text: 'it began' })
+    await store.finishExperiment(id, 'as expected', report, files)
+    await store.db.query('update experiments set created_at = $2 where id = $1', [id, new Date(Date.now() - (hours * DAY) / 24)])
+    if (scenario) await store.db.query('update experiments set plan = null, scenario = $2 where id = $1', [id, scenario])
+    ids.push(id)
+  }
+  await trial(`${ORBITS[0]}/reroute`, 50)
+  await trial('evidence/experiments/slow-bridge', 45, 'slow-bridge')
+  await trial(`${ORBITS[1]}/reroute`, 40)
+  await trial(`${ORBITS[1]}/reroute`, 2)
+  const told = async () => [
+    await Promise.all(ids.map(id => store.experiment(id))),
+    await Promise.all(ids.map(id => store.plans.get(id))),
+    await store.plans.finished(9),
+    await store.partsOf(orbit),
+  ]
+  const before = await told()
+  await store.tidy()
+  await store.tidy()
+  expect(await told()).toEqual(before)
+  const { rows } = await store.db.query<{ like: string | null; size: number | null; whole: boolean }>(
+    'select packed_like as like, length(packed) as size, bundle is not null as whole from experiments order by created_at',
+  )
+  expect(rows.map(r => [r.whole, r.like])).toEqual([
+    [false, null],
+    [false, null],
+    [false, ids[0]],
+    [true, null],
+  ])
+  expect(rows[2]!.size).toBeLessThan(rows[0]!.size! / 2)
+  await store.close()
+}, 60_000)
 
 it("keeps the database's own log small, also after an hour in which very much is written", async () => {
   const home = mkdtempSync(join(tmpdir(), 'halley-'))

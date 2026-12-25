@@ -6,7 +6,7 @@ import { type Left, backUp, diskOf, writeDown } from './backup.ts'
 import { Conflict, takeTurn } from './common.ts'
 import { claim } from './lock.ts'
 import { operations } from './operations.ts'
-import { type Step, opened, unpack } from './packed.ts'
+import { type Packed, type Step, opened, packedIn, unpack } from './packed.ts'
 import { Plans } from './plans.ts'
 import { MIGRATIONS } from './schema.ts'
 import { SMALL_LOG, tidy } from './tidy.ts'
@@ -38,8 +38,7 @@ export type RunRow = {
   created_at: Date
   report: Record<string, unknown> | null
 }
-const RUN_COLUMNS = 'id, actor, route, state, params, parent_id, cancelled, created_at, report, packed'
-type Packed<T> = T & { packed: Uint8Array | null }
+const RUN_COLUMNS = `id, actor, route, state, params, parent_id, cancelled, created_at, report, ${packedIn('runs')}`
 export type Part = {
   id: string
   name: string
@@ -179,9 +178,9 @@ export class Store {
   async run(id: string) {
     const found = (await this.db.query<Packed<RunRow>>(`select ${RUN_COLUMNS} from runs where id = $1`, [id])).rows[0]
     if (!found) return null
-    const { packed, ...run } = found
+    const { packed, pattern, ...run } = found
     if (packed) {
-      const { report, steps } = unpack(packed)
+      const { report, steps } = unpack(packed, pattern)
       return { ...run, report, steps }
     }
     return { ...run, steps: (await this.db.query<Step>('select name, state from steps where run_id = $1 order by seq', [id])).rows }
@@ -270,7 +269,8 @@ export class Store {
   }
 
   async bundle(id: string) {
-    const row = (await this.db.query<Packed<Pick<Part, 'bundle'>>>('select bundle, packed from runs where id = $1', [id])).rows[0]
+    const row = (await this.db.query<Packed<Pick<Part, 'bundle'>>>(`select bundle, ${packedIn('runs')} from runs where id = $1`, [id]))
+      .rows[0]
     return row ? opened<Pick<Part, 'bundle'>>(row).bundle : null
   }
 
@@ -287,9 +287,10 @@ export class Store {
   async partsOf(id: string) {
     return (
       await this.db.query<Packed<Part>>(
-        `select id, name, kind, state, report, bundle, packed from (
-           select id, idempotency_key as name, 'run' as kind, state, report, bundle, packed, created_at from runs where parent_id = $1
-           union all select id::text, idempotency_key, 'plan', state, report, bundle, null, created_at from experiments where parent_id = $1
+        `select id, name, kind, state, report, bundle, packed, pattern from (
+           select id, idempotency_key as name, 'run' as kind, state, report, bundle, ${packedIn('runs')}, created_at from runs where parent_id = $1
+           union all
+           select id::text, idempotency_key, 'plan', state, report, bundle, ${packedIn('experiments')}, created_at from experiments where parent_id = $1
          ) parts order by created_at, name`,
         [id],
       )
@@ -432,10 +433,10 @@ export class Store {
     )
     if (rows[0]?.seq === after + 1) return rows
     // The first ones of an old run are let go, because its signed receipt has them too. See `tidy`.
-    const old = (await this.db.query<{ packed: Uint8Array }>('select packed from runs where id = $1 and let_go > $2', [id, after + 1]))
+    const old = (await this.db.query<Packed<object>>(`select ${packedIn('runs')} from runs where id = $1 and let_go > $2`, [id, after + 1]))
       .rows[0]
-    if (!old) return rows
-    const signed = unpack(old.packed)
+    if (!old?.packed) return rows
+    const signed = unpack(old.packed, old.pattern)
       .bundle['events.ndjson']!.split('\n')
       .flatMap(line => (line ? (JSON.parse(line) as RunEvent) : []))
     return [...signed.filter(e => e.seq > after), ...rows]
@@ -764,19 +765,18 @@ export class Store {
       .rows.length
   }
   async experiment(id: string) {
-    return (
-      (
-        await this.db.query<{
-          id: string
-          scenario: string
-          state: string
-          created_at: Date
-          timeline: unknown[]
-          report: unknown
-          bundle: Record<string, string> | null
-        }>('select id, scenario, state, created_at, timeline, report, bundle from experiments where id = $1', [id])
-      ).rows[0] ?? null
-    )
+    type Row = {
+      id: string
+      scenario: string
+      state: string
+      created_at: Date
+      timeline: unknown[]
+      report: unknown
+      bundle: Record<string, string> | null
+    }
+    const columns = `id, scenario, state, created_at, timeline, report, bundle, ${packedIn('experiments')}`
+    const row = (await this.db.query<Packed<Row>>(`select ${columns} from experiments where id = $1`, [id])).rows[0]
+    return row ? opened<Row>(row) : null
   }
   async experimentCounts() {
     return (
