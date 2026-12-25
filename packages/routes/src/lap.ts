@@ -8,7 +8,8 @@ import { guardSaid, unlessTooLate, untilInTime } from './reasons.ts'
 
 export const R01_STEPS = ['out', 'home', 'refusal']
 /** This much through the shallow pool must always be refused, because it would lose too much. Another reason proves nothing. */
-const [TOO_MUCH, WOULD_LOSE_TOO_MUCH] = [100_000_000_000n, 14]
+const TOO_MUCH = 100_000_000_000n
+export const WOULD_LOSE_TOO_MUCH = 14
 
 type Leg = { name: string; route: string; venue: string; venueName: string; tokenIn: string; tokenOut: string; revision: number }
 export type LegResult = { name: string; hash: string; ledger: number; paid: string; received: string; floor: string; networkFee: string }
@@ -33,7 +34,7 @@ export type LapReport = {
   state: 'COMPLETED' | 'PARTIAL' | 'FAILED'
   startedLedger: number
   legs: LegResult[]
-  refusal: { hash: string; ledger: number; code: number; amount: string; networkFee: string } | null
+  refusal: { hash: string; ledger: number; code: number; amount: string; networkFee: string; words?: string } | null
   stoppedAt: Stop | null
   accounting: { deployed: string; returned: string; principalDelta: string; returnBps: string; leftOver: string; networkFees: string }
 }
@@ -192,7 +193,14 @@ export async function runLap(o: {
     if (now.ODUSD !== held.ODUSD || now.ODEUR !== held.ODEUR) await holdRoute('money moved in a trade that was meant to be refused')
     if (answer !== 'Refused') throw new Refused('an unsafe trade was not refused')
     if (code !== WOULD_LOSE_TOO_MUCH) throw new Refused('refused for another reason', code, m.guard)
-    refusal = { hash: settled.hash, ledger: settled.ledger, code, amount: TOO_MUCH.toString(), networkFee: settled.feePaid.toString() }
+    refusal = {
+      hash: settled.hash,
+      ledger: settled.ledger,
+      code,
+      amount: TOO_MUCH.toString(),
+      networkFee: settled.feePaid.toString(),
+      ...(settled.words && { words: settled.words }),
+    }
     await store.moveStep(id, seq, 'RECONCILED', { refusedWith: code })
   }
 

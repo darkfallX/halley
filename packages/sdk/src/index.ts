@@ -20,7 +20,8 @@ export type Report = {
   owner: string
   state: RunState
   legs: Leg[]
-  refusal: { hash: string; ledger: number; code: number; amount: string; networkFee: string } | null
+  /** `words`: what our guard answered, as Stellar's ledger took a fingerprint of it. With them, the code can be checked for good. */
+  refusal: { hash: string; ledger: number; code: number; amount: string; networkFee: string; words?: string } | null
   stoppedAt: Stop | null
   accounting: { deployed: string; returned: string; principalDelta: string; returnBps: string; leftOver: string; networkFees: string }
 }
@@ -512,7 +513,17 @@ export type Proof = 'settled' | 'recorded refusal' | 'failed on-chain' | 'simula
 /** `control` has no fault. `careless` meets the fault with no protection. `halley` meets the same fault with it. */
 export type Arm = 'control' | 'careless' | 'halley'
 export type Moment = { at: string; who: Arm | 'lab'; what: 'setup' | 'fault' | 'act' | 'see' | 'restore'; text: string; hash?: string }
-export type Check = { who: Arm | 'lab'; what: string; expected: string; found: string; ok: boolean; proof: Proof; hash?: string }
+export type Check = {
+  who: Arm | 'lab'
+  what: string
+  expected: string
+  found: string
+  ok: boolean
+  proof: Proof
+  hash?: string
+  /** For a recorded refusal: the contract's answer, as Stellar's ledger took a fingerprint of it. */
+  words?: string
+}
 export type ScenarioInfo = {
   id: string
   title: string

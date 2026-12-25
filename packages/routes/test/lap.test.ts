@@ -45,7 +45,7 @@ function pretend(owner: string, thief = 0n, noes = [14]) {
         ][sent] ?? []
       if (sent === 0) [held.ODUSD, held.ODEUR] = [held.ODUSD - debit!, credit!]
       if (sent === 1) [held.ODUSD, held.ODEUR] = [held.ODUSD + credit! - thief, 0n]
-      return { ...settled, value: sent++ === 2 ? ['Refused', noes[0]] : { debit, credit } }
+      return sent++ === 2 ? { ...settled, value: ['Refused', noes[0]], words: 'what it said' } : { ...settled, value: { debit, credit } }
     },
   }
   return chain as unknown as Chain
@@ -61,7 +61,7 @@ const lap = (id: string, thief = 0n) => fly(id, pretend(id, thief))
 it('goes out, comes home, and is refused the trade that is too large', async () => {
   expect(await lap('one')).toMatchObject({
     state: 'COMPLETED',
-    refusal: { code: 14 },
+    refusal: { code: 14, words: 'what it said' },
     accounting: { returned: '9900000', principalDelta: '-100000', networkFees: '300' },
   })
 })
