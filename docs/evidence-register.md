@@ -213,7 +213,7 @@ The Failure Lab breaks one thing at a time, on test contracts made for that expe
 - The vault, bridge and shop are our own stand-ins. Real apps come next.
 - The faults are ones we thought of. An unknown fault may look different.
 - Balances we read, and what our own program did, cannot be looked up later. The checker lists those as "only our word".
-- Stellar's free servers keep refusal codes for about a week. After that only the transactions can be confirmed.
+- Stellar's servers remember for about a week why something was refused. Since [25 December](#on-a-public-server-25-dec-2026) our receipts carry the contract's own words, and those can be checked for good. Why an undone trade was undone is kept nowhere: 4 such reasons in these trials cannot be asked for after a week.
 - In `shrinking-pool`, a trader who signed before the pool shrank would have been saved by an ordinary slippage limit.
 - Each experiment takes 1 to 7 minutes, mostly waiting for free test-network servers.
 
@@ -439,6 +439,8 @@ It showed us what a small server that never stops needs. We fixed all of this on
 | Is anyone kept waiting while the first Full Orbit loads? | 833 questions were asked meanwhile. Half were answered within 7 ms, 95 in 100 within 31 ms, and the slowest took 0.4 s | One question after another, on that copy |
 | A line that says nothing for 70 seconds, while a lap asks our guard | The old code dropped the lap. The new code set new prices, asked again and brought the dollar home | Real laps on Stellar's test network. Last step of the new one: `0641764d...` |
 | The same just before the last trade, which must be refused | The old code called the lap complete on a "no" with code 12, our own old prices (`a9ed110b...`). The new code asked again and got code 14, too much would be lost (`cadf6816...`) | Real laps on Stellar's test network |
+| Our receipts in January, when Stellar's servers have forgotten the reasons | All 34 receipts in this repository hold, and nothing is called wrong. With the code of that morning, the first check in our README failed there, because it called a refusal missing | The real public record, with only those answers taken away |
+| A server that takes a payment and never passes it on | The old code gave it to the same server 27 times and gave up after 223 seconds. The new code also gives it to Stellar's other public server: landed after 15 seconds (`56e369e0...`) | Stellar's test network, behind a server of ours that loses payments |
 | Would our tests notice a mistake? | 78 faults planted one at a time in the clean-up, the statistics, the signing, who gets the blame, and asking again. Twelve got through at first. After new tests and one needless line less, none did | Each rule taken out or changed |
 
 **Bugs found by running it**
@@ -457,6 +459,12 @@ It showed us what a small server that never stops needs. We fixed all of this on
 - Every lap ends with a trade that is far too large, and our guard must refuse it. We never looked at the reason. In 4 of 538 laps that we had kept, it only said that our own prices were too old, which proves nothing about size, and we had counted them as right. Now only the right reason counts. All 162 on this link had the right one, counted on Stellar itself.
 - When our own prices got too old before anything was sent, a lap was given up. It now sets new ones and asks again, up to three times. So do the trials, and the trip that our guard decides about.
 - When Circle's Arc network did not answer, the reason we showed was our whole raw request. It now says in a few words who was silent, and Arc's own record decides whether a payment left when the answer to sending it was lost.
+
+- Why a trade was refused could only be asked for about a week. So from 30 December our own checks would have called good receipts wrong. Stellar's ledger does keep a fingerprint of what a contract answered, for good. Receipts now carry that answer word for word, and anyone can hold it against the ledger, also in the browser.
+- The check of a lap's receipt saw that the last trade had moved nothing, but never asked why it was refused. Now it must have been for losing too much.
+- On the website, the trial about a lost answer had lost nothing since the day before. Our server asks again when a line breaks, so the answer got through and the trial said "not as expected". We found it by starting trials as a visitor does.
+- A trial could freeze for good, and then nobody else could start one. When our time limit struck half way through a compressed answer, Node's own `fetch` never came back: 843 of 4,000 questions in a test of just that moment. Every question now ends when its time is up.
+- One trip asked Soroswap and our own adapter for the price of the same pool. A stranger traded in between, and Halley named Soroswap. Both answers must now be about the same ledger.
 
 **Limits**
 - It is one small server on a trial plan. If it is down, so is the link.
