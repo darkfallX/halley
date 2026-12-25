@@ -6,7 +6,7 @@ import './no-network.ts'
 import { spawnSync } from 'node:child_process'
 import { readFile, readdir } from 'node:fs/promises'
 import { type Bundle, verifyBundle } from '@orbit/evidence'
-import { ORIGINAL } from '@orbit/setup'
+import { signerOf } from '@orbit/setup'
 
 let failed = 0
 const title = (text: string) => console.log(`\n--- ${text} ---\n`)
@@ -31,7 +31,6 @@ else if (spawnSync('cargo fetch --offline --locked', { shell: true }).status)
   console.log('Left out: the Rust libraries are not on this computer yet. Get them once with: cargo fetch')
 else run('cargo test --offline --quiet -p contract-tests')
 title('Saved receipts: is any of them changed since it was signed?')
-const { evidenceKey } = JSON.parse(await readFile(ORIGINAL, 'utf8')) as { evidenceKey: string }
 let good = 0
 const sealed = (await readdir('evidence', { recursive: true, withFileTypes: true }))
   .filter(e => e.name === 'manifest.json')
@@ -41,7 +40,7 @@ for (const folder of sealed) {
   const bundle: Bundle = Object.fromEntries(
     await Promise.all(files.map(async f => [f.name, await readFile(`${folder}/${f.name}`, 'utf8')] as const)),
   )
-  const bad = Object.entries(verifyBundle(bundle, evidenceKey)).filter(([, v]) => v !== 'verified')
+  const bad = Object.entries(verifyBundle(bundle, (await signerOf(bundle)).evidenceKey)).filter(([, v]) => v !== 'verified')
   if (!bad.length) good++
   else {
     failed++
