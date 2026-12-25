@@ -23,6 +23,8 @@ const AUDITOR = 0
 /** The contract's own words for "this proof is not true". */
 const NOT_TRUE = 3506
 const APP = "OpenZeppelin's private token"
+/** It brings its own toolkit and the machinery for proofs, so it is loaded only when needed, or early by `loadLibraries`. */
+export const privateLibrary = () => import('@orbit/private')
 const PUT_IN = 10n * ONE
 
 /** R07. A payment whose amount only the right people can read. */
@@ -54,8 +56,7 @@ export const privacy: Journey = {
   ],
   async run(trip) {
     const { chain } = trip
-    // Loaded only when needed, or early by `loadLibraries`: it brings its own toolkit and the machinery for proofs.
-    const { CHECKING_KEYS, PrivateToken, PrivateWallet, Reader, newAuditor, sha256 } = await import('@orbit/private')
+    const { CHECKING_KEYS, PrivateToken, PrivateWallet, Reader, newAuditor, sha256 } = await privateLibrary()
     const protectedBy = 'The private token contract. It takes nothing without a proof that adds up'
     await trip.step('checker', async step => {
       const [checker, maker] = await Promise.all([chain.contract(PRIVATE.checker.at), chain.contract(PRIVATE.maker.at)])

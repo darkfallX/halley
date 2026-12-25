@@ -36,7 +36,7 @@ type LooksOptions = {
 }
 
 /** The payment library is over two thousand files, so it is loaded only when somebody pays. */
-const library = () => import('@orbit/metered')
+export const paymentLibrary = () => import('@orbit/metered')
 
 /** Sells single looks at the real network, and looks on a tab. */
 export class Looks {
@@ -68,7 +68,7 @@ export class Looks {
   async once(request: Request): Promise<Response | null> {
     const look = await this.#o.newest()
     if (!look) return null
-    this.#counter ??= library().then(({ counter }) =>
+    this.#counter ??= paymentLibrary().then(({ counter }) =>
       counter({
         seller: this.#o.seller.publicKey(),
         coin: USDC.contract,
@@ -115,7 +115,7 @@ export class Looks {
     }
     if (To !== seller.publicKey() || Token !== USDC.contract) throw new Refused('that channel does not pay us in test USDC')
     if (RefundWaitingPeriod < WAIT) throw new Refused(`that channel lets the money leave too soon. We need ${WAIT} ledgers`)
-    return (await library()).tab({
+    return (await paymentLibrary()).tab({
       channel,
       buyerKey: StrKey.encodeEd25519PublicKey(Buffer.from(CommitmentKey)),
       seller: To,
@@ -128,7 +128,7 @@ export class Looks {
 
   /** The best promise we hold, and no more from now on. */
   async stop(channel: string) {
-    await (await library()).stopTab(this.#shelf, channel)
+    await (await paymentLibrary()).stopTab(this.#shelf, channel)
     this.#tabs.delete(channel)
     const last = (await this.#o.store.vouchers(channel)).at(-1)
     return last ? { total: BigInt(last.total), signature: last.signature } : null
