@@ -40,19 +40,25 @@ const NOT_YET = ['STILL_SETTLING', 'EXPIRED', 'NOT_VALID', 'NO_ANSWER']
  */
 export async function payFor({ ask, approve, ledger, pauseMs = 3_000 }: Buyer) {
   let accepted = 0
+  /** Why the payment service did not send it, in its own words. */
+  let said = ''
   for (let approvals = 1; ; approvals++) {
     const payment = await approve()
     const { until } = paymentIn(String(decodePaymentSignatureHeader(payment).payload.transaction))!
     let taken = false
     for (let tries = 1; ; tries++) {
       const { status, body } = await ask(payment)
-      if (status === 200) return { body, payment, approvals }
+      said = body.service ?? said
+      if (status === 200) return { body, payment, approvals, said }
       if (!NOT_YET.includes(body.code) || tries === TRIES) throw new Error(`the shop answered ${status}: ${body.message}`)
       if (body.code === 'STILL_SETTLING') taken = true
       else if ((await ledger()) > until + 5) {
         accepted += taken ? 1 : 0
         if (approvals < APPROVALS) break
-        if (accepted === APPROVALS) throw new AppFault(`x402's payment service accepted our payment ${APPROVALS} times and never sent it`)
+        if (accepted === APPROVALS)
+          throw new AppFault(
+            `x402's payment service accepted our payment ${APPROVALS} times and never sent it${said && `. It said: ${said}`}`,
+          )
         throw new Error(`the shop answered ${status}: ${body.message}`)
       }
       await new Promise(done => setTimeout(done, pauseMs))

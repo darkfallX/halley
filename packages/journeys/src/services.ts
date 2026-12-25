@@ -100,15 +100,15 @@ export const services: Journey = {
         order: { order, service: FACILITATOR },
         watch: [[me, USDC]],
         work: async () => {
-          const { body, payment, approvals } = await payFor({
+          const { body, ...how } = await payFor({
             ask: payment => buy(order, payment),
             approve: async () => encodePaymentSignatureHeader(await sign(wallet, terms)),
             ledger: () => chain.ledger(),
           })
-          return { hash: body.transaction as string, files: body.report as Bundle, payment, approvals }
+          return { hash: body.transaction as string, files: body.report as Bundle, ...how }
         },
       })
-      step.note({ approvalsSigned: sold.approvals })
+      step.note({ approvalsSigned: sold.approvals, ...(sold.said && { serviceSaidFirst: sold.said }) })
       step.check('paid', `-${units(REPORT_PRICE)}`, units(sold.changed[0]!), 'settled')
       const real = await paymentOf(sold.hash)
       step.check('Stellar shows who paid whom', `${me} ${us} ${REPORT_PRICE}`, `${real?.from} ${real?.to} ${real?.atoms}`, 'settled')

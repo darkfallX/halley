@@ -204,6 +204,7 @@ it('signs another approval only once the last one can never be used, and pays on
 it("says that x402's service did not send it only after it accepted three and sent none", async () => {
   const { bought, signedAt } = await buy(['never lands', 'never lands', 'never lands'])
   expect(bought).toBeInstanceOf(AppFault)
+  expect(String(bought)).toContain('accepted our payment 3 times and never sent it. It said: connection lost')
   expect([signedAt.length, landed.size]).toEqual([3, 0])
 })
 
