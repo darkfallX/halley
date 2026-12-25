@@ -67,12 +67,14 @@ const spread = (t: Times) =>
 const amount = (units: string | null) => (units === null ? 'not known' : formatUnits(BigInt(units), 7))
 const time = (iso: string) => `${iso.slice(0, 16).replace('T', ' ')} UTC`
 
-export function operationsText(r: Operations): string {
-  const { laps, cost, transactions: tx } = r
-  const share = laps.due ? `, or ${((laps.dueAndHome / laps.due) * 100).toFixed(1)}%` : ''
+const share = (part: number, all: number) => `${part}${all ? `, or ${((part / all) * 100).toFixed(1)}%` : ''}`
+const WHOSE = { stopped: 'stopped by the app', 'our fault': 'our fault', 'not sent': 'we kept it back', home: 'home' }
+
+export function operationsText(r: Omit<Operations, 'orbits'> & { orbits?: Operations['orbits'] }): string {
+  const { laps, orbits, cost, transactions: tx } = r
   const rows: [string, string][] = [
     ['Laps due', laps.everyMinutes ? `${laps.due}, one every ${laps.everyMinutes} minutes` : 'none, the schedule is off'],
-    ['Of those, got home', `${laps.dueAndHome}${share}`],
+    ['Of those, got home', share(laps.dueAndHome, laps.due)],
     ['Laps started', String(laps.started)],
     ['Home', String(laps.home)],
     ['Stopped by the route', String(laps.stopped)],
@@ -80,6 +82,21 @@ export function operationsText(r: Operations): string {
     ['Still travelling', String(laps.travelling)],
     ['Never started', `${laps.skipped.reduce((n, s) => n + s.laps, 0)}`],
     ['One lap', spread(laps.seconds)],
+    // A server that runs older code says nothing about these.
+    ...(orbits
+      ? ([
+          [
+            'Full Orbits due',
+            orbits.everyMinutes ? `${orbits.due}, one every ${orbits.everyMinutes} minutes` : 'none, the schedule is off',
+          ],
+          ['Of those, the dollar got home', share(orbits.dueAndHome, orbits.due)],
+          [
+            'Full Orbits started',
+            `${orbits.started}: ${orbits.home} home, ${orbits.stopped} stopped by an app, ${orbits.ourFault} failed because of us, ${orbits.notSent} kept back, ${orbits.travelling} still travelling`,
+          ],
+          ['One Full Orbit', spread(orbits.seconds)],
+        ] satisfies [string, string][])
+      : []),
     ['One transaction, sent to settled', spread(r.settling)],
     [
       'Transactions',
@@ -107,6 +124,16 @@ export function operationsText(r: Operations): string {
     list(
       'Every lap that did not get home',
       laps.failures.map(f => `${time(f.at)}, ${f.whose === 'route' ? 'the route' : 'our fault'}: ${f.why} (\`${f.id}\`)`),
+    ) +
+    list(
+      'Every Full Orbit whose dollar did not get home',
+      (orbits?.failures ?? []).map(f => `${time(f.at)}, ${WHOSE[f.how]}${f.place ? ` at ${f.place}` : ''}: ${f.why} (\`${f.id}\`)`),
+    ) +
+    list(
+      'Each real app, over all of those Full Orbits',
+      (orbits?.started ? orbits.apps : []).map(
+        a => `${a.place}: got through ${a.worked} times, stopped ${a.stopped} times, dropped by us ${a.dropped} times`,
+      ),
     ) +
     list(
       'Times when no lap began',
