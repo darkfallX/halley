@@ -1,4 +1,5 @@
-import { NoAnswer } from './record.ts'
+import { NoAnswer, publicRecord } from './record.ts'
+import { answerIn, wordsOf } from './words.ts'
 import {
   Account,
   Address,
@@ -51,7 +52,8 @@ export class Refused extends Error {
 }
 
 export type Signed = { hash: string; validUntil: number; bytes: string }
-export type Settled = { hash: string; ledger: number; value: unknown; feePaid: bigint }
+/** `words`: what the contract answered, in the form that the ledger keeps a fingerprint of. See words.ts. */
+export type Settled = { hash: string; ledger: number; value: unknown; feePaid: bigint; words?: string | undefined }
 export type Outcome =
   | ({ status: 'success' } & Settled)
   | { status: 'failed'; hash: string; ledger: number; feePaid: bigint }
@@ -203,6 +205,7 @@ export class Chain {
           ledger: found.ledger,
           value: found.returnValue ? scValToNative(found.returnValue) : undefined,
           feePaid: BigInt(found.resultXdr.feeCharged.toString()),
+          words: wordsOf(found),
         }
       }
       if (found.status === rpc.Api.GetTransactionStatus.FAILED)
@@ -223,11 +226,21 @@ export class Chain {
     }
   }
 
-  /** Why a transaction failed, from the network's own record of running it. Null if this server did not keep it. */
-  async failureCode(hash: string): Promise<number | null> {
+  /**
+   * Why a transaction failed, from the network's own record of running it. Null if no contract said why, or if it did not fail.
+   * Undefined if this server no longer knows it. A server forgets after about a week, and this reason is kept nowhere else.
+   */
+  async failureCode(hash: string): Promise<number | null | undefined> {
     const found = await this.#current(() => this.server.getTransaction(hash))
+    if (found.status === rpc.Api.GetTransactionStatus.NOT_FOUND) return undefined
     if (found.status !== rpc.Api.GetTransactionStatus.FAILED) return null
     return whoRefused(found.diagnosticEventsXdr ?? [])?.code ?? null
+  }
+
+  /** What a contract answered, word for word. Undefined once this server has forgotten it. */
+  async words(hash: string): Promise<string | undefined> {
+    const found = await this.#current(() => this.server.getTransaction(hash))
+    return found.status === rpc.Api.GetTransactionStatus.SUCCESS ? wordsOf(found) : undefined
   }
 
   /** Stellar ran this and undid all of it. A `Refused` is somebody's "no". Any other error is our own doing, or not known. */
@@ -334,6 +347,17 @@ export class Chain {
   #builder(account: Account) {
     return new TransactionBuilder(account, { fee: TOP_BID, networkPassphrase: TESTNET.passphrase }).setTimeout(GOOD_FOR_SECONDS)
   }
+}
+
+/**
+ * What a contract answered in a transaction, held against Stellar's permanent record. `words` can come from anyone, because they
+ * only count if the ledger has their fingerprint. Without them a server has to remember, and after about a week none does.
+ */
+export async function answerOf(hash: string, words?: string): Promise<{ answer: unknown } | 'missing' | 'mismatch' | 'forgotten'> {
+  const record = await publicRecord<{ result_xdr: string }>(`/transactions/${hash}`)
+  if (!record) return 'missing'
+  const said = words ?? (await (await connect()).words(hash))
+  return said === undefined ? 'forgotten' : (answerIn(said, record.result_xdr) ?? 'mismatch')
 }
 
 export const call = (contract: string, method: string, ...args: xdr.ScVal[]) => new Contract(contract).call(method, ...args)
