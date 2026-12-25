@@ -520,8 +520,9 @@ export class Store {
   }
 
   /** A whole copy of the database, made while it keeps working. */
-  backUp(into: string, keep: number, measure?: typeof diskOf) {
-    return backUp(this.db, into, keep, measure)
+  async backUp(into: string, keep: number, measure?: typeof diskOf) {
+    if (!this.#folder) throw new Error('a database that is only in memory cannot be copied')
+    return backUp(this.db, this.#folder, into, keep, measure)
   }
   /** Keeps the disk from filling up. Meant for every hour. */
   tidy(now?: Date) {

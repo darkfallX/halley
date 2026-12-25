@@ -1,8 +1,11 @@
-import { existsSync } from 'node:fs'
-import { appendFile, mkdir, readFile, readdir, rename, rm, stat, statfs, writeFile } from 'node:fs/promises'
+import { createWriteStream, existsSync } from 'node:fs'
+import { appendFile, mkdir, readFile, readdir, rename, rm, stat, statfs } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
+import { pipeline } from 'node:stream/promises'
+import { createGzip } from 'node:zlib'
 import { PGlite } from '@electric-sql/pglite'
 import { claim } from './lock.ts'
+import { tarOf } from './tar.ts'
 
 export type Left = { runId: string; seq: number; direction: string; sourceTx: string; amount: string; recipient: string }
 
@@ -35,15 +38,35 @@ export const diskOf = async (folder: string): Promise<Disk> => {
   const { bavail, blocks, bsize } = await statfs(folder)
   return { free: bavail * bsize, size: blocks * bsize }
 }
+/**
+ * Everyone waits only while the files are read, which took a second for 170 MB. They are packed afterwards, and each piece
+ * is let go once it is. The database's own way holds everything in memory three times over, and holds everyone up for longer.
+ */
+async function copyTo(path: string, db: Pick<PGlite, 'runExclusive'>, folder: string) {
+  const pieces: Buffer[] = []
+  await db.runExclusive(async () => {
+    for await (const piece of tarOf(folder)) pieces.push(piece)
+  })
+  const oneByOne = function* () {
+    while (pieces.length) yield pieces.shift()!
+  }
+  await pipeline(oneByOne, createGzip(), createWriteStream(path, { mode: 0o600 }))
+}
+
 /** Saves a whole copy of the database while it keeps working. Keeps the newest few, or fewer on a small disk. Returns its path. */
-export async function backUp(db: PGlite, into: string, keep: number, measure = diskOf): Promise<string> {
+export async function backUp(
+  db: Pick<PGlite, 'runExclusive'>,
+  folder: string,
+  into: string,
+  keep: number,
+  measure = diskOf,
+): Promise<string> {
   await mkdir(into, { recursive: true, mode: 0o700 })
   for (const name of await readdir(into)) if (name.endsWith('.part')) await rm(join(into, name)) // cut short by a crash
-  const copy = await db.dumpDataDir('gzip')
   const path = join(into, `${new Date().toISOString().slice(0, 19).replaceAll(':', '-')}.tar.gz`)
   // Renamed only when it is whole, so half a copy never looks like a good one.
   try {
-    await writeFile(`${path}.part`, Buffer.from(await copy.arrayBuffer()), { mode: 0o600 })
+    await copyTo(`${path}.part`, db, folder)
     await rename(`${path}.part`, path)
   } catch (error) {
     await rm(`${path}.part`, { force: true }) // on a full disk, half a copy would only make things worse
