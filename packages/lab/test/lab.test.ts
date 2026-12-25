@@ -1,7 +1,7 @@
 import { generateKeyPairSync, randomBytes } from 'node:crypto'
 import { readFile, readdir } from 'node:fs/promises'
 import { Keypair, type Operation, StrKey } from '@stellar/stellar-sdk'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { verifyBundle } from '@orbit/evidence'
 import type { Manifest } from '@orbit/routes'
 import { type Chain, u32 } from '@orbit/stellar'
@@ -73,6 +73,27 @@ it('never says "as expected" unless something was checked and all of it held', a
   })
   expect(broke).toMatchObject({ state: 'could not finish', problem: 'the network went away' })
   expect((await go(async b => (no(b), Promise.reject(new Error('x'))))).state).toBe('not as expected')
+})
+
+it('counts the age of a price from when it was set, not from when we heard about it', async () => {
+  let now = 1_800_000_000_000
+  const clock = vi.spyOn(Date, 'now').mockImplementation(() => now)
+  const { chain, sent } = pretend()
+  const send = chain.send.bind(chain)
+  // The network sets the price at once. We hear of it 25 seconds later.
+  chain.send = async (...ask: Parameters<Chain['send']>) => {
+    const done = await send(...ask)
+    now += 25_000
+    return done
+  }
+  const b = new Bench({ chain, manifest, keys, seed })
+  await b.feed('a feed')
+  const before = sent.length
+  await b.fresh()
+  expect(sent.length - before).toBe(1)
+  await b.fresh()
+  expect(sent.length - before).toBe(2)
+  clock.mockRestore()
 })
 
 it('adds nothing to the story after it is over', async () => {

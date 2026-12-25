@@ -148,8 +148,11 @@ export class Bench {
     return id
   }
   async feed(name: string, price = UNIT) {
-    const id = await this.create('lab-feed', name, address((await this.hand()).publicKey()), i128(price))
-    this.#prices.push({ feed: id, price, ageSeconds: 0, setAt: Date.now() })
+    const hand = await this.hand()
+    // Its age is counted from before we asked. On a slow connection the answer comes long after the price was set.
+    const setAt = Date.now()
+    const id = await this.create('lab-feed', name, address(hand.publicKey()), i128(price))
+    this.#prices.push({ feed: id, price, ageSeconds: 0, setAt })
     return id
   }
 
@@ -205,8 +208,9 @@ export class Bench {
     const hand = await this.hand()
     for (const p of this.#prices) {
       if (p.ageSeconds || Date.now() - p.setAt < 20_000) continue
+      const setAt = Date.now()
       await this.chain.send(hand, call(p.feed, 'set', i128(p.price), u64(0n)))
-      p.setAt = Date.now()
+      p.setAt = setAt
     }
   }
 
