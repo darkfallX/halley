@@ -6,7 +6,7 @@ import type { PaymentRequired } from '@x402/core/types'
 import { createEd25519Signer } from '@x402/stellar'
 import { ExactStellarScheme } from '@x402/stellar/exact/client'
 import { type Bundle, verifyBundle } from '@orbit/evidence'
-import { payFor } from './buyer.ts'
+import { payFor, sign } from './buyer.ts'
 import type { Journey } from './journey.ts'
 import { ONE, USDC, buyExactly, newAccount, units } from './money.ts'
 import { FACILITATOR, REPORT_PRICE, paymentOf } from './shop.ts'
@@ -83,7 +83,7 @@ export const services: Journey = {
     await trip.step('short', async step => {
       const [offer] = terms.accepts
       const less = { ...offer!, amount: (REPORT_PRICE - 1n).toString() }
-      const signed = await wallet.createPaymentPayload({ ...terms, accepts: [less] })
+      const signed = await sign(wallet, { ...terms, accepts: [less] })
       const honest = await buy(order, encodePaymentSignatureHeader(signed))
       const lying = await buy(order, encodePaymentSignatureHeader({ ...signed, accepted: offer! }))
       await step.see({ price: units(REPORT_PRICE), offered: units(REPORT_PRICE - 1n) })
@@ -102,7 +102,7 @@ export const services: Journey = {
         work: async () => {
           const { body, payment, approvals } = await payFor({
             ask: payment => buy(order, payment),
-            approve: async () => encodePaymentSignatureHeader(await wallet.createPaymentPayload(terms)),
+            approve: async () => encodePaymentSignatureHeader(await sign(wallet, terms)),
             ledger: () => chain.ledger(),
           })
           return { hash: body.transaction as string, files: body.report as Bundle, payment, approvals }

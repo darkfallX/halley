@@ -4,7 +4,7 @@ import { encodePaymentSignatureHeader } from '@x402/core/http'
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest'
 import { openStore, type Store } from '@orbit/db'
 import { TESTNET, address, call, i128 } from '@orbit/stellar'
-import { payFor } from '../src/buyer.ts'
+import { payFor, sign } from '../src/buyer.ts'
 import { AppFault } from '../src/fault.ts'
 import { USDC, XLM } from '../src/money.ts'
 import { PaidReports, REPORT_PRICE, paymentIn } from '../src/shop.ts'
@@ -229,4 +229,16 @@ it('shows the same approval again for as long as it could still be used', async 
   })
   expect(bought.approvals).toBe(1)
   expect([shown.length, new Set(shown).size]).toEqual([4, 1])
+})
+
+it('signs again when an approval ran out before it was finished', async () => {
+  const slow = new Error('Stellar simulation failed with error message: HostError: Error(Auth, InvalidInput)')
+  let signed = 0
+  const wallet = (late: number) => ({
+    createPaymentPayload: async () => (++signed <= late ? Promise.reject(slow) : { x402Version: 2, payload: { transaction: 'x' } }),
+  })
+  const quick = { longest: 20, pause: 1 }
+  expect(await sign(wallet(2) as never, {} as never, quick)).toMatchObject({ payload: { transaction: 'x' } })
+  expect(signed).toBe(3)
+  await expect(sign(wallet(1e9) as never, {} as never, quick)).rejects.toThrow('an approval ran out while we signed it')
 })

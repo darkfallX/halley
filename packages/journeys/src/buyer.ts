@@ -1,5 +1,8 @@
+import type { x402Client } from '@x402/core/client'
 import { decodePaymentSignatureHeader } from '@x402/core/http'
+import type { PaymentRequired } from '@x402/core/types'
 import { AppFault } from './fault.ts'
+import { patiently } from './patience.ts'
 import { paymentIn } from './shop.ts'
 
 type Answer = { status: number; body: Record<string, any> }
@@ -11,6 +14,22 @@ type Buyer = {
   ledger: () => Promise<number>
   pauseMs?: number
 }
+/** Signs an approval for these terms. Nobody has seen one that we could not finish, so it is safe to start again. */
+export const sign = (
+  wallet: Pick<x402Client, 'createPaymentPayload'>,
+  terms: PaymentRequired,
+  patience?: Parameters<typeof patiently>[1],
+) =>
+  patiently(
+    () =>
+      wallet.createPaymentPayload(terms).catch((error: unknown) => {
+        // x402's library tries it out once it is signed. On a very slow connection it has already run out by then.
+        const late = /Auth, InvalidInput/.test(String(error))
+        throw late ? new Error('our connection was so slow that an approval ran out while we signed it') : error
+      }),
+    patience,
+  )
+
 const [APPROVALS, TRIES] = [3, 80]
 /** Not paid yet, and nothing is lost by asking again. */
 const NOT_YET = ['STILL_SETTLING', 'EXPIRED', 'NOT_VALID', 'NO_ANSWER']
