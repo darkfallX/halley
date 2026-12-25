@@ -27,6 +27,7 @@ it('never takes silence for a no, and says in a few words who was silent', async
     await expect(refusal(() => Promise.reject(silence))).rejects.toBe(silence)
   expect(plainError(lost)).toBe("Arc's test server gave no usable answer (fetch failed)")
   expect(plainError(slow)).toBe("Arc's test server gave no usable answer (The request timed out.)")
+  expect(plainError(new Error('it failed (502): <html><body>Bad gateway</body></html>'))).toBe('it failed (502)')
   expect(await refusal(() => Promise.reject(new Refused('the contract refused with code 6908', 6908)))).toContain('6908')
   expect(await refusal(async () => 'yes')).toBeNull()
 })

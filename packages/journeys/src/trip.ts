@@ -4,7 +4,7 @@ import { type Manifest, transact } from '@orbit/routes'
 import { type JourneyInfo, type JourneyReport, type JourneyStep, type JourneyTx, type Move, OUR_SIDE, type Proof } from '@orbit/sdk'
 import { type Chain, Refused, TESTNET } from '@orbit/stellar'
 import { arcWasSilent } from './crossing.ts'
-import { AppFault } from './fault.ts'
+import { AppFault, withoutPage } from './fault.ts'
 import { type Coin, coinId } from './money.ts'
 
 export type Watch = [owner: string, coin: Coin]
@@ -334,7 +334,7 @@ const text = (facts: Record<string, unknown>) =>
     ]),
   )
 export const plainError = (error: unknown) =>
-  (error instanceof Error ? briefly(error) : JSON.stringify(error))
+  withoutPage(error instanceof Error ? briefly(error) : JSON.stringify(error))
     .replace(/^(TypeError: )?fetch failed$/, 'we lost our own connection')
     .slice(0, 400)
 /** The library for Arc puts its whole request in the message. A person only needs to know who did not answer, or what was said. */

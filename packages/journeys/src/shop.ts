@@ -7,6 +7,7 @@ import type { OrderRow, Store } from '@orbit/db'
 import { canonical } from '@orbit/domain'
 import { sealBundle } from '@orbit/evidence'
 import { type Chain, TESTNET } from '@orbit/stellar'
+import { withoutPage } from './fault.ts'
 import { ONE, USDC, horizon } from './money.ts'
 
 /** x402's own public service. It checks a payment, sends it, and pays the network fee. It cannot change where the money goes. */
@@ -155,7 +156,7 @@ export class PaidReports {
       const answer = await this.#facilitator
         .settle(offered, this.terms)
         .catch((error: Partial<SettleResponse> & Error) => ({ ...error, errorReason: error.errorReason ?? error.message, success: false }))
-      said = answer.errorReason?.slice(0, 200) || said
+      said = withoutPage(answer.errorReason ?? '').slice(0, 200) || said
       const order = await this.#settled((await store.order(id))!, answer.transaction || undefined)
       if (order.state === 'paid') return paid(order, said)
       if (order.state !== 'paying' || answer.success || pass === PASSES || (await chain.ledger()) > until) return waiting(said)

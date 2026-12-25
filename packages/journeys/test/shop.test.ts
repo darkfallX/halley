@@ -61,6 +61,8 @@ let eachPass: number
 let landed: Map<string, string>
 type Mode = 'works' | 'lands, but the answer is lost' | 'never lands' | 'sends it when asked again'
 const NOT_SENT = 'settle_exact_stellar_transaction_submission_failed'
+/** What x402's service really answered on 25 December 2026, with a web page behind it. */
+const TIMED_OUT = 'Facilitator settle failed (504)'
 /** The same payment may be passed on more than once. This is how many different ones were. */
 const different = () => new Set(settled).size
 const shop = (mode: Mode = 'works', valid = true) =>
@@ -79,7 +81,8 @@ const shop = (mode: Mode = 'works', valid = true) =>
         if (mode === 'sends it when asked again' && settled.length === 1)
           return { success: false, transaction: '', network: 'stellar:testnet', errorReason: NOT_SENT }
         if (mode !== 'never lands') landed.set(`${p.from}:${p.nonce}`, hash)
-        if (mode === 'never lands' || mode === 'lands, but the answer is lost') throw new Error('connection lost')
+        if (mode === 'never lands' || mode === 'lands, but the answer is lost')
+          throw new Error(`${TIMED_OUT}: <!DOCTYPE html> <html class="no-js" lang="en-US">`)
         return { success: true, transaction: hash, network: 'stellar:testnet', payer: buyer }
       },
     },
@@ -128,7 +131,7 @@ it('passes the same payment on again when the service did not send it, and says 
 
 it('stops passing a payment on after five times, and as soon as its approval has run out', async () => {
   const reply = await ask(shop('never lands'), randomUUID(), pay())
-  expect(reply).toMatchObject({ status: 409, body: { code: 'STILL_SETTLING', service: 'connection lost' } })
+  expect(reply).toMatchObject({ status: 409, body: { code: 'STILL_SETTLING', service: TIMED_OUT } })
   expect(settled).toHaveLength(5)
   // Now six ledgers go by each time. The approval is good for ten.
   settled = []
@@ -204,7 +207,7 @@ it('signs another approval only once the last one can never be used, and pays on
 it("says that x402's service did not send it only after it accepted three and sent none", async () => {
   const { bought, signedAt } = await buy(['never lands', 'never lands', 'never lands'])
   expect(bought).toBeInstanceOf(AppFault)
-  expect(String(bought)).toContain('accepted our payment 3 times and never sent it. It said: connection lost')
+  expect(String(bought)).toBe(`Error: x402's payment service accepted our payment 3 times and never sent it. It said: ${TIMED_OUT}`)
   expect([signedAt.length, landed.size]).toEqual([3, 0])
 })
 
