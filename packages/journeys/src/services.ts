@@ -6,6 +6,7 @@ import type { PaymentRequired } from '@x402/core/types'
 import { createEd25519Signer } from '@x402/stellar'
 import { ExactStellarScheme } from '@x402/stellar/exact/client'
 import { type Bundle, verifyBundle } from '@orbit/evidence'
+import { payFor } from './buyer.ts'
 import type { Journey } from './journey.ts'
 import { ONE, USDC, buyExactly, newAccount, units } from './money.ts'
 import { FACILITATOR, REPORT_PRICE, paymentOf } from './shop.ts'
@@ -91,7 +92,6 @@ export const services: Journey = {
       step.check('the program still has', '1', units(await chain.balance(USDC.contract, me)), 'read')
       await step.refused('Our shop, which reads the payment itself instead of believing the buyer')
     })
-    const payment = encodePaymentSignatureHeader(await wallet.createPaymentPayload(terms))
     const bought = await trip.step('pay', async step => {
       await step.see({ order, price: units(REPORT_PRICE) })
       const sold = await step.handOver({
@@ -100,14 +100,15 @@ export const services: Journey = {
         order: { order, service: FACILITATOR },
         watch: [[me, USDC]],
         work: async () => {
-          for (let tries = 1; ; tries++) {
-            const { status, body } = await buy(order, payment)
-            if (status === 200) return { hash: body.transaction as string, files: body.report as Bundle }
-            if (body.code !== 'STILL_SETTLING' || tries === 30) throw new Error(`the shop answered ${status}: ${body.message}`)
-            await new Promise(done => setTimeout(done, 3_000))
-          }
+          const { body, payment, approvals } = await payFor({
+            ask: payment => buy(order, payment),
+            approve: async () => encodePaymentSignatureHeader(await wallet.createPaymentPayload(terms)),
+            ledger: () => chain.ledger(),
+          })
+          return { hash: body.transaction as string, files: body.report as Bundle, payment, approvals }
         },
       })
+      step.note({ approvalsSigned: sold.approvals })
       step.check('paid', `-${units(REPORT_PRICE)}`, units(sold.changed[0]!), 'settled')
       const real = await paymentOf(sold.hash)
       step.check('Stellar shows who paid whom', `${me} ${us} ${REPORT_PRICE}`, `${real?.from} ${real?.to} ${real?.atoms}`, 'settled')
@@ -124,7 +125,7 @@ export const services: Journey = {
       await step.see({ order })
       step.check('the same order gives the same report', `200 ${bought.hash}`, `${again.status} ${again.body.transaction}`, 'our program')
       step.check('with the same content', bought.files['manifest.json'], again.body.report?.['manifest.json'], 'our program')
-      const reused = await buy(randomUUID(), payment)
+      const reused = await buy(randomUUID(), bought.payment)
       step.check('the same payment cannot buy a second report', '402 PAYMENT_USED', `${reused.status} ${reused.body.code}`, 'our program')
       step.check('nothing more was charged', units(ONE - REPORT_PRICE), units(await chain.balance(USDC.contract, me)), 'read')
     })

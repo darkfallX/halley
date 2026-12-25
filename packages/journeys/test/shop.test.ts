@@ -4,6 +4,8 @@ import { encodePaymentSignatureHeader } from '@x402/core/http'
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest'
 import { openStore, type Store } from '@orbit/db'
 import { TESTNET, address, call, i128 } from '@orbit/stellar'
+import { payFor } from '../src/buyer.ts'
+import { AppFault } from '../src/fault.ts'
 import { USDC, XLM } from '../src/money.ts'
 import { PaidReports, REPORT_PRICE, paymentIn } from '../src/shop.ts'
 
@@ -148,4 +150,57 @@ it('keeps an order number for the thing it was first used for', async () => {
   const other = randomUUID()
   await store.saveCapacity(other, 'q2', { network: 'mainnet' })
   await expect(shop().sell({ order, report: other, url: 'http://x/' })).rejects.toThrow('already used')
+})
+
+/** A buyer that keeps asking until it has paid. The network moves on by three ledgers every time it asks. */
+async function buy(modes: Mode[], payment: Parameters<typeof pay>[0] = {}) {
+  const [order, signedAt] = [randomUUID(), [] as number[]]
+  const bought = await payFor({
+    approve: async () => (signedAt.push(ledger), pay({ until: ledger + 12, ...payment })),
+    ask: async signed => {
+      ledger += 3
+      return ask(shop(modes[signedAt.length - 1]), order, signed)
+    },
+    ledger: async () => ledger,
+    pauseMs: 0,
+  }).catch((error: unknown) => error as Error)
+  return { bought, signedAt }
+}
+
+it('signs another approval only once the last one can never be used, and pays once', async () => {
+  // Accepted and never sent, as x402's service did on 25 December 2026. The second one goes through.
+  const { bought, signedAt } = await buy(['never lands', 'works'])
+  expect(bought).toMatchObject({ approvals: 2, body: { transaction: 'hash2' } })
+  expect(signedAt[1]! - signedAt[0]!).toBeGreaterThan(12)
+  expect([settled.length, landed.size]).toEqual([2, 1])
+})
+
+it("says that x402's service did not send it only after it accepted three and sent none", async () => {
+  const { bought, signedAt } = await buy(['never lands', 'never lands', 'never lands'])
+  expect(bought).toBeInstanceOf(AppFault)
+  expect([signedAt.length, landed.size]).toEqual([3, 0])
+})
+
+it('does not try again when the payment itself is wrong', async () => {
+  const { bought, signedAt } = await buy(['works'], { atoms: 1n })
+  expect(bought).toEqual(new Error('the shop answered 402: the transaction does not pay the price'))
+  expect(signedAt).toHaveLength(1)
+})
+
+it('shows the same approval again for as long as it could still be used', async () => {
+  // The payment service may not have seen our coins yet, or be silent. A second approval now could pay twice.
+  const answers = ['NOT_VALID', 'NO_ANSWER', 'NOT_VALID']
+  const shown: string[] = []
+  const bought = await payFor({
+    approve: async () => pay({ until: 110 }),
+    ask: async payment => {
+      shown.push(payment)
+      const code = answers.shift()
+      return code ? { status: 402, body: { code, message: '' } } : { status: 200, body: { transaction: 'hash' } }
+    },
+    ledger: async () => 115,
+    pauseMs: 0,
+  })
+  expect(bought.approvals).toBe(1)
+  expect([shown.length, new Set(shown).size]).toEqual([4, 1])
 })
