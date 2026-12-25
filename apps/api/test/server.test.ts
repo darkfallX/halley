@@ -209,7 +209,7 @@ it('tells an outside watchdog the truth, and reports how the laps have been runn
     funds: null,
     readyAccounts: 0,
   })
-  for (const bad of ['hours=0', 'hours=169', 'hours=all', 'from=yesterday', `from=${new Date(Date.now() - 1_000).toISOString()}`])
+  for (const bad of ['hours=0', 'hours=1441', 'hours=all', 'from=yesterday', `from=${new Date(Date.now() - 1_000).toISOString()}`])
     expect((await app.inject(`/v1/operations?${bad}`)).statusCode, bad).toBe(400)
 })
 

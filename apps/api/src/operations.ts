@@ -18,6 +18,7 @@ const KEEP_MS = 60_000
 /** Any number of different start times could be asked for, so only a few are worked out in that time. */
 const DIFFERENT = 3
 const USUAL = '24 hours'
+const LONGEST_DAYS = 60
 /** Sent and unanswered for longer than this is a problem: a signed transaction is only good for one minute. */
 const ANSWER_WITHIN = 300
 /** Room for several days of laps, or for one more copy of the database. */
@@ -69,7 +70,7 @@ export function operationsRoutes(app: FastifyInstance, o: Tools) {
           type: 'object',
           additionalProperties: false,
           properties: {
-            hours: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|1[0-5][0-9]|16[0-8])$' },
+            hours: { type: 'string', pattern: '^[1-9][0-9]{0,3}$' },
             from: { type: 'string', format: 'date-time' },
           },
         },
@@ -78,8 +79,10 @@ export function operationsRoutes(app: FastifyInstance, o: Tools) {
     async ({ query }, reply) => {
       const from = query.from ? Date.parse(query.from) : Date.now() - Number(query.hours ?? 24) * 3_600_000
       const age = Date.now() - from
-      if (age < 60_000 || age > 168 * 3_600_000)
-        return reply.code(400).send({ code: 'BAD_WINDOW', message: 'ask for the last minute at least, and the last 7 days at most' })
+      if (age < 60_000 || age > LONGEST_DAYS * 86_400_000)
+        return reply
+          .code(400)
+          .send({ code: 'BAD_WINDOW', message: `ask for the last minute at least, and the last ${LONGEST_DAYS} days at most` })
       const key = query.from ?? (query.hours ? `${query.hours} hours` : USUAL)
       for (const [name, { at }] of answers) if (Date.now() - at > KEEP_MS) answers.delete(name)
       if (!answers.has(key)) {
