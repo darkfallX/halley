@@ -5,6 +5,7 @@ import type { Keypair } from '@stellar/stellar-sdk'
 import { AppFault } from './fault.ts'
 import type { Journey, Kit } from './journey.ts'
 import { type Coin, ONE, USDC, XLM, bestWay, sellExactly, takeDollar, units } from './money.ts'
+import { patiently } from './patience.ts'
 import { type Step, reasonFor } from './trip.ts'
 
 /** From github.com/soroswap/core, public/testnet.contracts.json. */
@@ -17,10 +18,17 @@ export const ROUTES = { out: 'SWAP_OUT', home: 'SWAP_HOME' } as const
 type Prices = { out: [bigint, bigint]; home: [bigint, bigint]; sources: string[] }
 /** Two real prices from two different companies. Each of our feeds carries one of them. */
 async function realPrices({ real }: Kit): Promise<Prices> {
-  const look = real.look((await real.provider()).provider)
-  const now = Math.floor(Date.now() / 1000)
-  const [xlm, usdc] = await Promise.all([fairPrice(look, 'XLM', now), fairPrice(look, 'USDC', now)])
-  if (!xlm.usd || !usdc.usd || xlm.used.length < 2) throw new Error('we could not get two real prices that agree')
+  const ask = async () => {
+    const look = real.look((await real.provider()).provider)
+    const now = Math.floor(Date.now() / 1000)
+    const [xlm, usdc] = await Promise.all([fairPrice(look, 'XLM', now), fairPrice(look, 'USDC', now)])
+    return { xlm, usdc }
+  }
+  const { xlm, usdc } = await patiently(ask, { good: p => p.xlm.used.length >= 2 && p.usdc.usd !== null })
+  if (!usdc.usd || xlm.used.length < 2) {
+    const reasons = (usdc.usd ? xlm : usdc).rejected.map(r => `${r.source}: ${r.why}`)
+    throw new Error(`we could not get two real prices that agree (${reasons.join('; ')})`)
+  }
   const [one, two] = xlm.used
   const per = (a: bigint, b: bigint) => (a * ONE) / b
   return {
