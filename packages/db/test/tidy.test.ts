@@ -227,6 +227,8 @@ it('packs an old trial as well, and gives it back exactly as it was', async () =
     await store.partsOf(orbit),
   ]
   const before = await told()
+  // The parts of an orbit come in the order they started, and are told apart by the names it gave them.
+  expect((await store.partsOf(orbit)).map(p => p.id)).toEqual(ids)
   await store.tidy()
   await store.tidy()
   expect(await told()).toEqual(before)
