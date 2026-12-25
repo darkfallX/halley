@@ -1,11 +1,11 @@
-import { generateKeyPairSync, randomBytes } from 'node:crypto'
+import { createHash, generateKeyPairSync, randomBytes } from 'node:crypto'
 import { readFile, readdir } from 'node:fs/promises'
-import { Keypair, type Operation, StrKey, type xdr } from '@stellar/stellar-sdk'
+import { Account, Keypair, Operation, StrKey, TransactionBuilder, xdr } from '@stellar/stellar-sdk'
 import { expect, it, vi } from 'vitest'
 import { verifyBundle } from '@orbit/evidence'
 import type { Manifest } from '@orbit/routes'
-import { type Chain, Refused, u32 } from '@orbit/stellar'
-import { Bench, SCENARIOS, type Scenario, experiment, sealExperiment } from '../src/index.ts'
+import { type Chain, Refused, TESTNET, list, symbol, u32 } from '@orbit/stellar'
+import { Bench, SCENARIOS, type Scenario, experiment, sealExperiment, verifyExperiment } from '../src/index.ts'
 
 const manifest: Manifest = JSON.parse(await readFile('config/testnet/manifest.json', 'utf8'))
 const keys = { admin: Keypair.random(), issuer: Keypair.random() }
@@ -95,7 +95,7 @@ it('writes a refusal down only when the guard could judge', async () => {
       ledger: async () => 1,
       balance: async () => 0n,
       read: async (_: string, method: string) => (method === 'active_policy' ? [1, null] : method === 'reserves' ? [0n, 0n] : 0n),
-      send: async () => ({ hash: 'c'.repeat(64), value: ['Refused', code] }),
+      send: async () => ({ hash: 'c'.repeat(64), value: ['Refused', code], words: 'what it said' }),
     })
   const asked = (code: number) =>
     experiment(
@@ -105,7 +105,12 @@ it('writes a refusal down only when the guard could judge', async () => {
       }),
       { chain: answers(code), manifest, keys, seed },
     )
-  expect(await asked(14)).toMatchObject({ state: 'as expected', problem: null })
+  const good = await asked(14)
+  expect(good).toMatchObject({ state: 'as expected', problem: null })
+  expect(good.checks.map(c => [c.proof, c.words])).toEqual([
+    ['recorded refusal', 'what it said'],
+    ['read', undefined],
+  ])
   expect(await asked(12)).toMatchObject({ state: 'could not finish', checks: [] })
   expect((await asked(13)).state).toBe('not as expected')
 })
@@ -183,6 +188,63 @@ it('seals a report so that one changed word shows', async () => {
   expect(
     verifyBundle({ ...bundle, 'experiment.json': bundle['experiment.json']!.replace('"found":"14"', '"found":"16"') })['experiment.json'],
   ).toBe('mismatch')
+})
+
+/** What Stellar's server said about a trade that it undid for real. The code stands at byte 80. */
+const WHY_UNDONE =
+  'AAAAAAAAAAAAAAABUC0gt6ZIixt2B2n+cVMib9UN912TU49S6AK3WYOoioQAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAAMAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=='
+/** Checks a trial whose guard refused with code 14, and one trade that Stellar undid with code 8. */
+async function lookedUp({ found = '14', words = '', kept = {} as Record<string, string>, remembers = null as null | number }) {
+  const [refusal, undone] = ['cc'.repeat(32), 'dd'.repeat(32)]
+  const answer = new xdr.InvokeHostFunctionSuccessPreImage({ returnValue: list([symbol('Refused'), u32(14)]), events: [] }).toXDR('base64')
+  const print = createHash('sha256').update(answer, 'base64').digest('hex')
+  const ledger = Buffer.from(`${'0'.repeat(24)}000000010000000000000018${'0'.repeat(8)}${print}${'0'.repeat(8)}`, 'hex').toString('base64')
+  vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) => {
+    const request = new Request(input, init)
+    if (request.method === 'GET') return Response.json({ successful: request.url.includes(refusal), result_xdr: ledger })
+    const { id, method } = (await request.json()) as { id: number; method: string }
+    return Response.json({ jsonrpc: '2.0', id, result: method === 'getNetwork' ? { passphrase: TESTNET.passphrase } : asked() })
+  })
+  const asked = () => {
+    if (remembers === null) return { status: 'NOT_FOUND', latestLedger: 9 }
+    const why = Buffer.from(WHY_UNDONE, 'base64')
+    why.writeUInt32BE(remembers, 80)
+    const sender = new Account(Keypair.random().publicKey(), '0')
+    const builder = new TransactionBuilder(sender, { fee: '100', networkPassphrase: TESTNET.passphrase })
+    return {
+      status: 'FAILED',
+      latestLedger: 9,
+      ledger: 7,
+      envelopeXdr: builder
+        .addOperation(Operation.bumpSequence({ bumpTo: '1' }))
+        .setTimeout(0)
+        .build()
+        .toXDR(),
+      resultXdr: 'AAAAAAAAVtf/////AAAAAQAAAAAAAAAY/////gAAAAA=',
+      resultMetaXdr: 'AAAAAAAAAAA=',
+      diagnosticEventsXdr: [why.toString('base64')],
+    }
+  }
+  const report = await go(async b => {
+    b.check('halley', 'too large', 14, found, 'recorded refusal', refusal, words)
+    b.check('halley', 'too much', 8, 8, 'failed on-chain', undone)
+  })
+  const key = generateKeyPairSync('ed25519').privateKey
+  const sealed = sealExperiment(report, key)
+  const rows = await verifyExperiment(sealed, { evidenceKey: JSON.parse(sealed['manifest.json']!).publicKey }, kept)
+  vi.unstubAllGlobals()
+  return { answer, rows: rows.filter(r => /too/.test(r.what)).map(r => r.verdict), refusal }
+}
+
+it('checks a refusal for good, and an undone trade for as long as somebody remembers why', async () => {
+  const { answer, rows, refusal } = await lookedUp({ remembers: 8 })
+  expect(rows).toEqual(['forgotten', 'verified'])
+  expect((await lookedUp({ words: answer })).rows).toEqual(['verified', 'forgotten'])
+  expect((await lookedUp({ kept: { [refusal]: answer } })).rows).toEqual(['verified', 'forgotten'])
+  expect((await lookedUp({ words: answer, found: '12', remembers: 9 })).rows).toEqual([
+    'mismatch: Stellar says 14',
+    'mismatch: Stellar says 9',
+  ])
 })
 
 it('covers all 12 faults, and says what each does not show', () => {

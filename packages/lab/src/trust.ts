@@ -1,6 +1,6 @@
 import { address, bytes, call, i128, list, struct, symbol, u32 } from '@orbit/stellar'
 import type { Keypair } from '@stellar/stellar-sdk'
-import { type Bench, REASONS, UNIT, codeOf, units } from './bench.ts'
+import { type Bench, REASONS, UNIT, units } from './bench.ts'
 import type { Scenario } from './index.ts'
 import { constantProductOut } from '@orbit/domain'
 
@@ -133,9 +133,8 @@ export const worriedTreasury: Scenario = {
       const wanted = code ? 0n : await t.out(amount)
       const done = await b.chain.send(owner, call(t.treasury, 'trade', order))
       const after = await t.holds()
-      const said = b.inTime(code, codeOf(done))
+      const said = b.answer(arm, `${text}: code`, code, done)
       b.say(arm, 'act', `${text}: ${said ? `refused with code ${said} (${REASONS[said]})` : 'traded'}`, done.hash)
-      b.check(arm, `${text}: code`, code, said, code ? 'recorded refusal' : 'settled', done.hash)
       b.check(
         arm,
         `${text}: the treasury paid and received`,

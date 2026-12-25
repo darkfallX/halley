@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { formatUnits } from '@orbit/domain'
-import { type Manifest, REASONS_GUARD, tooLate, unlessTooLate, untilInTime } from '@orbit/routes'
+import { type Manifest, REASONS_GUARD, codeIn, tooLate, unlessTooLate, untilInTime } from '@orbit/routes'
 import type { Arm, Check, Moment, Proof } from '@orbit/sdk'
 import {
   type Chain,
@@ -81,10 +81,16 @@ export class Bench {
     this.timeline.push(moment)
     this.#o.onMoment?.(moment)
   }
-  check(who: Arm | 'lab', what: string, expected: unknown, found: unknown, proof: Proof, hash?: string) {
+  check(who: Arm | 'lab', what: string, expected: unknown, found: unknown, proof: Proof, hash?: string, words?: string) {
     const [a, b] = [String(expected), String(found)]
-    this.checks.push({ who, what, expected: a, found: b, ok: a === b, proof, ...(hash ? { hash } : {}) })
+    this.checks.push({ who, what, expected: a, found: b, ok: a === b, proof, ...(hash && { hash }), ...(words && { words }) })
     return a === b
+  }
+  /** What a contract answered and wrote down on Stellar. Code 0 is a yes. A no comes with its words, so that it can always be shown. */
+  answer(arm: Arm, what: string, code: number, done: Settled) {
+    const said = this.inTime(code, codeIn(done.value))
+    this.check(arm, what, code, said, code ? 'recorded refusal' : 'settled', done.hash, code ? done.words : undefined)
+    return said
   }
 
   /**
@@ -300,16 +306,8 @@ export class Bench {
     })
     const before = await state()
     const done = await this.chain.send(who, call(guard, 'check_and_record', order))
-    const said = this.inTime(code, codeOf(done))
+    const said = this.answer(arm, `${text}: ${code ? 'refused with code' : 'allowed (code 0)'}`, code, done)
     this.say(arm, 'act', `${text}: ${said ? `refused with code ${said} (${REASONS[said] ?? 'unknown'})` : 'allowed'}`, done.hash)
-    this.check(
-      arm,
-      `${text}: ${code ? 'refused with code' : 'allowed (code 0)'}`,
-      code,
-      said,
-      code ? 'recorded refusal' : 'settled',
-      done.hash,
-    )
     this.check(arm, `${text}: nothing moved`, before, await state(), 'read')
   }
 
@@ -344,9 +342,6 @@ export class Bench {
 
 export const plain = (value: unknown) => JSON.stringify(value, (_, v) => (typeof v === 'bigint' ? v.toString() : v))
 /** Zero means the guard said yes. */
-export const codeOf = (done: Pick<Settled, 'value'>) =>
-  Array.isArray(done.value) && done.value[0] === 'Refused' ? Number(done.value[1]) : 0
-
 /** Every refusal an experiment can meet, in plain words. */
 export const REASONS: Record<number, string> = {
   ...REASONS_GUARD,
