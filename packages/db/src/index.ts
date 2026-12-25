@@ -400,12 +400,16 @@ export class Store {
   }
 
   async events(id: string, after = -1): Promise<RunEvent[]> {
-    return (
-      await this.db.query<RunEvent>(
-        `select seq, kind, to_char(created_at at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') at, body from events where run_id = $1 and seq > $2 order by seq`,
-        [id, after],
-      )
-    ).rows
+    const { rows } = await this.db.query<RunEvent>(
+      `select seq, kind, to_char(created_at at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') at, body from events where run_id = $1 and seq > $2 order by seq`,
+      [id, after],
+    )
+    if (rows[0]?.seq === after + 1) return rows
+    // The first ones are gone, because the signed receipt has them too. See `tidy`.
+    const signed = (await this.db.query<{ text: string | null }>(`select bundle->>'events.ndjson' text from runs where id = $1`, [id]))
+      .rows[0]?.text
+    const kept = signed?.split('\n').flatMap(line => (line ? (JSON.parse(line) as RunEvent) : [])) ?? []
+    return [...kept.filter(e => e.seq > after && e.seq < (rows[0]?.seq ?? Infinity)), ...rows]
   }
 
   async saveObservation(network: string, at: string, body: object): Promise<string> {

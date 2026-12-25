@@ -3,7 +3,8 @@ import { mkdtempSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
-import { openStore } from '../src/index.ts'
+import { canonical } from '@orbit/domain'
+import { type Store, openStore } from '../src/index.ts'
 
 const DAY = 86_400_000
 const look = (problems: string[]) => ({
@@ -60,6 +61,30 @@ it('lets go of old details, and changes no count, no receipt and no statistic', 
   ])
   const left = async (table: string) => (await store.db.query<{ n: number }>(`select count(*)::int n from ${table}`)).rows[0]!.n
   expect([await left('chain_events'), await left('outbox')]).toEqual([1, 0])
+  await store.close()
+}, 60_000)
+
+it('tells the whole story of an old lap from its receipt, with what came after the signing', async () => {
+  const store = await openStore()
+  const fly = async (days: number, o: { sign: boolean }) => {
+    const id = randomUUID()
+    await store.createRun(id, { network: 'testnet', actor: 'me', idempotencyKey: id, route: 'R01', params: {}, steps: ['out'] })
+    for (const to of ['VALIDATING', 'PLANNED', 'READY', 'RUNNING', 'RECONCILING', 'COMPLETED'] as const) await store.moveRun(id, to)
+    if (o.sign) await store.saveResult(id, {}, { 'events.ndjson': (await store.events(id)).map(e => canonical(e)).join('\n') })
+    await store.note(id, 'late', { said: 'a payment was found after all' })
+    await store.db.query(`update runs set created_at = now() - make_interval(days => $2) where id = $1`, [id, days])
+    return id
+  }
+  const kept = async (id: string) =>
+    (await store.db.query<{ n: number }>('select count(*)::int n from events where run_id = $1', [id])).rows[0]!.n
+  const [old, unsigned, recent] = [await fly(9, { sign: true }), await fly(9, { sign: false }), await fly(7, { sign: true })]
+  const story = async (s: Store, id: string) => Promise.all([-1, 0, 3, 5, 6, 7].map(after => s.events(id, after)))
+  const before = await Promise.all([old, unsigned, recent].map(id => story(store, id)))
+  expect(before[0]!.map(part => part.length)).toEqual([8, 7, 4, 2, 1, 0])
+  await store.tidy()
+  await store.tidy()
+  expect(await Promise.all([old, unsigned, recent].map(id => story(store, id)))).toEqual(before)
+  expect([await kept(old), await kept(unsigned), await kept(recent)]).toEqual([1, 8, 8])
   await store.close()
 }, 60_000)
 
