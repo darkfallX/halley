@@ -48,6 +48,8 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
   renderer.toneMapping = ACESFilmicToneMapping
   renderer.autoClear = false
+  // Nothing of the preparations below is for the visitor.
+  canvas.style.opacity = '0'
   // Asking whether each program is fine makes the page wait for it. The development build still asks.
   renderer.debug.checkShaderErrors = import.meta.env.DEV
   canvas.addEventListener('webglcontextlost', onLost)
@@ -146,7 +148,8 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
   let [push, far, rush, flip, pace, clock, gap, blocked, size] = [0, route.stops[Math.round(u)]!.far, 0, 0, 1, 0, 0, 0, 1]
   // Only the front page opens with the coin flying in.
   let intro = calm || name !== 'story' || u > 0.02 || scrollY > 50 ? 1 : 0
-  let [before, slow, frames, running, fade] = [performance.now(), 0, 0, 0, 1]
+  // The still picture leaves before this one comes in. Otherwise there would be two dollars for a moment.
+  let [before, slow, frames, running, fade] = [performance.now(), 0, 0, 0, calm ? 1 : -1]
   let [drawn, drawnAt, rest, justDrew] = ['', 0, 0, false]
   const [at, way, up, baseAt, baseWay, baseUp, stand, look, spot] = Array.from({ length: 9 }, () => new Vector3()) as [
     Vector3,
@@ -211,8 +214,8 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
         ;[push, far, rush, gap, blocked, intro] = [0, route.stops[Math.round(u)]!.far, 0, 0, 0, 1]
         if (calm) fade = 1
       }
-    } else fade = calm ? 1 : Math.min(1, fade + dt * 2.5)
-    canvas.style.opacity = String(fade)
+    } else fade = calm ? 1 : Math.min(1, fade + (fade < 0 ? Math.min(0.25, took) : dt) * 2.5)
+    canvas.style.opacity = String(Math.max(0, fade))
 
     // A soft spring: it starts slowly, swings through and settles.
     const goal = clamp(controls.aim(), 0, last())
@@ -220,7 +223,7 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
     else {
       push += ((goal - u) * 16 - push * 7.4) * dt
       u = clamp(u + push * dt, 0, last())
-      intro = Math.min(1, intro + Math.min(0.25, took) / 3.2)
+      if (fade > 0) intro = Math.min(1, intro + Math.min(0.25, took) / 3.2)
     }
     const near = (rate: number) => (calm ? 1 : 1 - Math.exp(-dt * rate))
     gap += ((controls.stopped ? 1 : 0) - gap) * near(4.3)
