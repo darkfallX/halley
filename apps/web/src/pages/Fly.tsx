@@ -1,4 +1,4 @@
-import { type JourneyInfo, type LegInfo, OUR_SIDE, type OrbitLeg, type Run, isOurs } from '@orbit/sdk'
+import { type JourneyInfo, type LegInfo, OUR_SIDE, type OrbitLeg, type OrbitNews, type Run, isOurs } from '@orbit/sdk'
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { halley, isLost, plainly, sentence, useLoad, useNow, useStatus } from '../lib/api.ts'
@@ -64,6 +64,7 @@ export default function Fly() {
       <div className="sheets">
         {run?.route === 'R10' && <Legs run={run} progress={progress} />}
         <PublicDollar />
+        <LongWay />
         <Trips trips={trips.data} error={trips.error} again={trips.again} />
       </div>
     </main>
@@ -433,32 +434,7 @@ function PublicDollar() {
           ) : (
             <>
               <h3>{data.laps.length === 1 ? 'The first lap' : `The last ${data.laps.length} laps`}</h3>
-              <ul className="dots">
-                {data.laps.toReversed().map(l => (
-                  <li key={l.id}>
-                    <Link
-                      className={l.how}
-                      to={`/fly/${l.id}`}
-                      aria-label={`${HOW[l.how]}, ${ago(l.at, now)}`}
-                      title={`${HOW[l.how]}, ${ago(l.at, now)}`}
-                    />
-                  </li>
-                ))}
-              </ul>
-              <p className="key">
-                <span>
-                  <i className="home" />
-                  came home
-                </span>
-                <span>
-                  <i className="stopped" />
-                  stopped
-                </span>
-                <span>
-                  <i />
-                  flying, or our own fault
-                </span>
-              </p>
+              <Dots flights={data.laps} />
             </>
           )}
         </>
@@ -466,7 +442,80 @@ function PublicDollar() {
     </section>
   )
 }
-const HOW = { home: 'Came home', stopped: 'Stopped', 'our fault': 'Dropped by us', flying: 'Flying' }
+
+const HOW = { home: 'Came home', stopped: 'Stopped', 'our fault': 'Dropped by us', 'not sent': 'Kept back', flying: 'Flying' }
+/** One dot for each flight, the oldest first. Each leads to its own page. */
+function Dots({ flights }: { flights: Pick<OrbitNews, 'id' | 'at' | 'how'>[] }) {
+  const now = useNow()
+  return (
+    <>
+      <ul className="dots">
+        {flights.toReversed().map(f => {
+          const what = `Left ${ago(f.at, now)}. ${HOW[f.how]}`
+          return (
+            <li key={f.id}>
+              <Link className={f.how} to={`/fly/${f.id}`} aria-label={what} title={what} />
+            </li>
+          )
+        })}
+      </ul>
+      <p className="key">
+        <span>
+          <i className="home" />
+          came home
+        </span>
+        <span>
+          <i className="stopped" />
+          stopped
+        </span>
+        <span>
+          <i />
+          flying, or our own fault
+        </span>
+      </p>
+    </>
+  )
+}
+
+/** The same thing, only further: a dollar that goes through real apps, and also leaves by itself. */
+function LongWay() {
+  const { data } = useStatus()
+  const now = useNow()
+  if (!data?.orbits.everyMinutes) return null
+  const { everyMinutes, next, latest } = data.orbits
+  const last = latest.find(o => o.how !== 'flying')
+  const ended = last && new Date(Date.parse(last.at) + (last.seconds ?? 0) * 1_000).toISOString()
+  return (
+    <section className="sheet">
+      <h2>The long way round</h2>
+      <p>
+        {everyMinutes === 60 ? 'Once an hour' : `Every ${howLong(everyMinutes * 60)}`}, a dollar goes through four real apps, over to
+        another network and back. It leaves by itself too.
+      </p>
+      <dl className="facts">
+        <Fact name={last ? `${HOW[last.how]}${last.place ? ` at ${last.place}` : ''}` : 'Came home'}>
+          {ended ? ago(ended, now) : 'Not yet'}
+        </Fact>
+        {last?.how === 'home' && (
+          <>
+            <Fact name="Came home as">{coins(last.ended!)}</Fact>
+            <Fact name="Was away for">{howLong(last.seconds!)}</Fact>
+          </>
+        )}
+        <Fact name="Next one">
+          {latest[0]?.how === 'flying' ? 'Flying now' : data.onHold ? 'On hold' : `in ${howLong((Date.parse(next!) - now) / 1000)}`}
+        </Fact>
+      </dl>
+      {last?.why && <p>{sentence(last.why.replace(OUR_SIDE, ''))}</p>}
+      {latest.length > 0 && (
+        <>
+          <h3>{latest.length === 1 ? 'The first one' : `The last ${latest.length}`}</h3>
+          <Dots flights={latest} />
+        </>
+      )}
+    </section>
+  )
+}
 export const Fact = ({ name, children }: { name: string; children: ReactNode }) => (
   <div>
     <dt>{name}</dt>
