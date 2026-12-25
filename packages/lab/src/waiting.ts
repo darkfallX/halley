@@ -135,7 +135,7 @@ export const slowBridge: Scenario = {
 
     const burned = await send('halley', halley, 'Sent 10')
     const step = follow(b, 'halley')
-    const code = await b.codeFor(halley, call(bridges.halley, 'deliver', u64(burned)))
+    const code = await b.codeFor(halley, call(bridges.halley, 'deliver', u64(burned)), 203)
     b.check('halley', 'the bridge says why nothing arrives: code', 203, code, 'simulated')
     step.to('AWAITING_EXTERNAL', 'The money is burned here and not there yet. Waiting for this same message, and sending nothing new')
     b.check(
@@ -166,7 +166,7 @@ export const slowBridge: Scenario = {
       'halley',
       'delivering it a second time: refused with code',
       204,
-      await b.codeFor(halley, call(bridges.halley, 'deliver', u64(burned))),
+      await b.codeFor(halley, call(bridges.halley, 'deliver', u64(burned)), 204),
       'simulated',
     )
     b.outcome.halley = 'Sent 10 once, waited, and exactly 10 arrived'

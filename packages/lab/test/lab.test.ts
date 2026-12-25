@@ -4,7 +4,7 @@ import { Keypair, type Operation, StrKey } from '@stellar/stellar-sdk'
 import { expect, it, vi } from 'vitest'
 import { verifyBundle } from '@orbit/evidence'
 import type { Manifest } from '@orbit/routes'
-import { type Chain, u32 } from '@orbit/stellar'
+import { type Chain, Refused, u32 } from '@orbit/stellar'
 import { Bench, SCENARIOS, type Scenario, experiment, sealExperiment } from '../src/index.ts'
 
 const manifest: Manifest = JSON.parse(await readFile('config/testnet/manifest.json', 'utf8'))
@@ -73,6 +73,41 @@ it('never says "as expected" unless something was checked and all of it held', a
   })
   expect(broke).toMatchObject({ state: 'could not finish', problem: 'the network went away' })
   expect((await go(async b => (no(b), Promise.reject(new Error('x'))))).state).toBe('not as expected')
+})
+
+it('says it could not finish when our own connection was too slow, and judges nobody', async () => {
+  // Our prices were too old by the time the guard was asked, so its answer is about us.
+  const slow = await go(async b => void b.check('halley', 'a', 14, b.inTime(14, 12), 'simulated'))
+  expect(slow).toMatchObject({ state: 'could not finish', checks: [], problem: expect.stringContaining('our connection was too slow') })
+  const refused = (code: number, by?: string) => go(() => Promise.reject(new Refused(`refused with code ${code}`, code, by)))
+  expect((await refused(1)).problem).toContain('our connection was too slow')
+  expect((await refused(14)).problem).toContain('it would lose too much')
+  expect((await refused(10, manifest.assets.ODUSD)).problem).toBe('refused with code 10')
+
+  // Some stories make a price late on purpose. And any other wrong answer is still wrong.
+  expect((await go(async b => void b.check('halley', 'a', 12, b.inTime(12, 12), 'simulated'))).state).toBe('as expected')
+  expect((await go(async b => void b.check('halley', 'a', 14, b.inTime(14, 0), 'simulated'))).state).toBe('not as expected')
+})
+
+it('writes a refusal down only when the guard could judge', async () => {
+  const answers = (code: number) =>
+    Object.assign(pretend().chain, {
+      ledger: async () => 1,
+      balance: async () => 0n,
+      read: async (_: string, method: string) => (method === 'active_policy' ? [1, null] : method === 'reserves' ? [0n, 0n] : 0n),
+      send: async () => ({ hash: 'c'.repeat(64), value: ['Refused', code] }),
+    })
+  const asked = (code: number) =>
+    experiment(
+      scenario(async b => {
+        const venue = manifest.pools.A
+        await b.refused('halley', Keypair.random(), { route: 'OUT', venue, amount: 1n }, 14, 'A trade')
+      }),
+      { chain: answers(code), manifest, keys, seed },
+    )
+  expect(await asked(14)).toMatchObject({ state: 'as expected', problem: null })
+  expect(await asked(12)).toMatchObject({ state: 'could not finish', checks: [] })
+  expect((await asked(13)).state).toBe('not as expected')
 })
 
 it('counts the age of a price from when it was set, not from when we heard about it', async () => {

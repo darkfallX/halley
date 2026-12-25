@@ -127,7 +127,7 @@ export const poorExecution: Scenario = {
       'The signed trade',
       16,
     )
-    b.check('halley', 'asking again, before sending anything: refused with code', 16, await b.codeFor(halley, trade), 'simulated')
+    b.check('halley', 'asking again, before sending anything: refused with code', 16, await b.codeFor(halley, trade, 16), 'simulated')
 
     await b.restore(pools.halley, 'set_short_delivery', [u32(0)], 'The pool is honest again')
     const again = await b.guarded('halley', halley, { route, venue: pools.halley, amount }, fair, 'A new order, once the pool is honest')
@@ -160,8 +160,9 @@ export const badPrices: Scenario = {
 
     // What a public status would show, using the same rule as the real watcher: 2 bad looks turn it bad, 3 good ones turn it good.
     const seen: PaperState[] = []
-    const look = async () => {
-      const code = await b.codeFor(halley, call(b.manifest.guard, 'preview', await b.order({ ...trade, owner: halley.publicKey() })))
+    const look = async (wanted = 0) => {
+      const order = await b.order({ ...trade, owner: halley.publicKey() })
+      const code = await b.codeFor(halley, call(b.manifest.guard, 'preview', order), wanted)
       seen.push(code ? 'unavailable' : 'healthy')
       return confirm(seen)
     }
@@ -170,8 +171,8 @@ export const badPrices: Scenario = {
 
     await b.price(second!, UNIT, 120, 'Feed 2 stops. Its last price is 2 minutes old', 'fault')
     await b.refused('halley', halley, trade, 12, 'A trade with one late price')
-    await look()
-    b.check('halley', 'status after the second bad look', 'bad', await look(), 'simulated')
+    await look(12)
+    b.check('halley', 'status after the second bad look', 'bad', await look(12), 'simulated')
 
     await b.price(second!, (UNIT * 105n) / 100n, 0, 'Feed 2 is back, but says 1.05 while feed 1 says 1.00', 'fault')
     await b.refused('halley', halley, trade, 13, 'A trade while the prices disagree')
@@ -267,7 +268,7 @@ export const shrinkingPool: Scenario = {
       'halley',
       'signing that old order again: refused with code',
       2,
-      await b.codeFor(halley, call(b.manifest.guard, 'execute_exact_in', fresh)),
+      await b.codeFor(halley, call(b.manifest.guard, 'execute_exact_in', fresh), 2),
       'simulated',
     )
     await b.restore(
@@ -283,6 +284,7 @@ export const shrinkingPool: Scenario = {
       await b.codeFor(
         halley,
         call(b.manifest.guard, 'preview', await b.order({ owner: halley.publicKey(), route, venue: pools.halley, amount })),
+        0,
       ),
       'simulated',
     )
@@ -321,8 +323,8 @@ export const everythingAtOnce: Scenario = {
     const places = { 'the drained pool': drained, 'the deep pool': deep }
     const cut = new rpc.Server('http://127.0.0.1:9', { allowHttp: true })
 
-    /** Asks about each pool and says whose problem it is. */
-    const ask = async (read: (order: Awaited<ReturnType<Bench['order']>>) => Promise<unknown>) => {
+    /** Asks about each pool and says whose problem it is. `late` is while the prices are late on purpose. */
+    const ask = async (read: (order: Awaited<ReturnType<Bench['order']>>) => Promise<unknown>, late = false) => {
       const verdicts: string[] = []
       for (const [name, venue] of Object.entries(places)) {
         const order = await b.order({ owner: halley.publicKey(), route, venue, amount })
@@ -331,7 +333,7 @@ export const everythingAtOnce: Scenario = {
             () => `${name} is fine`,
             error =>
               error instanceof Refused && error.code
-                ? error.code === 12
+                ? b.inTime(late ? 12 : 0, error.code) === 12
                   ? `we cannot tell about ${name}: ${REASONS[12]}`
                   : `${name}: ${REASONS[error.code]}`
                 : `we cannot tell about ${name}: our connection failed`,
@@ -360,7 +362,7 @@ export const everythingAtOnce: Scenario = {
     const spare = main.includes(new URL(TESTNET.rpc).host) ? TESTNET.backupRpc : TESTNET.rpc
     const backup = await connect(spare)
     b.say('halley', 'see', `Switched to another provider, ${new URL(spare).host}`)
-    const late = await ask(through(backup))
+    const late = await ask(through(backup), true)
     b.say('halley', 'see', late)
     b.check(
       'halley',

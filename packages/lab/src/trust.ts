@@ -73,7 +73,7 @@ export const revokedAgent: Scenario = {
       b.say('lab', 'setup', 'The owner lets the agent trade up to 100 at a time and 500 in total', done.hash)
     }
     await appoint()
-    b.check('control', 'over its limit: refused with code', 8, await b.codeFor(agent, await trade(101n * UNIT)), 'simulated')
+    b.check('control', 'over its limit: refused with code', 8, await b.codeFor(agent, await trade(101n * UNIT), 8), 'simulated')
     const wanted = await t.out(TEN)
     const done = await b.chain.send(agent, await trade(TEN))
     b.say('control', 'act', 'With permission, the agent trades 10', done.hash)
@@ -105,7 +105,13 @@ export const revokedAgent: Scenario = {
     )
 
     await appoint()
-    b.check('halley', 'with a new permission, the same trade: refused with code', 0, await b.codeFor(agent, await trade(TEN)), 'simulated')
+    b.check(
+      'halley',
+      'with a new permission, the same trade: refused with code',
+      0,
+      await b.codeFor(agent, await trade(TEN), 0),
+      'simulated',
+    )
     b.outcome.halley = 'The trade was undone, nothing left the treasury, and the owner was not affected'
   },
 }
@@ -127,8 +133,9 @@ export const worriedTreasury: Scenario = {
       const wanted = code ? 0n : await t.out(amount)
       const done = await b.chain.send(owner, call(t.treasury, 'trade', order))
       const after = await t.holds()
-      b.say(arm, 'act', `${text}: ${codeOf(done) ? `refused with code ${codeOf(done)} (${REASONS[codeOf(done)]})` : 'traded'}`, done.hash)
-      b.check(arm, `${text}: code`, code, codeOf(done), code ? 'recorded refusal' : 'settled', done.hash)
+      const said = b.inTime(code, codeOf(done))
+      b.say(arm, 'act', `${text}: ${said ? `refused with code ${said} (${REASONS[said]})` : 'traded'}`, done.hash)
+      b.check(arm, `${text}: code`, code, said, code ? 'recorded refusal' : 'settled', done.hash)
       b.check(
         arm,
         `${text}: the treasury paid and received`,
@@ -163,7 +170,7 @@ export const worriedTreasury: Scenario = {
       'halley',
       'once laps are back, the same trade: refused with code',
       0,
-      await b.codeFor(owner, call(t.treasury, 'trade', await t.order(TEN))),
+      await b.codeFor(owner, call(t.treasury, 'trade', await t.order(TEN)), 0),
       'simulated',
     )
     b.outcome.halley = 'Stopped new trades when there was no lap, a stuck one, a small one or an old one. Withdrawals always worked'

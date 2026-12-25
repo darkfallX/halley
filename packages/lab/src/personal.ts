@@ -59,11 +59,12 @@ export async function runPlan(terms: PlanTerms, o: BenchOptions & Hooks & { id?:
           }
         } catch (error) {
           if (!(error instanceof Refused && error.code)) throw error
+          const code = b.inTime(wanted(id), error.code)
           return {
             place: id,
             name: name(id),
-            code: error.code,
-            why: REASONS[error.code] ?? 'unknown',
+            code,
+            why: REASONS[code] ?? 'unknown',
             receives: `${receives}`,
             atLeast: null,
           }

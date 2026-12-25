@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { formatUnits } from '@orbit/domain'
-import { type Manifest, REASONS_GUARD } from '@orbit/routes'
+import { type Manifest, REASONS_GUARD, tooLate } from '@orbit/routes'
 import type { Arm, Check, Moment, Proof } from '@orbit/sdk'
 import {
   type Chain,
@@ -85,6 +85,16 @@ export class Bench {
     const [a, b] = [String(expected), String(found)]
     this.checks.push({ who, what, expected: a, found: b, ok: a === b, proof, ...(hash ? { hash } : {}) })
     return a === b
+  }
+
+  /**
+   * Gives a contract's answer back, unless all it says is that we were too slow. That proves nothing about the contract, so the
+   * experiment could not be finished. `wanted` is what it should say, for stories that make something late on purpose.
+   */
+  inTime(wanted: number, said: number): number {
+    const why = said === wanted ? null : lateness(said)
+    if (why) throw new Error(why)
+    return said
   }
 
   // Things made for this experiment only.
@@ -280,7 +290,7 @@ export class Bench {
     const order = await this.order({ ...o, owner: who.publicKey() })
     const before = await state()
     const done = await this.chain.send(who, call(this.manifest.guard, 'check_and_record', order))
-    const said = codeOf(done)
+    const said = this.inTime(code, codeOf(done))
     this.say(arm, 'act', `${text}: ${said ? `refused with code ${said} (${REASONS[said] ?? 'unknown'})` : 'allowed'}`, done.hash)
     this.check(
       arm,
@@ -305,17 +315,18 @@ export class Bench {
     this.say(arm, 'act', `${text}: the network ran it and undid it`, signed.hash)
     this.check(arm, `${text}: result on Stellar`, 'failed', outcome.status, 'failed on-chain', signed.hash)
     const reason = await this.chain.failureCode(signed.hash)
+    if (reason) this.inTime(code, reason)
     this.check(arm, `${text}: the reason on Stellar is code`, code, reason, 'failed on-chain', signed.hash)
     this.check(arm, `${text}: balances and pools are exactly as before`, before, plain(await state()), 'read')
   }
 
-  /** The reason the network would give right now. Zero means it would work. */
-  async codeFor(who: Keypair, operation: xdr.Operation): Promise<number> {
+  /** The reason the network would give right now. Zero means it would work. `wanted` is the reason that this story is about. */
+  async codeFor(who: Keypair, operation: xdr.Operation, wanted: number): Promise<number> {
     try {
       await this.chain.simulate(who.publicKey(), operation)
       return 0
     } catch (error) {
-      if (error instanceof Refused && error.code) return error.code
+      if (error instanceof Refused && error.code) return this.inTime(wanted, error.code)
       throw error
     }
   }
@@ -332,4 +343,16 @@ export const REASONS: Record<number, string> = {
   102: 'withdrawals are closed',
   203: 'the message is not approved yet',
   204: 'it was already delivered',
+}
+
+/** The answers that only say that we were too slow. Laps are reported by us too, so an old one is no different from an old price. */
+function lateness(code: number): string | null {
+  const why = code === 22 ? 'the last lap we reported was too old by then' : tooLate(code)
+  return why && `our connection was too slow for this: ${why}`
+}
+/** Why an experiment stopped half way, in words. A coin uses the same numbers for other things, so its own message is kept. */
+export function whyStopped(error: unknown, m: Pick<Manifest, 'assets'>): string {
+  const code = error instanceof Refused && !Object.values(m.assets).includes(error.by ?? '') ? error.code : undefined
+  const why = code ? (lateness(code) ?? (REASONS[code] && `something was refused that should have gone through: ${REASONS[code]}`)) : null
+  return why || String((error as Error).message ?? error).slice(0, 400)
 }

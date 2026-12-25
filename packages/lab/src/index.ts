@@ -4,7 +4,7 @@ import { canonical } from '@orbit/domain'
 import { type Bundle, sealBundle } from '@orbit/evidence'
 import type { ExperimentReport, ScenarioInfo } from '@orbit/sdk'
 import { TESTNET } from '@orbit/stellar'
-import { Bench, type BenchOptions } from './bench.ts'
+import { Bench, type BenchOptions, whyStopped } from './bench.ts'
 import { killedWorker, lostConnection } from './ourselves.ts'
 import { badPrices, everythingAtOnce, poorExecution, shrinkingPool, smallVersusLarge } from './trading.ts'
 import { revokedAgent, worriedTreasury } from './trust.ts'
@@ -56,7 +56,7 @@ export async function experiment(scenario: Scenario, o: BenchOptions & { id?: st
     )
     await Promise.race([work, late]).finally(() => clearTimeout(timer))
   } catch (error) {
-    problem = String((error as Error).message ?? error).slice(0, 400)
+    problem = whyStopped(error, o.manifest)
   }
   // Whatever is still running after this can no longer add to the story.
   bench.end()
