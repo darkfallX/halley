@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { mkdtempSync, readdirSync, rmSync, statSync } from 'node:fs'
+import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
@@ -64,27 +64,47 @@ it('lets go of old details, and changes no count, no receipt and no statistic', 
   await store.close()
 }, 60_000)
 
-it('tells the whole story of an old lap from its receipt, with what came after the signing', async () => {
+it('packs an old lap into half the room, and gives it back exactly as it was, with what came after the signing', async () => {
   const store = await openStore()
-  const fly = async (days: number, o: { sign: boolean }) => {
-    const id = randomUUID()
-    await store.createRun(id, { network: 'testnet', actor: 'me', idempotencyKey: id, route: 'R01', params: {}, steps: ['out'] })
+  const LAP = 'evidence/orbits/42498130-6053-4070-ac0b-f1ac444034f9/exchange'
+  const receipt = Object.fromEntries(readdirSync(LAP).map(name => [name, readFileSync(join(LAP, name), 'utf8')]))
+  const fly = async (days: number, o: { sign: boolean; parent?: string }) => {
+    const [id, actor] = [randomUUID(), 'me']
+    const run = { network: 'testnet', actor, idempotencyKey: id, route: 'R01', params: { atoms: '1' }, steps: ['out'] }
+    await store.createRun(id, o.parent ? { ...run, parent: o.parent } : run)
     for (const to of ['VALIDATING', 'PLANNED', 'READY', 'RUNNING', 'RECONCILING', 'COMPLETED'] as const) await store.moveRun(id, to)
-    if (o.sign) await store.saveResult(id, {}, { 'events.ndjson': (await store.events(id)).map(e => canonical(e)).join('\n') })
+    const events = (await store.events(id)).map(e => canonical(e)).join('\n')
+    if (o.sign) await store.saveResult(id, JSON.parse(receipt['journey.json']!), { ...receipt, 'events.ndjson': events })
     await store.note(id, 'late', { said: 'a payment was found after all' })
     await store.db.query(`update runs set created_at = now() - make_interval(days => $2) where id = $1`, [id, days])
     return id
   }
-  const kept = async (id: string) =>
-    (await store.db.query<{ n: number }>('select count(*)::int n from events where run_id = $1', [id])).rows[0]!.n
-  const [old, unsigned, recent] = [await fly(9, { sign: true }), await fly(9, { sign: false }), await fly(7, { sign: true })]
-  const story = async (s: Store, id: string) => Promise.all([-1, 0, 3, 5, 6, 7].map(after => s.events(id, after)))
-  const before = await Promise.all([old, unsigned, recent].map(id => story(store, id)))
-  expect(before[0]!.map(part => part.length)).toEqual([8, 7, 4, 2, 1, 0])
+  const old = await fly(9, { sign: true })
+  const [part, unsigned, recent] = [await fly(9, { sign: true, parent: old }), await fly(9, { sign: false }), await fly(7, { sign: true })]
+  const ids = [old, part, unsigned, recent]
+  /** Everything anyone can ask about these laps. */
+  const told = async (s: Store) => ({
+    laps: await Promise.all(ids.map(id => s.run(id))),
+    receipts: await Promise.all(ids.map(id => s.bundle(id))),
+    parts: await s.partsOf(old),
+    list: [await s.latestRuns('me', 9), await s.runsSince('me', new Date(0))],
+    events: await Promise.all(ids.flatMap(id => [-1, 0, 3, 5, 6, 7].map(after => s.events(id, after)))),
+  })
+  const before = await told(store)
+  expect(before.events.slice(0, 6).map(events => events.length)).toEqual([8, 7, 4, 2, 1, 0])
+  expect([before.receipts[0]!['journey.json'], before.parts.length, before.list[0]!.length]).toEqual([receipt['journey.json'], 1, 4])
   await store.tidy()
   await store.tidy()
-  expect(await Promise.all([old, unsigned, recent].map(id => story(store, id)))).toEqual(before)
-  expect([await kept(old), await kept(unsigned), await kept(recent)]).toEqual([1, 8, 8])
+  expect(await told(store)).toEqual(before)
+
+  type Row = { id: string; events: number; kept: number; packed: number | null }
+  const { rows } = await store.db.query<Row>(
+    `select id, (select count(*) from events where run_id = id)::int events, pg_column_size(report) + pg_column_size(bundle) kept, pg_column_size(packed) packed from runs`,
+  )
+  const row = (id: string) => rows.find(r => r.id === id)!
+  expect(ids.map(id => row(id).events)).toEqual([1, 1, 8, 8])
+  expect(ids.map(id => row(id).packed === null)).toEqual([false, false, true, true])
+  expect(row(old).packed!).toBeLessThan(row(recent).kept / 2)
   await store.close()
 }, 60_000)
 

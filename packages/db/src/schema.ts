@@ -257,4 +257,8 @@ export const MIGRATIONS = [
   -- Old events are let go, so that a small disk never fills up. How many there were is kept.
   alter table event_progress add column let_go bigint not null default 0;
   `,
+  `
+  -- The report and the receipt of an old run, packed together. The two columns they came from are then empty.
+  alter table runs add column packed bytea;
+  `,
 ]

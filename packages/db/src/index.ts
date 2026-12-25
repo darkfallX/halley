@@ -6,6 +6,7 @@ import { type Left, backUp, diskOf, writeDown } from './backup.ts'
 import { Conflict, takeTurn } from './common.ts'
 import { claim } from './lock.ts'
 import { operations } from './operations.ts'
+import { opened } from './packed.ts'
 import { Plans } from './plans.ts'
 import { MIGRATIONS } from './schema.ts'
 import { SMALL_LOG, tidy } from './tidy.ts'
@@ -37,7 +38,8 @@ export type RunRow = {
   created_at: Date
   report: Record<string, unknown> | null
 }
-const RUN_COLUMNS = 'id, actor, route, state, params, parent_id, cancelled, created_at, report'
+const RUN_COLUMNS = 'id, actor, route, state, params, parent_id, cancelled, created_at, report, packed'
+type Packed<T> = T & { packed: Uint8Array | null }
 export type Part = {
   id: string
   name: string
@@ -164,35 +166,34 @@ export class Store {
   claimRun(routes: string[]): Promise<RunRow | null> {
     return this.#commit(async tx => {
       const run = (
-        await tx.query<RunRow>(
+        await tx.query<Packed<RunRow>>(
           `select ${RUN_COLUMNS} from runs where state = 'REQUESTED' and route = any($1) order by created_at, id limit 1 for update skip locked`,
           [routes],
         )
       ).rows[0]
       if (run) await this.#moveRun(tx, run.id, 'VALIDATING', {})
-      return run ?? null
+      return run ? opened(run) : null
     })
   }
 
   async run(id: string) {
-    const run = (await this.db.query<RunRow>(`select ${RUN_COLUMNS} from runs where id = $1`, [id])).rows[0]
+    const run = (await this.db.query<Packed<RunRow>>(`select ${RUN_COLUMNS} from runs where id = $1`, [id])).rows[0]
     if (!run) return null
     const steps = (
       await this.db.query<{ name: string; state: StepState }>('select name, state from steps where run_id = $1 order by seq', [id])
     ).rows
-    return { ...run, steps }
+    return { ...opened<RunRow>(run), steps }
   }
 
   async latestRuns(actor: string, limit: number) {
-    return (
-      await this.db.query<RunRow>(`select ${RUN_COLUMNS} from runs where actor = $1 order by created_at desc limit $2`, [actor, limit])
-    ).rows
+    const found = `select ${RUN_COLUMNS} from runs where actor = $1 order by created_at desc limit $2`
+    return (await this.db.query<Packed<RunRow>>(found, [actor, limit])).rows.map(opened<RunRow>)
   }
 
-  /** The newest finished runs of each route, whoever started them. */
+  /** The newest finished runs of each route, whoever started them. How long an old one took is only in its receipt. */
   async history(each: number) {
     return (
-      await this.db.query<{ id: string; route: string; state: RunState; created_at: Date; seconds: number }>(
+      await this.db.query<{ id: string; route: string; state: RunState; created_at: Date; seconds: number | null }>(
         `select id, route, state, created_at, (select extract(epoch from max(e.created_at) - min(e.created_at) filter (where e.seq > 0))::int from events e where e.run_id = latest.id) as seconds
        from (select id, route, state, created_at, row_number() over (partition by route order by created_at desc) as n from runs where state = any($2) and not cancelled) latest
        where n <= $1 order by route, created_at desc`,
@@ -241,12 +242,8 @@ export class Store {
   }
   /** Everything that one actor started since then, oldest first. */
   async runsSince(actor: string, from: Date) {
-    return (
-      await this.db.query<RunRow>(`select ${RUN_COLUMNS} from runs where actor = $1 and created_at >= $2 order by created_at`, [
-        actor,
-        from,
-      ])
-    ).rows
+    const found = `select ${RUN_COLUMNS} from runs where actor = $1 and created_at >= $2 order by created_at`
+    return (await this.db.query<Packed<RunRow>>(found, [actor, from])).rows.map(opened<RunRow>)
   }
 
   saveResult(id: string, report: object, bundle: Record<string, string>) {
@@ -254,10 +251,8 @@ export class Store {
   }
 
   async bundle(id: string) {
-    return (
-      (await this.db.query<{ bundle: Record<string, string> | null }>('select bundle from runs where id = $1', [id])).rows[0]?.bundle ??
-      null
-    )
+    const row = (await this.db.query<Packed<Pick<Part, 'bundle'>>>('select bundle, packed from runs where id = $1', [id])).rows[0]
+    return row ? opened<Pick<Part, 'bundle'>>(row).bundle : null
   }
 
   /** Runs a stopped worker left part way. Waiting runs are not here: they are simply picked up again. */
@@ -272,12 +267,12 @@ export class Store {
   /** The parts of a larger run, by the name each was given when it was started. */
   async partsOf(id: string) {
     return (
-      await this.db.query<Part>(
-        `select id, idempotency_key as name, 'run' as kind, state, report, bundle from runs where parent_id = $1
-       union all select id::text, idempotency_key, 'plan', state, report, bundle from experiments where parent_id = $1`,
+      await this.db.query<Packed<Part>>(
+        `select id, idempotency_key as name, 'run' as kind, state, report, bundle, packed from runs where parent_id = $1
+       union all select id::text, idempotency_key, 'plan', state, report, bundle, null from experiments where parent_id = $1`,
         [id],
       )
-    ).rows
+    ).rows.map(opened<Part>)
   }
 
   /**
@@ -416,8 +411,7 @@ export class Store {
     )
     if (rows[0]?.seq === after + 1) return rows
     // The first ones are gone, because the signed receipt has them too. See `tidy`.
-    const signed = (await this.db.query<{ text: string | null }>(`select bundle->>'events.ndjson' text from runs where id = $1`, [id]))
-      .rows[0]?.text
+    const signed = (await this.bundle(id))?.['events.ndjson']
     const kept = signed?.split('\n').flatMap(line => (line ? (JSON.parse(line) as RunEvent) : [])) ?? []
     return [...kept.filter(e => e.seq > after && e.seq < (rows[0]?.seq ?? Infinity)), ...rows]
   }
