@@ -136,7 +136,14 @@ export type Operations = {
   /** What pays for all this, in units of 0.0000001 XLM. Null when we could not look. */
   funds: { account: string; xlm: string } | null
 }
-export type Ready = { ready: boolean; problems: string[]; settingUp: Status['settingUp']; upSeconds: number }
+export type Ready = {
+  ready: boolean
+  problems: string[]
+  settingUp: Status['settingUp']
+  upSeconds: number
+  /** In bytes. Null if nothing is kept on a disk. */
+  disk: { free: number; size: number } | null
+}
 
 /** One thing we keep an eye on. `good: null` means that we cannot tell. */
 export type Signal = {

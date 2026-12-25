@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { gunzipSync } from 'node:zlib'
 import type { FastifyInstance } from 'fastify'
-import { afterAll, afterEach, beforeAll, beforeEach, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import { openStore, type Store } from '@orbit/db'
 import { Halley, type RunEvent, readAlert } from '@orbit/sdk'
 import { sendDue } from '@orbit/alerts'
@@ -166,7 +166,7 @@ it('counts one household as one visitor', () => {
 
 it('tells an outside watchdog the truth, and reports how the laps have been running', async () => {
   // Nothing has run yet, but this copy has only just started, so that is no fault.
-  expect((await app.inject('/v1/ready')).json()).toMatchObject({ ready: true, problems: [] })
+  expect((await app.inject('/v1/ready')).json()).toMatchObject({ ready: true, problems: [], disk: null })
   await publicLap('late', 'slot-1')
   await finish('late', 'COMPLETED', { stoppedAt: null, accounting: { networkFees: '450000', principalDelta: '-100000' } })
   const report = (await app.inject('/v1/operations?hours=1')).json()
@@ -196,6 +196,20 @@ it('says that it is not ready when a transaction never gets an answer', async ()
   const answer = await app.inject('/v1/ready')
   expect(answer.statusCode).toBe(503)
   expect(answer.json().problems).toEqual(['a transaction has had no answer for too long'])
+})
+
+it('warns an outside watchdog before the disk is full', async () => {
+  const disk = vi.spyOn(store, 'disk')
+  try {
+    disk.mockResolvedValue({ free: 400_000_000, size: 500_000_000 })
+    expect((await app.inject('/v1/ready')).json()).toMatchObject({ ready: true, disk: { free: 400_000_000, size: 500_000_000 } })
+    disk.mockResolvedValue({ free: 50_000_000, size: 500_000_000 })
+    const answer = await app.inject('/v1/ready')
+    expect(answer.statusCode).toBe(503)
+    expect(answer.json().problems).toEqual(['the disk is nearly full'])
+  } finally {
+    disk.mockRestore()
+  }
 })
 
 it('tells home, travelling, stopped and unknown apart', async () => {

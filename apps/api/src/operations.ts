@@ -15,6 +15,8 @@ type Tools = {
 const KEEP_MS = 30_000
 /** Sent and unanswered for longer than this is a problem: a signed transaction is only good for one minute. */
 const ANSWER_WITHIN = 300
+/** Room for several days of laps, or for one more copy of the database. */
+const LOW_DISK = 60 * 1024 * 1024
 
 export function operationsRoutes(app: FastifyInstance, o: Tools) {
   const { store, everyMinutes } = o
@@ -25,10 +27,11 @@ export function operationsRoutes(app: FastifyInstance, o: Tools) {
     '/v1/ready',
     { schema: { summary: 'Is this copy doing its work? Answers 200, or 503 with the reasons. Made for an outside watchdog.' } },
     async (_request, reply) => {
-      const [status, mirror, waiting] = [
+      const [status, mirror, waiting, disk] = [
         await statusOf(o),
         await mirrorOf({ ...o, watchSeconds: o.watchSeconds ?? null }),
         await store.longestWait(),
+        await store.disk(),
       ]
       const up = (Date.now() - began) / 1_000
       const since = (at: string | undefined) => (at ? (Date.now() - Date.parse(at)) / 1_000 : Infinity)
@@ -44,9 +47,10 @@ export function operationsRoutes(app: FastifyInstance, o: Tools) {
       if (o.watchSeconds && !mirror.current && up > Math.max(3 * o.watchSeconds, 60))
         problems.push('we have lost sight of the real network')
       if (waiting !== null && waiting > ANSWER_WITHIN) problems.push('a transaction has had no answer for too long')
+      if (disk && disk.free < LOW_DISK) problems.push('the disk is nearly full')
       return reply
         .code(problems.length ? 503 : 200)
-        .send({ ready: !problems.length, problems, settingUp: status.settingUp, upSeconds: Math.floor(up) } satisfies Ready)
+        .send({ ready: !problems.length, problems, settingUp: status.settingUp, upSeconds: Math.floor(up), disk } satisfies Ready)
     },
   )
 
