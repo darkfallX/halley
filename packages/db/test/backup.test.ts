@@ -71,15 +71,17 @@ it('keeps only the newest copies', async () => {
 it('keeps fewer copies on a small disk, but always the newest, and never half of one', async () => {
   const db = { dumpDataDir: async () => new Blob(['ten bytes.']) } as unknown as PGlite
   const full = { dumpDataDir: async () => ({ arrayBuffer: () => Promise.reject(new Error('no space left')) }) } as unknown as PGlite
+  const roomy = async () => ({ free: 1e12, size: 125 }) // a fifth of it is room for two copies
+  const tight = async () => ({ free: 1e6, size: 1e12 })
   vi.useFakeTimers({ toFake: ['Date'] })
   try {
     for (const second of ['01', '02', '03']) {
       vi.setSystemTime(`2026-12-24T10:00:${second}Z`)
-      await backUp(db, copies, 8, 25)
+      await backUp(db, copies, 8, roomy)
     }
     expect(await backups(copies)).toEqual(['2026-12-24T10-00-03.tar.gz', '2026-12-24T10-00-02.tar.gz'])
     vi.setSystemTime('2026-12-24T10:00:04Z')
-    await backUp(db, copies, 8, 5)
+    await backUp(db, copies, 8, tight)
     writeFileSync(join(copies, '2026-12-24T09-00-00.tar.gz.part'), 'cut short by a crash')
     vi.setSystemTime('2026-12-24T10:00:05Z')
     await expect(backUp(full, copies, 8)).rejects.toThrow('no space left')

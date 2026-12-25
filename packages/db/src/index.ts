@@ -1,9 +1,8 @@
 import { EventEmitter } from 'node:events'
-import { statfs } from 'node:fs/promises'
 import { PGlite, type Transaction } from '@electric-sql/pglite'
 import { RUN_NEXT, canMoveRun, canMoveStep, digest, sha256, type RunState, type StepState } from '@orbit/domain'
 import { Alerts } from './alerts.ts'
-import { type Left, backUp, writeDown } from './backup.ts'
+import { type Left, backUp, diskOf, writeDown } from './backup.ts'
 import { Conflict, takeTurn } from './common.ts'
 import { claim } from './lock.ts'
 import { operations } from './operations.ts'
@@ -496,9 +495,7 @@ export class Store {
   }
   /** Bytes left on the disk that holds the database, and how many there are. Null if it is only in memory. */
   async disk() {
-    if (!this.#folder) return null
-    const { bavail, blocks, bsize } = await statfs(this.#folder)
-    return { free: bavail * bsize, size: blocks * bsize }
+    return this.#folder ? diskOf(this.#folder) : null
   }
 
   /** How everything has been running since then. */

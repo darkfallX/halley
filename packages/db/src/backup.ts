@@ -27,16 +27,17 @@ async function writtenDown(folder: string): Promise<(Left & { at: string })[]> {
 }
 
 const NAME = /^\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d\.tar\.gz$/
-/** Copies may use this much of the disk. On a small one there are fewer, but never none. */
+/** Copies may use this much of the disk, and must leave this much free. On a small one there are fewer, but never none. */
 const SHARE = 0.2
-/**
- * Saves a whole copy of the database while it keeps working. Keeps the newest few, or fewer if they take up more than
- * `most` bytes. Returns its path.
- */
-export async function backUp(db: PGlite, into: string, keep: number, most?: number): Promise<string> {
+const SPARE = 100 * 1024 * 1024
+type Disk = { free: number; size: number }
+export const diskOf = async (folder: string): Promise<Disk> => {
+  const { bavail, blocks, bsize } = await statfs(folder)
+  return { free: bavail * bsize, size: blocks * bsize }
+}
+/** Saves a whole copy of the database while it keeps working. Keeps the newest few, or fewer on a small disk. Returns its path. */
+export async function backUp(db: PGlite, into: string, keep: number, measure = diskOf): Promise<string> {
   await mkdir(into, { recursive: true, mode: 0o700 })
-  const { blocks, bsize } = await statfs(into)
-  const room = most ?? blocks * bsize * SHARE
   for (const name of await readdir(into)) if (name.endsWith('.part')) await rm(join(into, name)) // cut short by a crash
   const copy = await db.dumpDataDir('gzip')
   const path = join(into, `${new Date().toISOString().slice(0, 19).replaceAll(':', '-')}.tar.gz`)
@@ -48,10 +49,15 @@ export async function backUp(db: PGlite, into: string, keep: number, most?: numb
     await rm(`${path}.part`, { force: true }) // on a full disk, half a copy would only make things worse
     throw error
   }
-  let used = 0
-  for (const [n, name] of (await backups(into)).entries()) {
-    used += (await stat(join(into, name))).size
-    if (n && (n >= keep || used > room)) await rm(join(into, name))
+  const old = (await backups(into)).slice(1).reverse()
+  const sizes = await Promise.all(old.map(async name => (await stat(join(into, name))).size))
+  let { free, size } = await measure(into)
+  let used = (await stat(path)).size + sizes.reduce((a, b) => a + b, 0)
+  for (const [n, name] of old.entries()) {
+    if (old.length - n < keep && used <= size * SHARE && free >= SPARE) break
+    await rm(join(into, name))
+    used -= sizes[n]!
+    free += sizes[n]!
   }
   return path
 }
