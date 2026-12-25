@@ -1,6 +1,6 @@
 # The demo, in three minutes
 
-Start Halley a few minutes before (`pnpm start`), so that a lap or two has come home. Everything below is live, with test money, except where it says **recorded**. If a test-network server is slow, say so and open a receipt from `evidence/`: never call an old run a live one.
+Open [the public copy](https://orbitapi-production-374bf4ee.up.railway.app), where the dollar has been flying all along. Or start your own a few minutes before (`pnpm start`), so that a lap or two has come home. Everything below is live, with test money, except where it says **recorded**. If a test-network server is slow, say so and open a receipt from `evidence/`: never call an old run a live one.
 
 | Time | Do | Say |
 |---|---|---|
