@@ -1,8 +1,9 @@
 /**
  * Drill: a month of Halley in minutes. Does a small disk fill up? It copies real saved records, day after day, into a
- * database of its own, and cleans up and makes copies the way the server does. It needs no network and touches nothing of
- * yours. Run: node apps/cli/src/month-drill.ts [--days 30] [--disk 434] [--visitors 100] [--no-clean-up]
+ * database of its own, and cleans up and makes copies the way the server does. Every copied record gets hashes, keys, amounts
+ * and times of its own, because real ones have them too. It needs no network and touches nothing of yours. Run: node apps/cli/src/month-drill.ts [--days 30] [--disk 434] [--visitors 100] [--no-clean-up]
  */
+import { randomBytes, randomInt, randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { mkdtemp, readFile, readdir, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -25,19 +26,35 @@ const [laps, orbits] = [288 + visitors, 24 + Math.round(visitors / 10)]
 
 /** One real Full Orbit: twelve parts with a receipt each, and one receipt for the whole. The eighth part is an ordinary lap. */
 const ORBIT = 'evidence/orbits/42498130-6053-4070-ac0b-f1ac444034f9'
-type Saved = { kind: string; body: { step?: number; to?: string; hash?: string } }
-async function receiptIn(folder: string) {
+type Files = [name: string, text: string][]
+async function receiptIn(folder: string): Promise<Files> {
   const names = (await readdir(folder, { withFileTypes: true })).flatMap(e => (e.isFile() ? e.name : []))
-  const files = Object.fromEntries(await Promise.all(names.map(async f => [f, await readFile(join(folder, f), 'utf8')] as const)))
-  const events = files['events.ndjson']?.split('\n').map(line => JSON.parse(line) as Saved)
-  const report = ['report.json', 'journey.json', 'experiment.json', 'orbit.json'].flatMap(f => files[f] ?? [])[0]!
-  return { files: JSON.stringify(files), events, report }
+  return Promise.all(names.map(async name => [name, await readFile(join(folder, name), 'utf8')] as [string, string]))
 }
-type Receipt = Awaited<ReturnType<typeof receiptIn>>
 const lap = await receiptIn(join(ORBIT, 'lap'))
 const parts = (await readdir(ORBIT, { withFileTypes: true })).flatMap(e => (e.isDirectory() ? join(ORBIT, e.name) : []))
 const wholeOrbit = await Promise.all([ORBIT, ...parts].map(receiptIn))
 const { observation } = JSON.parse(await readFile('evidence/mainnet/2026-12-23-first-look.json', 'utf8')) as { observation: object }
+
+/** Hashes, accounts, signatures, seconds and long numbers: whatever is new in every real record. */
+const OWN = /[0-9a-f]{40,}|G[A-Z2-7]{55}|[A-Za-z0-9+/]{60,}|\d{2}\.\d{3}(?=Z)|\d{5,}/g
+function another(old: string): string {
+  if (/^[\d.]+$/.test(old)) return old.replace(/\d/g, (_digit, at) => String(at ? randomInt(10) : randomInt(1, 10)))
+  if (/^[0-9a-f]+$/.test(old)) return randomBytes(old.length).toString('hex').slice(0, old.length)
+  const text = randomBytes(old.length).toString('base64').slice(0, old.length)
+  return old.startsWith('G')
+    ? `G${text
+        .slice(1)
+        .toUpperCase()
+        .replace(/[^A-Z2-7]/g, 'A')}`
+    : text
+}
+/** The same record with values of its own. What was the same in two places still is. */
+function copyOf(files: Files): Record<string, string> {
+  const seen = new Map<string, string>()
+  const own = (old: string) => seen.get(old) ?? seen.set(old, another(old)).get(old)!
+  return Object.fromEntries(files.map(([name, text]) => [name, text.replace(OWN, own)]))
+}
 
 const home = await mkdtemp(join(tmpdir(), 'halley-month-'))
 const [folder, copies] = [join(home, 'db'), join(home, 'copies')]
@@ -51,55 +68,60 @@ async function size(path: string): Promise<number> {
   return (await Promise.all(sizes)).reduce((a, b) => a + b, 0) / MB
 }
 
-/** Copies one saved run so many times over six hours, each with every row that a real one leaves, and every change to them. */
-async function fly({ files, events, report }: Receipt, count: number, from: Date, tag: string) {
-  await db.exec(`create temp table now_flying as select n, gen_random_uuid()::text id,
-    '${from.toISOString()}'::timestamptz + make_interval(secs => n * ${21_600 / count}) as t from generate_series(1, ${count}) n`)
-  if (!events) {
-    // A trial on pools of its own. It keeps its whole story in its receipt from the start.
-    await db.query(
-      `insert into experiments (id, actor, idempotency_key, scenario, state, created_at, report, bundle)
-       select id::uuid, 'orbit', $1::text || n, 'test', 'as expected', t, $2, $3 from now_flying`,
-      [tag, report, files],
-    )
-    return void (await db.exec('drop table now_flying'))
-  }
-  await db.query(
-    `insert into runs (id, network, actor, idempotency_key, request_digest, route, state, created_at)
-     select id, 'testnet', 'public-lap', $1::text || n, repeat('0', 64), 'R01', 'COMPLETED', t from now_flying`,
-    [tag],
-  )
-  const last = Math.max(...events.map(e => e.body.step ?? 0))
-  await db.exec(
-    `insert into steps (run_id, seq, name, state) select id, s, 'step ' || s, 'RECONCILED' from now_flying, generate_series(0, ${last}) s`,
-  )
-  for (const [seq, e] of events.entries()) {
-    await db.query('insert into events (run_id, seq, kind, body, created_at) select id, $1, $2, $3, t from now_flying', [
-      seq,
-      e.kind,
-      JSON.stringify(e.body),
-    ])
-    await db.query('insert into outbox (run_id, event_seq, delivered_at) select id, $1, t from now_flying', [seq])
-    await db.exec('update runs set cancelled = cancelled where id in (select id from now_flying)')
-    if (e.body.to === 'SUBMITTED' && e.body.hash)
+/** Copies one saved run so many times over six hours, each with every row that a real one leaves. */
+async function fly(saved: Files, count: number, from: Date) {
+  for (let n = 0; n < count; n++) {
+    const [id, at] = [randomUUID(), new Date(from.getTime() + (n * DAY) / PARTS / count)]
+    const files = copyOf(saved)
+    const kind = ['report.json', 'journey.json', 'experiment.json', 'orbit.json'].find(name => files[name])!
+    const [report, bundle, events] = [files[kind]!, JSON.stringify(files), files['events.ndjson']]
+    if (!events) {
+      // A trial on pools of its own. It keeps its whole story in its receipt from the start.
       await db.query(
-        `insert into attempts (network, tx_hash, run_id, seq, source_account, generation, valid_until, outcome, ledger)
-         select 'testnet', md5(id || $1::text) || md5(id), id, $2, repeat('G', 56), 1, 1, 'success', 1 from now_flying`,
-        [seq, e.body.step],
+        `insert into experiments (id, actor, idempotency_key, scenario, state, created_at, report, bundle) values ($1::uuid, 'orbit', $1::text, 'plan', 'as expected', $2, $3, $4)`,
+        [id, at, report, bundle],
       )
+      continue
+    }
+    await db.transaction(async tx => {
+      const route: string = kind === 'orbit.json' ? 'R10' : (JSON.parse(report).route ?? 'R01')
+      await tx.query(
+        `insert into runs (id, network, actor, idempotency_key, request_digest, route, state, created_at) values ($1, 'testnet', 'public-lap', $1, repeat('0', 64), $2, 'COMPLETED', $3)`,
+        [id, route, at],
+      )
+      const told = `[${events.trim().split('\n').join()}]`
+      await tx.query(
+        `insert into events (run_id, seq, kind, body, created_at) select $1, seq, kind, body, $2 from jsonb_to_recordset($3) as e(seq int, kind text, body jsonb)`,
+        [id, at, told],
+      )
+      await tx.query('insert into outbox (run_id, event_seq, delivered_at) select $1, seq, $2 from events where run_id = $1', [id, at])
+      await tx.query(
+        `insert into steps (run_id, seq, name, state) select $1, s, 'step ' || s, 'RECONCILED'
+         from generate_series(0, (select max((body->>'step')::int) from events where run_id = $1)) s`,
+        [id],
+      )
+      await tx.query(
+        `insert into attempts (network, tx_hash, run_id, seq, source_account, generation, valid_until, outcome, ledger)
+         select 'testnet', body->>'hash', $1, (body->>'step')::int, repeat('G', 56), 1, 1, 'success', extract(epoch from $2::timestamptz)::int / 5
+         from events where run_id = $1 and body->>'to' = 'SUBMITTED' and body ? 'hash'
+         on conflict do nothing`,
+        [id, at],
+      )
+      await tx.query('update runs set report = $2, bundle = $3 where id = $1', [id, report, bundle])
+    })
   }
-  await db.query('update runs set report = $1, bundle = $2 where id in (select id from now_flying)', [report, files])
-  await db.exec('drop table now_flying')
 }
 
 /** Six hours of laps and Full Orbits, and six hours of looks at the real network. */
 async function sixHours(from: Date, tag: string) {
-  await fly(lap, Math.round(laps / PARTS), from, `lap ${tag}`)
-  for (const [n, part] of wholeOrbit.entries()) await fly(part, Math.round(orbits / PARTS), from, `orbit part ${n} ${tag}`)
+  await fly(lap, Math.round(laps / PARTS), from)
+  for (const part of wholeOrbit) await fly(part, Math.round(orbits / PARTS), from)
+  const looks = Array.from({ length: 360 }, () => copyOf([['look', JSON.stringify(observation)]]).look!)
   await db.query(
     `insert into observations (network, observed_at, digest, body)
-     select 'mainnet', $1::timestamptz + make_interval(mins => n), repeat('0', 64), $2 from generate_series(1, 360) n`,
-    [from, JSON.stringify(observation)],
+     select 'mainnet', $1::timestamptz + make_interval(mins => n::int), md5(n::text || $1) || md5($1 || n::text), look
+     from jsonb_array_elements($2::jsonb) with ordinality as l(look, n)`,
+    [from, `[${looks.join()}]`],
   )
   await db.query(
     `insert into chain_events select 'mainnet', $1::text || n, n, $2::timestamptz + make_interval(secs => n * 15), repeat('C', 56), md5($1 || n) || md5(n::text),
