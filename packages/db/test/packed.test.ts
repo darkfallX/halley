@@ -13,6 +13,12 @@ function saved(folder: string): Kept {
   return { report: JSON.parse(bundle[report]!), bundle, steps: [{ name: 'out', state: 'RECONCILED' }] }
 }
 
+it('keeps a report that is not one of the signed files, and no report at all', () => {
+  const kept = saved(join(ORBITS[0]!, 'lap'))
+  for (const report of [{ ...kept.report, state: 'something else' }, null])
+    expect(unpack(pack({ ...kept, report }, null), null)).toEqual({ ...kept, report })
+})
+
 it('gives every part of a real Full Orbit back exactly, and packs it far smaller like the one before', () => {
   let [alone, like] = [0, 0]
   for (const part of partsOf(ORBITS[0]!)) {
