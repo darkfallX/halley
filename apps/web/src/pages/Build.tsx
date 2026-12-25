@@ -15,9 +15,10 @@ if env.ledger().sequence() > lap.expires_ledger {
 if lap.health != Health::Returned {
     return Err(Reason::RouteUnhealthy); // the dollar did not come home
 }`
+const CURL = `curl ${location.origin}/v1/status`
 const CLIENT = `import { Halley } from '@orbit/sdk'
 
-const halley = new Halley(location.origin)
+const halley = new Halley('${location.origin}')
 const { dollar, lastLap } = await halley.status()
 
 if (dollar === 'stopped') {
@@ -89,7 +90,9 @@ export default function Build() {
         </section>
         <section className="sheet" id="app">
           <h2>From an app</h2>
-          <p>No key and no account. Reading is free.</p>
+          <p>No key and no account. Reading is free, also for a page on another website.</p>
+          <Code text={CURL} name="Terminal" />
+          <p>In TypeScript, our library does it for you. It is one file that needs nothing else: packages/sdk in our repository.</p>
           <Code text={CLIENT} name="TypeScript" />
           <h3>Hear about it</h3>
           <p>Give us an address, and we send it a word to repeat. After that it hears when something stops, and when it is over.</p>
