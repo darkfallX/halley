@@ -226,18 +226,9 @@ export class Chain {
    */
   sign(draft: Transaction, ...signers: Keypair[]): Signed {
     // Its minute starts here. A network that was slow to answer while we prepared it must not have used that up.
-    const envelope = draft.toEnvelope()
-    if (envelope.type !== 'envelopeTypeTx') throw new Error('only a plain transaction can be signed here')
-    const maxTime = BigInt(Math.floor(Date.now() / 1_000) + GOOD_FOR_SECONDS)
-    const cond = xdr.Preconditions.precondTime(new xdr.TimeBounds({ minTime: 0n, maxTime }))
-    const { sourceAccount, fee, seqNum, memo, operations, ext } = envelope.v1.tx
-    const now = new xdr.Transaction({ sourceAccount, fee, seqNum, cond, memo, operations, ext })
-    const tx = new Transaction(
-      xdr.TransactionEnvelope.envelopeTypeTx(new xdr.TransactionV1Envelope({ tx: now, signatures: [] })),
-      TESTNET.passphrase,
-    )
+    const tx = restamp(draft, { until: Math.floor(Date.now() / 1_000) + GOOD_FOR_SECONDS })
     tx.sign(...signers)
-    return { hash: Buffer.from(tx.hash()).toString('hex'), validUntil: Number(tx.timeBounds!.maxTime), bytes: tx.toXDR() }
+    return signedAs(tx)
   }
 
   /** Sends the exact signed bytes. Safe to repeat: the network runs a transaction once. */
@@ -435,6 +426,47 @@ export async function answerOf(hash: string, words?: string): Promise<{ answer: 
   const said = words ?? (await (await connect()).words(hash))
   return said === undefined ? 'forgotten' : (answerIn(said, record.result_xdr) ?? 'mismatch')
 }
+
+/**
+ * The same transaction with another deadline, and with another number or a higher bid if asked. It has no signature, because none
+ * would fit any more. With `from`, it also counts when the account has skipped some numbers since then.
+ */
+export function restamp(draft: Transaction, to: { until: number; number?: bigint; from?: bigint; extraBid?: number }): Transaction {
+  const envelope = draft.toEnvelope()
+  if (envelope.type !== 'envelopeTypeTx') throw new Error('only a plain transaction can be signed here')
+  const { sourceAccount, fee, seqNum, memo, operations, ext } = envelope.v1.tx
+  const timeBounds = new xdr.TimeBounds({ minTime: 0n, maxTime: BigInt(to.until) })
+  const cond =
+    to.from === undefined
+      ? xdr.Preconditions.precondTime(timeBounds)
+      : xdr.Preconditions.precondV2(
+          new xdr.PreconditionsV2({
+            timeBounds,
+            ledgerBounds: null,
+            minSeqNum: to.from,
+            minSeqAge: 0n,
+            minSeqLedgerGap: 0,
+            extraSigners: [],
+          }),
+        )
+  const tx = new xdr.Transaction({
+    sourceAccount,
+    fee: fee + (to.extraBid ?? 0),
+    seqNum: to.number ?? seqNum,
+    cond,
+    memo,
+    operations,
+    ext,
+  })
+  return new Transaction(xdr.TransactionEnvelope.envelopeTypeTx(new xdr.TransactionV1Envelope({ tx, signatures: [] })), TESTNET.passphrase)
+}
+
+export const hashOf = (tx: Transaction) => Buffer.from(tx.hash()).toString('hex')
+export const signedAs = (tx: Transaction): Signed => ({
+  hash: hashOf(tx),
+  validUntil: Number(tx.timeBounds!.maxTime),
+  bytes: tx.toXDR(),
+})
 
 export const call = (contract: string, method: string, ...args: xdr.ScVal[]) => new Contract(contract).call(method, ...args)
 export const address = (a: string) => new Address(a).toScVal()
