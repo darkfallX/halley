@@ -267,12 +267,14 @@ export class Store {
     ).rows
   }
 
-  /** The parts of a larger run, by the name each was given when it was started. */
+  /** The parts of a larger run, by the name each was given when it was started. The first to start comes first. */
   async partsOf(id: string) {
     return (
       await this.db.query<Packed<Part>>(
-        `select id, idempotency_key as name, 'run' as kind, state, report, bundle, packed from runs where parent_id = $1
-       union all select id::text, idempotency_key, 'plan', state, report, bundle, null from experiments where parent_id = $1`,
+        `select id, name, kind, state, report, bundle, packed from (
+           select id, idempotency_key as name, 'run' as kind, state, report, bundle, packed, created_at from runs where parent_id = $1
+           union all select id::text, idempotency_key, 'plan', state, report, bundle, null, created_at from experiments where parent_id = $1
+         ) parts order by created_at, name`,
         [id],
       )
     ).rows.map(opened<Part>)
