@@ -435,6 +435,7 @@ It showed us what a small server that never stops needs. We fixed all of this on
 | A month on its small disk | With 388 laps and 34 Full Orbits a day, it never held more than 277 of 434 MB, and 157 MB were free on day 30. Without the clean-up, the same test is full on day 2 | `node apps/cli/src/month-drill.ts`, and once more with `--no-clean-up` |
 | Old receipts are packed, and must come back exactly | 691 real runs and 68 trials gave the same answers before and after, byte for byte. What those runs left behind shrank from 17 MB to 2 | A real database, asked everything, packed, and asked again |
 | A Full Orbit by itself | One every ten minutes for two hours: 12 of 12 came home, in 4 to 7 minutes. 142 of their 144 parts finished. The other two were our fault, the last bug below | A copy of the server, `ORBIT_EVERY_MINUTES=10` |
+| The internet goes away | The power failed where our own computer is, and it had no internet for 29 minutes, from 06:08 to 06:37 UTC. The five laps that left there meanwhile failed, and each said that Stellar gave no answer for 180 seconds. Two Full Orbits already on their way waited, and came home with 12 of 12 parts after 29 and 35 minutes. The public copy is somewhere else: 24 of its 24 laps in those two hours came home | Not planned. `pnpm orbit operations` on each copy, and Windows' own log of the Wi-Fi |
 | Is anyone kept waiting while the first Full Orbit loads? | 833 questions were asked meanwhile. Half were answered within 7 ms, 95 in 100 within 31 ms, and the slowest took 0.4 s | One question after another, on that copy |
 | Would our tests notice a mistake? | 38 faults planted one at a time in the clean-up, the statistics and the signing. Six got through at first. After new tests, none did | Each rule taken out or changed, in a clone |
 
@@ -444,6 +445,8 @@ It showed us what a small server that never stops needs. We fixed all of this on
 - Copying the database held everyone up for five seconds and took 300 MB of memory, once the database was 170 MB large. The server has 1 GB. It is now 1.3 seconds and 120 MB.
 - Payments that a trip sends to be turned down were counted as failures. They now have a count of their own.
 - A receipt from the public link was a stranger's to every other copy. Its addresses are now in the repository.
+- That half hour ended one Full Orbit, and another had ended in the same way shortly before. Both asked the real network for prices or coins only once, and one of them blamed the coin. They now ask for up to three minutes, and call it our fault if that is not enough.
+- When a page's answer arrived, its title was replaced, and someone using only a keyboard lost their place. The keyboard now follows the title.
 - Twice, Stellar's test server took 38 and 73 seconds to answer while a payment was being prepared. Its 60 seconds were already running, so it was sent too late and that trip was dropped. The minute now starts at the signing.
 
 **Limits**
