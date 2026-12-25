@@ -119,6 +119,10 @@ const backUp = () =>
     (error: Error) => console.error('backup:', error.message),
   )
 if (backUpHours) setInterval(backUp, backUpHours * 3_600_000).unref()
+// It never stops, so it has to clean up after itself. Otherwise a small disk is full within days.
+const tidy = () => store.tidy().catch((error: Error) => console.error('tidying up:', error.message))
+void tidy()
+setInterval(tidy, 3_600_000).unref()
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, async () => {
