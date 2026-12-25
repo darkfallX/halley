@@ -1,8 +1,8 @@
 import { Asset, AuthClawbackEnabledFlag, AuthRequiredFlag, AuthRevocableFlag, type Keypair, Operation } from '@stellar/stellar-sdk'
-import { lookAtCoins } from '@orbit/mirror'
 import { TESTNET } from '@orbit/stellar'
 import type { Journey } from './journey.ts'
 import { type Coin, ONE, amount, newAccount, units } from './money.ts'
+import { realCoins } from './real.ts'
 
 /** R09. A coin only approved people may hold. The real ones are only looked at. */
 export const restricted: Journey = {
@@ -26,14 +26,10 @@ export const restricted: Journey = {
     { name: 'frozen', app: "Stellar's asset controls", what: 'The frozen holder tries to send, and is turned down' },
     { name: 'exit', app: "Stellar's asset controls", what: 'The approved holder hands everything back to the issuer' },
   ],
-  async run(trip, { real, coins }) {
+  async run(trip, kit) {
     const { chain } = trip
     await trip.step('real', async step => {
-      const { provider } = await real.provider()
-      const seen = await lookAtCoins(
-        real.look(provider),
-        coins.filter(c => c.kind === 'treasury'),
-      )
+      const seen = await realCoins(kit, 'treasury')
       await step.see(Object.fromEntries(seen.map(c => [c.code, c])))
       step.check('funds we could look up', seen.length, seen.filter(c => c.holders !== null).length, 'read')
     })

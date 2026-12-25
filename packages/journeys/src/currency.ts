@@ -1,7 +1,7 @@
-import { lookAtCoins } from '@orbit/mirror'
 import type { Journey } from './journey.ts'
 import { EURC, ONE, USDC, XLM, bestWay, readiness, sellExactly, strictSend, takeDollar, units } from './money.ts'
 import { AppFault } from './fault.ts'
+import { realCoins } from './real.ts'
 
 /** R02. One dollar through Stellar's own exchange, and home again. */
 export const currency: Journey = {
@@ -22,7 +22,7 @@ export const currency: Journey = {
       what: 'Check which real dollar coins are what they say, and whether you could get out of them',
     },
   ],
-  async run(trip, { real, coins }) {
+  async run(trip, kit) {
     const { who, atoms } = await takeDollar(trip, EURC)
     const me = who.publicKey()
 
@@ -77,11 +77,7 @@ export const currency: Journey = {
     })
 
     await trip.step('coins', async step => {
-      const { provider } = await real.provider()
-      const seen = await lookAtCoins(
-        real.look(provider),
-        coins.filter(c => c.kind === 'stablecoin'),
-      )
+      const seen = await realCoins(kit, 'stablecoin')
       await step.see(Object.fromEntries(seen.map(c => [c.code, c])))
       step.check('real coins we could look up', seen.length, seen.filter(c => c.holders !== null).length, 'read')
     })
