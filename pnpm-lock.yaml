@@ -201,6 +201,24 @@ importers:
         specifier: workspace:*
         version: link:../sdk
 
+  packages/blind:
+    dependencies:
+      '@orbit/domain':
+        specifier: workspace:*
+        version: link:../domain
+      '@orbit/routes':
+        specifier: workspace:*
+        version: link:../routes
+      '@orbit/sdk':
+        specifier: workspace:*
+        version: link:../sdk
+      '@orbit/stellar':
+        specifier: workspace:*
+        version: link:../stellar
+      '@stellar/stellar-sdk':
+        specifier: 17.4.0
+        version: 17.4.0
+
   packages/canary:
     dependencies:
       '@orbit/domain':
