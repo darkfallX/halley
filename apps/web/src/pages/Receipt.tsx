@@ -170,6 +170,7 @@ export default function Receipt() {
                       <span>
                         {c.network === 'testnet' ? 'Stellar' : 'Arc'}
                         {c.ok === false ? ', undone' : ''}
+                        {c.refused ? `, refused with code ${c.refused.code}` : ''}
                       </span>
                       <b>{r ?? 'looking'}</b>
                     </li>

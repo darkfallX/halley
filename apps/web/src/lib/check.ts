@@ -19,6 +19,8 @@ export type Claim = {
   ledger: number | null /** Null: the file does not say. */
   ok: boolean | null
   from: string
+  /** A contract's no: its code, and its answer word for word. Null if the file holds no words, because then we cannot check the code. */
+  refused: { code: number; words: string } | null
 }
 export type Looked = 'agrees' | 'differs' | 'not found' | 'no answer'
 
@@ -31,8 +33,9 @@ export function canonical(value: unknown): string {
 }
 const text = new TextEncoder()
 const bytes = (base64: string) => Uint8Array.from(atob(base64), c => c.charCodeAt(0))
-export const sha256 = async (data: string) =>
-  [...new Uint8Array(await crypto.subtle.digest('SHA-256', text.encode(data)))].map(b => b.toString(16).padStart(2, '0')).join('')
+const hex = (data: Uint8Array) => [...data].map(b => b.toString(16).padStart(2, '0')).join('')
+const print = async (data: Uint8Array<ArrayBuffer>) => hex(new Uint8Array(await crypto.subtle.digest('SHA-256', data)))
+export const sha256 = (data: string) => print(text.encode(data))
 
 /** Checks every signature and every file against the keys that are built into this page, never the one in the files. */
 export async function checkFiles(files: Files, signers: Signer[] = HALLEY): Promise<Signed[]> {
@@ -93,6 +96,7 @@ export function claims(files: Files): Claim[] {
         ledger: typeof v.ledger === 'number' ? v.ledger : (old?.ledger ?? null),
         ok: ok ?? old?.ok ?? null,
         from: old?.from ?? from,
+        refused: typeof v.words === 'string' ? { code: Number(v.code ?? v.found), words: v.words } : (old?.refused ?? null),
       })
     }
     for (const inner of Object.values(v)) walk(inner, from)
@@ -103,8 +107,10 @@ export function claims(files: Files): Claim[] {
 }
 
 const pause = (ms: number) => new Promise(done => setTimeout(done, ms))
+/** `result`: what Stellar's ledger keeps of how it went. */
+type Real = { ok: boolean; ledger: number; result?: string }
 /** What the public record already told us. A settled transaction never changes. */
-const known = new Map<string, { ok: boolean; ledger: number }>()
+const known = new Map<string, Real>()
 /** Asks the public record, straight from this browser. Halley is not asked. */
 export async function lookUp(c: Claim, tries = 3): Promise<Looked> {
   for (let n = 1; n <= tries; n++) {
@@ -113,21 +119,31 @@ export async function lookUp(c: Claim, tries = 3): Promise<Looked> {
       if (real === 'busy') throw new Error('busy')
       if (real) known.set(c.hash, real)
       if (!real) return 'not found'
-      return (c.ok === null || c.ok === real.ok) && (c.ledger === null || c.ledger === real.ledger) ? 'agrees' : 'differs'
+      if ((c.ok !== null && c.ok !== real.ok) || (c.ledger !== null && c.ledger !== real.ledger)) return 'differs'
+      return !c.refused || (await saidNo(c.refused, real.result ?? '').catch(() => false)) ? 'agrees' : 'differs'
     } catch {
       if (n < tries) await pause(700 * n)
     }
   }
   return 'no answer'
 }
-async function onStellar(hash: string) {
+/** How Stellar writes down ["Refused", code], up to the code. */
+const REFUSED = '0000001000000001000000020000000f00000007526566757365640000000003'
+/**
+ * Stellar's servers forget what a contract answered after about a week. Its ledger keeps only a fingerprint of the answer, but for
+ * good. So the words in the file must match that fingerprint, and must say no with this code.
+ */
+const saidNo = async ({ code, words }: { code: number; words: string }, result: string) =>
+  hex(bytes(result)).includes(await print(bytes(words))) && hex(bytes(words)).startsWith(REFUSED + code.toString(16).padStart(8, '0'))
+
+async function onStellar(hash: string): Promise<Real | null | 'busy'> {
   const answer = await fetch(`https://horizon-testnet.stellar.org/transactions/${hash}`, { signal: AbortSignal.timeout(20_000) })
   if (answer.status === 404) return null
   if (!answer.ok) return 'busy' as const
-  const { successful, ledger } = (await answer.json()) as { successful: boolean; ledger: number }
-  return { ok: successful, ledger }
+  const { successful, ledger, result_xdr } = (await answer.json()) as { successful: boolean; ledger: number; result_xdr: string }
+  return { ok: successful, ledger, result: result_xdr }
 }
-async function onArc(hash: string) {
+async function onArc(hash: string): Promise<Real | null | 'busy'> {
   const answer = await fetch('https://rpc.testnet.arc.io', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },

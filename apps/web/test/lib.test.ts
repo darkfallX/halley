@@ -165,6 +165,29 @@ it('a transaction that says something else is not called good, and silence is no
   vi.unstubAllGlobals()
 })
 
+it("holds a contract's no against the fingerprint in Stellar's ledger", async () => {
+  // Our guard refused both for real, on 23 December 2026: the first with code 14, the second with code 12.
+  const [large, late] = [
+    'e1e49f012b2e362a4999aa82e60b6b12f87359e1460976f801214d579a0092b5',
+    '212c3cf65f11d71ae158dda6b7c03bcdfd97c5da32c9536e6656308d466bfaa3',
+  ]
+  const words = JSON.parse(readFileSync('evidence/words.json', 'utf8')) as Record<string, string>
+  const result = 'AAAAAAAAHGEAAAAAAAAAAQAAAAAAAAAYAAAAAAdCmFwJCaxGSs8WQMaEMusXqMHwuut20HbptuUNYo6+AAAAAA=='
+  vi.stubGlobal('fetch', async () => Response.json({ successful: true, ledger: 6399937, result_xdr: result }))
+  const look = (report: object, name = 'report.json') => lookUp(claims({ [name]: JSON.stringify(report) })[0]!, 1)
+  const lap = (code: number, said: string | undefined) => look({ refusal: { hash: large, ledger: 6399937, code, words: said } })
+  expect(await lap(14, words[large!])).toBe('agrees')
+  expect(await lap(12, words[large!])).toBe('differs')
+  expect(await lap(12, words[late!])).toBe('differs')
+  expect(await lap(14, 'not words at all')).toBe('differs')
+  expect(await lap(12, undefined)).toBe('agrees') // Nothing to hold it against, so the page does not show the code either.
+  expect(claims({ 'report.json': JSON.stringify({ refusal: { hash: large, code: 12 } }) })[0]!.refused).toBeNull()
+  const trial = (found: string) => ({ checks: [{ hash: large, proof: 'recorded refusal', found, words: words[large!] }] })
+  expect(await look(trial('14'), 'experiment.json')).toBe('agrees')
+  expect(await look(trial('16'), 'experiment.json')).toBe('differs')
+  vi.unstubAllGlobals()
+})
+
 it('packs files into a zip that can be read back', async () => {
   expect(crc32(new TextEncoder().encode('123456789'))).toBe(0xcbf43926)
   const packed = new Uint8Array(await zip({ 'a.txt': 'one', 'b/é.txt': 'two' }).arrayBuffer())
