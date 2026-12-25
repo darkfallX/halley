@@ -1,6 +1,6 @@
 import { fairPrice } from '@orbit/mirror'
-import { REASONS_GUARD, type Manifest } from '@orbit/routes'
-import { type Chain, address, call, i128, intent, list, symbol, u64 } from '@orbit/stellar'
+import { type Manifest, REASONS_GUARD, guardSaid, tooLate } from '@orbit/routes'
+import { type Chain, Refused, address, call, i128, intent, list, symbol, u64 } from '@orbit/stellar'
 import type { Keypair } from '@stellar/stellar-sdk'
 import { AppFault } from './fault.ts'
 import type { Journey, Kit } from './journey.ts'
@@ -101,12 +101,12 @@ export const liquidity: Journey = {
     let atoms = start
     for (const way of ['out', 'home'] as const) {
       const [from, to] = way === 'out' ? [USDC, XLM] : [XLM, USDC]
-      const allowed = await trip.step(`ask-${way}`, step => ask(step, trip.chain, m, kit, who, way, atoms))
+      const no = await trip.step(`ask-${way}`, step => ask(step, trip.chain, m, kit, who, way, atoms))
       atoms = await trip.step(way, async step => {
-        if (allowed) return throughGuard(step, chain, m, kit, who, way, atoms)
+        if (!no) return throughGuard(step, chain, m, kit, who, way, atoms)
         const { way: classic, raw } = await bestWay(from, to, { send: atoms })
-        if (!classic) throw new AppFault(`our guard refused Soroswap, and nobody else changes ${from.code} into ${to.code}`)
-        await step.see({ chosen: "Stellar's own exchange, because our guard refused Soroswap", offered: raw })
+        if (!classic) throw new AppFault(`${no}, and nobody else changes ${from.code} into ${to.code}`)
+        await step.see({ chosen: `Stellar's own exchange, because ${no}`, offered: raw })
         return sellExactly(step, who, from, to, atoms, classic)
       })
     }
@@ -156,6 +156,7 @@ async function setPrices(chain: Chain, m: Manifest, kit: Kit, way: 'out' | 'home
   )
 }
 
+/** Null when our guard allows it. Otherwise why not, in words. */
 async function ask(step: Step, chain: Chain, m: Manifest, kit: Kit, who: Keypair, way: 'out' | 'home', atoms: bigint) {
   const [from, to] = way === 'out' ? [USDC, XLM] : [XLM, USDC]
   const offer = await quote(chain, m.connected!.venue, from, atoms)
@@ -173,10 +174,21 @@ async function ask(step: Step, chain: Chain, m: Manifest, kit: Kit, who: Keypair
     ],
     protectedBy: 'Our guard. Its answer is written on Stellar',
   })
-  const [answer, code] = value as [string, number?]
-  step.note({ guardSays: answer === 'Accepted' ? 'yes' : `no, code ${code}: ${REASONS_GUARD[code!] ?? 'unknown'}` })
+  const [answer, code = 0] = value as [string, number?]
+  const late = tooLate(code)
+  const why = late ?? REASONS_GUARD[code] ?? 'unknown'
+  step.note({ guardSays: answer === 'Accepted' ? 'yes' : `no, code ${code}: ${why}` })
   step.check('only asking moved no coins', '0,0', changed.join(), 'settled')
-  return answer === 'Accepted'
+  return answer === 'Accepted' ? null : `our guard ${late ? 'could not judge' : 'refused'} Soroswap: ${why}`
+}
+
+/** Our guard's "no", in words. When it came too late it is about us, so it is no longer a refusal. */
+export async function guarded<T>(guard: string, work: Promise<T>): Promise<T> {
+  return work.catch((error: unknown) => {
+    const said = guardSaid(error, guard)
+    if (!said) throw error
+    throw said.tooLate ? new Error(said.why) : new Refused(`our guard stopped the trade: ${said.why}`, (error as Refused).code, guard)
+  })
 }
 
 async function throughGuard(
@@ -192,9 +204,12 @@ async function throughGuard(
   const me = who.publicKey()
   await step.see({ chosen: 'Soroswap, because our guard allowed it', ...(await setPrices(chain, m, kit, way)) })
   const order = await orderFor(chain, m, me, way, atoms)
-  const { floor_out, reference_out } = (await chain.read(m.guard, 'preview', order)) as { floor_out: bigint; reference_out: bigint }
+  const { floor_out, reference_out } = (await guarded(m.guard, chain.read(m.guard, 'preview', order))) as {
+    floor_out: bigint
+    reference_out: bigint
+  }
   step.note({ fair: `${units(reference_out)} ${to.code}`, atLeast: `${units(floor_out)} ${to.code}` })
-  const { value, changed } = await step.send({
+  const trade = step.send({
     from: who,
     call: call(m.guard, 'execute_exact_in', order),
     watch: [
@@ -203,6 +218,7 @@ async function throughGuard(
     ],
     protectedBy: 'Our guard. It measures what arrives, and undoes everything if that is too little',
   })
+  const { value, changed } = await guarded(m.guard, trade)
   const receipt = value as { debit: bigint; credit: bigint }
   step.check(`${from.code} sent`, units(atoms), units(-changed[0]!), 'settled')
   step.check(`${to.code} received is what the guard's receipt says`, units(receipt.credit), units(changed[1]!), 'settled')
