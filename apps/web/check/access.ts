@@ -92,6 +92,9 @@ async function overTheSky(browser: Browser, targets: string[], where: string) {
       e.dataset.was = e.style.cssText
       e.style.setProperty('color', 'transparent', 'important')
       e.style.setProperty('text-shadow', 'none', 'important')
+      e.style.setProperty('transition', 'none', 'important')
+      // On a busy computer the letters are still in the picture until the page has drawn itself again.
+      for (let frames = 0; frames < 3; frames++) await new Promise(requestAnimationFrame)
       await new Promise(done => setTimeout(done, 120))
       return { x: r.x, y: r.y, width: r.width, height: r.height, color: color.match(/[\\d.]+/g).slice(0, 3).map(Number), large: size >= 24 || (size >= 18.66 && Number(s.fontWeight) >= 700), text: e.innerText.trim().slice(0, 40) }
     })()`)
