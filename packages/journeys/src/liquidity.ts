@@ -1,5 +1,5 @@
 import { fairPrice } from '@orbit/mirror'
-import { type Manifest, REASONS_GUARD, guardSaid, tooLate } from '@orbit/routes'
+import { type Manifest, REASONS_GUARD, guardSaid, tooLate, unlessTooLate, untilInTime } from '@orbit/routes'
 import { type Chain, Refused, address, call, i128, intent, list, symbol, u64 } from '@orbit/stellar'
 import type { Keypair } from '@stellar/stellar-sdk'
 import { AppFault } from './fault.ts'
@@ -159,15 +159,20 @@ async function setPrices(chain: Chain, m: Manifest, kit: Kit, way: 'out' | 'home
 /** Null when our guard allows it. Otherwise why not, in words. */
 async function ask(step: Step, chain: Chain, m: Manifest, kit: Kit, who: Keypair, way: 'out' | 'home', atoms: bigint) {
   const [from, to] = way === 'out' ? [USDC, XLM] : [XLM, USDC]
-  const offer = await quote(chain, m.connected!.venue, from, atoms)
-  await step.see({
-    ...(await setPrices(chain, m, kit, way)),
-    soroswapOffers: `${units(offer)} ${to.code} for ${units(atoms)} ${from.code}`,
-  })
   const me = who.publicKey()
+  const offer = await quote(chain, m.connected!.venue, from, atoms)
+  const order = await untilInTime(m.guard, async () => {
+    await step.see({
+      ...(await setPrices(chain, m, kit, way)),
+      soroswapOffers: `${units(offer)} ${to.code} for ${units(atoms)} ${from.code}`,
+    })
+    const order = await orderFor(chain, m, me, way, atoms)
+    await unlessTooLate(m.guard, chain.read(m.guard, 'preview', order))
+    return order
+  })
   const { value, changed } = await step.send({
     from: who,
-    call: call(m.guard, 'check_and_record', await orderFor(chain, m, me, way, atoms)),
+    call: call(m.guard, 'check_and_record', order),
     watch: [
       [me, USDC],
       [me, XLM],
@@ -202,12 +207,13 @@ async function throughGuard(
 ): Promise<bigint> {
   const [from, to] = way === 'out' ? [USDC, XLM] : [XLM, USDC]
   const me = who.publicKey()
-  await step.see({ chosen: 'Soroswap, because our guard allowed it', ...(await setPrices(chain, m, kit, way)) })
-  const order = await orderFor(chain, m, me, way, atoms)
-  const { floor_out, reference_out } = (await guarded(m.guard, chain.read(m.guard, 'preview', order))) as {
-    floor_out: bigint
-    reference_out: bigint
-  }
+  const allowed = untilInTime(m.guard, async () => {
+    await step.see({ chosen: 'Soroswap, because our guard allowed it', ...(await setPrices(chain, m, kit, way)) })
+    const order = await orderFor(chain, m, me, way, atoms)
+    const checks = (await chain.read(m.guard, 'preview', order)) as { floor_out: bigint; reference_out: bigint }
+    return { order, ...checks }
+  })
+  const { order, floor_out, reference_out } = await guarded(m.guard, allowed)
   step.note({ fair: `${units(reference_out)} ${to.code}`, atLeast: `${units(floor_out)} ${to.code}` })
   const trade = step.send({
     from: who,
