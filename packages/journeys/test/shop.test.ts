@@ -22,6 +22,7 @@ beforeEach(async () => {
   ledger = 100
   settled = []
   landed = new Map()
+  eachPass = 0
 })
 
 let nonce = 1n
@@ -54,9 +55,14 @@ function pay(o: { atoms?: bigint; to?: string; coin?: string; method?: string; c
 
 let ledger: number
 let settled: string[]
+/** How many ledgers go by while the payment service has a payment. */
+let eachPass: number
 /** What really happened on the network, by payment mark. */
 let landed: Map<string, string>
-type Mode = 'works' | 'lands, but the answer is lost' | 'never lands'
+type Mode = 'works' | 'lands, but the answer is lost' | 'never lands' | 'sends it when asked again'
+const NOT_SENT = 'settle_exact_stellar_transaction_submission_failed'
+/** The same payment may be passed on more than once. This is how many different ones were. */
+const different = () => new Set(settled).size
 const shop = (mode: Mode = 'works', valid = true) =>
   new PaidReports({
     store,
@@ -69,8 +75,11 @@ const shop = (mode: Mode = 'works', valid = true) =>
       settle: async offered => {
         const p = paymentIn(String(offered.payload.transaction))!
         const hash = `hash${settled.push(String(p.nonce))}`
+        ledger += eachPass
+        if (mode === 'sends it when asked again' && settled.length === 1)
+          return { success: false, transaction: '', network: 'stellar:testnet', errorReason: NOT_SENT }
         if (mode !== 'never lands') landed.set(`${p.from}:${p.nonce}`, hash)
-        if (mode !== 'works') throw new Error('connection lost')
+        if (mode === 'never lands' || mode === 'lands, but the answer is lost') throw new Error('connection lost')
         return { success: true, transaction: hash, network: 'stellar:testnet', payer: buyer }
       },
     },
@@ -96,7 +105,7 @@ it('finds a payment whose answer was lost, instead of charging again', async () 
   expect((await ask(shop('never lands'), other, pay())).body.code).toBe('STILL_SETTLING')
   landed.set((await store.order(other))!.payment_digest!, 'late')
   expect((await ask(shop(), other)).body.transaction).toBe('late')
-  expect(settled).toHaveLength(2)
+  expect(different()).toBe(2)
 })
 
 it('lets the buyer pay again only once the first payment can no longer happen', async () => {
@@ -104,11 +113,28 @@ it('lets the buyer pay again only once the first payment can no longer happen', 
   expect((await ask(shop('never lands'), order, pay())).status).toBe(409)
   ledger = 114
   expect((await ask(shop(), order, pay())).body.code).toBe('STILL_SETTLING')
-  expect(settled).toHaveLength(1)
+  expect(different()).toBe(1)
   ledger = 116
   expect((await ask(shop(), order)).body.code).toBe('PAYMENT_REQUIRED')
   expect((await ask(shop(), order, pay())).body.code).toBe('EXPIRED')
   expect((await ask(shop(), order, pay({ until: 126 }))).status).toBe(200)
+})
+
+it('passes the same payment on again when the service did not send it, and says why it had not', async () => {
+  const reply = await ask(shop('sends it when asked again'), randomUUID(), pay())
+  expect([reply.status, reply.body.service]).toEqual([200, NOT_SENT])
+  expect([settled.length, different(), landed.size]).toEqual([2, 1, 1])
+})
+
+it('stops passing a payment on after five times, and as soon as its approval has run out', async () => {
+  const reply = await ask(shop('never lands'), randomUUID(), pay())
+  expect(reply).toMatchObject({ status: 409, body: { code: 'STILL_SETTLING', service: 'connection lost' } })
+  expect(settled).toHaveLength(5)
+  // Now six ledgers go by each time. The approval is good for ten.
+  settled = []
+  eachPass = 6
+  await ask(shop('never lands'), randomUUID(), pay({ until: ledger + 10 }))
+  expect(settled).toHaveLength(2)
 })
 
 it('settles what a crash left open, without the buyer', async () => {
@@ -118,7 +144,7 @@ it('settles what a crash left open, without the buyer', async () => {
   expect(await shop().catchUp()).toEqual([{ order: lost, state: 'paid' }])
   ledger = 116
   expect(await shop().catchUp()).toEqual([{ order: never, state: 'open' }])
-  expect(settled).toHaveLength(2)
+  expect(different()).toBe(2)
 })
 
 it('reads the payment itself, and never passes a bad one on', async () => {
@@ -170,9 +196,9 @@ async function buy(modes: Mode[], payment: Parameters<typeof pay>[0] = {}) {
 it('signs another approval only once the last one can never be used, and pays once', async () => {
   // Accepted and never sent, as x402's service did on 25 December 2026. The second one goes through.
   const { bought, signedAt } = await buy(['never lands', 'works'])
-  expect(bought).toMatchObject({ approvals: 2, body: { transaction: 'hash2' } })
+  expect(bought).toMatchObject({ approvals: 2, body: { transaction: `hash${settled.length}` } })
   expect(signedAt[1]! - signedAt[0]!).toBeGreaterThan(12)
-  expect([settled.length, landed.size]).toEqual([2, 1])
+  expect([different(), landed.size]).toEqual([2, 1])
 })
 
 it("says that x402's service did not send it only after it accepted three and sent none", async () => {

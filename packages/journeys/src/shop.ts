@@ -2,7 +2,7 @@ import type { KeyObject } from 'node:crypto'
 import { Address, TransactionBuilder, scValToNative } from '@stellar/stellar-sdk'
 import { HTTPFacilitatorClient } from '@x402/core/server'
 import { decodePaymentSignatureHeader, encodePaymentRequiredHeader, encodePaymentResponseHeader } from '@x402/core/http'
-import type { PaymentPayload, PaymentRequirements } from '@x402/core/types'
+import type { PaymentPayload, PaymentRequirements, SettleResponse } from '@x402/core/types'
 import type { OrderRow, Store } from '@orbit/db'
 import { canonical } from '@orbit/domain'
 import { sealBundle } from '@orbit/evidence'
@@ -13,6 +13,8 @@ import { ONE, USDC, horizon } from './money.ts'
 export const FACILITATOR = 'https://x402.org/facilitator'
 export const REPORT_PRICE = ONE / 20n
 const SECONDS = 60
+/** How often we ask the payment service to send one and the same payment. */
+const PASSES = 5
 
 export type Payment = {
   coin: string
@@ -114,9 +116,9 @@ export class PaidReports {
       },
       body: { code, message },
     })
-    let order = await this.#settled(await store.openOrder(o.order, `capacity/${o.report}`, REPORT_PRICE.toString()))
+    const order = await this.#settled(await store.openOrder(o.order, `capacity/${o.report}`, REPORT_PRICE.toString()))
     if (order.state === 'paid') return paid(order)
-    if (order.state === 'paying') return waiting
+    if (order.state === 'paying') return waiting()
     if (!o.payment) return ask('PAYMENT_REQUIRED', `this costs ${Number(REPORT_PRICE) / 1e7} test USDC`)
 
     let offered: PaymentPayload
@@ -138,10 +140,26 @@ export class PaidReports {
         : { status: 503, headers: {}, body: { code: 'NO_ANSWER', message: 'the payment service did not answer, and nothing was charged' } }
 
     // From here on it may be charged, so it is written down first.
-    if (!(await store.startPaying(o.order, markOf(wrong), wrong.until))) return waiting
-    const answer = await this.#facilitator.settle(offered, this.terms).catch(() => null)
-    order = await this.#settled((await store.order(o.order))!, answer?.transaction || undefined)
-    return order.state === 'paid' ? paid(order) : waiting
+    if (!(await store.startPaying(o.order, markOf(wrong), wrong.until))) return waiting()
+    return this.#passOn(offered, wrong.until, o.order)
+  }
+
+  /**
+   * Has it sent. The service can accept a payment and still not send it, so then it is asked again while the approval lasts.
+   * Stellar takes the same approval only once, so nothing can be paid twice.
+   */
+  async #passOn(offered: PaymentPayload, until: number, id: string): Promise<Reply> {
+    const { store, chain } = this.#o
+    let said = ''
+    for (let pass = 1; ; pass++) {
+      const answer = await this.#facilitator
+        .settle(offered, this.terms)
+        .catch((error: Partial<SettleResponse> & Error) => ({ ...error, errorReason: error.errorReason ?? error.message, success: false }))
+      said = answer.errorReason?.slice(0, 200) || said
+      const order = await this.#settled((await store.order(id))!, answer.transaction || undefined)
+      if (order.state === 'paid') return paid(order, said)
+      if (order.state !== 'paying' || answer.success || pass === PASSES || (await chain.ledger()) > until) return waiting(said)
+    }
   }
 
   /** Settles what a crash left open, even if the buyer never comes back. Says how each one ended. */
@@ -188,12 +206,17 @@ const WRONG = {
   WRONG_PAYMENT: 'that pays someone else, or in another coin',
   UNDERPAID: 'the transaction does not pay the price',
 }
-const waiting: Reply = {
+/** `said` is why the payment service did not send it at first, in its own words. */
+const waiting = (said = ''): Reply => ({
   status: 409,
   headers: { 'retry-after': '3' },
-  body: { code: 'STILL_SETTLING', message: 'your payment is on its way. Ask again with the same order number, and do not pay again' },
-}
-const paid = (order: OrderRow): Reply => ({
+  body: {
+    code: 'STILL_SETTLING',
+    message: 'your payment is on its way. Ask again with the same order number, and do not pay again',
+    ...(said && { service: said }),
+  },
+})
+const paid = (order: OrderRow, said = ''): Reply => ({
   status: 200,
   headers: {
     'payment-response': encodePaymentResponseHeader({
@@ -203,7 +226,7 @@ const paid = (order: OrderRow): Reply => ({
       payer: order.payer!,
     }),
   },
-  body: { order: order.id, transaction: order.tx_hash, report: order.answer },
+  body: { order: order.id, transaction: order.tx_hash, report: order.answer, ...(said && { service: said }) },
 })
 
 /** The newest payments to one account. Horizon lists contract transfers here too. */
