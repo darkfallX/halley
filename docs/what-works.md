@@ -36,6 +36,7 @@ Every row says how far it was tested, where the code is, and how to see it yours
 | R08 a smart account, an agent's limits, a lost phone. Passkeys are software | test network | `contracts/agent-limit` | `pnpm orbit journey --route R08` | `evidence/journeys/R08` |
 | R09 a restricted asset. The real funds are only read | test network | `packages/journeys/src` | `pnpm orbit journey --route R09` | `evidence/journeys/R09` |
 | R10 the Full Orbit: one dollar through four apps, eight trials beside it | test network | `packages/full-orbit` | `pnpm orbit full` | `evidence/orbits/84cb8513-02fb-4ffa-9d6f-6151034ec746` |
+| The same by itself, once an hour | test network | `apps/api/src/long-way.ts` | `pnpm orbit operations` | `docs/evidence-register.md` |
 
 ## Who we depend on
 | Who | How far | Code | See it | Record |
@@ -60,4 +61,5 @@ Every row says how far it was tested, where the code is, and how to see it yours
 | A real dollar's lap, up to the signature | real network, worked out | `packages/canary` | `pnpm orbit mainnet rehearse --no-broadcast` | `evidence/real-money/2026-12-24-rehearsal.json` |
 | The same code, flown with test money | test network | `packages/canary` | `pnpm orbit mainnet rehearse --testnet` | `evidence/real-money/2026-12-24-testnet.json` |
 | A real dollar, sent. This version cannot, on purpose | not done | `config/mainnet/real-money.json` | `pnpm orbit mainnet status` | `docs/real-money.md` |
-| A public server. Everything for it is here, but none is running | not done | `Dockerfile` | `pnpm start` | `docs/running-halley.md` |
+| A public server, [open to anyone](https://orbitapi-production-374bf4ee.up.railway.app) | test network | `Dockerfile` | `pnpm orbit operations --server https://orbitapi-production-374bf4ee.up.railway.app` | `config/testnet/public.json` |
+| On a small disk: old details are let go, old receipts are packed | this computer | `packages/db/src/tidy.ts` | `node apps/cli/src/month-drill.ts` | `docs/evidence-register.md` |
