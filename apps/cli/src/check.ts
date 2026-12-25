@@ -321,6 +321,21 @@ const CLAIMS: [string, string[]][] = [
     ],
   ],
   [
+    'Why a trade was refused can still be checked when no server remembers it: Stellar keeps a fingerprint of the answer',
+    [
+      'takes an answer only from words that the ledger has the fingerprint of',
+      'keeps the words of whatever settles',
+      'tells apart "no reason" and "I no longer know"',
+      'checks old words against the public record, long after every server forgot them',
+      'checks why the last trade was refused, long after the servers forgot it',
+      'does not call a lap complete when our guard refused the last trade for another reason',
+      'checks a refusal for good',
+      'calls nothing wrong only because Stellar no longer keeps it',
+      'can still show why every refusal in the receipts we ship was one',
+      "holds a contract's no against the fingerprint",
+    ],
+  ],
+  [
     'The live page goes on after a lost connection, without gaps or repeats',
     ['continues after a reconnect', 'an expired session stops working'],
   ],
@@ -409,6 +424,7 @@ const CLAIMS: [string, string[]][] = [
       'reaches the network through the same fetch',
       'never takes silence for a no',
       "believes Arc's own record when the answer to sending was lost",
+      "never takes a stranger's trade for a wrong price of ours",
     ],
   ],
   [
