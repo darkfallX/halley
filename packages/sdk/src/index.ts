@@ -231,6 +231,27 @@ export type OrbitReport = {
   missing: string[]
   limits: string[]
 }
+/**
+ * Did the one dollar of a Full Orbit get home? `stopped` is only said when an app stopped it. `not sent` means that we kept it
+ * back, before it set off or on the way.
+ */
+export type OrbitVerdict = {
+  how: 'home' | 'stopped' | 'our fault' | 'not sent' /** The app it was at, or would have gone to next. Null if it got home. */
+  place: string | null
+  why: string | null
+}
+/** A Full Orbit that flew by itself, with nobody asking. */
+export type OrbitNews = Omit<OrbitVerdict, 'how'> & {
+  id: string
+  at: string
+  how: OrbitVerdict['how'] | 'flying'
+  seconds: number | null
+  /** What went out and what came home, in units of 0.0000001 test USDC. */
+  started: string | null
+  ended: string | null
+  /** The dollar's own trips and the trials beside it, together. */
+  parts: { completed: number; all: number } | null
+}
 /** What there is to check about a run, a plan or an experiment, and about each of its parts. */
 export type Evidence = {
   id: string

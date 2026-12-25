@@ -8,12 +8,13 @@ import {
   type LegInfo,
   type OrbitLeg,
   type OrbitReport,
+  type OrbitVerdict,
   type Report,
   type RunState,
   FINISHED,
   isOurs,
 } from '@orbit/sdk'
-import { LEGS } from './legs.ts'
+import { LEGS, PLACES } from './legs.ts'
 
 type Known = Pick<Part, 'id' | 'name' | 'state' | 'report' | 'bundle'>
 const OVER = [...FINISHED, 'as expected', 'not as expected', 'could not finish']
@@ -95,6 +96,16 @@ export function buildReport(parts: Known[], o: About): OrbitReport {
       'Three trials trade on pools made for them. The two from incidents rebuild prices, and do not touch the contracts that were attacked.',
     ],
   }
+}
+
+/** Did the one dollar get home? Only a place that stopped it is called a stop. Everything else is our doing, or never happened. */
+export function verdictOf({ legs }: Pick<OrbitReport, 'legs'>): OrbitVerdict {
+  const leg = legs.find(l => l.carries && l.result !== 'completed')
+  if (!leg) return { how: 'home', place: null, why: null }
+  const how = ({ stopped: 'stopped', 'not started': 'not sent', 'could not finish': 'our fault' } as const)[
+    leg.result as Exclude<OrbitLeg['result'], 'completed'>
+  ]
+  return { how, place: PLACES[leg.id]!, why: leg.why }
 }
 
 function describe(leg: LegInfo, by: Map<string, Known>, halted: string | null): OrbitLeg {

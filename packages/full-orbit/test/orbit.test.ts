@@ -2,7 +2,7 @@ import { generateKeyPairSync } from 'node:crypto'
 import { expect, it } from 'vitest'
 import { canonical } from '@orbit/domain'
 import { type Bundle, sealBundle } from '@orbit/evidence'
-import { LEGS, buildReport, next, sealOrbit, verifyOrbit } from '../src/index.ts'
+import { LEGS, PLACES, buildReport, next, sealOrbit, verdictOf, verifyOrbit } from '../src/index.ts'
 
 const { privateKey, publicKey } = generateKeyPairSync('ed25519')
 const evidenceKey = publicKey.export({ type: 'spki', format: 'der' }).toString('base64')
@@ -140,6 +140,27 @@ it('never blames an app for our own fault', () => {
   const r = buildReport([...all().filter(p => !['choose', 'lend', 'cross'].includes(p.name)), ours], about)
   expect(r.legs.find(l => l.id === 'choose')).toMatchObject({ result: 'could not finish', why: 'On our side: we lost our own connection' })
   expect(r.remaining.join()).not.toContain('our worker stopped part way')
+})
+
+it('says whether the dollar got home, and names an app only when the app stopped it', () => {
+  const without = (...gone: string[]) => all().filter(p => !gone.includes(p.name))
+  const ours = trip('lend', { arrived: '9900000', left: null }, 'PARTIAL')
+  ours.report = { ...ours.report, problem: 'On our side: we lost our own connection' }
+  const verdict = (parts: Part[], halted: string | null = null) => verdictOf(buildReport(parts, { ...about, halted } as never))
+  expect(verdict(all())).toEqual({ how: 'home', place: null, why: null })
+  // What goes wrong beside the dollar does not stop the dollar.
+  expect(verdict([...without('private', 'august'), trip('private', null, 'PARTIAL'), trial('august', 'not as expected')])).toMatchObject({
+    how: 'home',
+  })
+  const stopped = trip('lend', { arrived: '9900000', left: null }, 'PARTIAL')
+  expect(verdict([...without('lend', 'cross'), stopped])).toEqual({ how: 'stopped', place: 'Blend', why: 'the app said no' })
+  expect(verdict([...without('lend', 'cross'), ours])).toMatchObject({ how: 'our fault', place: 'Blend' })
+  expect(verdict(without('lend', 'cross'), 'the orbit was cancelled')).toEqual({
+    how: 'not sent',
+    place: 'Blend',
+    why: 'the orbit was cancelled',
+  })
+  expect(LEGS.filter(l => l.kind === 'trip' && l.route !== 'R01').map(l => l.id)).toEqual(Object.keys(PLACES))
 })
 
 it('is blocked, not finished, when the public dollar had stopped', () => {

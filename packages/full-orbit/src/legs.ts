@@ -8,6 +8,17 @@ const trip = (id: string, route: string, name: string, after?: string[]): LegInf
   after: after ?? [],
   carries: after !== undefined,
 })
+/** Whose place each trip goes to. Our own pools are left out: they have a dollar of their own. Not part of any signed report. */
+export const PLACES: Record<string, string> = {
+  exchange: "Stellar's own exchange",
+  choose: "Soroswap and Stellar's exchange",
+  lend: 'Blend',
+  cross: "Circle's bridge to Arc",
+  services: 'x402 and MPP',
+  private: "OpenZeppelin's private token",
+  agent: "OpenZeppelin's smart accounts",
+  restricted: "Stellar's asset controls",
+}
 const trial = (id: string, name: string): LegInfo => ({ id, route: 'plan', name, kind: 'trial', after: [], carries: false })
 
 /** One dollar goes through the first four. The rest run beside it, each with money of its own. */
