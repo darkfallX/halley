@@ -85,5 +85,14 @@ it('measures how long a transaction took to settle, and notices one that never d
   )
   const r = await store.operations(day('11:00:00'), null, day('12:01:00'))
   expect(r.settling).toEqual({ n: 1, p50: 4, p95: 4, worst: 4 })
-  expect(r.transactions).toEqual({ sent: 2, landed: 1, failed: 0, expired: 0, waiting: 1, oldestWaitingSeconds: 60 })
+  expect(r.transactions).toEqual({ sent: 2, landed: 1, refused: 0, failed: 0, expired: 0, waiting: 1, oldestWaitingSeconds: 60 })
+
+  // Turned down, and that is what the trip was testing. Without a report that says so, it is a failure.
+  await store.settleAttempt(id, 1, 'bb', 'failed', 8)
+  const count = async () => (await store.operations(day('11:00:00'), null, day('12:01:00'))).transactions
+  expect(await count()).toMatchObject({ sent: 2, landed: 1, refused: 0, failed: 1 })
+  await store.saveResult(id, { steps: [{ result: 'failed', tx: { hash: 'bb' } }] }, {})
+  expect(await count()).toMatchObject({ refused: 0, failed: 1 })
+  await store.saveResult(id, { steps: [{ result: 'refused, as it should be', tx: { hash: 'bb' } }] }, {})
+  expect(await count()).toMatchObject({ sent: 2, landed: 1, refused: 1, failed: 0 })
 })

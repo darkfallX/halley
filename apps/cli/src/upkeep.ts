@@ -59,7 +59,7 @@ export async function showOperations(halley: Halley, o: { hours?: string; since?
   await writeFile(o.out.replace(/\.md$/, '') + '.json', JSON.stringify(report, null, 2) + '\n')
 }
 
-const seconds = (n: number | null) => (n === null ? 'not known' : n < 120 ? `${n.toFixed(1)} s` : `${(n / 60).toFixed(0)} min`)
+const seconds = (n: number | null) => (n === null ? 'not known' : n < 120 ? `${n.toFixed(1)} s` : `${(n / 60).toFixed(1)} min`)
 const spread = (t: Times) =>
   t
     ? `half within ${seconds(t.p50)}, 95 of 100 within ${seconds(t.p95)}, worst ${seconds(t.worst)} (${t.n} measured)`
@@ -100,7 +100,7 @@ export function operationsText(r: Omit<Operations, 'orbits'> & { orbits?: Operat
     ['One transaction, sent to settled', spread(r.settling)],
     [
       'Transactions',
-      `${tx.sent} sent: ${tx.landed} landed, ${tx.failed} failed on Stellar, ${tx.expired} ran out of time, ${tx.waiting} waiting${tx.oldestWaitingSeconds === null ? '' : ` (longest ${seconds(tx.oldestWaitingSeconds)})`}`,
+      `${tx.sent} sent: ${tx.landed} landed, ${tx.refused ? `${tx.refused} were turned down, as the trip meant them to be, ` : ''}${tx.failed} failed on Stellar, ${tx.expired} ran out of time, ${tx.waiting} waiting${tx.oldestWaitingSeconds === null ? '' : ` (longest ${seconds(tx.oldestWaitingSeconds)})`}`,
     ],
     ['Network fees', cost.laps ? `${amount(cost.feesPerLap)} test XLM a lap, ${amount(cost.feesTotal)} in all` : 'nothing to measure'],
     [

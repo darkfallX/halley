@@ -141,7 +141,16 @@ export type Operations = {
   settling: Times
   /** In units of 0.0000001 XLM (fees) and 0.0000001 test dollars (lost on the way). Public laps only. */
   cost: { laps: number; feesTotal: string; feesPerLap: string | null; lostTotal: string; lostPerLap: string | null }
-  transactions: { sent: number; landed: number; failed: number; expired: number; waiting: number; oldestWaitingSeconds: number | null }
+  /** `refused` are the ones that a trip sent to be turned down by Stellar, and that were. They cost a fee and move nothing. */
+  transactions: {
+    sent: number
+    landed: number
+    refused: number
+    failed: number
+    expired: number
+    waiting: number
+    oldestWaitingSeconds: number | null
+  }
   /** Runs of every kind that a stopped worker left part way, and how they were closed. */
   recovered: { id: string; route: string; at: string; closedAs: string }[]
   crossings: { began: number; arrived: number; onTheWay: number; oldestOnTheWaySeconds: number | null }

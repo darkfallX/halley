@@ -28,7 +28,16 @@ export type OperationsReport = {
   settling: Times
   /** In units of 0.0000001 XLM (fees) and 0.0000001 test dollars (lost on the way). Public laps only. */
   cost: { laps: number; feesTotal: string; feesPerLap: string | null; lostTotal: string; lostPerLap: string | null }
-  transactions: { sent: number; landed: number; failed: number; expired: number; waiting: number; oldestWaitingSeconds: number | null }
+  /** `refused` are the ones that a trip sent to be turned down by Stellar, and that were. They cost a fee and move nothing. */
+  transactions: {
+    sent: number
+    landed: number
+    refused: number
+    failed: number
+    expired: number
+    waiting: number
+    oldestWaitingSeconds: number | null
+  }
   /** Runs of every kind that a stopped worker left part way, and how they were closed. */
   recovered: { id: string; route: string; at: string; closedAs: string }[]
   crossings: { began: number; arrived: number; onTheWay: number; oldestOnTheWaySeconds: number | null }
@@ -103,11 +112,14 @@ export async function operations(db: PGlite, from: Date, everyMinutes: number | 
      join events done on done.run_id = sent.run_id and done.body->>'step' = sent.body->>'step' and done.kind = 'step.state' and done.body->>'to' in ('CONFIRMED', 'REJECTED_ONCHAIN')
      where sent.kind = 'step.state' and sent.body->>'to' = 'SUBMITTED' and sent.created_at >= $1 and sent.created_at < $2 and done.body->>'hash' = sent.body->>'hash'`,
   )
-  type Sent = { outcome: 'pending' | 'success' | 'failed' | 'expired'; n: number; oldest: number }
+  type Sent = { outcome: 'pending' | 'success' | 'refused' | 'failed' | 'expired'; n: number; oldest: number }
   const sent = await rows<Sent>(
-    `select a.outcome, count(*)::int n, max(extract(epoch from $2::timestamptz - e.created_at))::float8 oldest from attempts a
+    `select case when a.outcome = 'failed' and jsonb_path_exists(r.report,
+         '$.steps[*] ? (@.result == "refused, as it should be" && @.tx.hash == $hash)', jsonb_build_object('hash', a.tx_hash))
+       then 'refused' else a.outcome end outcome, count(*)::int n, max(extract(epoch from $2::timestamptz - e.created_at))::float8 oldest
+     from attempts a join runs r on r.id = a.run_id
      join events e on e.run_id = a.run_id and e.kind = 'step.state' and e.body->>'to' = 'SUBMITTED' and e.body->>'hash' = a.tx_hash
-     where e.created_at >= $1 and e.created_at < $2 group by a.outcome`,
+     where e.created_at >= $1 and e.created_at < $2 group by 1`,
   )
   const outcome = (name: Sent['outcome']) => sent.find(s => s.outcome === name)?.n ?? 0
 
@@ -156,6 +168,7 @@ export async function operations(db: PGlite, from: Date, everyMinutes: number | 
     transactions: {
       sent: sent.reduce((n, s) => n + s.n, 0),
       landed: outcome('success'),
+      refused: outcome('refused'),
       failed: outcome('failed'),
       expired: outcome('expired'),
       waiting: outcome('pending'),
