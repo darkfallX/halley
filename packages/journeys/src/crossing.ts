@@ -1,5 +1,8 @@
 import { StrKey } from '@stellar/stellar-sdk'
 import {
+  BaseError,
+  HttpRequestError,
+  TimeoutError,
   http,
   createPublicClient,
   defineChain,
@@ -49,7 +52,11 @@ const arcChain = defineChain({
   nativeCurrency: { name: 'USDC', symbol: 'USDC', decimals: 18 },
   rpcUrls: { default: { http: ['https://rpc.testnet.arc.io'] } },
 })
-export const arc = createPublicClient({ chain: arcChain, transport: http(undefined, { retryCount: 5, retryDelay: 500, timeout: 20_000 }) })
+/** Each wait is twice as long as the one before, so this puts up with about as much silence as we do from Stellar. */
+export const arc = createPublicClient({ chain: arcChain, transport: http(undefined, { retryCount: 8, retryDelay: 500, timeout: 20_000 }) })
+/** We heard nothing usable from Arc. That is never a "no". */
+export const arcWasSilent = (error: unknown) =>
+  error instanceof BaseError && error.walk(e => e instanceof HttpRequestError || e instanceof TimeoutError) !== null
 export const messengerAbi = parseAbi([
   'function depositForBurnWithHook(uint256 amount, uint32 destinationDomain, bytes32 mintRecipient, address burnToken, bytes32 destinationCaller, uint256 maxFee, uint32 minFinalityThreshold, bytes hookData)',
 ])

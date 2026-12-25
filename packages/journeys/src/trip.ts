@@ -3,6 +3,7 @@ import type { Store } from '@orbit/db'
 import { type Manifest, transact } from '@orbit/routes'
 import { type JourneyInfo, type JourneyReport, type JourneyStep, type JourneyTx, type Move, OUR_SIDE, type Proof } from '@orbit/sdk'
 import { type Chain, Refused, TESTNET } from '@orbit/stellar'
+import { arcWasSilent } from './crossing.ts'
 import { AppFault } from './fault.ts'
 import { type Coin, coinId } from './money.ts'
 
@@ -333,9 +334,16 @@ const text = (facts: Record<string, unknown>) =>
     ]),
   )
 export const plainError = (error: unknown) =>
-  (error instanceof Error ? error.message : JSON.stringify(error))
+  (error instanceof Error ? briefly(error) : JSON.stringify(error))
     .replace(/^(TypeError: )?fetch failed$/, 'we lost our own connection')
     .slice(0, 400)
+/** The library for Arc puts its whole request in the message. A person only needs to know who did not answer, or what was said. */
+function briefly(error: Error): string {
+  const { shortMessage, details = '' } = error as { shortMessage?: string; details?: string }
+  if (!shortMessage) return error.message
+  if (arcWasSilent(error)) return `Arc's test server gave no usable answer (${details.slice(0, 100)})`
+  return `${shortMessage} ${details}`.replace(/\s+/g, ' ').trim()
+}
 
 /** Why something was refused: a contract's code, or 0 if it was allowed. A broken connection is not a refusal, so it is thrown. */
 export async function reasonFor(ask: () => Promise<unknown>): Promise<number | string> {
