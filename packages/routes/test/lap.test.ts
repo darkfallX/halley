@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { Keypair } from '@stellar/stellar-sdk'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { type Store, openStore } from '@orbit/db'
-import type { Chain } from '@orbit/stellar'
+import { type Chain, Refused } from '@orbit/stellar'
 import { R01_STEPS, beginRecovery, runLap } from '../src/lap.ts'
 import type { Manifest } from '../src/manifest.ts'
 import type { FeedKeeper } from '../src/upkeep.ts'
@@ -59,6 +59,20 @@ it('goes out, comes home, and is refused the trade that is too large', async () 
     refusal: { code: 14 },
     accounting: { returned: '9900000', principalDelta: '-100000', networkFees: '300' },
   })
+})
+
+it('names the pool only when the pool or the guard said no, also when that was after sending', async () => {
+  const undone = async (id: string, code: number) => {
+    await store.createRun(id, { network: 'testnet', actor: 'someone', idempotencyKey: id, route: 'R01', params: {}, steps: R01_STEPS })
+    await store.claimRun(['R01'])
+    const chain = Object.assign(pretend(id), {
+      submit: async ({ hash }: { hash: string }) => ({ status: 'failed', hash, ledger: 101, feePaid: 100n }),
+      whyUndone: async () => new Refused('x', code, manifest.guard),
+    })
+    return (await runLap({ chain, store, manifest, feeds, account, id, atoms: 10_000_000n })).stoppedAt
+  }
+  expect(await undone('too slow', 12)).toMatchObject({ fault: 'ours', reason: expect.stringContaining('too old'), venueName: 'Pool A' })
+  expect(await undone('too thin', 14)).toMatchObject({ fault: 'route', reason: 'it would lose too much', venueName: 'Pool A' })
 })
 
 it('lets the next lap use the same account at once', async () => {

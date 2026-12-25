@@ -1,3 +1,5 @@
+import { Refused } from '@orbit/stellar'
+
 /** Why our contracts say no, in plain words. The numbers are in contracts/orbit-types. */
 export const REASONS_GUARD: Record<number, string> = {
   1: 'the permission has run out',
@@ -17,4 +19,19 @@ export const REASONS_GUARD: Record<number, string> = {
   22: 'the last lap is too old',
   23: 'the dollar did not come home',
   24: 'larger than the last lap covered',
+}
+
+/** By the time our guard was asked, our order or our prices were too old to judge by. A slow connection does that. */
+const TOO_LATE: Record<number, string> = {
+  1: 'our order reached our guard too late',
+  12: 'our own prices were too old by the time our guard was asked',
+}
+export const tooLate = (code: number): string | null => TOO_LATE[code] ?? null
+
+/** What our guard's "no" means, if it was our guard that said it. One that came too late says nothing about the place. */
+export function guardSaid(error: unknown, guard: string): { why: string; tooLate: boolean } | null {
+  if (!(error instanceof Refused) || !error.code || (error.by ?? guard) !== guard) return null
+  const late = tooLate(error.code)
+  const why = late ?? REASONS_GUARD[error.code]
+  return why ? { why, tooLate: late !== null } : null
 }

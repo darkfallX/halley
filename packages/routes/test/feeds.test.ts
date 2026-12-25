@@ -35,9 +35,19 @@ it('counts the age of a price from when it was set, not from when we heard about
 })
 
 it('blames the route only for what the route did', () => {
-  expect(blame(new Refused('x', 14))).toEqual({ fault: 'route', code: 14, reason: 'it would lose too much' })
-  expect(blame(new Refused('x', 11)).fault).toBe('route')
-  // Old prices are our own doing, and so is a broken connection.
-  expect(blame(new Refused('x', 12))).toEqual({ fault: 'ours', code: 12, reason: 'not enough fresh prices' })
-  expect(blame(new Error('connection lost'))).toEqual({ fault: 'ours', code: null, reason: 'connection lost' })
+  const at = { guard: 'GUARD', venue: 'POOL' }
+  expect(blame(new Refused('x', 14, 'GUARD'), at)).toEqual({ fault: 'route', code: 14, reason: 'it would lose too much' })
+  // Not every server says which contract it was. Then it is taken to be our guard, which we asked.
+  expect(blame(new Refused('x', 11), at).fault).toBe('route')
+  // Old prices, an order that came too late and a broken connection are our own doing.
+  expect(blame(new Refused('x', 12, 'GUARD'), at)).toMatchObject({ fault: 'ours', code: 12, reason: expect.stringContaining('too old') })
+  expect(blame(new Refused('x', 1, 'GUARD'), at)).toMatchObject({ fault: 'ours', reason: expect.stringContaining('too late') })
+  expect(blame(new Error('connection lost'), at)).toEqual({ fault: 'ours', code: null, reason: 'connection lost' })
+})
+
+it("never reads one contract's number with the words of another", () => {
+  const at = { guard: 'GUARD', venue: 'POOL' }
+  // For a coin, 10 means that there is too little of it. For our guard it means that nobody approved the place.
+  expect(blame(new Refused('refused with code 10', 10, 'COIN'), at)).toEqual({ fault: 'ours', code: 10, reason: 'refused with code 10' })
+  expect(blame(new Refused('refused with code 12', 12, 'POOL'), at)).toEqual({ fault: 'route', code: 12, reason: 'refused with code 12' })
 })

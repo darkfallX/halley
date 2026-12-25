@@ -4,7 +4,7 @@ import { BPS, formatUnits, lapResult, mulDivCeil } from '@orbit/domain'
 import { type Chain, type Outcome, Refused, type Signed, TESTNET, address, call, i128, intent, symbol } from '@orbit/stellar'
 import type { Manifest } from './manifest.ts'
 import type { FeedKeeper } from './upkeep.ts'
-import { REASONS_GUARD } from './reasons.ts'
+import { guardSaid } from './reasons.ts'
 
 export const R01_STEPS = ['out', 'home', 'refusal']
 /** This much through the shallow pool must always be refused. */
@@ -16,14 +16,13 @@ export type LegResult = { name: string; hash: string; ledger: number; paid: stri
  * Where a lap ended early. `route` means the exchange or the guard said no.
  * `ours` means our own connection or worker failed, which says nothing about the exchange.
  */
-const NO_PRICES = 12
-/** We keep the price feeds going ourselves. When they fall behind, that is not news about the route. */
-export function blame(error: unknown): Pick<Stop, 'fault' | 'code' | 'reason'> {
-  const code = (error instanceof Refused && error.code) || null
+export function blame(error: unknown, at: { guard: string; venue: string }): Pick<Stop, 'fault' | 'code' | 'reason'> {
+  const said = guardSaid(error, at.guard)
+  const theirs = error instanceof Refused && (said ? !said.tooLate : !error.by || error.by === at.venue)
   return {
-    fault: error instanceof Refused && code !== NO_PRICES ? 'route' : 'ours',
-    code,
-    reason: (code && REASONS_GUARD[code]) || String((error as Error).message).slice(0, 300),
+    fault: theirs ? 'route' : 'ours',
+    code: (error instanceof Refused && error.code) || null,
+    reason: said?.why ?? String((error as Error).message).slice(0, 300),
   }
 }
 
@@ -197,7 +196,12 @@ export async function runLap(o: {
     try {
       await act(seq)
     } catch (error) {
-      stoppedAt = { step: R01_STEPS[seq]!, venue: leg.venue, venueName: leg.venueName, ...blame(error) }
+      stoppedAt = {
+        step: R01_STEPS[seq]!,
+        venue: leg.venue,
+        venueName: leg.venueName,
+        ...blame(error, { guard: m.guard, venue: leg.venue }),
+      }
       const now = (await store.run(id))!.steps[seq]!.state
       if (['PENDING', 'OBSERVED', 'QUOTED', 'SIMULATED'].includes(now)) await store.moveStep(id, seq, 'REJECTED_PREFLIGHT', { stoppedAt })
       else sure = false
@@ -317,7 +321,7 @@ export async function transact(
   }
   await store.settleAttempt(id, seq, signed.hash, outcome.status, 'ledger' in outcome ? outcome.ledger : undefined)
   if (outcome.status === 'expired') throw new Error(`transaction ${signed.hash} was never picked up`)
-  if (outcome.status === 'failed' && !o.mayFail) throw new Refused(`transaction ${signed.hash} failed on the network`)
+  if (outcome.status === 'failed' && !o.mayFail) throw await chain.whyUndone(signed.hash)
   return outcome
 }
 
