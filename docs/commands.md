@@ -58,6 +58,7 @@ A command that needs a running server asks the one on this computer. Add `--serv
 | `node apps/cli/src/load-drill.ts --server http://127.0.0.1:8799 [--viewers 200] [--laps 30]` | Many visitors at once, on a server on this computer only |
 | `node apps/cli/src/month-drill.ts [--days 30] [--disk 434] [--visitors 100] [--no-clean-up]` | A month of laps, Full Orbits and visitors in under an hour. Does a small disk fill up? Copies real records into a database of its own, and needs no network |
 | `node apps/cli/src/break-drill.ts` | Breaks a pool, checks Halley names it, then repairs it. Needs a running server |
+| `node apps/cli/src/keep-words.ts` | Keeps what our contracts answered in older receipts, before Stellar's servers forget it. Newer receipts hold it themselves |
 
 If you look for something under its usual name:
 
