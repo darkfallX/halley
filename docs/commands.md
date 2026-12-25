@@ -49,7 +49,7 @@ A command that needs a running server asks the one on this computer. Add `--serv
 | `pnpm orbit listen [testnet]` | Hears signed alerts on this computer. Start the server with `LOCAL_ALERTS=1` |
 | `pnpm orbit routes` | How every route has done lately |
 | `pnpm orbit crossings` | Every dollar that crossed to Arc, and whether it arrived |
-| `pnpm orbit operations [--hours 24] [--since <time>] [--out file.md]` | How the laps have been running: due, home, failed and why, times, costs, alerts. Failures are never left out. Needs a running server |
+| `pnpm orbit operations [--hours 24] [--since <time>] [--out file.md]` | How the laps have been running: due, home, failed and why, times, costs, alerts. Up to 60 days back. Failures are never left out. Needs a running server |
 | `pnpm orbit backup` | Copies the database. The server does this by itself every 6 hours, into `.data/backups`. Stop the server first |
 | `pnpm orbit restore [--file .data/backups/<name>]` | Goes back to a copy. What was there is kept, and dollars that left for another network since then are put back in. Stop the server first, and run `reconcile` after |
 | `pnpm orbit reconcile` | Looks up anything a crash left unfinished, and delivers any dollar still between networks. Starts nothing new. Stop the server first |
