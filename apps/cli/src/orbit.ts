@@ -1,5 +1,4 @@
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
-import { parseArgs } from 'node:util'
 import { openStore } from '@orbit/db'
 import { formatUnits, parseUnits } from '@orbit/domain'
 import type { Bundle } from '@orbit/evidence'
@@ -20,10 +19,12 @@ import { history, playHistory } from './history.ts'
 import { realMoney } from './mainnet.ts'
 import { backUpNow, restoreFrom, resumeLaps, showOperations } from './upkeep.ts'
 import { oldWords, say, total } from './rows.ts'
+import { typed } from './typed.ts'
 
-const { positionals, values } = parseArgs({
+const { positionals, values } = typed({
   allowPositionals: true,
   options: {
+    help: { type: 'boolean', short: 'h' },
     amount: { type: 'string' },
     bundle: { type: 'string' },
     server: { type: 'string', default: 'http://127.0.0.1:8787' },
@@ -54,8 +55,39 @@ const { positionals, values } = parseArgs({
   },
 })
 const manifest = await readManifest()
+const USAGE = `Usage:
+  pnpm orbit run [--amount 1] [--server URL]
+  pnpm orbit verify --bundle evidence/<run>
+  pnpm orbit mirror [--route R02] [--json]   (looks at the real network, sends nothing)
+  pnpm orbit mainnet rehearse --no-broadcast [--route C01|C02] [--account G...]   (one real-money lap, up to the moment of signing. Real prices, sends nothing)
+  pnpm orbit mainnet rehearse --testnet   (the same code flies for real, with test money)
+  pnpm orbit mainnet verify --bundle <file>   (checks a rehearsal or a flight against the public record)
+  pnpm orbit mainnet status | stop
+  pnpm orbit capacity [--from USDC --to EURC] [--amount 2500] [--receive 1000]   (how much can safely go. Real network, sends nothing)
+  pnpm orbit capacity --lab [--from ODUSD --to ODEUR]   (the same for our own test pools)
+  pnpm orbit capacity --scenario depth-v1 [--amounts 1,10000]   (a fixed test case. Needs no network)
+  pnpm orbit replay --dataset february|august [--speed 60]   (real incidents, second by second. Needs no network)
+  pnpm orbit history verify --dataset february   (checks our record against the original ledgers)
+  pnpm orbit experiment [--scenario poor-execution]   (breaks something on purpose, on test contracts made just for it)
+  pnpm orbit experiment verify --bundle evidence/experiments/<name>
+  pnpm orbit full   (one dollar through four apps in turn, about five minutes)
+  pnpm orbit full verify --bundle evidence/orbits/<number>
+  pnpm orbit plan [--from USDC --to XLM --amount 100]   (rebuilds real offers on test pools, asks our guard, and trades only what you approve)
+  pnpm orbit plan --dataset february --moment empty-market   (the same, for a moment from an incident)
+  pnpm orbit journey [--route R03]   (sends a test dollar through a real app)
+  pnpm orbit journey verify --bundle evidence/journeys/<route>
+  pnpm orbit incidents   (what stopped, what would stop, and when we lost sight)
+  pnpm orbit listen [testnet|mainnet|halley]   (hear signed alerts on this computer)
+  pnpm orbit routes   (how every route has done lately)
+  pnpm orbit crossings   (every dollar sent to another network, and whether it arrived)
+  pnpm orbit operations [--hours 24]   (how the laps have been running: due, home, failed, times and costs)
+  pnpm orbit reconcile   (only while the server is stopped)
+  pnpm orbit resume   (lets laps leave again after money did not add up. Find out why first)
+  pnpm orbit backup   (only while the server is stopped. It makes its own copies while it runs)
+  pnpm orbit restore [--file .data/backups/<name>]   (only while the server is stopped. What was there is kept)`
 
-if (positionals[0] === 'run') await run()
+if (values.help) console.log(USAGE)
+else if (positionals[0] === 'run') await run()
 else if (positionals[0] === 'verify' && values.bundle) await verify(values.bundle).catch(plainly)
 else if (positionals[0] === 'mirror') await mirror()
 else if (positionals[0] === 'mainnet') await realMoney(positionals[1], values).catch(plainly)
@@ -78,10 +110,7 @@ else if (positionals[0] === 'operations') await showOperations(new Halley(values
 else if (positionals[0] === 'resume') await resumeLaps().catch(plainly)
 else if (positionals[0] === 'backup') await backUpNow().catch(plainly)
 else if (positionals[0] === 'restore') await restoreFrom(values.file).catch(plainly)
-else
-  console.log(
-    'Usage:\n  pnpm orbit run [--amount 1] [--server URL]\n  pnpm orbit verify --bundle evidence/<run>\n  pnpm orbit mirror [--route R02] [--json]   (looks at the real network, sends nothing)\n  pnpm orbit mainnet rehearse --no-broadcast [--route C01|C02] [--account G...]   (one real-money lap, up to the moment of signing. Real prices, sends nothing)\n  pnpm orbit mainnet rehearse --testnet   (the same code flies for real, with test money)\n  pnpm orbit mainnet verify --bundle <file>   (checks a rehearsal or a flight against the public record)\n  pnpm orbit mainnet status | stop\n  pnpm orbit capacity [--from USDC --to EURC] [--amount 2500] [--receive 1000]   (how much can safely go. Real network, sends nothing)\n  pnpm orbit capacity --lab [--from ODUSD --to ODEUR]   (the same for our own test pools)\n  pnpm orbit capacity --scenario depth-v1 [--amounts 1,10000]   (a fixed test case. Needs no network)\n  pnpm orbit replay --dataset february|august [--speed 60]   (real incidents, second by second. Needs no network)\n  pnpm orbit history verify --dataset february   (checks our record against the original ledgers)\n  pnpm orbit experiment [--scenario poor-execution]   (breaks something on purpose, on test contracts made just for it)\n  pnpm orbit experiment verify --bundle evidence/experiments/<name>\n  pnpm orbit full   (one dollar through four apps in turn, about five minutes)\n  pnpm orbit full verify --bundle evidence/orbits/<number>\n  pnpm orbit plan [--from USDC --to XLM --amount 100]   (rebuilds real offers on test pools, asks our guard, and trades only what you approve)\n  pnpm orbit plan --dataset february --moment empty-market   (the same, for a moment from an incident)\n  pnpm orbit journey [--route R03]   (sends a test dollar through a real app)\n  pnpm orbit journey verify --bundle evidence/journeys/<route>\n  pnpm orbit incidents   (what stopped, what would stop, and when we lost sight)\n  pnpm orbit listen [testnet|mainnet|halley]   (hear signed alerts on this computer)\n  pnpm orbit routes   (how every route has done lately)\n  pnpm orbit crossings   (every dollar sent to another network, and whether it arrived)\n  pnpm orbit operations [--hours 24]   (how the laps have been running: due, home, failed, times and costs)\n  pnpm orbit reconcile   (only while the server is stopped)\n  pnpm orbit resume   (lets laps leave again after money did not add up. Find out why first)\n  pnpm orbit backup   (only while the server is stopped. It makes its own copies while it runs)\n  pnpm orbit restore [--file .data/backups/<name>]   (only while the server is stopped. What was there is kept)',
-  )
+else console.log(USAGE)
 
 /** Does exactly what a visitor's browser does, through the same public API. */
 async function run() {

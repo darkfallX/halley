@@ -5,9 +5,9 @@
  */
 import { spawn } from 'node:child_process'
 import { readFile, readdir, rm, writeFile } from 'node:fs/promises'
-import { parseArgs } from 'node:util'
+import { typed } from './typed.ts'
 
-const { values } = parseArgs({ options: { out: { type: 'string' }, quick: { type: 'boolean' } } })
+const { values } = typed({ options: { out: { type: 'string' }, quick: { type: 'boolean' } } })
 type Result = 'passed' | 'FAILED' | 'not run' | 'cannot tell'
 type Stage = { name: string; result: Result; detail: string; seconds: number }
 const stages: Stage[] = []
