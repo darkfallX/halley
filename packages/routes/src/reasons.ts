@@ -21,6 +21,9 @@ export const REASONS_GUARD: Record<number, string> = {
   24: 'larger than the last lap covered',
 }
 
+/** The code that one of our contracts refused with, from what it answered. 0 if it did not refuse. */
+export const codeIn = (answer: unknown) => (Array.isArray(answer) && answer[0] === 'Refused' ? Number(answer[1]) : 0)
+
 /** By the time our guard was asked, our order or our prices were too old to judge by. A slow connection does that. */
 const TOO_LATE: Record<number, string> = {
   1: 'our order reached our guard too late',
