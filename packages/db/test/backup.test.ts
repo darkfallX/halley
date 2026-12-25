@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { appendFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -66,4 +66,25 @@ it('keeps only the newest copies', async () => {
   }
   expect(await backups(copies)).toEqual(['2026-12-24T10-00-03.tar.gz', '2026-12-24T10-00-02.tar.gz'])
   expect(readdirSync(copies)).toHaveLength(2)
+})
+
+it('keeps fewer copies on a small disk, but always the newest, and never half of one', async () => {
+  const db = { dumpDataDir: async () => new Blob(['ten bytes.']) } as unknown as PGlite
+  const full = { dumpDataDir: async () => ({ arrayBuffer: () => Promise.reject(new Error('no space left')) }) } as unknown as PGlite
+  vi.useFakeTimers({ toFake: ['Date'] })
+  try {
+    for (const second of ['01', '02', '03']) {
+      vi.setSystemTime(`2026-12-24T10:00:${second}Z`)
+      await backUp(db, copies, 8, 25)
+    }
+    expect(await backups(copies)).toEqual(['2026-12-24T10-00-03.tar.gz', '2026-12-24T10-00-02.tar.gz'])
+    vi.setSystemTime('2026-12-24T10:00:04Z')
+    await backUp(db, copies, 8, 5)
+    writeFileSync(join(copies, '2026-12-24T09-00-00.tar.gz.part'), 'cut short by a crash')
+    vi.setSystemTime('2026-12-24T10:00:05Z')
+    await expect(backUp(full, copies, 8)).rejects.toThrow('no space left')
+  } finally {
+    vi.useRealTimers()
+  }
+  expect(readdirSync(copies)).toEqual(['2026-12-24T10-00-04.tar.gz'])
 })

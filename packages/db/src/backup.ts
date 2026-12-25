@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs'
-import { appendFile, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises'
+import { appendFile, mkdir, readFile, readdir, rename, rm, stat, statfs, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { PGlite } from '@electric-sql/pglite'
 import { claim } from './lock.ts'
@@ -27,15 +27,32 @@ async function writtenDown(folder: string): Promise<(Left & { at: string })[]> {
 }
 
 const NAME = /^\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d\.tar\.gz$/
-/** Saves a whole copy of the database while it keeps working, and keeps only the newest few. Returns its path. */
-export async function backUp(db: PGlite, into: string, keep: number): Promise<string> {
+/** Copies may use this much of the disk. On a small one there are fewer, but never none. */
+const SHARE = 0.2
+/**
+ * Saves a whole copy of the database while it keeps working. Keeps the newest few, or fewer if they take up more than
+ * `most` bytes. Returns its path.
+ */
+export async function backUp(db: PGlite, into: string, keep: number, most?: number): Promise<string> {
   await mkdir(into, { recursive: true, mode: 0o700 })
+  const { blocks, bsize } = await statfs(into)
+  const room = most ?? blocks * bsize * SHARE
+  for (const name of await readdir(into)) if (name.endsWith('.part')) await rm(join(into, name)) // cut short by a crash
   const copy = await db.dumpDataDir('gzip')
   const path = join(into, `${new Date().toISOString().slice(0, 19).replaceAll(':', '-')}.tar.gz`)
   // Renamed only when it is whole, so half a copy never looks like a good one.
-  await writeFile(`${path}.part`, Buffer.from(await copy.arrayBuffer()), { mode: 0o600 })
-  await rename(`${path}.part`, path)
-  for (const old of (await backups(into)).slice(keep)) await rm(join(into, old))
+  try {
+    await writeFile(`${path}.part`, Buffer.from(await copy.arrayBuffer()), { mode: 0o600 })
+    await rename(`${path}.part`, path)
+  } catch (error) {
+    await rm(`${path}.part`, { force: true }) // on a full disk, half a copy would only make things worse
+    throw error
+  }
+  let used = 0
+  for (const [n, name] of (await backups(into)).entries()) {
+    used += (await stat(join(into, name))).size
+    if (n && (n >= keep || used > room)) await rm(join(into, name))
+  }
   return path
 }
 /** Newest first. */
