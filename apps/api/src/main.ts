@@ -6,7 +6,7 @@ import { type KnownCoin, ReadOnlyNetwork, type Watch, capacity } from '@orbit/mi
 import { type Manifest, labCapacity } from '@orbit/routes'
 import type { Status } from '@orbit/sdk'
 import { OWN, STEPS, isOurs, readManifest, setAside, setUp, wasWiped } from '@orbit/setup'
-import { TESTNET, connect, patient } from '@orbit/stellar'
+import { TESTNET, connect, ending, patient } from '@orbit/stellar'
 import { Alerter } from './alerts.ts'
 import { Engine } from './engine.ts'
 import { buildServer } from './server.ts'
@@ -25,7 +25,7 @@ const { everyMinutes, orbitMinutes, backUpHours, watchSeconds, port } = settings
 
 const watch = JSON.parse(await readFile('config/mainnet/watch.json', 'utf8')) as Watch
 // The watcher asks the next provider when one is silent, so it is not patient.
-const network = new ReadOnlyNetwork(watch, fetch)
+const network = new ReadOnlyNetwork(watch, ending(fetch))
 // Trips use other people's libraries, which take no `fetch` of ours. So it is replaced for the whole program.
 // Asking Stellar's servers twice is harmless: a signed transaction only ever runs once.
 globalThis.fetch = patient(fetch, { harmless: [TESTNET.rpc, TESTNET.backupRpc].map(url => new URL(url).host) })
