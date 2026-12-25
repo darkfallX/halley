@@ -19,10 +19,13 @@ import {
   runLap,
   sealLap,
 } from '@orbit/routes'
-import type { Chain } from '@orbit/stellar'
+import { type Chain, NoAnswer } from '@orbit/stellar'
 import { scheduleOrbit } from './long-way.ts'
 import { conduct, dollarFor } from './orbits.ts'
 import { PUBLIC_LAP } from './server.ts'
+
+/** Why a run of ours broke off, for anyone to read. What we did not expect is only named in our own log. */
+export const ourFault = (error: unknown) => (error instanceof NoAnswer ? error.message : 'our worker hit a problem')
 
 const ONE = 10_000_000n
 /** The largest lap a visitor may ask for. An account that can no longer cover it is retired. */
@@ -204,7 +207,7 @@ export class Engine {
         await publishLap(chain, manifest, report, bundle, [keys.reporter1, keys.reporter2, keys.reporter3])
     } catch (error) {
       complain(`lap ${run.id}`)(error)
-      await abandon(store, run.id, 'our worker hit a problem')
+      await abandon(store, run.id, ourFault(error))
     }
   }
 
@@ -224,7 +227,7 @@ export class Engine {
       if (report.problem) complain(`trip ${run.route}`)(report.problem)
     } catch (error) {
       complain(`trip ${run.id}`)(error)
-      await abandon(store, run.id, 'our worker hit a problem')
+      await abandon(store, run.id, ourFault(error))
     }
   }
 
@@ -236,7 +239,7 @@ export class Engine {
         await conduct(run, { store, chain: this.#trips, manifest, keys, wake: this.wake, stopping: () => this.#stopping })
       } catch (error) {
         complain(`orbit ${run.id}`)(error)
-        await abandon(store, run.id, 'our worker hit a problem')
+        await abandon(store, run.id, ourFault(error))
       }
     }
     for (const { id, route } of await store.interruptedRuns()) if (route === 'R10' && !this.#stopping) await go((await store.run(id))!)
