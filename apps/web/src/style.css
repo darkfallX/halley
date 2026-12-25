@@ -570,6 +570,9 @@ input[aria-invalid="true"] {
 .sheet > p {
   max-width: 62ch;
 }
+.sheet > p + h3 {
+  margin-top: 26px;
+}
 .facts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
