@@ -9,6 +9,7 @@ import { verifyExperiment } from '@orbit/lab'
 import { verifyLap } from '@orbit/routes'
 import { signerOf } from '@orbit/setup'
 import type { Halley, OrbitReport } from '@orbit/sdk'
+import { isForgotten, oldWords, say, total } from './rows.ts'
 
 const show = (atoms: string, decimals = 7) => formatUnits(BigInt(atoms), decimals).replace(/\.?0+$/, '')
 
@@ -74,21 +75,19 @@ export async function checkFull(folder: string | undefined) {
     .filter(f => f.isFile())
     .map(f => relative(folder, join(f.parentPath, f.name)).replaceAll('\\', '/'))
   const files: Bundle = Object.fromEntries(await Promise.all(names.map(async n => [n, await readFile(`${folder}/${n}`, 'utf8')] as const)))
-  const manifest = await signerOf(files)
+  const [manifest, words] = [await signerOf(files), await oldWords()]
   const rows = await verifyOrbit(files, manifest.evidenceKey, async (leg, inside) => {
-    if (leg.kind === 'trial') return verifyExperiment(inside, manifest)
-    if (leg.route === 'R01') return Object.entries(await verifyLap(inside, manifest)).map(([what, verdict]) => ({ what, verdict }))
+    if (leg.kind === 'trial') return verifyExperiment(inside, manifest, words)
+    if (leg.route === 'R01') return Object.entries(await verifyLap(inside, manifest, words)).map(([what, verdict]) => ({ what, verdict }))
     return verifyJourney(inside, manifest)
   })
-  for (const r of rows) if (r.verdict !== 'verified') console.log(`NO  ${r.what}: ${r.verdict}`)
+  for (const r of rows) if (r.verdict !== 'verified') console.log(say(r))
   const groups = new Map<string, [number, number]>()
-  for (const r of rows) {
+  for (const r of rows.filter(r => !isForgotten(r))) {
     const part = LEGS.find(l => r.what.startsWith(`${l.id}: `))?.name ?? 'The orbit itself'
     const [good, all] = groups.get(part) ?? [0, 0]
     groups.set(part, [good + (r.verdict === 'verified' ? 1 : 0), all + 1])
   }
   for (const [part, [good, all]] of groups) console.log(`${good === all ? 'ok ' : 'NO '} ${part.padEnd(46)} ${good} of ${all}`)
-  const good = rows.filter(r => r.verdict === 'verified').length
-  console.log(`${good} of ${rows.length} confirmed`)
-  if (good !== rows.length) process.exitCode = 1
+  total(rows)
 }

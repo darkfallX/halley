@@ -2,6 +2,7 @@ import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { verifyExperiment } from '@orbit/lab'
 import { signerOf } from '@orbit/setup'
 import type { ExperimentReport, Halley } from '@orbit/sdk'
+import { oldWords, say, total } from './rows.ts'
 
 /** Through the public API, like a visitor would. */
 export async function runExperiment(halley: Halley, asked: string | undefined) {
@@ -66,15 +67,12 @@ export async function checkExperiment(folder: string | undefined) {
   if (!folder) throw new Error('say which one with --bundle evidence/experiments/<name>')
   const names = await readdir(folder)
   const files = Object.fromEntries(await Promise.all(names.map(async n => [n, await readFile(`${folder}/${n}`, 'utf8')] as const)))
-  const rows = await verifyExperiment(files, await signerOf(files))
-  for (const r of rows)
-    console.log(`${r.verdict === 'verified' ? 'ok ' : 'NO '} ${r.what}${r.verdict === 'verified' ? '' : `: ${r.verdict}`}`)
-  const good = rows.filter(r => r.verdict === 'verified').length
-  console.log(`${good} of ${rows.length} confirmed`)
+  const rows = await verifyExperiment(files, await signerOf(files), await oldWords())
+  for (const r of rows) console.log(say(r))
+  total(rows)
   const ours = (JSON.parse(files['experiment.json'] ?? '{"checks":[]}') as ExperimentReport).checks.filter(c => !c.hash)
   if (ours.length) {
     console.log(`\nOnly our word for ${ours.length} more, because Stellar keeps no record of them to look up:`)
     for (const c of ours) console.log(`    ${c.what} (${c.proof})`)
   }
-  if (good !== rows.length) process.exitCode = 1
 }

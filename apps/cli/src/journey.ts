@@ -2,6 +2,7 @@ import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { verifyJourney } from '@orbit/journeys'
 import { signerOf } from '@orbit/setup'
 import type { Halley, JourneyReport } from '@orbit/sdk'
+import { say, total } from './rows.ts'
 
 /** Through the public API, like a visitor would. */
 export async function runTrip(halley: Halley, route: string | undefined) {
@@ -74,9 +75,6 @@ export async function checkJourney(folder: string | undefined) {
     await Promise.all((await readdir(folder)).map(async n => [n, await readFile(`${folder}/${n}`, 'utf8')] as const)),
   )
   const rows = await verifyJourney(files, await signerOf(files))
-  for (const r of rows)
-    console.log(`${r.verdict === 'verified' ? 'ok ' : 'NO '} ${r.what}${r.verdict === 'verified' ? '' : `: ${r.verdict}`}`)
-  const good = rows.filter(r => r.verdict === 'verified').length
-  console.log(`${good} of ${rows.length} confirmed`)
-  if (good !== rows.length) process.exitCode = 1
+  for (const r of rows) console.log(say(r))
+  total(rows)
 }

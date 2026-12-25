@@ -19,6 +19,7 @@ import { runOwnPlan } from './plan.ts'
 import { history, playHistory } from './history.ts'
 import { realMoney } from './mainnet.ts'
 import { backUpNow, restoreFrom, resumeLaps, showOperations } from './upkeep.ts'
+import { oldWords, say, total } from './rows.ts'
 
 const { positionals, values } = parseArgs({
   allowPositionals: true,
@@ -115,9 +116,12 @@ async function run() {
 async function verify(folder: string) {
   const names = await readdir(folder)
   const bundle: Bundle = Object.fromEntries(await Promise.all(names.map(async n => [n, await readFile(`${folder}/${n}`, 'utf8')] as const)))
-  const verdicts = await verifyLap(bundle, await signerOf(bundle))
-  console.table(verdicts)
-  if (Object.values(verdicts).some(v => v !== 'verified')) process.exitCode = 1
+  const rows = Object.entries(await verifyLap(bundle, await signerOf(bundle), await oldWords())).map(([what, verdict]) => ({
+    what,
+    verdict,
+  }))
+  for (const r of rows) console.log(say(r))
+  total(rows)
 }
 
 async function crossings() {
