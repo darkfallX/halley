@@ -124,6 +124,16 @@ export class Chain {
     return (await retry(() => this.server.getLatestLedger())).sequence
   }
 
+  /** The number of the last transaction that counted from this account. It moves when anything at all is sent from it. */
+  async numberOf(account: string): Promise<bigint> {
+    return BigInt((await this.#account(account)).sequenceNumber())
+  }
+
+  /** Does the server say that it is well? This is what a status page asks. */
+  async healthy() {
+    return (await retry(() => this.server.getHealth())).status === 'healthy'
+  }
+
   /** Test XLM from Stellar's own faucet. It is free, so asking twice does no harm. */
   async fund(address: string) {
     await retry(async () => {
@@ -151,14 +161,20 @@ export class Chain {
     }
   }
 
-  async #ask([contract, method, ...args]: Question): Promise<{ value: unknown; ledger: number }> {
+  /** Tries a call without sending it, and lists every coin that would move. What a contract says and what it does can differ. */
+  async rehearse(...question: Question): Promise<{ value: unknown; moves: Move[] }> {
+    const { value, events } = await this.#ask(question)
+    return { value, moves: tripIn(events).moves }
+  }
+
+  async #ask([contract, method, ...args]: Question): Promise<{ value: unknown; ledger: number; events: xdr.DiagnosticEvent[] }> {
     const nobody = new Account(StrKey.encodeEd25519PublicKey(Buffer.alloc(32)), '0')
     const tx = this.#builder(nobody)
       .addOperation(new Contract(contract).call(method, ...args))
       .build()
     const answer = await this.#current(() => this.server.simulateTransaction(tx))
     if (rpc.Api.isSimulationError(answer)) throw refusal(answer.error, answer.events)
-    return { value: answer.result ? scValToNative(answer.result.retval) : undefined, ledger: answer.latestLedger }
+    return { value: answer.result ? scValToNative(answer.result.retval) : undefined, ledger: answer.latestLedger, events: answer.events }
   }
 
   /** Works out the exact cost and permissions of a call. Signs and sends nothing. */
