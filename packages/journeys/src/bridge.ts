@@ -1,7 +1,7 @@
 import { Operation } from '@stellar/stellar-sdk'
-import type { Hex } from 'viem'
+import { BaseError, type Hex } from 'viem'
 import { privateKeyToAccount } from 'viem/accounts'
-import { address, bytes, call, i128, u32 } from '@orbit/stellar'
+import { Refused, address, bytes, call, i128, u32 } from '@orbit/stellar'
 import {
   ARC,
   CIRCLE,
@@ -12,6 +12,7 @@ import {
   arcBalance,
   arcSide,
   arcTx,
+  arcWasSilent,
   canCross,
   circle,
   deliver,
@@ -248,14 +249,14 @@ export const bridge: Journey = {
   },
 }
 
-/** The app's words when it says no. Null if it said yes. A dropped connection is not a no. */
-async function refusal(ask: () => Promise<unknown>): Promise<string | null> {
+/** The app's words when it says no. Null if it said yes. Silence is not a no, so it is thrown. */
+export async function refusal(ask: () => Promise<unknown>): Promise<string | null> {
   try {
     await ask()
     return null
   } catch (error) {
-    const text = plainError(error)
-    if (/timed? ?out|fetch failed|HTTP request failed/i.test(text)) throw error
-    return text.replace(/\s+/g, ' ')
+    const said = error instanceof Refused || (error instanceof BaseError && !arcWasSilent(error))
+    if (!said) throw error
+    return plainError(error)
   }
 }
