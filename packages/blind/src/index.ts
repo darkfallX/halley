@@ -15,3 +15,4 @@ export {
 export { type FlightOptions, type Passed, type Shapes, type Stopped, fly } from './flight.ts'
 export { type HandedOver, OPEN_SECONDS, type Prepared, handOver, prepareCards } from './hand-over.ts'
 export { type Leg, sceneOf } from './trade.ts'
+export { type Look, WATCHERS, type WatcherId, lookAround } from './watchers.ts'
