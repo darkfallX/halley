@@ -17,9 +17,9 @@ export class FeedKeeper {
   constructor(chain: Chain, m: Manifest, keepers: Keypair[]) {
     this.#work = () => Promise.all(m.feeds.map((feed, i) => chain.send(keepers[i]!, call(feed, 'set', i128(FAIR_PRICE), u64(0n)))))
   }
-  /** Laps running at the same time share one refresh. */
-  async fresh() {
-    if (Date.now() - this.#freshAt < FRESH_MS) return
+  /** Laps running at the same time share one refresh. `anyway` is for when our guard already called them too old. */
+  async fresh(anyway = false) {
+    if (!anyway && Date.now() - this.#freshAt < FRESH_MS) return
     // Counted from before we asked. On a slow connection the answer can come long after the price was set.
     const asked = Date.now()
     this.#running ??= this.#work()

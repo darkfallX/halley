@@ -14,8 +14,8 @@ function keeper(delay: number) {
   const feed = 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC'
   return { feeds: new FeedKeeper(chain, { feeds: [feed] } as unknown as Manifest, [Keypair.random()]), sent: () => sent }
 }
-const fresh = async (feeds: FeedKeeper) => {
-  const done = feeds.fresh()
+const fresh = async (feeds: FeedKeeper, anyway = false) => {
+  const done = feeds.fresh(anyway)
   await vi.runAllTimersAsync()
   await done
 }
@@ -25,6 +25,9 @@ it('shares one refresh while the price is young', async () => {
   await Promise.all([fresh(feeds), fresh(feeds)])
   await fresh(feeds)
   expect(sent()).toBe(1)
+  // Once our guard has called it too old, it is set again however young we think it is.
+  await fresh(feeds, true)
+  expect(sent()).toBe(2)
 })
 
 it('counts the age of a price from when it was set, not from when we heard about it', async () => {
