@@ -1,6 +1,8 @@
 # Commands and layout
 
 ## Commands
+A command that needs a running server asks the one on this computer. Add `--server <address>` for another one. Ours is `https://orbitapi-production-374bf4ee.up.railway.app`.
+
 | Command | What it does |
 |---|---|
 | `pnpm demo` | Checks this computer, starts Halley and opens it in your browser |
@@ -21,7 +23,7 @@
 | `pnpm test:contracts` | Contract tests |
 | `pnpm contracts:build` | Builds the deployable contracts |
 | `pnpm testnet:deploy` | Puts newly built contracts on the test network. Safe to rerun: it redoes only what changed |
-| `pnpm start` | Builds the website, then runs it with the API and the worker on port 8787, with a public lap every 5 minutes. A new copy first makes its own test pools and writes their addresses to `.data/lab.json`. Settings: see `.env.example` |
+| `pnpm start` | Builds the website, then runs it with the API and the worker on port 8787, with a public lap every 5 minutes and a Full Orbit every hour. A new copy first makes its own test pools and writes their addresses to `.data/lab.json`. Settings: see `.env.example` |
 | `pnpm orbit run` | One lap through the running server, as a visitor would do it |
 | `pnpm orbit verify --bundle evidence/<run>` | Checks a receipt against Horizon |
 | `pnpm orbit mirror [--route R02] [--json]` | One look at the real network. Needs no server or key, and sends nothing |
@@ -54,6 +56,7 @@
 | `pnpm orbit resume` | Lets laps leave again after money did not add up. Find out why first, and stop the server |
 | `node apps/cli/src/trouble-drill.ts [--kills 6] [--cuts 20,90]` | Kills the server at random moments and cuts its internet while dollars travel. Then holds our books against Stellar's. It starts its own server, so run it in a copy of this folder |
 | `node apps/cli/src/load-drill.ts --server http://127.0.0.1:8799 [--viewers 200] [--laps 30]` | Many visitors at once, on a server on this computer only |
+| `node apps/cli/src/month-drill.ts [--days 30] [--disk 434] [--visitors 100] [--no-clean-up]` | A month of laps, Full Orbits and visitors in under an hour. Does a small disk fill up? Copies real records into a database of its own, and needs no network |
 | `node apps/cli/src/break-drill.ts` | Breaks a pool, checks Halley names it, then repairs it. Needs a running server |
 
 If you look for something under its usual name:
@@ -108,4 +111,6 @@ Needs Node 22.18 or newer and pnpm 10. Changing the contracts also needs Rust 1.
 | `apps/api` | The web API and the worker, in one process |
 | `apps/cli` | The commands above |
 | `apps/web/check` | The checks that use a real browser |
+| `config/testnet/manifest.json` | The addresses of the contracts that this repository's own receipts name |
+| `config/testnet/public.json` | The addresses and the key of our public copy, so that every other copy knows its receipts |
 | `config/testnet/code` | The exact contract code that is on the test network, for a new copy to put back after Stellar wipes it |
