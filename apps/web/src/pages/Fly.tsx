@@ -390,6 +390,8 @@ function Legs({ run, progress }: { run: Run; progress: Progress }) {
   )
 }
 
+const soon = (seconds: number) => (seconds > 0 ? `in ${howLong(seconds)}` : 'any moment now')
+
 function PublicDollar() {
   const { data, error, again } = useStatus()
   const now = useNow()
@@ -423,9 +425,7 @@ function PublicDollar() {
                     ? 'After setting up'
                     : next === null
                       ? 'Not planned'
-                      : next > 0
-                        ? `in ${howLong(next)}`
-                        : 'any moment now'}
+                      : soon(next)}
             </Fact>
             <Fact name="Waiting to fly">{data.waiting}</Fact>
           </dl>
@@ -503,7 +503,7 @@ function LongWay() {
           </>
         )}
         <Fact name="Next one">
-          {latest[0]?.how === 'flying' ? 'Flying now' : data.onHold ? 'On hold' : `in ${howLong((Date.parse(next!) - now) / 1000)}`}
+          {latest[0]?.how === 'flying' ? 'Flying now' : data.onHold ? 'On hold' : soon((Date.parse(next!) - now) / 1000)}
         </Fact>
       </dl>
       {last?.why && <p>{sentence(last.why.replace(OUR_SIDE, ''))}</p>}
