@@ -299,6 +299,8 @@ const CLAIMS: [string, string[]][] = [
       'catches every kind of lie',
       'catches a swapped, missing or changed leg',
       'finds any change to it',
+      'knows its own receipts from ours',
+      'knows a receipt from the public link',
     ],
   ],
   [
@@ -323,6 +325,16 @@ const CLAIMS: [string, string[]][] = [
   [
     'The database is copied while it runs, and can be put back without forgetting money on its way',
     ['goes back to a backup, and remembers', 'keeps only the newest copies', 'refuses a database that another program'],
+  ],
+  [
+    'A small disk does not fill up: old details go and old receipts are packed, and every answer stays the same',
+    [
+      'lets go of old details, and changes no count',
+      'packs an old lap into half the room',
+      "keeps the database's own log small",
+      'keeps fewer copies on a small disk',
+      'warns an outside watchdog before the disk is full',
+    ],
   ],
   [
     'From your own amount to an approved trade: only what you approved, and only once',
@@ -357,6 +369,23 @@ const CLAIMS: [string, string[]][] = [
       'never blames an app for our own fault',
       'without starting any leg twice',
     ],
+  ],
+  [
+    'Full Orbits also leave by themselves, one in each slot, and take none away from visitors',
+    [
+      'sends one orbit in each slot',
+      'leaves visitors all of their own orbits',
+      'names an app only when the app stopped it',
+      'opens an incident at the app that stopped the dollar',
+    ],
+  ],
+  [
+    'The report of how it has been running hides nothing: what was due, what got home, and why the rest did not',
+    ['counts what was due against what ran', 'counts every slot, and hides no orbit', 'measures how long a transaction took to settle'],
+  ],
+  [
+    'A link leads anyone to its page, and shows the right address and picture when it is shared',
+    ['knows every page of the website', 'gives a link preview the whole address of its picture'],
   ],
 ]
 const names = [...tests]
