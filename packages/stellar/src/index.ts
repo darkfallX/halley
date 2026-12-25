@@ -41,9 +41,12 @@ const GOOD_FOR_SECONDS = 60
 
 export class Refused extends Error {
   readonly code: number | undefined
-  constructor(message: string, code?: number) {
+  /** The contract that said no. Contracts use the same numbers for different things, so a code means nothing without it. */
+  readonly by: string | undefined
+  constructor(message: string, code?: number, by?: string) {
     super(message)
     this.code = code
+    this.by = by
   }
 }
 
@@ -224,7 +227,19 @@ export class Chain {
   async failureCode(hash: string): Promise<number | null> {
     const found = await this.#current(() => this.server.getTransaction(hash))
     if (found.status !== rpc.Api.GetTransactionStatus.FAILED) return null
-    return contractCode(found.diagnosticEventsXdr ?? [])
+    return whoRefused(found.diagnosticEventsXdr ?? [])?.code ?? null
+  }
+
+  /** Stellar ran this and undid all of it. A `Refused` is somebody's "no". Any other error is our own doing, or not known. */
+  async whyUndone(hash: string): Promise<Error> {
+    const found = await this.#current(() => this.server.getTransaction(hash))
+    if (found.status !== rpc.Api.GetTransactionStatus.FAILED) return new Error(`Stellar undid ${hash}, and we could not find out why`)
+    const no = whoRefused(found.diagnosticEventsXdr ?? [])
+    if (no) return new Refused(`the contract refused with code ${no.code}`, no.code, no.by)
+    const name = operationNames(found.resultXdr).find(n => !/Success$/.test(n))
+    if (!name) return new Error(`Stellar undid ${hash}, and we could not find out why`)
+    const why = `Stellar undid ${hash}: ${IN_WORDS[name] ?? name}`
+    return OUR_DOING.test(name) ? new Error(why) : new Refused(why)
   }
 
   /** The fingerprint of the code a contract runs now. Null if it is not there, or is a built-in token. */
@@ -251,7 +266,7 @@ export class Chain {
     }
   }
 
-  /** What Stellar itself said about each ordinary operation in a failed transaction, such as "opUnderDestMin". */
+  /** What Stellar itself said about each ordinary operation in a failed transaction, such as "pathPaymentStrictSendUnderDestmin". */
   async failureNames(hash: string): Promise<string[]> {
     const found = await this.#current(() => this.server.getTransaction(hash))
     return found.status === rpc.Api.GetTransactionStatus.FAILED ? operationNames(found.resultXdr) : []
@@ -307,7 +322,8 @@ export class Chain {
     for (let tries = 1; ; tries++) {
       const outcome = await this.submit(await make())
       if (outcome.status === 'success') return outcome
-      if (outcome.status !== 'expired' || tries === 3) throw new Error(`${outcome.hash} ended as ${outcome.status}`)
+      if (outcome.status === 'failed') throw await this.whyUndone(outcome.hash)
+      if (tries === 3) throw new Error(`${outcome.hash} was never picked up`)
     }
   }
 
@@ -421,8 +437,22 @@ async function retry<T>(work: () => Promise<T>, longest = LONGEST_SILENCE_MS): P
 
 const sleep = (ms: number) => new Promise(done => setTimeout(done, ms))
 
+/** What Stellar calls a failure, in words. */
+const IN_WORDS: Record<string, string> = {
+  pathPaymentStrictSendUnderDestmin: 'less would have arrived than we accept',
+  pathPaymentStrictReceiveOverSendmax: 'it would have cost more than we accept',
+  pathPaymentStrictSendTooFewOffers: 'there were not enough offers',
+  pathPaymentStrictReceiveTooFewOffers: 'there were not enough offers',
+  invokeHostFunctionTrapped: 'a contract broke down',
+  invokeHostFunctionResourceLimitExceeded: 'our estimate of the work was too small',
+  invokeHostFunctionInsufficientRefundableFee: 'our estimate of the fee was too small',
+  invokeHostFunctionEntryArchived: 'some of the data it needs has been archived',
+}
+/** These say that we asked badly or could not pay, and nothing about whoever we asked. */
+const OUR_DOING = /Malformed|Underfunded|SrcNoTrust|LowReserve|ResourceLimitExceeded|InsufficientRefundableFee|EntryArchived/
+
 /** The first contract that said no. When an account is asked for approval, its reason is only in the events. */
-function contractCode(events: xdr.DiagnosticEvent[]): number | null {
+function whoRefused(events: xdr.DiagnosticEvent[]): { code: number; by: string | undefined } | null {
   const within = (value: xdr.ScVal): number | null => {
     if (value.type === 'scvError' && value.error.type === 'sceContract') return value.error.contractCode
     if (value.type === 'scvVec')
@@ -432,17 +462,20 @@ function contractCode(events: xdr.DiagnosticEvent[]): number | null {
       }
     return null
   }
-  for (const event of events) {
-    const { topics, data } = event.event.body.v0
+  for (const { event } of events) {
+    const { topics, data } = event.body.v0
     for (const value of [...topics, data]) {
       const code = within(value)
-      if (code !== null) return code
+      if (code !== null) return { code, by: event.contractId ? Address.contract(event.contractId.toBytes()).toString() : undefined }
     }
   }
   return null
 }
 
 function refusal(text: string, events: xdr.DiagnosticEvent[] = []) {
-  const code = /Error\(Contract, #(\d+)\)/.exec(text)?.[1] ?? contractCode(events)
-  return new Refused(code ? `the contract refused with code ${code}` : text.slice(0, 400), code ? Number(code) : undefined)
+  const no = whoRefused(events)
+  const code = Number(/Error\(Contract, #(\d+)\)/.exec(text)?.[1] ?? no?.code)
+  return code
+    ? new Refused(`the contract refused with code ${code}`, code, no?.code === code ? no.by : undefined)
+    : new Refused(text.slice(0, 400))
 }
