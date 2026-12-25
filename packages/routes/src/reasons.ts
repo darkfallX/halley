@@ -35,3 +35,20 @@ export function guardSaid(error: unknown, guard: string): { why: string; tooLate
   const why = late ?? REASONS_GUARD[error.code]
   return why ? { why, tooLate: late !== null } : null
 }
+
+/** Our guard's "no" is an answer like any other here. Only one that came too late stays an error, so that it can be asked again. */
+export const unlessTooLate = (guard: string, asked: Promise<unknown>) =>
+  asked.catch((error: unknown) => {
+    if (guardSaid(error, guard)?.tooLate !== false) throw error
+  })
+
+const TRIES = 3
+/** Starts over when all our guard says is that we were too slow, up to three times. Work that fails must leave nothing behind. */
+export async function untilInTime<T>(guard: string, work: (first: boolean) => Promise<T>): Promise<T> {
+  for (let tries = 1; ; tries++)
+    try {
+      return await work(tries === 1)
+    } catch (error) {
+      if (tries === TRIES || !guardSaid(error, guard)?.tooLate) throw error
+    }
+}

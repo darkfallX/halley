@@ -12,6 +12,6 @@ export {
   type LegResult,
   type Stop,
 } from './lap.ts'
-export { REASONS_GUARD, guardSaid, tooLate } from './reasons.ts'
+export { REASONS_GUARD, guardSaid, tooLate, unlessTooLate, untilInTime } from './reasons.ts'
 export { FeedKeeper, payRent, rebalance } from './upkeep.ts'
 export { publishLap, sealLap, verifyLap } from './receipt.ts'

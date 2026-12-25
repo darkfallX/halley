@@ -5,6 +5,7 @@ import { type Store, openStore } from '@orbit/db'
 import { type Chain, Refused } from '@orbit/stellar'
 import { R01_STEPS, beginRecovery, runLap } from '../src/lap.ts'
 import type { Manifest } from '../src/manifest.ts'
+import { unlessTooLate } from '../src/reasons.ts'
 import type { FeedKeeper } from '../src/upkeep.ts'
 
 let store: Store
@@ -73,6 +74,13 @@ it('names the pool only when the pool or the guard said no, also when that was a
   }
   expect(await undone('too slow', 12)).toMatchObject({ fault: 'ours', reason: expect.stringContaining('too old'), venueName: 'Pool A' })
   expect(await undone('too thin', 14)).toMatchObject({ fault: 'route', reason: 'it would lose too much', venueName: 'Pool A' })
+})
+
+it("lets our guard's no pass as an answer, but no other error", async () => {
+  const said = (error: Error) => unlessTooLate('GUARD', Promise.reject(error))
+  expect(await said(new Refused('x', 14, 'GUARD'))).toBeUndefined()
+  for (const error of [new Refused('x', 12, 'GUARD'), new Refused('x', 14, 'COIN'), new Error('connection lost')])
+    await expect(said(error)).rejects.toBe(error)
 })
 
 it('lets the next lap use the same account at once', async () => {
