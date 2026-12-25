@@ -12,3 +12,4 @@ export {
   openOffice,
   pocketsOf,
 } from './copy.ts'
+export { type HandedOver, OPEN_SECONDS, type Prepared, handOver, prepareCards } from './hand-over.ts'
