@@ -265,5 +265,6 @@ export const MIGRATIONS = [
   -- What the statistics need from a packed run, and how many of its first events only its receipt still has.
   alter table runs add column facts jsonb;
   alter table runs add column let_go int not null default 0;
+  create index runs_by_actor on runs (actor, created_at);
   `,
 ]

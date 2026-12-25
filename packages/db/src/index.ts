@@ -249,6 +249,19 @@ export class Store {
     return (await this.db.query<Packed<RunRow>>(found, [actor, from])).rows.map(opened<RunRow>)
   }
 
+  /** Since the first run of one actor: how many were due, one in each slot, and how many of those got home. None is ever left out. */
+  async record(actor: string, everyMinutes: number, now = Date.now()) {
+    const slotOf = (at: number) => Math.floor(at / (everyMinutes * 60_000))
+    const { since, home } = (
+      await this.db.query<{ since: Date | null; home: number }>(
+        `select min(created_at) since, count(distinct slot) filter (where state = 'COMPLETED' and slot < $3)::int home
+         from (select created_at, state, floor(extract(epoch from created_at) / $2) slot from runs where actor = $1) all_of_them`,
+        [actor, everyMinutes * 60, slotOf(now)],
+      )
+    ).rows[0]!
+    return since && { since: since.toISOString(), due: slotOf(now) - slotOf(since.getTime()), home }
+  }
+
   saveResult(id: string, report: object, bundle: Record<string, string>) {
     return this.db.query('update runs set report = $2, bundle = $3 where id = $1', [id, JSON.stringify(report), JSON.stringify(bundle)])
   }

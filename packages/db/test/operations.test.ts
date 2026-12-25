@@ -26,6 +26,32 @@ const lap = async (
 }
 const accounting = { networkFees: '400', principalDelta: '-100' }
 
+it('counts every lap that was ever due, also the ones that never left', async () => {
+  const s = await openStore()
+  const laps = async (now: string) => {
+    const r = await s.record('public-lap', 5, day(now).getTime())
+    return r && [r.since, r.due, r.home]
+  }
+  expect(await laps('08:00:00')).toBeNull()
+  const add = (id: string, time: string, state: string, actor = 'public-lap') =>
+    s.db.query(
+      `insert into runs (id, network, actor, idempotency_key, request_digest, route, state, created_at) values ($1, 'testnet', $2, $1, '', 'R01', $3, $4)`,
+      [id, actor, state, day(time)],
+    )
+  await add('a', '08:01:00', 'COMPLETED')
+  await add('b', '08:05:01', 'FAILED')
+  await add('c', '08:07:00', 'COMPLETED') // the same five minutes again, so it was due once and got home once
+  await add('d', '08:10:00', 'PARTIAL')
+  await add('e', '08:20:02', 'COMPLETED') // nothing left at 08:15
+  await add('f', '08:25:00', 'COMPLETED') // too early to count
+  await add('g', '08:15:00', 'COMPLETED', 'a visitor')
+  const since = day('08:01:00').toISOString()
+  expect(await laps('08:27:00')).toEqual([since, 5, 3])
+  expect(await laps('08:31:00')).toEqual([since, 6, 4])
+  expect(await laps('08:04:00')).toEqual([since, 0, 0])
+  await s.close()
+}, 60_000)
+
 it('says nothing about an empty window, and does not invent numbers', async () => {
   const r = await store.operations(day('01:00:00'), null, day('02:00:00'))
   expect(r).toMatchObject({
