@@ -169,6 +169,8 @@ export type Ready = {
   upSeconds: number
   /** In bytes. Null if nothing is kept on a disk. */
   disk: { free: number; size: number } | null
+  /** In bytes: what this program uses now, and the most it has used since it started. */
+  memory: { used: number; most: number }
 }
 
 /** One thing we keep an eye on. `good: null` means that we cannot tell. */

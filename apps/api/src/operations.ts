@@ -54,9 +54,10 @@ export function operationsRoutes(app: FastifyInstance, o: Tools) {
         problems.push('we have lost sight of the real network')
       if (waiting !== null && waiting > ANSWER_WITHIN) problems.push('a transaction has had no answer for too long')
       if (disk && disk.free < LOW_DISK) problems.push('the disk is nearly full')
+      const memory = { used: process.memoryUsage.rss(), most: process.resourceUsage().maxRSS * 1024 }
       return reply
         .code(problems.length ? 503 : 200)
-        .send({ ready: !problems.length, problems, settingUp: status.settingUp, upSeconds: Math.floor(up), disk } satisfies Ready)
+        .send({ ready: !problems.length, problems, settingUp: status.settingUp, upSeconds: Math.floor(up), disk, memory } satisfies Ready)
     },
   )
 

@@ -199,7 +199,11 @@ it('counts one household as one visitor', () => {
 
 it('tells an outside watchdog the truth, and reports how the laps have been running', async () => {
   // Nothing has run yet, but this copy has only just started, so that is no fault.
-  expect((await app.inject('/v1/ready')).json()).toMatchObject({ ready: true, problems: [], disk: null })
+  const { memory, ...ready } = (await app.inject('/v1/ready')).json()
+  expect(ready).toMatchObject({ ready: true, problems: [], disk: null })
+  expect(memory.used).toBeGreaterThan(10 * 2 ** 20)
+  expect(memory.most / memory.used).toBeGreaterThan(0.9)
+  expect(memory.most / memory.used).toBeLessThan(100)
   await publicLap('late', 'slot-1')
   await finish('late', 'COMPLETED', { stoppedAt: null, accounting: { networkFees: '450000', principalDelta: '-100000' } })
   const report = (await app.inject('/v1/operations?hours=1')).json()
