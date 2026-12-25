@@ -3,8 +3,9 @@ import type { Keypair } from '@stellar/stellar-sdk'
 import type { RunEvent } from '@orbit/db'
 import { canonical, parseUnits, sha256 } from '@orbit/domain'
 import { sealBundle, verifyBundle, type Bundle } from '@orbit/evidence'
-import { type Chain, TESTNET, address, bytes, call, i128, publicRecord, struct, symbol, u32 } from '@orbit/stellar'
-import type { LapReport } from './lap.ts'
+import { type Chain, TESTNET, address, answerOf, bytes, call, i128, publicRecord, struct, symbol, u32 } from '@orbit/stellar'
+import { type LapReport, WOULD_LOSE_TOO_MUCH } from './lap.ts'
+import { codeIn } from './reasons.ts'
 import type { Manifest } from './manifest.ts'
 
 const REPORT_LIFE_LEDGERS = 720
@@ -51,8 +52,15 @@ export async function publishLap(chain: Chain, m: Manifest, report: LapReport, b
   if (latest?.measured_ledger !== measured) throw problem
 }
 
-/** Uses only the bundle, the committed manifest and Horizon. It never asks our own server. */
-export async function verifyLap(bundle: Bundle, m: Manifest): Promise<Record<string, string>> {
+/**
+ * Uses only the bundle, the committed manifest and Stellar's public servers. It never asks our own. `words` holds what our guard
+ * answered in laps whose receipt was signed without it.
+ */
+export async function verifyLap(
+  bundle: Bundle,
+  m: Pick<Manifest, 'evidenceKey'>,
+  words: Record<string, string> = {},
+): Promise<Record<string, string>> {
   const verdicts: Record<string, string> = verifyBundle(bundle, m.evidenceKey)
   const report: LapReport = JSON.parse(bundle['report.json'] ?? '{"legs":[]}')
   for (const leg of report.legs) {
@@ -66,9 +74,16 @@ export async function verifyLap(bundle: Bundle, m: Manifest): Promise<Record<str
         : 'mismatch'
   }
   if (report.refusal) {
-    const moves = await transfers(report.refusal.hash)
-    verdicts[`refusal ${report.refusal.hash.slice(0, 8)}`] = !moves ? 'missing' : moves.length === 0 ? 'verified' : 'mismatch'
+    const { hash, code } = report.refusal
+    const moves = await transfers(hash)
+    verdicts[`refusal ${hash.slice(0, 8)}`] = !moves ? 'missing' : moves.length === 0 ? 'verified' : 'mismatch'
+    const said = await answerOf(hash, report.refusal.words ?? words[hash])
+    verdicts[`refusal ${hash.slice(0, 8)}, code ${code}`] =
+      typeof said === 'string' ? said : codeIn(said.answer) === code ? 'verified' : 'mismatch'
   }
+  // A dollar that came home proves nothing about our guard if the last trade was refused for some other reason.
+  if (report.state === 'COMPLETED')
+    verdicts['refused for losing too much'] = report.refusal?.code === WOULD_LOSE_TOO_MUCH ? 'verified' : 'mismatch'
   const [out, home] = report.legs
   const adds = out
     ? out.paid === report.accounting.deployed &&
