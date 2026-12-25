@@ -13,6 +13,14 @@ const WORDS: Record<PaperLap['state'], string> = {
 }
 const tone = (s: PaperLap['state']) => (s === 'healthy' || s === 'degraded' ? 'yes' : s === 'stale' || s === 'unknown' ? 'unsure' : 'no')
 
+/** What it would cost, or why it would stop and where. When we cannot tell, the reason is mostly the same for all, so it is said once. */
+function detail({ state, lossBps, why, stoppedAt }: PaperLap) {
+  if (lossBps !== null) return lossBps > 0 ? `loses ${percent(lossBps)}` : 'loses nothing'
+  return tone(state) === 'no' ? [why, stoppedAt && `at ${stoppedAt}`].filter(Boolean).join(', ') : ''
+}
+const below = (laps: PaperLap[]) =>
+  laps.filter(l => l.why && (l.lossBps !== null || tone(l.state) !== 'no')).map(l => `${l.stoppedAt ?? l.name}: ${l.why}`)
+
 /** What would happen to a real dollar right now. We only ever look. */
 export function Mirror() {
   const { data, error, again } = useLoad(halley.mirror, 30_000)
@@ -42,43 +50,44 @@ export function Mirror() {
             {data.current ? '' : ', which is too old to rely on'}
           </p>
           <div className="scrolls">
-            <table>
+            <table className="ways">
               <thead>
                 <tr>
-                  <th>Way round</th>
                   {amounts.map(a => (
-                    <th key={a}>${coins(a)}</th>
+                    <th key={a} scope="col">
+                      ${coins(a)}
+                    </th>
                   ))}
                 </tr>
               </thead>
-              <tbody>
-                {routes.map(([route, name]) => (
-                  <tr key={route}>
-                    <th scope="row">{name}</th>
+              {routes.map(([route, name]) => (
+                <tbody key={route}>
+                  <tr>
+                    <th scope="rowgroup" colSpan={amounts.length}>
+                      {name}
+                    </th>
+                  </tr>
+                  <tr>
                     {amounts.map(a => {
                       const lap = look.laps.find(l => l.route === route && l.amount === a)
                       return (
                         <td key={a} data-of={`$${coins(a)}`}>
-                          {lap ? (
+                          {lap && (
                             <span className={`mark ${tone(lap.state)}`}>
                               {WORDS[lap.state]}
-                              <small>
-                                {lap.lossBps !== null ? (lap.lossBps > 0 ? `loses ${percent(lap.lossBps)}` : 'loses nothing') : ''}
-                              </small>
+                              <small>{detail(lap)}</small>
                             </span>
-                          ) : (
-                            ''
                           )}
                         </td>
                       )
                     })}
                   </tr>
-                ))}
-              </tbody>
+                </tbody>
+              ))}
             </table>
           </div>
           <ul className="notes">
-            {[...new Set(look.laps.filter(l => l.why).map(l => `${l.stoppedAt ?? l.name}: ${l.why}`))].map(w => (
+            {[...new Set(below(look.laps))].map(w => (
               <li key={w}>{sentence(w)}</li>
             ))}
           </ul>

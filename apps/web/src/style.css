@@ -787,6 +787,19 @@ td b {
 .mark small {
   display: block;
   font-weight: 500;
+  white-space: normal;
+}
+/* A name above each row leaves the whole width to the answers. */
+.ways {
+  table-layout: fixed;
+  min-width: 860px;
+}
+.ways tbody th {
+  padding-bottom: 0;
+}
+.ways td {
+  border: 0;
+  padding-top: 4px;
 }
 .notes {
   margin: 12px 0 0;
@@ -1004,6 +1017,17 @@ footer p {
   }
   td b {
     white-space: normal;
+  }
+  .ways {
+    min-width: 0;
+  }
+  .ways tbody {
+    padding: 14px 0;
+    border-top: 1px solid var(--edge);
+  }
+  .ways tr {
+    padding: 0;
+    border: 0;
   }
   .ask {
     gap: 8px 10px;
