@@ -17,7 +17,7 @@ import {
   xdr,
 } from '@stellar/stellar-sdk'
 
-export { patient } from './patient.ts'
+export { ending, patient } from './patient.ts'
 
 /** Everything here is bound to the test network. There is no setting that changes it. */
 export const TESTNET = {

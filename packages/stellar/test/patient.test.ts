@@ -1,7 +1,7 @@
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { expect, it } from 'vitest'
-import { patient } from '../src/index.ts'
+import { ending, patient } from '../src/index.ts'
 
 const lost = (cause?: object) => Object.assign(new TypeError('fetch failed'), { cause })
 const offline = lost({ code: 'ENOTFOUND', syscall: 'getaddrinfo' })
@@ -25,6 +25,17 @@ it('waits out a lost connection, and sends the same thing again', async () => {
   const { ask, seen } = flaky(offline, offline, lost({ code: 'UND_ERR_CONNECT_TIMEOUT' }))
   expect(await (await patient(ask, quick)('https://a.example/', post)).text()).toBe('hello')
   expect(seen).toEqual(['pay', 'pay', 'pay', 'pay'])
+})
+// Node's `fetch` waited for ever here, and a trial on our server with it. Nobody else could start one.
+it('stops waiting when an answer breaks off half way and the time is up', async () => {
+  const half = async () => new Response(new ReadableStream({ start: to => to.enqueue(new TextEncoder().encode('hel')) }))
+  for (const ask of [ending(half as typeof fetch), patient(half as typeof fetch, quick)])
+    await expect(ask('https://a.example/', { signal: AbortSignal.timeout(50) })).rejects.toMatchObject({ name: 'TimeoutError' })
+})
+it('passes a whole answer on as it came', async () => {
+  const full = async () => Response.json({ much: 7 }, { status: 402, headers: { 'x-price': '1' } })
+  const answer = await ending(full as typeof fetch)('https://a.example/', { signal: AbortSignal.timeout(5_000) })
+  expect([answer.status, answer.headers.get('x-price'), await answer.json()]).toEqual([402, '1', { much: 7 }])
 })
 it('never repeats something that may have arrived', async () => {
   for (const failure of [cutOff, lost(), lost({ code: 'ECONNREFUSED', errors: [{ syscall: 'connect' }, { syscall: 'read' }] })]) {
