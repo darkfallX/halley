@@ -280,6 +280,9 @@ const CLAIMS: [string, string[]][] = [
       'shows the same approval again for as long as it could still be used',
       'only after it accepted three and sent none',
       'does not try again when the payment itself is wrong',
+      'passes the same payment on again when the service did not send it',
+      'stops passing a payment on after five times',
+      'signs again when an approval ran out before it was finished',
     ],
   ],
   [

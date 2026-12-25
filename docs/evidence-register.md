@@ -437,7 +437,7 @@ It showed us what a small server that never stops needs. We fixed all of this on
 | A Full Orbit by itself | One every ten minutes for two hours: 12 of 12 came home, in 4 to 7 minutes. 142 of their 144 parts finished. The other two were our fault, the last bug below | A copy of the server, `ORBIT_EVERY_MINUTES=10` |
 | The internet goes away | The power failed where our own computer is, and it had no internet for 29 minutes, from 06:08 to 06:37 UTC. The five laps that left there meanwhile failed, and each said that Stellar gave no answer for 180 seconds. Two Full Orbits already on their way waited, and came home with 12 of 12 parts after 29 and 35 minutes. The public copy is somewhere else: 24 of its 24 laps in those two hours came home | Not planned. `pnpm orbit operations` on each copy, and Windows' own log of the Wi-Fi |
 | Is anyone kept waiting while the first Full Orbit loads? | 833 questions were asked meanwhile. Half were answered within 7 ms, 95 in 100 within 31 ms, and the slowest took 0.4 s | One question after another, on that copy |
-| Would our tests notice a mistake? | 53 faults planted one at a time in the clean-up, the statistics, the signing, and in who gets the blame. Seven got through at first. After new tests, none did | Each rule taken out or changed |
+| Would our tests notice a mistake? | 59 faults planted one at a time in the clean-up, the statistics, the signing, and in who gets the blame. Seven got through at first. After new tests, none did | Each rule taken out or changed |
 
 **Bugs found by running it**
 - The disk would have been full within days. Every run left about 25 kB for good, a Full Orbit leaves thirteen of them, and the copies of the database took as much again.
@@ -450,7 +450,8 @@ It showed us what a small server that never stops needs. We fixed all of this on
 - When a page's answer arrived, its title was replaced, and someone using only a keyboard lost their place. The keyboard now follows the title.
 - Twice, Stellar's test server took 38 and 73 seconds to answer while a payment was being prepared. Its 60 seconds were already running, so it was sent too late and that trip was dropped. The minute now starts at the signing.
 - The worst one: on a slow line we blamed others for our own delay. One lap named an exchange, one trip named Soroswap, and three trials said that a check did not match. Our guard takes no price older than 60 seconds, and ours were 65 and 70 when it was asked. It said so, and we had thrown its reason away. A refusal is now read in the words of the contract that gave it, and an answer that came too late is our fault.
-- x402's payment service accepted a payment and never sent it, and our buyer gave up after 104 seconds. It now shows the same approval until that has run out and can never be used, and only then signs another, up to three times.
+- x402's payment service twice accepted a payment and never sent it. Our shop threw its reason away and only waited, and our buyer gave up after 104 and 94 seconds. The shop now asks it to send the same payment again, up to five times, and keeps the reason. Stellar takes one approval only once, so nothing can be paid twice. Only when an approval has run out does the buyer sign another, up to three times.
+- On a line that slow, one approval had run out before x402's own library had finished signing it. Nobody had seen it, so it is now signed again.
 - When Circle's Arc network did not answer, the reason we showed was our whole raw request. It now says in a few words who was silent, and Arc's own record decides whether a payment left when the answer to sending it was lost.
 
 **Limits**
