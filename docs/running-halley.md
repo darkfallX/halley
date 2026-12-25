@@ -22,13 +22,26 @@ The image has no keys. It makes its own test accounts on the first start, which 
 
 It used 190 to 400 MB of memory here, and the database held 87 MB after a day and a half of heavy testing. Half a gigabyte of memory and a few of disk are enough to begin with.
 
-**On Railway**, which builds the image from the repository:
-1. New project, from this GitHub repository. It finds the `Dockerfile` by itself.
-2. Add a volume to the service, mounted at `/app/.data`.
-3. Variables: `VISITOR_HEADER=x-real-ip`, so that limits count each visitor, and `RAILWAY_RUN_UID=0`, because the disk is made for root.
-4. Settings, Networking, Generate Domain. Then set the health check path to `/v1/status`.
+### On Railway
+[Our public copy](https://orbitapi-production-374bf4ee.up.railway.app) runs there, on the trial plan: 1 GB of memory and half a gigabyte of disk. Railway builds the image from the repository.
+1. New project, from this GitHub repository. If it offers several services, keep `api` and delete the rest. Leave the root directory, the build command and the start command empty, so that it uses the `Dockerfile`.
+2. Add a volume to that service, mounted at `/app/.data`.
+3. Set four variables:
 
-We have not run it there yet. The same image was tried on GitHub's computers: it started with an empty disk, sent a dollar home, and remembered it after a restart.
+| Variable | Why |
+|---|---|
+| `PORT=8787` | The port that the address leads to |
+| `VISITOR_HEADER=x-real-ip` | Limits count each visitor. Railway writes this header itself: we sent 13 made-up ones, and were still stopped after 10 tries |
+| `RAILWAY_RUN_UID=0` | Railway makes the disk for root |
+| `RAILWAY_DEPLOYMENT_DRAINING_SECONDS=90` | Gives dollars on their way time to come home before an update stops the program. Railway's own default is 0, which cuts them off. We have not tried this one yet |
+
+4. Settings, Networking, Generate Domain, with port 8787.
+5. The disk now holds the only copy of its keys. Save its addresses in this repository, so that every other copy knows its receipts: `curl <address>/v1/addresses > config/testnet/public.json`. Do the same again if that disk is ever lost.
+
+What to expect, measured there on 25 December 2026:
+- The first dollar left 90 seconds after the first start.
+- Every push to the branch it follows is an update. Ours gave no answer for 45 seconds, and then went on with the same addresses, keys, laps and receipts.
+- A visitor's dollar was on its way during that update, without the last variable. Its payment was looked up and had landed. The lap was closed as "could not finish", and nothing was sent twice.
 
 ## While it runs
 | Look at | How | Good |
