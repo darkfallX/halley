@@ -12,7 +12,23 @@
   </head>
   <body>
     <div id="root"></div>
-    <noscript>Halley is a live page and needs JavaScript. The same answers are at /v1/status.</noscript>
+    <noscript>
+      <main class="plain">
+        <h1>One dollar, in permanent orbit around Stellar. If it stops, you know exactly where.</h1>
+        <p>
+          Every five minutes a test dollar sets off, goes through exchanges on Stellar's test network, and has to come home. Each lap
+          leaves a signed receipt that anyone can check. We also watch the real network, to see where a real dollar would stop. We never
+          send one.
+        </p>
+        <p>This website shows the trip as it happens, and needs JavaScript for that. The facts are here without it:</p>
+        <ul>
+          <li><a href="/v1/status">Where the dollar is now, and its latest laps</a></li>
+          <li><a href="/v1/operations">How the last 24 hours went</a></li>
+          <li><a href="/v1/incidents">Where a real dollar would stop, and since when</a></li>
+          <li><a href="/v1/openapi.json">Everything else you can ask</a></li>
+        </ul>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

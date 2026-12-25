@@ -385,6 +385,18 @@ h1:focus {
 .hint.alarm {
   color: var(--red);
 }
+/* Only where JavaScript is off. */
+.plain {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 12vh 24px;
+}
+.plain p {
+  max-width: none;
+}
+.plain li {
+  margin-bottom: 10px;
+}
 .ask {
   display: flex;
   flex-wrap: wrap;
