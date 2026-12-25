@@ -15,5 +15,6 @@ export {
 } from './copy.ts'
 export { type FlightOptions, type Passed, type Shapes, type Stopped, fly } from './flight.ts'
 export { type HandedOver, OPEN_SECONDS, type Prepared, handOver, prepareCards } from './hand-over.ts'
+export { type Mark, OURS_TO_ANSWER_FOR, type Played, RIGHT, type Sent, markOf, playedIn, sentSince, tooSmall } from './mark.ts'
 export { type Leg, sceneOf } from './trade.ts'
 export { type Look, WATCHERS, type WatcherId, lookAround } from './watchers.ts'
