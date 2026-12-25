@@ -36,7 +36,8 @@ It used 190 to 400 MB of memory here. Half a gigabyte of memory and of disk are 
 | `RAILWAY_DEPLOYMENT_DRAINING_SECONDS=90` | Gives dollars on their way time to come home before an update stops the program. Railway's own default is 0, which cuts them off. We have not tried this one yet |
 
 4. Settings, Networking, Generate Domain, with port 8787.
-5. The disk now holds the only copy of its keys. Save its addresses in this repository, so that every other copy knows its receipts: `curl <address>/v1/addresses > config/testnet/public.json`. Do the same again if that disk is ever lost.
+5. Look at Settings, Build, Watch Paths. Railway fills them in by itself for a repository with several packages. It then skipped an update of ours that changed nothing in `apps/api`, so the new code never arrived. Without watch paths, every push is an update.
+6. The disk now holds the only copy of its keys. Save its addresses in this repository, so that every other copy knows its receipts: `curl <address>/v1/addresses > config/testnet/public.json`. Do the same again if that disk is ever lost.
 
 What to expect, measured there on 25 December 2026:
 - The first dollar left 90 seconds after the first start.
