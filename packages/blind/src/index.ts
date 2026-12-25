@@ -1,3 +1,4 @@
+export { type Answer, FINE, type SignedAnswer, answerFrom, seal } from './answer.ts'
 export { CARDS, CHEAT, NOTHING, TOO_SMALL, type Card, type Place } from './cards.ts'
 export {
   type Copy,
