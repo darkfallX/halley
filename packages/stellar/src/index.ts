@@ -8,7 +8,7 @@ import {
   Operation,
   SorobanDataBuilder,
   StrKey,
-  type Transaction,
+  Transaction,
   TransactionBuilder,
   nativeToScVal,
   rpc,
@@ -35,6 +35,9 @@ export { NoAnswer, isNoAnswer, publicRecord } from './record.ts'
 const TOP_BID = '10000'
 
 const RESEND_MS = 8_000
+
+/** How long the network may take to pick up what we signed. After that it can never count, and a new one is safe. */
+const GOOD_FOR_SECONDS = 60
 
 export class Refused extends Error {
   readonly code: number | undefined
@@ -150,7 +153,18 @@ export class Chain {
    * Signs but does not send. The caller must save the hash first, so that a crash
    * can never leave a transaction nobody knows about.
    */
-  sign(tx: Transaction, ...signers: Keypair[]): Signed {
+  sign(draft: Transaction, ...signers: Keypair[]): Signed {
+    // Its minute starts here. A network that was slow to answer while we prepared it must not have used that up.
+    const envelope = draft.toEnvelope()
+    if (envelope.type !== 'envelopeTypeTx') throw new Error('only a plain transaction can be signed here')
+    const maxTime = BigInt(Math.floor(Date.now() / 1_000) + GOOD_FOR_SECONDS)
+    const cond = xdr.Preconditions.precondTime(new xdr.TimeBounds({ minTime: 0n, maxTime }))
+    const { sourceAccount, fee, seqNum, memo, operations, ext } = envelope.v1.tx
+    const now = new xdr.Transaction({ sourceAccount, fee, seqNum, cond, memo, operations, ext })
+    const tx = new Transaction(
+      xdr.TransactionEnvelope.envelopeTypeTx(new xdr.TransactionV1Envelope({ tx: now, signatures: [] })),
+      TESTNET.passphrase,
+    )
     tx.sign(...signers)
     return { hash: Buffer.from(tx.hash()).toString('hex'), validUntil: Number(tx.timeBounds!.maxTime), bytes: tx.toXDR() }
   }
@@ -270,7 +284,7 @@ export class Chain {
     await this.#inTurn(payer.publicKey(), () =>
       this.#finish(async () => {
         const tx = new TransactionBuilder(await this.#account(payer.publicKey()), { fee: TOP_BID, networkPassphrase: TESTNET.passphrase })
-          .setTimeout(60)
+          .setTimeout(GOOD_FOR_SECONDS)
           .addOperation(Operation.extendFootprintTtl({ extendTo: target }))
           .setSorobanData(new SorobanDataBuilder().setReadOnly(low).build())
           .build()
@@ -302,7 +316,7 @@ export class Chain {
   }
 
   #builder(account: Account) {
-    return new TransactionBuilder(account, { fee: TOP_BID, networkPassphrase: TESTNET.passphrase }).setTimeout(60)
+    return new TransactionBuilder(account, { fee: TOP_BID, networkPassphrase: TESTNET.passphrase }).setTimeout(GOOD_FOR_SECONDS)
   }
 }
 
