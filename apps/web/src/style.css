@@ -1134,7 +1134,8 @@ footer p {
 }
 .ledger li {
   display: flex;
-  gap: 6px 22px;
+  flex-wrap: wrap;
+  gap: 2px 22px;
   justify-content: space-between;
   padding: 9px 0;
   border-top: 1px solid var(--edge);
@@ -1142,6 +1143,15 @@ footer p {
 .ledger li > :first-child {
   flex: 1;
   overflow-wrap: anywhere;
+}
+/* A transaction's number keeps its whole width. On a phone, the verdict goes below when there is much to say. */
+.ledger li > .tx:first-child {
+  flex: 1 0 auto;
+  white-space: nowrap;
+}
+.ledger li > :not(:first-child) {
+  margin-left: auto;
+  text-align: right;
 }
 details {
   border-top: 1px solid var(--edge);

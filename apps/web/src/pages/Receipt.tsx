@@ -168,9 +168,8 @@ export default function Receipt() {
                     <li key={c.hash} className={r === 'differs' || r === 'not found' ? 'alarm' : ''}>
                       <Tx href={explorer[c.network](c.hash)}>{short(c.hash)}</Tx>
                       <span>
-                        {c.network === 'testnet' ? 'Stellar' : 'Arc'}
+                        {c.refused ? `refused, code ${c.refused.code}` : c.network === 'testnet' ? 'Stellar' : 'Arc'}
                         {c.ok === false ? ', undone' : ''}
-                        {c.refused ? `, refused with code ${c.refused.code}` : ''}
                       </span>
                       <b>{r ?? 'looking'}</b>
                     </li>
