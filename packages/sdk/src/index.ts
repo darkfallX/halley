@@ -92,7 +92,7 @@ export type RouteHistory = {
   completed: number
   seconds: number | null
   lastCompleted: string | null
-  runs: { id: string; state: RunState; at: string; seconds: number }[]
+  runs: { id: string; state: RunState; at: string; seconds: number | null }[]
 }
 
 /** `n` is how many were measured. Null when there were none. */

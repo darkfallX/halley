@@ -460,7 +460,7 @@ export async function buildServer(o: ServerOptions) {
         routes: names.map(([route, name]) => {
           const runs = ran.filter(r => r.route === route)
           const good = runs.filter(r => r.state === 'COMPLETED')
-          const times = good.map(r => r.seconds).sort((a, b) => a - b)
+          const times = good.flatMap(r => r.seconds ?? []).sort((a, b) => a - b)
           return {
             route,
             name,
