@@ -1,10 +1,11 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { Refused } from '@orbit/stellar'
+import { Chain, Refused, i128, list } from '@orbit/stellar'
+import type { Transaction, rpc } from '@stellar/stellar-sdk'
 import { HttpRequestError, TimeoutError } from 'viem'
 import { generatePrivateKey } from 'viem/accounts'
 import { refusal } from '../src/bridge.ts'
 import { ARC, sendOnArc } from '../src/crossing.ts'
-import { guarded } from '../src/liquidity.ts'
+import { SOROSWAP, guarded, twoPrices } from '../src/liquidity.ts'
 import { plainError } from '../src/trip.ts'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -18,6 +19,29 @@ it("takes our guard's no as a no only when it came in time", async () => {
   // Another contract's number is left as it is.
   expect((await said(12, 'SOROSWAP')).message).toBe('code 12')
   expect(await guarded('GUARD', Promise.resolve('fine'))).toBe('fine')
+})
+
+it("never takes a stranger's trade for a wrong price of ours", async () => {
+  // It happened on 25 December 2026. Somebody traded in Soroswap's pool, and only one of two servers knew it yet.
+  const price: Record<number, bigint> = { 1: 22_515_154n, 2: 22_515_362n }
+  const [GUARD, AMOUNT] = [SOROSWAP.factory, 10_000_000n]
+  const ask = (ledgers: number[], wrong = 0n) => {
+    const simulateTransaction = async (tx: Transaction) => {
+      const [ledger, question] = [ledgers.shift()!, Buffer.from(tx.toXDR(), 'base64').toString('latin1')]
+      const said = question.includes('router_get_amounts_out') ? list([i128(AMOUNT), i128(price[ledger]!)]) : i128(price[ledger]! + wrong)
+      return { latestLedger: ledger, result: { retval: said } }
+    }
+    return twoPrices(new Chain({ simulateTransaction } as unknown as rpc.Server), GUARD, AMOUNT)
+  }
+  const [mixed, twice] = [
+    [1, 2, 2, 2],
+    [2, 1, 1, 2, 1, 1],
+  ]
+  expect(await ask(mixed)).toEqual([price[2], price[2]])
+  expect(await ask(twice)).toEqual([price[1], price[1]])
+  expect([mixed, twice]).toEqual([[], []])
+  // A price of ours that is really wrong still shows.
+  expect(await ask([1, 1], 1n)).toEqual([price[1], price[1]! + 1n])
 })
 
 it('never takes silence for a no, and says in a few words who was silent', async () => {

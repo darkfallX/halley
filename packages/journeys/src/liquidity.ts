@@ -1,6 +1,6 @@
 import { fairPrice } from '@orbit/mirror'
 import { type Manifest, REASONS_GUARD, guardSaid, tooLate, unlessTooLate, untilInTime } from '@orbit/routes'
-import { type Chain, Refused, address, call, i128, intent, list, symbol, u64 } from '@orbit/stellar'
+import { type Chain, type Question, Refused, address, call, i128, intent, list, symbol, u64 } from '@orbit/stellar'
 import type { Keypair } from '@stellar/stellar-sdk'
 import { AppFault } from './fault.ts'
 import type { Journey, Kit } from './journey.ts'
@@ -62,24 +62,14 @@ export const liquidity: Journey = {
 
     await trip.step('compare', async step => {
       const pair = (await chain.read(SOROSWAP.factory, 'get_pair', address(USDC.contract), address(XLM.contract))) as string
-      const router = async (from: Coin, to: Coin, atoms: bigint) =>
-        (
-          (await chain.read(
-            SOROSWAP.router,
-            'router_get_amounts_out',
-            i128(atoms),
-            list([address(from.contract), address(to.contract)]),
-          )) as bigint[]
-        )[1]!
-      const [theirs, ours, classic, back, pinned, code] = await Promise.all([
-        router(USDC, XLM, start),
-        quote(chain, venue, USDC, start),
+      const [[theirs, ours], classic, back, pinned, code, [, home]] = await Promise.all([
+        twoPrices(chain, venue, start),
         bestWay(USDC, XLM, { send: start }),
         bestWay(XLM, USDC, { send: 10n * ONE }),
         chain.read(venue, 'pair'),
         chain.code(venue),
+        chain.read(...askRouter(XLM, USDC, 10n * ONE)) as Promise<[bigint, bigint]>,
       ])
-      const home = await router(XLM, USDC, 10n * ONE)
       await step.see({
         soroswap: `${units(start)} USDC gives ${units(theirs)} XLM, and 10 XLM gives ${units(home)} USDC`,
         stellarExchange: `${units(start)} USDC gives ${classic.way ? units(classic.way.receive) : 'nothing'} XLM, and 10 XLM gives ${back.way ? units(back.way.receive) : 'nothing'} USDC`,
@@ -119,8 +109,20 @@ export const liquidity: Journey = {
   },
 }
 
-const quote = (chain: Chain, venue: string, from: Coin, atoms: bigint) =>
-  chain.read(venue, 'quote', address(from.contract), i128(atoms)) as Promise<bigint>
+const askRouter = (from: Coin, to: Coin, atoms: bigint): Question => [
+  SOROSWAP.router,
+  'router_get_amounts_out',
+  i128(atoms),
+  list([address(from.contract), address(to.contract)]),
+]
+const askVenue = (venue: string, from: Coin, atoms: bigint): Question => [venue, 'quote', address(from.contract), i128(atoms)]
+const quote = (chain: Chain, venue: string, from: Coin, atoms: bigint) => chain.read(...askVenue(venue, from, atoms)) as Promise<bigint>
+
+/** The same pool's price, from Soroswap's own router and from our adapter. Others trade there too, so both must be about one moment. */
+export async function twoPrices(chain: Chain, venue: string, atoms: bigint): Promise<[theirs: bigint, ours: bigint]> {
+  const [router, ours] = await chain.readTogether(askRouter(USDC, XLM, atoms), askVenue(venue, USDC, atoms))
+  return [(router as bigint[])[1]!, ours as bigint]
+}
 
 async function orderFor(chain: Chain, m: Manifest, owner: string, way: 'out' | 'home', atoms: bigint, venue = m.connected!.venue) {
   const [from, to] = way === 'out' ? [USDC, XLM] : [XLM, USDC]
