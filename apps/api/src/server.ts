@@ -107,6 +107,10 @@ const LIMITS = {
 }
 /** Browsers must not guess what a file is, and must not tell others which page a visitor came from. */
 const SAFE = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' }
+/** A page on any other website may read what is public and ask how much can go. Starting something takes our own page or a program. */
+const OPEN = { 'access-control-allow-origin': '*' }
+const ASK = '/v1/capacity'
+const isOpen = ({ method, url }: FastifyRequest) => (method === 'GET' || method === 'HEAD' ? url.startsWith('/v1/') : url === ASK)
 /** One household has a whole range of IPv6 addresses, so the range counts as one visitor. */
 export const visitorOf = (ip: string) =>
   ip.includes(':') && !ip.startsWith('::ffff:') ? `${ip.split('::')[0]!.split(':').slice(0, 4).join(':')}::/64` : ip
@@ -142,7 +146,18 @@ export async function buildServer(o: ServerOptions) {
     },
   })
 
-  app.addHook('onRequest', async (_request, reply) => void reply.headers(SAFE))
+  app.addHook('onRequest', async (request, reply) => void reply.headers(isOpen(request) ? { ...SAFE, ...OPEN } : SAFE))
+  // Before a page on another website sends its question, the browser asks us whether it may.
+  app.options(ASK, { schema: { hide: true } }, async (_request, reply) =>
+    reply
+      .code(204)
+      .headers({
+        'access-control-allow-methods': 'POST',
+        'access-control-allow-headers': 'content-type',
+        'access-control-max-age': '86400',
+      })
+      .send(),
+  )
   // The website's files were made small when it was built. Long answers are made small here.
   app.addHook('onSend', async (request, reply, payload) => {
     if (typeof payload !== 'string' || payload.length < 4_096 || !/\bgzip\b/.test(String(request.headers['accept-encoding'])))
@@ -203,7 +218,7 @@ export async function buildServer(o: ServerOptions) {
   )
 
   app.post<{ Body: CapacityQuestion }>(
-    '/v1/capacity',
+    ASK,
     {
       schema: {
         summary: 'How much can safely go from one coin to another, or round and home? Nothing is sent, and no account is checked.',
@@ -691,7 +706,7 @@ export async function buildServer(o: ServerOptions) {
       let last = Number.isSafeInteger(asked) && asked >= -1 ? asked : -1
       reply.hijack()
       const out = reply.raw
-      out.writeHead(200, { ...SAFE, 'content-type': 'text/event-stream', 'cache-control': 'no-store', 'x-accel-buffering': 'no' })
+      out.writeHead(200, { ...SAFE, ...OPEN, 'content-type': 'text/event-stream', 'cache-control': 'no-store', 'x-accel-buffering': 'no' })
 
       let again = true
       let sending = false

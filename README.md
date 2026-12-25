@@ -118,7 +118,7 @@ Build on it: [`examples/payout`](examples/payout/ask.ts) is a small payout progr
 node examples/payout/pay.ts --amount 1000000     # looks at the real network, and sends nothing
 ```
 
-The API [describes itself](https://orbitapi-production-374bf4ee.up.railway.app/v1/openapi.json), at `/v1/openapi.json`.
+The API [describes itself](https://orbitapi-production-374bf4ee.up.railway.app/v1/openapi.json), at `/v1/openapi.json`. A page on any website may read from it and ask how much can go, without a key. It cannot start anything.
 
 To change the contracts you need Rust 1.99.1 and Stellar CLI 30 or newer. Then `pnpm contracts:build` and `pnpm testnet:deploy`. `pnpm testnet:verify` shows that the contracts on Stellar are the ones in this repository.
 

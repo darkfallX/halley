@@ -182,6 +182,23 @@ it('tells browsers not to guess, on every kind of answer', async () => {
     expect((await app.inject(url)).headers).toMatchObject({ 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' })
 })
 
+it('lets a page on any other website read and ask how much can go, and start nothing', async () => {
+  const allowed = async (method: 'GET' | 'POST' | 'OPTIONS', url: string) =>
+    (await app.inject({ method, url, headers: { origin: 'https://wallet.example' } })).headers['access-control-allow-origin']
+  for (const url of ['/v1/status', '/v1/mirror', '/v1/operations', '/v1/addresses']) expect(await allowed('GET', url), url).toBe('*')
+  const may = await app.inject({ method: 'OPTIONS', url: '/v1/capacity' })
+  expect(may.statusCode).toBe(204)
+  expect(may.headers).toMatchObject({
+    'access-control-allow-origin': '*',
+    'access-control-allow-methods': 'POST',
+    'access-control-allow-headers': 'content-type',
+  })
+  expect(await allowed('POST', '/v1/capacity')).toBe('*')
+  for (const url of ['/v1/sessions', '/v1/runs', '/v1/experiments', '/v1/plans', '/v1/subscriptions']) {
+    expect(await allowed('OPTIONS', url), url).toBeUndefined()
+    expect(await allowed('POST', url), url).toBeUndefined()
+  }
+})
 it('makes a long answer small for whoever can read it that way, and changes nothing in it', async () => {
   const plain = await app.inject('/v1/openapi.json')
   const small = await app.inject({ url: '/v1/openapi.json', headers: { 'accept-encoding': 'gzip, br' } })
