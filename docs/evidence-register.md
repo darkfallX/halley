@@ -432,7 +432,7 @@ It showed us what a small server that never stops needs. We fixed all of this on
 
 | Check | Found | How |
 |---|---|---|
-| A month on its small disk | With 388 laps and 34 Full Orbits a day, it never held more than 277 of 434 MB, and 157 MB were free on day 30. Without the clean-up, the same test is full on day 2 | `node apps/cli/src/month-drill.ts`, and once more with `--no-clean-up` |
+| A month on its small disk | With 388 laps and 34 Full Orbits a day, it never held more than 276 of 434 MB, and 159 MB were free on day 30. Without the clean-up, the same test is full on day 2 | `node apps/cli/src/month-drill.ts`, and once more with `--no-clean-up` |
 | Old receipts are packed, and must come back exactly | 691 real runs and 68 trials gave the same answers before and after, byte for byte. What those runs left behind shrank from 17 MB to 2 | A real database, asked everything, packed, and asked again |
 | A Full Orbit by itself | One every ten minutes for two hours: 12 of 12 came home, in 4 to 7 minutes. 142 of their 144 parts finished. The other two were our fault, the last bug below | A copy of the server, `ORBIT_EVERY_MINUTES=10` |
 | The internet goes away | The power failed where our own computer is, and it had no internet for 29 minutes, from 06:08 to 06:37 UTC. The five laps that left there meanwhile failed, and each said that Stellar gave no answer for 180 seconds. Two Full Orbits already on their way waited, and came home with 12 of 12 parts after 29 and 35 minutes. The public copy is somewhere else: 24 of its 24 laps in those two hours came home | Not planned. `pnpm orbit operations` on each copy, and Windows' own log of the Wi-Fi |
