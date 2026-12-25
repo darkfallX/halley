@@ -65,17 +65,22 @@ export async function connect(provider: string = TESTNET.rpc, limitMs = 15_000) 
   const server = new rpc.Server(provider, { timeout: limitMs, allowHttp: provider.startsWith('http://127.0.0.1:') })
   const found = (await retry(() => server.getNetwork(), AT_THE_START_MS)).passphrase
   if (found !== TESTNET.passphrase) throw new Error(`refusing to run: connected to "${found}", not the test network`)
-  return new Chain(server)
+  // Only our two public providers stand in for each other. A test's own server has to manage alone.
+  const other = { [TESTNET.rpc]: TESTNET.backupRpc, [TESTNET.backupRpc]: TESTNET.rpc }[provider]
+  return new Chain(server, other ? new rpc.Server(other, { timeout: limitMs }) : null)
 }
 
 export class Chain {
   readonly server: rpc.Server
+  /** A second provider of the same network. It gets only what we have already signed and sent, when the first one seems to have lost it. */
+  readonly #other: rpc.Server | null
   /** The last transaction each account is sending, so its sequence numbers never collide. */
   readonly #turns = new Map<string, Promise<unknown>>()
   /** The newest ledger we know something happened in. */
   #seen = 0
-  constructor(server: rpc.Server) {
+  constructor(server: rpc.Server, other: rpc.Server | null = null) {
     this.server = server
+    this.#other = other
   }
 
   get seen() {
@@ -235,8 +240,10 @@ export class Chain {
           throw new Error(`this server no longer remembers as far back as ${hash}`)
         return { status: 'expired', hash }
       }
-      // The network can drop a transaction without a word. Sending the same bytes again cannot run it twice.
+      // The network can drop a transaction without a word, and so can the server that took it. The same bytes cannot run twice,
+      // so we send them again, and to the other provider as well.
       if (again && Date.now() - sent > RESEND_MS) {
+        this.#other?.sendTransaction(again).catch(() => {})
         await this.server.sendTransaction(again).catch(() => {})
         sent = Date.now()
       }

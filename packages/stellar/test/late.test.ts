@@ -55,6 +55,35 @@ it('sends the same transaction again when the network drops it', async () => {
   }
 })
 
+it('gives the same transaction to the other provider too when the first one took it and lost it', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true, advanceTimeDelta: 400 })
+  try {
+    const [took, given]: [string[], string[]] = [[], []]
+    const hashOf = (tx: { hash(): Uint8Array }) => Buffer.from(tx.hash()).toString('hex')
+    const first = {
+      getLedgerEntries: async () => ({ latestLedger: 9, entries: [account] }),
+      sendTransaction: async (tx: { hash(): Uint8Array }) => (took.push(hashOf(tx)), { status: 'PENDING' }),
+      getTransaction: async (hash: string) =>
+        given.includes(hash)
+          ? { status: 'SUCCESS', ledger: 5, resultXdr: { feeCharged: 100n } }
+          : { status: 'NOT_FOUND', latestLedgerCloseTime: Math.floor(Date.now() / 1000), oldestLedgerCloseTime: 0 },
+    }
+    const other = {
+      sendTransaction: async (tx: { hash(): Uint8Array }) => {
+        given.push(hashOf(tx))
+        throw new Error('it landed, and the answer was lost')
+      },
+    }
+    const chain = new Chain(first as unknown as rpc.Server, other as unknown as rpc.Server)
+    expect((await pay(chain)).ledger).toBe(5)
+    // One payment, not two: both servers were given the same one.
+    expect(new Set([...took, ...given]).size).toBe(1)
+    expect(given).toHaveLength(1)
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
 it('sends the same transaction again when a machine that lags behind does not know the account yet', async () => {
   const { chain, sent } = network(answer('txNoAccount'), false)
   expect((await pay(chain)).ledger).toBe(5)
