@@ -57,7 +57,10 @@ export const STORY: Scene[] = [
     id: 'home',
     ring: ['Home'],
     title: 'Home, in four minutes.',
-    text: ['Eight more trials ran beside it, and all of them finished. Then we looked up 233 things on public records. All 233 agreed.'],
+    text: [
+      'Eight more trials ran beside it, and all of them finished. Then we looked up 233 things on public records. All 233 agreed.',
+      'Another leaves by itself every hour.',
+    ],
     links: [
       { say: 'Send your own', to: '/fly' },
       { say: 'See the receipt', to: `/receipt/${ORBIT_ID}`, quiet: true },
