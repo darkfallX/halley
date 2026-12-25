@@ -51,6 +51,7 @@ export class Refused extends Error {
   }
 }
 
+export type Question = [contract: string, method: string, ...args: xdr.ScVal[]]
 export type Signed = { hash: string; validUntil: number; bytes: string }
 /** `words`: what the contract answered, in the form that the ledger keeps a fingerprint of. See words.ts. */
 export type Settled = { hash: string; ledger: number; value: unknown; feePaid: bigint; words?: string | undefined }
@@ -118,14 +119,31 @@ export class Chain {
   }
 
   /** Asks the network what a call would do. Sends nothing. */
-  async read(contract: string, method: string, ...args: xdr.ScVal[]): Promise<unknown> {
+  async read(...question: Question): Promise<unknown> {
+    return (await this.#ask(question)).value
+  }
+
+  /**
+   * Asks several things about one and the same moment. Strangers use the same contracts, and every answer is about the newest ledger
+   * that its server knew. So two answers can be about two moments, and then a difference between them means nothing.
+   */
+  async readTogether(...questions: Question[]): Promise<unknown[]> {
+    for (let tries = 1; ; tries++) {
+      const answers = await Promise.all(questions.map(q => this.#ask(q)))
+      if (answers.every(a => a.ledger === answers[0]!.ledger)) return answers.map(a => a.value)
+      if (tries === 20) throw new Error(`${questions.length} questions were never answered about the same ledger`)
+      await sleep(300)
+    }
+  }
+
+  async #ask([contract, method, ...args]: Question): Promise<{ value: unknown; ledger: number }> {
     const nobody = new Account(StrKey.encodeEd25519PublicKey(Buffer.alloc(32)), '0')
     const tx = this.#builder(nobody)
       .addOperation(new Contract(contract).call(method, ...args))
       .build()
     const answer = await this.#current(() => this.server.simulateTransaction(tx))
     if (rpc.Api.isSimulationError(answer)) throw refusal(answer.error, answer.events)
-    return answer.result ? scValToNative(answer.result.retval) : undefined
+    return { value: answer.result ? scValToNative(answer.result.retval) : undefined, ledger: answer.latestLedger }
   }
 
   /** Works out the exact cost and permissions of a call. Signs and sends nothing. */
