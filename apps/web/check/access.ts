@@ -175,7 +175,13 @@ for (const look of LOOKS) {
     checks++
     if (at !== 'H1') report('After a link inside the site, the keyboard stays where it was', 'every page')
   }
-  for (const problem of new Set(browser.problems)) report(`The page complained: ${problem}`, look.name)
+  // An address that leads nowhere has to answer 404, and a browser complains about exactly that.
+  const leadsNowhere = (problem: string) => problem.includes('404') && problem.endsWith('/nowhere')
+  if (PAGES.includes('/nowhere')) {
+    checks++
+    if (!browser.problems.some(leadsNowhere)) report('An address that leads nowhere does not answer 404', look.name)
+  }
+  for (const problem of new Set(browser.problems.filter(p => !leadsNowhere(p)))) report(`The page complained: ${problem}`, look.name)
   await browser.close()
 }
 for (const [what, places] of found) console.log(`\n! ${what}\n    ${[...places].join('\n    ')}`)
