@@ -116,7 +116,7 @@ it('counts a payment when it was sent, whenever its run had begun', async () => 
   expect(await sent()).toBe(2)
   // The same once it is packed, and only what was worked out about it is left.
   await s.db.query(`update runs r set facts = ${FACTS} where id = 'just before'`)
-  await s.db.query(`delete from events where run_id = 'just before'`)
+  await s.db.exec(`delete from outbox where run_id = 'just before'; delete from events where run_id = 'just before'`)
   expect(await sent()).toBe(2)
   await s.close()
 }, 60_000)
