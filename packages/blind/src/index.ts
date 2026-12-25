@@ -1,3 +1,4 @@
+export { CARDS, CHEAT, NOTHING, TOO_SMALL, type Card, type Place } from './cards.ts'
 export {
   type Copy,
   type Office,
