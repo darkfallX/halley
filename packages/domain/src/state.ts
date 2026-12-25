@@ -17,7 +17,8 @@ export const STEP_NEXT = {
   PENDING: ['OBSERVED', 'REJECTED_PREFLIGHT', 'UNSUPPORTED', 'CANCELLED'],
   // CHECKED is the end for a step that only looks. It sends nothing, so there is nothing to confirm.
   OBSERVED: ['QUOTED', 'CHECKED', 'REJECTED_PREFLIGHT', 'CANCELLED'],
-  QUOTED: ['SIMULATED', 'REJECTED_PREFLIGHT', 'EXPIRED', 'CANCELLED'],
+  // It may go back and ask again, for example when a price got too old. Nothing was signed or sent by then.
+  QUOTED: ['SIMULATED', 'OBSERVED', 'REJECTED_PREFLIGHT', 'EXPIRED', 'CANCELLED'],
   SIMULATED: ['POLICY_CHECKED', 'REJECTED_PREFLIGHT', 'EXPIRED', 'CANCELLED'],
   POLICY_CHECKED: ['RESERVED', 'REJECTED_ONCHAIN', 'EXPIRED', 'CANCELLED'],
   RESERVED: ['AUTHORIZED', 'EXPIRED', 'CANCELLED'],

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  STEP_NEXT,
+  type StepState,
   canMoveRun,
   canMoveStep,
   canonical,
@@ -57,5 +59,8 @@ describe('states', () => {
     expect(canMoveStep('UNKNOWN_SUBMISSION', 'SUBMITTED')).toBe(false)
     expect(canMoveStep('UNKNOWN_SUBMISSION', 'CONFIRMED')).toBe(true)
     expect(canMoveRun('COMPLETED', 'RUNNING')).toBe(false)
+  })
+  it('lets a step ask again only until our guard has allowed it', () => {
+    expect((Object.keys(STEP_NEXT) as StepState[]).filter(from => canMoveStep(from, 'OBSERVED'))).toEqual(['PENDING', 'QUOTED'])
   })
 })
