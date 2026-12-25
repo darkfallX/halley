@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, expect, it } from 'vitest'
+import { FACTS } from '../src/facts.ts'
 import { openStore, type Store } from '../src/index.ts'
 
 let store: Store
@@ -111,7 +112,12 @@ it('counts a payment when it was sent, whenever its run had begun', async () => 
   await send('days before', '2026-12-21T10:00:00Z', '2026-12-24T10:30:00Z') // our worker had stopped, and a new one went on with it
   await send('too early', '2026-12-24T09:50:00Z', '2026-12-24T09:59:59Z')
   await send('too late', '2026-12-24T10:59:50Z', '2026-12-24T11:00:05Z')
-  expect((await s.operations(day('10:00:00'), null, day('11:00:00'))).transactions.sent).toBe(2)
+  const sent = async () => (await s.operations(day('10:00:00'), null, day('11:00:00'))).transactions.sent
+  expect(await sent()).toBe(2)
+  // The same once it is packed, and only what was worked out about it is left.
+  await s.db.query(`update runs r set facts = ${FACTS} where id = 'just before'`)
+  await s.db.query(`delete from events where run_id = 'just before'`)
+  expect(await sent()).toBe(2)
   await s.close()
 }, 60_000)
 
