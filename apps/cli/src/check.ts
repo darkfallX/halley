@@ -324,7 +324,12 @@ const CLAIMS: [string, string[]][] = [
   ],
   [
     'The database is copied while it runs, and can be put back without forgetting money on its way',
-    ['goes back to a backup, and remembers', 'keeps only the newest copies', 'refuses a database that another program'],
+    [
+      'goes back to a backup, and remembers',
+      'copies every file and folder exactly',
+      'keeps only the newest copies',
+      'refuses a database that another program',
+    ],
   ],
   [
     'A small disk does not fill up: old details go and old receipts are packed, and every answer stays the same',
