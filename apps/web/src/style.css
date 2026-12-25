@@ -1325,7 +1325,13 @@ summary span.alarm {
   .calls > div {
     grid-template-columns: 1fr;
   }
+  .ends {
+    flex-wrap: wrap;
+    gap: 0 12px;
+  }
   .ends span:nth-child(2) {
-    display: none;
+    order: 1;
+    width: 100%;
+    text-align: center;
   }
 }
