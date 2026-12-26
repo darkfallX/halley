@@ -210,6 +210,13 @@ describe('markets that do not behave simply', () => {
   })
 })
 
+it('says that a trip loses money when it loses the smallest part we count', async () => {
+  const judge: Judge = { fair: (_f, _t, a) => a, stopLossBps: 1, tripLossBps: 0 }
+  const quote = (a: bigint) => ({ received: (a * 9_999n) / 10_000n, via: [] })
+  const stop = { venue: 'V', from: 'a', to: 'b', basis: 'quoted' as const, quote }
+  expect(await trip([stop], UNIT, judge)).toMatchObject({ state: 'unsafe_under_policy', reason: 'whole_trip', lossBps: 1 })
+})
+
 it('rounds a loss against us', () => {
   expect(shortfall(10_000n, 9_999n)).toBe(1)
   expect(shortfall(1_000_000n, 999_999n)).toBe(1)
