@@ -1,21 +1,59 @@
 import { formatUnits, mulDivFloor } from '@orbit/domain'
 import { type Judge, SaidNo, type StopPlan, shortfall, trip } from '@orbit/market'
 import type { Name } from './datasets.ts'
-import type { Dataset, Fact, Feed, Holds, Offer, Trade } from './facts.ts'
+import type { Dataset, Fact, Feed, Holds, Offer, Stable, Trade } from './facts.ts'
 import { PRICE } from './read.ts'
+import { canPay } from './stable.ts'
 
 /** Everything a monitor could have known at one moment, and nothing later. */
-export type World = { now: number; feeds: Feed[]; trade: Trade | null; offers: Map<string, Offer>; pool: Holds | null; bestShare: number }
-export const emptyWorld = (now: number): World => ({ now, feeds: [], trade: null, offers: new Map(), pool: null, bestShare: 0 })
+export type World = {
+  now: number
+  feeds: Feed[]
+  trade: Trade | null
+  offers: Map<string, Offer>
+  pool: Holds | null
+  bestShare: number
+  /** Every pool of equal coins we know of, as we last saw it. Null when it may have changed unseen. */
+  stables: Map<string, Stable | null>
+  /** The coins that each of them could pay out at some time since we began to look, and which of those it cannot pay any more. */
+  paid: Set<string>
+  dry: Set<string>
+}
+export const emptyWorld = (now: number): World => ({
+  now,
+  feeds: [],
+  trade: null,
+  offers: new Map(),
+  pool: null,
+  bestShare: 0,
+  stables: new Map(),
+  paid: new Set(),
+  dry: new Set(),
+})
 
 export function learn(w: World, fact: Fact) {
   if (fact.kind === 'trade') w.trade = fact
   else if (fact.kind === 'feed') w.feeds = [...w.feeds, fact].slice(-2)
   else if (fact.kind === 'offer') fact.amount === '0' ? w.offers.delete(fact.id) : w.offers.set(fact.id, fact)
-  else {
+  else if (fact.kind === 'pool') {
     w.pool = fact
     w.bestShare = Math.max(w.bestShare, shareValue(fact) ?? 0)
+  } else if (fact.kind === 'stable') {
+    w.stables.set(fact.pool, fact)
+    for (const to of fact.coins.keys()) {
+      const coin = `${fact.pool} ${to}`
+      if (canPay(fact, to)) {
+        w.paid.add(coin)
+        w.dry.delete(coin)
+      } else if (w.paid.has(coin)) w.dry.add(coin)
+    }
   }
+}
+/** After a ledger we do not hold, anything can have happened to a pool. */
+export function forget(w: World) {
+  w.pool = null
+  for (const pool of w.stables.keys()) w.stables.set(pool, null)
+  w.dry.clear()
 }
 
 export type Verdict = { state: 'ok' | 'alarm' | 'cannot tell'; why: string }

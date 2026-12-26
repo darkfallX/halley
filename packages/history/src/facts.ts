@@ -22,7 +22,9 @@ export type Stable = Seen & {
   /** Its swaps are switched off. */
   off: boolean
 }
-export type Fact = Trade | Offer | Feed | Pool
+/** One ordinary swap in such a pool, from one of its coins to another. No rule needs it: it shows that our formula is the pool's own. */
+export type Swap = Seen & { kind: 'swap'; pool: string; from: number; to: number; paid: string; got: string }
+export type Fact = Trade | Offer | Feed | Pool | Stable | Swap
 
 /** What went wrong and when. Kept apart from the facts, so that no rule can ever see it. */
 export type Loss = Seen & {

@@ -129,7 +129,11 @@ describe('nothing is known early', () => {
                   ? { ...f, price: '1' }
                   : f.kind === 'pool'
                     ? { ...f, usdc: '1' }
-                    : { ...f, amount: '0' },
+                    : f.kind === 'stable'
+                      ? { ...f, books: f.books.map(() => '1') }
+                      : f.kind === 'swap'
+                        ? { ...f, got: '1' }
+                        : { ...f, amount: '0' },
         )
         const [real, lied] = [new Playback(data).seek(cut), new Playback({ ...data, facts }).seek(cut)]
         expect(lied, String(cut)).toEqual(real)

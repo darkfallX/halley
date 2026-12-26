@@ -1,7 +1,7 @@
 import { digest } from '@orbit/domain'
 import { seal } from './datasets.ts'
 import type { Dataset, Fact, Sealed } from './facts.ts'
-import { FEED_AGE, type Rule, TRADE_AGE, type Verdict, type World, bookTrade, emptyWorld, learn, rulesFor } from './rules.ts'
+import { FEED_AGE, type Rule, TRADE_AGE, type Verdict, type World, bookTrade, emptyWorld, forget, learn, rulesFor } from './rules.ts'
 
 /**
  * Plays a record back on its own clock. A fact is only learned once its ledger had closed and the news had had
@@ -32,7 +32,7 @@ export class Playback {
     if (time < this.world.now) this.world = this.#fresh()
     for (let e; (e = this.#events[this.#next]) && e.at + this.#delay <= time; this.#next++) {
       if (e.fact) learn(this.world, e.fact)
-      else this.world.pool = null
+      else forget(this.world)
     }
     this.world.now = time
     return this.world
@@ -53,7 +53,7 @@ export class Playback {
 /** The facts in order, and the moments after which we do not hold the next ledger, so a pool may have changed unseen. */
 function eventsOf({ facts, ledgers }: Dataset): { at: number; fact: Fact | null }[] {
   const known = facts.map(fact => ({ at: fact.at, fact }))
-  if (!facts.some(f => f.kind === 'pool')) return known
+  if (!facts.some(f => f.kind === 'pool' || f.kind === 'stable')) return known
   const lost = ledgers.flatMap(([n, closed], i) => (ledgers[i + 1] && ledgers[i + 1]![0] !== n + 1 ? [{ at: closed + 1, fact: null }] : []))
   return [...known, ...lost].sort((a, b) => a.at - b.at)
 }

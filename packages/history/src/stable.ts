@@ -16,6 +16,10 @@ export function pays(p: Pick<Stable, 'books' | 'decimals' | 'fee' | 'a'>, from: 
   return out > 0n ? out : 0n
 }
 
+/** Can a whole coin of some other kind still bring any of this one? */
+export const canPay = (p: Stable, to: number) =>
+  p.coins.some((_, from) => from !== to && pays(p, from, to, 10n ** BigInt(p.decimals[from]!)) > 0n)
+
 /** What the coins count as together. */
 function together(held: bigint[], k: bigint): bigint {
   const [n, sum] = [BigInt(held.length), held.reduce((a, b) => a + b)]
