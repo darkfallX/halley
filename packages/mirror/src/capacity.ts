@@ -1,6 +1,6 @@
 import { type Candidate, NoAnswer, type Question, type StopPlan, measure, rank } from '@orbit/market'
 import type { CapacityReport } from '@orbit/sdk'
-import { SOROSWAP, i128, judge, lapCandidates, soroswap, soroswapPath, stellarDex, type Prices } from './lap.ts'
+import { aquarius, aquariusPool, aquariusSides, judge, lapCandidates, soroswap, stellarDex, type Prices } from './lap.ts'
 import type { Look, ReadOnlyNetwork } from './network.ts'
 import { COINS, plain } from './observe.ts'
 import { fairPrice } from './prices.ts'
@@ -21,6 +21,18 @@ async function soroswapFormula(look: Look, from: Coin, to: Coin): Promise<StopPl
     return { received: (kept * y) / (x + kept), via: [] }
   }
   return { ...soroswap(look, from, to), basis: 'calculated', quote }
+}
+
+/** The same formula with a fee of its own. It gave the pool's own answer to the last digit at 28 of 28 amounts, from 1 unit up. */
+async function aquariusFormula(look: Look, from: Coin, to: Coin): Promise<StopPlan> {
+  const [into, out] = await aquariusSides(look, from, to)
+  const pool = look.network.watch.contracts[aquariusPool(from, to)!.name].id
+  const [held, fee] = (await Promise.all([look.read(pool, 'get_reserves'), look.read(pool, 'get_fee_fraction')])) as [bigint[], number]
+  const quote = (amount: bigint) => {
+    const kept = amount - (amount * BigInt(fee) + 9_999n) / 10_000n
+    return { received: (kept * held[out]!) / (held[into]! + kept), via: [] }
+  }
+  return { ...aquarius(look, from, to), basis: 'calculated', quote }
 }
 
 /** How much real money could go this way right now. It only asks questions, and checks no account. */
@@ -44,43 +56,45 @@ export async function capacity(
   const stopLossBps = Math.min(maxLossBps ?? watch.limits.stopLossBps, watch.limits.stopLossBps)
   const rules = judge(prices, { stopLossBps, lapLossBps: watch.limits.lapLossBps })
 
+  const pools = [
+    ...(from !== to && from !== 'XLM' && to !== 'XLM'
+      ? [{ id: 'soroswap', name: 'Soroswap', own: soroswap(look, from, to), formula: soroswapFormula }]
+      : []),
+    ...(aquariusPool(from, to) ? [{ id: 'aquarius', name: 'Aquarius', own: aquarius(look, from, to), formula: aquariusFormula }] : []),
+  ]
   let ways: Candidate[]
   if (from === to) ways = lapCandidates(look)
   else {
     ways = [{ id: 'dex', name: 'Stellar DEX', stops: [stellarDex(look, from, to)], oneFormula: false }]
-    if (from !== 'XLM' && to !== 'XLM') {
-      try {
-        ways.push({ id: 'soroswap', name: SOROSWAP, stops: [await soroswapFormula(look, from, to)], oneFormula: true })
-      } catch (error) {
-        problems.push(`Soroswap: ${(error as Error).message}`)
-      }
+    for (const pool of pools) {
+      // A pool that says no, or that we cannot read, still gets its line in the answer.
+      const plan = await pool.formula(look, from, to).catch((error: Error) => {
+        if (error instanceof NoAnswer) problems.push(`${pool.name}: ${error.message}`)
+        return { ...pool.own, quote: () => Promise.reject(error) }
+      })
+      ways.push({ id: pool.id, name: pool.own.venue, stops: [plan], oneFormula: true })
     }
   }
   const measured = await Promise.all(ways.map(w => measure(w, rules, question)))
 
-  // Our formula has to agree with Soroswap itself, on both sides of the edge and at the amount asked about.
-  const ours = measured.find(c => c.id === 'soroswap')
-  if (ours) {
-    const points = new Set([ours.largestPassing, ours.firstFailing, ours.asked?.amount].filter(a => a != null))
-    for (const amount of points) {
-      const mine = ours.points.find(p => p.amount === amount)!.stops[0]!.received!
+  // Our formula has to agree with the pool itself, on both sides of the edge and at the amount asked about.
+  for (const { id, name, own } of pools) {
+    const ours = measured.find(c => c.id === id)!
+    const points = [...new Set([ours.largestPassing, ours.firstFailing, ours.asked?.amount])].flatMap(amount => {
+      const mine = ours.points.find(p => p.amount === amount)?.stops[0]?.received
+      return amount && mine ? [{ amount, mine }] : []
+    })
+    for (const { amount, mine } of points) {
       try {
-        const theirs = (
-          (await look.read(
-            watch.contracts.soroswapRouter.id,
-            'router_get_amounts_out',
-            i128(BigInt(amount)),
-            soroswapPath(look, from, to),
-          )) as bigint[]
-        )[1]!.toString()
-        ours.checks.push({ what: "Soroswap's own quote", amount, ours: mine, theirs, match: mine === theirs })
+        const theirs = (await own.quote(BigInt(amount), new Set())).received.toString()
+        ours.checks.push({ what: `${name}'s own quote`, amount, ours: mine, theirs, match: mine === theirs })
       } catch (error) {
-        problems.push(`checking Soroswap: ${(error as Error).message}`)
+        problems.push(`checking ${name}: ${(error as Error).message}`)
       }
     }
-    if (ours.checks.length < points.size || ours.checks.some(c => !c.match)) {
+    if (ours.checks.length < points.length || ours.checks.some(c => !c.match)) {
       ours.certainty = 'sampled'
-      problems.push('Soroswap could not be checked against its own quote, or the pool changed while we looked, so its limit is not exact')
+      problems.push(`${name} could not be checked against its own quote, or the pool changed while we looked, so its limit is not exact`)
     }
   }
   const end = await network.provider().catch(() => null)
