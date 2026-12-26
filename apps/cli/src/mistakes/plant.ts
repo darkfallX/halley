@@ -37,14 +37,14 @@ export type Switch = {
   value: (number: number, to: string, original: string) => string
   statement: (number: number, original: string) => string
 }
-export type Mark = { number: number; start: number; end: number }
+export type Mark = { number: number; kind: string; start: number; end: number }
 
 /**
  * One text that holds every mistake, each behind a switch with its number. One build is then enough for all of them.
  * Places can lie inside each other, so the text is put together from the outside in.
  */
 export function plant(code: string, found: Found[], first: number, as: Switch) {
-  const edits = found.flatMap((f, i) => f.edits.map(e => ({ ...e, number: first + i })))
+  const edits = found.flatMap((f, i) => f.edits.map(e => ({ ...e, kind: f.kind, number: first + i })))
   edits.sort((a, b) => a.start - b.start || b.end - a.end || Number(b.to === null) - Number(a.to === null) || a.number - b.number)
   const marks: Mark[] = []
   let next = 0
@@ -60,7 +60,7 @@ export function plant(code: string, found: Found[], first: number, as: Switch) {
       const begins = offset + out.length
       let inner = write(start, end, begins)
       for (const e of same.toReversed()) inner = e.to === null ? as.statement(e.number, inner) : as.value(e.number, e.to, inner)
-      for (const e of same) marks.push({ number: e.number, start: begins, end: begins + inner.length })
+      for (const e of same) marks.push({ number: e.number, kind: e.kind, start: begins, end: begins + inner.length })
       out += inner
       at = end
     }

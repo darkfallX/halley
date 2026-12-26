@@ -55,7 +55,7 @@ export function table({ commit, date, parts, notCovered, results }: Report): str
     '',
     '- **Never ended**: the mistake made the code run on for ever. The time limit of the test noticed it.',
     '- **Cannot matter**: no test noticed it, and none could. The reasons are below.',
-    '- **Rust refused**: this mistake does not compile, so it could never be made. It is not counted as planted.',
+    '- **Rust refused**: this mistake does not compile, for example two arguments of different types swapped. It is not counted as planted.',
     `- **Not covered at all**: ${notCovered.join(', ')}.`,
     '',
     ...section(

@@ -79,7 +79,7 @@ function write(files: RustFile[], refused: Set<number>) {
   return marks
 }
 
-type Span = { file_name: string; byte_start: number; byte_end: number; is_primary: boolean; expansion: { span: Span } | null }
+export type Span = { file_name: string; byte_start: number; byte_end: number; is_primary: boolean; expansion: { span: Span } | null }
 type Message = {
   reason: string
   message?: { level: string; rendered: string; spans: Span[] }
@@ -108,11 +108,17 @@ async function build(files: RustFile[], refused: Set<number>): Promise<string[]>
 }
 
 /** The smallest planted place around the text that Rust complains about. */
-function blame(span: Span, marks: Map<string, Mark[]>): number[] {
+export function blame(span: Span, marks: Map<string, Mark[]>): number[] {
   if (!span.is_primary) return []
   const file = span.file_name.replaceAll('\\', '/')
-  const near = marks.get(file)?.filter(m => m.start <= span.byte_start && span.byte_end <= m.end)
-  if (near?.length) return [near.reduce((a, b) => (b.end - b.start < a.end - a.start ? b : a)).number]
+  const planted = marks.get(file) ?? []
+  const near = planted.filter(m => m.start <= span.byte_start && span.byte_end <= m.end)
+  if (near.length) {
+    const closest = near.reduce((a, b) => (b.end - b.start < a.end - a.start ? b : a))
+    // Leaving a line out always compiles. Rust then means two things of different types that were swapped in it.
+    const swaps = planted.filter(m => m.kind === 'swapped' && closest.start <= m.start && m.end <= closest.end)
+    return closest.kind === 'line dropped' && swaps.length ? swaps.map(m => m.number) : [closest.number]
+  }
   return span.expansion ? blame({ ...span.expansion.span, is_primary: true }, marks) : []
 }
 

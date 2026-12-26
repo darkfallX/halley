@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest'
 import { findInRust } from '../src/mistakes/find-rs.ts'
 import { findInTypeScript } from '../src/mistakes/find-ts.ts'
-import { type Found, number, plant, type Result } from '../src/mistakes/plant.ts'
+import { type Found, type Mark, number, plant, type Result } from '../src/mistakes/plant.ts'
+import { blame } from '../src/mistakes/run-rs.ts'
 import { SWITCH } from '../src/mistakes/run-ts.ts'
 import { table } from '../src/mistakes/table.ts'
 
@@ -61,6 +62,44 @@ it('finds the places in a contract', () => {
     statement: (n, original) => `<${n} |${original}>`,
   })
   expect(text).toContain('<5 |save(&env, <6 b|a>, <6 a|b>);>')
+})
+
+it('knows where an expression in a contract begins and ends', () => {
+  const code = `fn f() {
+    let up = n / d + if n % d == 0 { 0 } else { 1 };
+    let last = env.storage().get::<_, u64>(&Key::Next).unwrap() - 1;
+    let m = Mandate { left: m.left - amount };
+    let spent = match all { Some(x) if x <= total => x, _ => stop() };
+    let fee = amount - share(amount)?;
+}`
+  const text = plant(code, findInRust(code), 1, { value: (_, to, original) => `<${to}|${original}>`, statement: (_, o) => o }).text
+  for (const part of [
+    'let up = <n * d + if n % d == 0 { 0 } else { 1 }|<n / d - if n % d == 0 { 0 } else { 1 }|',
+    'let last = <env.storage().get::<_, u64>(&Key::Next).unwrap() + 1|',
+    'left: <m.left + amount|',
+    'if <x < total|<false|x <= total>> =>',
+    'let fee = <amount + share(amount)?|amount - share(amount)?>;',
+  ])
+    expect(text).toContain(part)
+})
+
+it('blames a swap before the whole line that it is in', () => {
+  const marks = new Map<string, Mark[]>([
+    [
+      'a.rs',
+      [
+        { number: 1, kind: 'line dropped', start: 0, end: 90 },
+        { number: 2, kind: 'swapped', start: 20, end: 30 },
+        { number: 2, kind: 'swapped', start: 40, end: 50 },
+        { number: 3, kind: 'one more', start: 60, end: 70 },
+      ],
+    ],
+  ])
+  const at = (byte_start: number, byte_end: number) =>
+    blame({ file_name: 'a.rs', byte_start, byte_end, is_primary: true, expansion: null }, marks)
+  expect([at(5, 8), at(61, 62), at(100, 101)]).toEqual([[2, 2], [3], []])
+  marks.set('a.rs', marks.get('a.rs')!.toSpliced(1, 2))
+  expect(at(5, 8)).toEqual([1])
 })
 
 it('counts what was not noticed, and never hides what is not covered', () => {
