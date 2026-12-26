@@ -37,6 +37,9 @@ importers:
       '@orbit/alerts':
         specifier: workspace:*
         version: link:../../packages/alerts
+      '@orbit/blind':
+        specifier: workspace:*
+        version: link:../../packages/blind
       '@orbit/db':
         specifier: workspace:*
         version: link:../../packages/db
