@@ -316,7 +316,7 @@ function Ended({ run, p, seconds }: { run: Run; p: Progress; seconds: number }) 
   if (!where && !leg && !unclear) return <Dropped run={run} p={p} />
   return (
     <>
-      <h1 className="alarm">{where ? `Stopped at ${where}.` : unclear ? 'It stopped.' : 'One part stopped.'}</h1>
+      <h1 className="alarm">{where ? `Stopped at ${where}.` : unclear ? 'Stopped.' : 'One part stopped.'}</h1>
       <p className="fact">{leg ? `${leg.name}: ${leg.why}.` : sentence(said?.why ?? failed?.why ?? 'it did not go through')}</p>
       {report && !p.late && (
         <p>
