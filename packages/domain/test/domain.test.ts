@@ -111,6 +111,7 @@ describe('digests', () => {
     expect(canonical({ yes: true, no: null, n: -0, list: [1, 'a'], in: { z: 1, a: 2 } })).toBe(
       '{"in":{"a":2,"z":1},"list":[1,"a"],"n":0,"no":null,"yes":true}',
     )
+    expect([canonical(-1), canonical(0), canonical(-0)]).toEqual(['-1', '0', '0'])
     expect(canonical('"')).toBe('"\\""')
     // Fixed for good: these texts are signed into receipts.
     expect(digest('plan', { a: 1 })).toBe(sha256('orbit/v1/plan\n{"a":1}'))
