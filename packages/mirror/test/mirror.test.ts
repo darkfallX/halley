@@ -845,6 +845,12 @@ it('stays away from a place with an open problem, and waits when no other is goo
     place: null,
     atLeast: null,
   })
+  // It does not say "only" of a place while another one gave no answer.
+  world.horizon.up = false
+  expect((await may(100n, { at: [trouble()] })).why).toBe(
+    `Of the places we could check, which leaves out ${dex}, only ${aquariusPool} would do, and our watch has an open problem there: It would stop there.`,
+  )
+  world.horizon.up = true
   // It is about this amount when it is about the watched size that covers it. We watch 1 and 100 here.
   expect((await may(50n, { at: [trouble()] })).answer).toBe('wait')
   expect((await may(1n, { at: [trouble()] })).answer).toBe('go')
@@ -872,6 +878,32 @@ it('says that less may fit only when one coin would really go', async () => {
   const strict = await may(100n, {}, { maxLossBps: 1 })
   expect([strict.answer, strict.smaller]).toEqual(['wait', null])
   expect(strict.why).not.toContain('smaller')
+})
+
+it('does not offer a smaller amount when the only place for it has an open problem', async () => {
+  world.aquarius.held = [900n * 10_000_000n, 841n * 10_000_000n]
+  world.soroswap = 0.8
+  world.dex['USDC>EURC'] = 0.8
+  const at = (size: bigint) => [{ venue: aquariusPool!, coins: null, size, title: 'It would stop there' }]
+  expect((await may(100n, { at: at(100_0000000n) })).smaller).toContain('amount=100') // one coin is not held back by that
+  const answer = await may(100n, { at: at(1_0000000n) })
+  expect([answer.answer, answer.smaller]).toEqual(['wait', null])
+  expect(answer.why).not.toContain('smaller')
+  expect((await may(1n, { at: at(1_0000000n) })).answer).toBe('wait') // and so it would have been
+})
+
+it('never says go to an offer that is too good to be true, and says that this is why', async () => {
+  world.dex['USDC>EURC'] = 0.98
+  world.soroswap = 0.8
+  world.aquarius.off = true
+  const answer = await may()
+  expect(answer).toMatchObject({ answer: 'wait', place: null, atLeast: null, smaller: null })
+  expect(answer.why).toBe(
+    'Stellar DEX offers 4.86% more than is fair, which we would not trust, and no other place takes 100 USDC at a loss of 0.5% or less.',
+  )
+  world.soroswap = 0.98
+  world.aquarius = { ...fresh().aquarius, held: [260_000n * 10_000_000n, 256_000n * 10_000_000n] }
+  expect((await may()).why).toMatch(/^(\S+ .*? offers \d\.\d+% more than is fair( and |, which we would not trust\.)){3}$/)
 })
 
 it('says "cannot tell" when a place that might have done gave no answer', async () => {

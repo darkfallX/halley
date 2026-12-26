@@ -44,7 +44,7 @@ async function pricesOf(look: Look, coins: Coin[], known: News['look'], now: num
   return Object.fromEntries(await Promise.all(coins.map(async c => [c, await fairPrice(look, c, Math.floor(now / 1_000))]))) as Prices
 }
 
-type Offer = SendPlace & { got: bigint; floor: bigint | null; bps: number | null }
+type Offer = SendPlace & { got: bigint; floor: bigint | null; bps: number | null; tooGood: boolean }
 
 /** One quote, for exactly this amount, held against the fair price. */
 async function offerOf(
@@ -72,7 +72,7 @@ async function offerOf(
     amount,
     judge(prices, { stopLossBps: limits.stopLossBps, lapLossBps: limits.stopLossBps }),
   )
-  const { received, fair, lossBps } = stops[0]!
+  const { received, fair, lossBps, reason } = stops[0]!
   const over = state === 'healthy' && lossBps! > maxLossBps
   return {
     id,
@@ -86,6 +86,7 @@ async function offerOf(
     got: BigInt(received ?? 0),
     floor: fair ? mulDivCeil(BigInt(fair), BPS - BigInt(maxLossBps), BPS) : null,
     bps: lossBps,
+    tooGood: reason === 'too_good',
   }
 }
 
@@ -138,7 +139,7 @@ export async function maySend(
     a.answer !== b.answer && (a.answer === 'yes' || b.answer === 'yes') ? (a.answer === 'yes' ? -1 : 1) : a.got > b.got ? -1 : 1,
   )
   const [oldest, newest] = [Math.min(...look.ledgers), Math.max(...look.ledgers)]
-  const seen = { ledger: oldest, places: offers.map(({ got: _got, floor: _floor, bps: _bps, ...place }) => place) }
+  const seen = { ledger: oldest, places: offers.map(({ got: _got, floor: _floor, bps: _bps, tooGood: _tooGood, ...place }) => place) }
 
   const priceless = [from, to].filter(c => !prices[c].usd)
   if (priceless.length)
@@ -152,11 +153,12 @@ export async function maySend(
 
   const good = offers.filter(o => o.answer === 'yes')
   // Our watch sends a few fixed sizes. The one that covers this amount, and every smaller one, says something about it.
-  const dollars = (amount * prices[from].usd!) / 10n ** 14n
   const sizes = amounts.map(a => BigInt(a) * ONE)
-  const cover = sizes.find(s => s >= dollars) ?? sizes.at(-1)!
-  const trouble = (o: Offer) =>
-    news.at.find(n => n.venue === o.name && n.size <= cover && (!n.coins || (n.coins.includes(from) && n.coins.includes(to))))
+  const trouble = (o: Offer, sent = amount) => {
+    const dollars = (sent * prices[from].usd!) / 10n ** 14n
+    const cover = sizes.find(s => s >= dollars) ?? sizes.at(-1)!
+    return news.at.find(n => n.venue === o.name && n.size <= cover && (!n.coins || (n.coins.includes(from) && n.coins.includes(to))))
+  }
   const best = good.find(o => !trouble(o))
   if (best)
     return say(
@@ -172,26 +174,28 @@ export async function maySend(
         loss: best.loss,
       },
     )
-  if (good[0])
-    return say(
-      'wait',
-      `Only ${good.map(o => o.name).join(' and ')} would do, and our watch has an open problem there: ${trouble(good[0])!.title}.`,
-      seen,
-    )
-
   const unsure = offers.filter(o => o.answer === 'cannot tell')
+  if (good[0]) {
+    const only = unsure.length ? `Of the places we could check, which leaves out ${unsure.map(o => o.name).join(' and ')}, only` : 'Only'
+    const why = `${only} ${good.map(o => o.name).join(' and ')} would do, and our watch has an open problem there`
+    return say('wait', `${why}: ${trouble(good[0])!.title}.`, seen)
+  }
   if (unsure.length)
     return say(
       'cannot tell',
       `No place we could check is good enough, and we got no answer about ${unsure.map(o => `${o.name} (${o.why})`).join(', ')}.`,
       seen,
     )
-  const most = offers[0]!
-  const reason = most.got ? `at ${most.name}, which offers most, ${most.why}` : offers.map(o => `${o.name}, ${o.why}`).join('; ')
-  const why = `No place takes ${short(amount)} ${from} at a loss of ${percent(allowed)} or less: ${reason}`
+  // An offer that is too good is no loss, so it gets words of its own.
+  const [odd, poor] = [offers.filter(o => o.tooGood), offers.filter(o => !o.tooGood)]
+  const most = poor[0]
+  const reason = most?.got ? `at ${most.name}, which offers most, ${most.why}` : poor.map(o => `${o.name}, ${o.why}`).join('; ')
+  const no = `takes ${short(amount)} ${from} at a loss of ${percent(allowed)} or less`
+  const strange = `${odd.map(o => `${o.name} offers ${percent(-o.bps!)} more than is fair`).join(' and ')}, which we would not trust`
+  const why = !odd.length ? `No place ${no}: ${reason}` : poor.length ? `${strange}, and no other place ${no}` : strange
   // Only now is a second question worth it: would one coin go? If not, a smaller amount is no help either.
   const one = amount > ONE ? await Promise.all(ways.map(w => offerOf(w, ONE, prices, allowed, look))) : []
-  if (!one.some(o => o.answer === 'yes')) return say('wait', `${why}.`, seen)
+  if (!one.some(o => o.answer === 'yes' && !trouble(o, ONE))) return say('wait', `${why}.`, seen)
   const limit = allowed === USUAL_LOSS_BPS ? {} : { maxLoss: String(allowed / 100) }
   const link = `/size?${new URLSearchParams({ on: 'mainnet', from, to, amount: bare(amount), ...limit })}`
   return say('wait', `${why}. A smaller amount may fit.`, { ...seen, smaller: link })
