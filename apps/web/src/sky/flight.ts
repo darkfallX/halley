@@ -14,10 +14,11 @@ import {
 } from 'three'
 import { breath, makeCoin } from './coin.ts'
 import { type Controls, clamp, ease, mix, still } from './controls.ts'
+import { type Picture, type Pictures, fetchPicture, wantsSharp } from './pictures.ts'
 import { ORBIT, TAU, leaves, onRing, returns, road } from './road.ts'
 import { type Gate, ROUTES, type Route, type RouteName, type Stop } from './routes.ts'
 import { makeTrail } from './trail.ts'
-import { day, makeLine, makeWorlds } from './worlds.ts'
+import { day, makeLine, makeWorlds, paint, soft } from './worlds.ts'
 
 const COIN = 0.46
 const RING = 0.78
@@ -44,7 +45,7 @@ function drawnByProcessor(gl: WebGLRenderingContext | WebGL2RenderingContext) {
  * Flies the dollar and the camera. It reads `controls` on every frame and never writes to it.
  * Throws when the browser cannot draw in 3D. Gives back a function that stops everything.
  */
-export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, controls: Controls, onLost: () => void) {
+export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, controls: Controls, pictures: Pictures, onLost: () => void) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
   renderer.toneMapping = ACESFilmicToneMapping
   renderer.autoClear = false
@@ -55,7 +56,8 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
   canvas.addEventListener('webglcontextlost', onLost)
 
   const [scene, camera] = [new Scene(), new PerspectiveCamera(35, 1, 0.05, 2000)]
-  const [{ earth, drift, air, moon, night, pictures }, coin] = await Promise.all([makeWorlds(), makeCoin(renderer)])
+  const coin = await makeCoin(renderer, innerWidth > 820 ? 1024 : 512)
+  const { earth, drift, air, moon, night, show } = makeWorlds()
   const [orbit, away] = [makeLine(new Circle(), 720, true), makeLine(new Away(), 700, false)]
   const trail = makeTrail()
   scene.add(earth, air, moon, night, orbit.line, away.line, trail.tail, trail.dust)
@@ -128,12 +130,25 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
   setRoute(name)
   resize()
 
+  let over = false
+  /** Puts pictures on the graphics card one by one, each when `ready` says so, and then shows them all at once. */
+  async function add(names: Picture[], from: Pictures, ready: () => Promise<unknown>) {
+    const textures = await Promise.all(names.map(async one => paint(one, await from[one]!)))
+    for (const texture of textures) {
+      await ready()
+      if (over) return
+      renderer.initTexture(texture)
+    }
+    await ready()
+    textures.forEach((texture, i) => show(names[i]!, texture))
+  }
+
   // Prepare and draw everything once now, so that nothing has to be prepared in mid-flight.
   await Promise.all([renderer.compileAsync(scene, camera), renderer.compileAsync(studio, eye)])
-  for (const p of pictures) {
-    await breath()
-    renderer.initTexture(p)
-  }
+  // Most visitors never fly on to the Moon, so it comes later. Somebody who starts there waits for it.
+  if (name === 'story' && controls.aim() > 3 && controls.aim() < 5) pictures.moon ??= fetchPicture('moon')
+  const have = new Set(Object.keys(pictures) as Picture[])
+  for (const one of have) await add([one], pictures, breath)
   await breath()
   scene.traverse(thing => ((thing.userData.culled = thing.frustumCulled), (thing.frustumCulled = false)))
   renderer.render(scene, camera)
@@ -142,7 +157,8 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
 
   // ---- Everything that changes from frame to frame.
   // Without motion, the sky jumps to where it should be. For those who ask for that, and for computers that cannot keep up.
-  let calm = still() || drawnByProcessor(renderer.getContext())
+  const noCard = drawnByProcessor(renderer.getContext())
+  let calm = still() || noCard
   const last = () => route.stops.length - 1
   let u = clamp(controls.aim(), 0, last())
   let [push, far, rush, flip, pace, clock, gap, blocked, size] = [0, route.stops[Math.round(u)]!.far, 0, 0, 1, 0, 0, 0, 1]
@@ -163,6 +179,28 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
     Vector3,
   ]
   const upFrom = (w: Vector3, into: Vector3) => into.set(-w.y, w.x, 0)
+
+  // Moments in which nothing moves. Putting a large picture on the graphics card then goes unnoticed.
+  let waiting: (() => void)[] = []
+  const quiet = () => new Promise<void>(done => waiting.push(done))
+  /** After take-off: the pictures the first view did not need, and sharper ones where they are worth it. */
+  async function fetchMore(names: Picture[], sharp = false) {
+    for (const one of names) have.add(one)
+    await add(names, Object.fromEntries(names.map(one => [one, fetchPicture(one, sharp)])), sharp ? quiet : breath)
+    if (sharp && !calm) soft.value = 1
+    drawn = ''
+    awake()
+  }
+  let isSharp = false
+  async function fetchRest() {
+    if (!have.has('moon')) await fetchMore(['moon'])
+    await quiet()
+    const line = (navigator as { connection?: { saveData?: boolean } }).connection
+    if (!wantsSharp(innerWidth, line) || sharp < 1 || noCard) return
+    isSharp = true
+    await fetchMore([...have], true)
+  }
+  const missing = (error: unknown) => console.warn('The sky stays as it is:', error)
 
   /** Draws less finely on a computer that cannot keep up. If that does not help, it stops moving by itself. */
   function easeOff(took: number) {
@@ -203,6 +241,10 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
     const took = (now - before) / 1000
     const dt = Math.min(0.05, took)
     before = now
+    if (waiting.length && intro === 1 && fade === 1 && Math.abs(push) < 0.01) {
+      waiting.forEach(done => done())
+      waiting = []
+    }
     if (calm ? !worthDrawing(now, took) : easeOff(took)) return
 
     // Changing route: fade out, move, fade in.
@@ -225,6 +267,8 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
       u = clamp(u + push * dt, 0, last())
       if (fade > 0) intro = Math.min(1, intro + Math.min(0.25, took) / 3.2)
     }
+    soft.value = calm ? 0 : Math.max(0, soft.value - dt)
+    if (controls.theme === 'dark' && !have.has('lights')) void fetchMore(['lights'], isSharp).catch(missing)
     const near = (rate: number) => (calm ? 1 : 1 - Math.exp(-dt * rate))
     gap += ((controls.stopped ? 1 : 0) - gap) * near(4.3)
     blocked += ((controls.blocked ? 1 : 0) - blocked) * near(8)
@@ -363,7 +407,9 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
   }
 
   running = requestAnimationFrame(frame)
+  void fetchRest().catch(missing)
   return () => {
+    over = true
     cancelAnimationFrame(running)
     removeEventListener('resize', resize)
     removeEventListener('pointermove', point)
