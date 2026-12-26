@@ -1,32 +1,46 @@
-import type { Rounds } from '@orbit/sdk'
-import { useEffect, useState } from 'react'
+import { ApiError, type Rounds } from '@orbit/sdk'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { plainly } from '../lib/api.ts'
 import { takeCopy } from '../lib/play.ts'
 import { Trouble } from './States.tsx'
 
+/** Nobody has to press again while the next copy is being made. After this long, something else is wrong. */
+const PATIENCE_MS = 120_000
+const isSoon = (error: unknown) => error instanceof ApiError && ['NONE_READY', 'BUSY'].includes(error.code)
+
 /** Takes a private copy, and goes to where it can be broken. */
 export function Start({ children }: { children: string }) {
   const go = useNavigate()
-  const [state, setState] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null })
+  const [state, setState] = useState<{ busy: false | 'taking' | 'waiting'; error: string | null }>({ busy: false, error: null })
+  const gone = useRef(false)
   // The next page is small. With it here already, the ring does not blink.
   useEffect(() => {
+    gone.current = false
     const timer = setTimeout(() => void import('../pages/Round.tsx').catch(() => {}), 1_500)
-    return () => clearTimeout(timer)
+    return () => {
+      gone.current = true
+      clearTimeout(timer)
+    }
   }, [])
   const start = async () => {
-    setState({ busy: true, error: null })
-    try {
-      const id = await takeCopy()
-      go(`/round/${id}`)
-    } catch (error) {
-      setState({ busy: false, error: error instanceof Error && !('status' in error) ? error.message : plainly(error) })
+    setState({ busy: 'taking', error: null })
+    for (const until = Date.now() + PATIENCE_MS; !gone.current; ) {
+      try {
+        const id = await takeCopy()
+        return gone.current ? undefined : go(`/round/${id}`)
+      } catch (error) {
+        if (!isSoon(error) || Date.now() > until)
+          return setState({ busy: false, error: error instanceof Error && !('status' in error) ? error.message : plainly(error) })
+        setState({ busy: 'waiting', error: null })
+        await new Promise(done => setTimeout(done, 4_000))
+      }
     }
   }
   return (
     <>
-      <button className="b" disabled={state.busy} onClick={start}>
-        {state.busy ? 'Taking a copy' : children}
+      <button className="b" disabled={!!state.busy} onClick={start}>
+        {!state.busy ? children : state.busy === 'taking' ? 'Taking a copy' : 'Making a new copy'}
       </button>
       {state.error && <Trouble>{state.error}</Trouble>}
     </>
