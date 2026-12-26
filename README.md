@@ -6,7 +6,7 @@ For whoever is on call when a company sends USDC over Stellar and turns it into 
 
 **[Open it](https://orbitapi-production-374bf4ee.up.railway.app)** (no wallet, no account, test money only) · **[Break it in secret](https://orbitapi-production-374bf4ee.up.railway.app/break)** · **[Run the exam](#check-us-in-60-seconds)**
 
-![The dollar's path around the Earth, with its last lap home](docs/pictures/home.png)
+![Two rings. The whole one: one dollar, in permanent orbit around Stellar. The broken one, with its gold dot stopped at a red gap: Pool C pays 10% less than it says](docs/pictures/ring.png)
 
 ## Check us in 60 seconds
 One file, no installation, only Node 22 or newer. It does not use our code, and it asks Stellar, not us, whether we were right.
@@ -130,4 +130,4 @@ To change the contracts you need Rust 1.99.1 and Stellar CLI 30: `pnpm test:cont
 
 [What works, piece by piece](docs/what-works.md) · [What was proven, and its limits](docs/evidence-register.md) · [The demo, in three minutes](docs/demo.md) · [Running Halley for others](docs/running-halley.md) · [This release](docs/release.md)
 
-[MIT licence](LICENSE). Pictures of the Earth, the Moon and the stars: NASA. Clouds: Solar System Scope, CC BY 4.0.
+[MIT licence](LICENSE).
