@@ -18,6 +18,7 @@ import {
 } from '../src/index.ts'
 
 const u = (n: string) => parseUnits(n, 7)
+type Three = [bigint, bigint, bigint]
 
 describe('amounts', () => {
   it('matches every value in the fixed test case', () => {
@@ -59,7 +60,7 @@ describe('amounts', () => {
         [1n, -1n, 1n],
         [1n, 1n, 0n],
         [1n, 1n, -1n],
-      ] as const)
+      ] as Three[])
         expect(() => work(...bad)).toThrow('must be positive')
       expect([work(0n, 5n, 1n), work(5n, 0n, 1n), work(6n, 1n, 3n)]).toEqual([0n, 0n, 2n])
     }
@@ -71,7 +72,7 @@ describe('amounts', () => {
       [9n, 0n, 9n],
       [9n, 9n, 0n],
       [-1n, 9n, 9n],
-    ] as const)
+    ] as Three[])
       expect(() => constantProductOut(...bad)).toThrow('must be positive')
     for (const fee of [-1n, 10_000n]) expect(() => constantProductOut(9n, 9n, 9n, fee)).toThrow('below 100%')
     expect(constantProductOut(1n, 1n, 2n, 0n)).toBe(1n)
@@ -82,7 +83,7 @@ describe('amounts', () => {
       [1n, 0n, 9n],
       [9n, 9n, 9n],
       [10n, 9n, 9n],
-    ] as const)
+    ] as Three[])
       expect(() => constantProductIn(...bad)).toThrow('cannot pay that')
     expect(constantProductIn(8n, 9n, 9n, 0n)).toBe(72n)
     expect(constantProductIn(1n, 1n, 2n, 0n)).toBe(1n)
