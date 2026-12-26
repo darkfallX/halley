@@ -15,7 +15,7 @@ const PLACES = [
 const wait = (ms: number) => new Promise(done => setTimeout(done, ms))
 
 /** The first words are in the page before its program is. From here on, buttons and links do something. */
-export const STARTED = `document.querySelector('h1') && !document.querySelector('.first')`
+export const STARTED = `document.querySelector('h1') && !document.querySelector('#root > .first')`
 
 /** `calm` asks for less motion, as a visitor's own settings can. `speed` is in bytes a second, with `delay` in milliseconds. */
 export type Look = { width: number; height: number; theme?: 'dark' | 'light'; calm?: boolean; slow?: { speed: number; delay: number } }
