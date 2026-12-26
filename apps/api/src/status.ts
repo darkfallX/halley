@@ -1,7 +1,7 @@
 import type { RunRow, Store } from '@orbit/db'
 import { formatUnits } from '@orbit/domain'
-import { confirm, couldTell } from '@orbit/mirror'
-import { FINISHED, type Mirror, type Observation, type Run, type Status } from '@orbit/sdk'
+import { confirm, couldTell, meaning } from '@orbit/mirror'
+import { type BadLook, FINISHED, type Mirror, type Observation, type RouteWatch, type Run, type Status } from '@orbit/sdk'
 import { PUBLIC_ORBIT, RECENT, newsOf, slotAt } from './long-way.ts'
 
 export const PUBLIC_LAP = 'public-lap'
@@ -64,6 +64,22 @@ export async function statusOf(o: Settings): Promise<Status> {
   }
 }
 
+const key = (l: { route: string; amount: string }) => `${l.route}/${l.amount}`
+
+/** The newest "no" about one way, and the one that began it. Newest look first. */
+function noes(way: string, seen: { digest: string; body: Observation }[]): RouteWatch['bad'] {
+  let [first, last]: [BadLook | null, BadLook | null] = [null, null]
+  for (const { digest, body } of seen) {
+    const lap = body.laps.find(l => key(l) === way)
+    const means = lap ? meaning(lap.state) : 'unknown'
+    if (last && means === 'good') break
+    if (!lap || means !== 'bad') continue
+    first = { at: body.at, observation: digest, stoppedAt: lap.stoppedAt, reason: lap.reason, why: lap.why }
+    last ??= first
+  }
+  return first && last && { first, last }
+}
+
 /** What would happen to a real dollar right now, by what the watcher last saw. */
 export async function mirrorOf(o: Settings): Promise<Mirror> {
   const { store } = o
@@ -74,7 +90,6 @@ export async function mirrorOf(o: Settings): Promise<Mirror> {
   const fresh = !!newest && !!o.watchSeconds && Date.now() - newest.observed_at.getTime() < Math.max(3 * o.watchSeconds, 60) * 1_000
   // A look that told us nothing is as good as none. After three of those we are blind, however new they are.
   const current = fresh && seen.slice(0, 3).some(s => couldTell(s.body))
-  const key = (l: { route: string; amount: string }) => `${l.route}/${l.amount}`
   // A look that saw nothing has no laps, so the list of routes comes from the last look that did.
   const known = seen.find(s => s.body.laps.length)?.body.laps ?? []
   return {
@@ -84,12 +99,14 @@ export async function mirrorOf(o: Settings): Promise<Mirror> {
     lastSight: seen.find(s => couldTell(s.body))?.observed_at.toISOString() ?? null,
     routes: known.map(lap => {
       const states = seen.toReversed().map(s => s.body.laps.find(l => key(l) === key(lap))?.state ?? 'unknown')
+      const confirmed = current ? confirm(states) : 'unknown'
       return {
         route: lap.route,
         name: lap.name,
         amount: lap.amount,
         now: current ? states.at(-1)! : 'stale',
-        confirmed: current ? confirm(states) : 'unknown',
+        confirmed,
+        bad: confirmed === 'bad' ? noes(key(lap), seen) : null,
       }
     }),
     looks,

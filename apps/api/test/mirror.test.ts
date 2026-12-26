@@ -72,3 +72,34 @@ it('says that it lost sight after three looks that told it nothing, to visitors 
   expect([await incidents(), await ready()]).toEqual([[], []])
   await site.close()
 })
+
+const FELL = { stoppedAt: 'Stellar DEX', reason: 'below_floor', why: 'it would lose 3.37%' } as const
+const GONE = { stoppedAt: 'Soroswap', reason: 'no_depth', why: 'nobody is offering this trade' } as const
+
+it('keeps where and why a way stopped, and the looks that show it, after it gets home again', async () => {
+  const halley = alerter()
+  for (const ago of [300, 240, 180]) await look(ago, [lap('healthy')])
+  const first = await look(120, [lap('unsafe_under_policy', FELL)])
+  const last = await look(60, [lap('unavailable', GONE)])
+  await halley.look()
+  const bad = {
+    first: { at: first.at, observation: first.digest, ...FELL },
+    last: { at: last.at, observation: last.digest, ...GONE },
+  }
+  expect((await watching()).routes).toMatchObject([{ now: 'unavailable', confirmed: 'bad', bad }])
+  // Two good looks do not end it yet, and must not wipe out what was wrong.
+  for (const ago of [2, 1]) {
+    await look(ago, [lap('healthy')])
+    await halley.look()
+    expect((await watching()).routes).toMatchObject([{ now: 'healthy', confirmed: 'bad', bad }])
+  }
+  const kept = {
+    title: '$1 would not get home by "Three currencies". It would stop at Soroswap',
+    detail: { ...bad.last, first: bad.first },
+  }
+  expect(await incidents()).toMatchObject([kept])
+  await look(0, [lap('healthy')])
+  await halley.look()
+  expect((await watching()).routes).toMatchObject([{ confirmed: 'good', bad: null }])
+  expect(await incidents(false)).toMatchObject([kept])
+})

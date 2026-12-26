@@ -2,7 +2,7 @@ import { generateKeyPairSync } from 'node:crypto'
 import { createServer } from 'node:http'
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest'
 import { type Store, openStore } from '@orbit/db'
-import { type Mirror, type Status, readAlert } from '@orbit/sdk'
+import { type Mirror, type RouteWatch, type Status, readAlert } from '@orbit/sdk'
 import { RETRY_AFTER, checkAddress, isPublic, post, sendDue, signals, signedHeaders } from '../src/index.ts'
 
 let store: Store
@@ -141,6 +141,15 @@ const status = (o: Partial<Status>) =>
   }) as unknown as Status
 const mirror = (o: Partial<Mirror>) =>
   ({ latest: null, digest: null, current: true, routes: [], looks: 0, since: null, events: {}, ...o }) as unknown as Mirror
+const way = (o: Partial<RouteWatch>): RouteWatch => ({
+  route: 'R02',
+  name: 'x',
+  amount: '10000000',
+  now: 'healthy',
+  confirmed: 'good',
+  bad: null,
+  ...o,
+})
 const good = (s: Status, m: Mirror, upSeconds = 10_000) =>
   Object.fromEntries(signals(s, m, { upSeconds, watchSeconds: 60 }).map(x => [x.key, x.good]))
 it('tells a route that stopped apart from us losing sight', () => {
@@ -152,7 +161,7 @@ it('tells a route that stopped apart from us losing sight', () => {
   expect(good(status({ dollar: 'stopped' }), mirror({}))).toMatchObject({ 'testnet/R01': false, 'halley/laps': true })
   const blind = [
     status({ dollar: 'unknown', lastLap: null }),
-    mirror({ current: false, routes: [{ route: 'R02', name: 'x', amount: '10000000', now: 'stale', confirmed: 'unknown' }] }),
+    mirror({ current: false, routes: [way({ now: 'stale', confirmed: 'unknown' })] }),
   ] as const
   expect(good(...blind)).toEqual({
     'halley/hold': true,
@@ -163,7 +172,7 @@ it('tells a route that stopped apart from us losing sight', () => {
   })
   // Just after starting we have not had the time to see anything yet.
   expect(good(...blind, 5)).toMatchObject({ 'halley/laps': null, 'halley/watcher': null })
-  expect(
-    good(status({}), mirror({ routes: [{ route: 'R02', name: 'x', amount: '10000000', now: 'unavailable', confirmed: 'bad' }] })),
-  ).toMatchObject({ 'mainnet/R02/10000000': false })
+  expect(good(status({}), mirror({ routes: [way({ now: 'unavailable', confirmed: 'bad' })] }))).toMatchObject({
+    'mainnet/R02/10000000': false,
+  })
 })

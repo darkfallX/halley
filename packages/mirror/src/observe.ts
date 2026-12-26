@@ -125,7 +125,7 @@ export async function observe(
   }
 }
 
-const meaning = (state: PaperState): 'good' | 'bad' | 'unknown' =>
+export const meaning = (state: PaperState): 'good' | 'bad' | 'unknown' =>
   state === 'healthy' || state === 'degraded' ? 'good' : state === 'unknown' || state === 'stale' ? 'unknown' : 'bad'
 
 /** A look can go wrong and tell us nothing about any way. Then we are blind, however new it is. */

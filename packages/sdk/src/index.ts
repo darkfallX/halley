@@ -432,7 +432,11 @@ export type RouteWatch = {
   now: PaperState
   /** Changes only after 2 bad looks in a row, or 3 good ones. */
   confirmed: 'good' | 'bad' | 'unknown'
+  /** While it is bad: the look that began it, and the newest one that said no. A good look since then wipes out neither. */
+  bad: { first: BadLook; last: BadLook } | null
 }
+/** One "no": when, where and why. `observation` is the digest of the look that saw it. */
+export type BadLook = { at: string; observation: string } & Pick<Trip, 'stoppedAt' | 'reason' | 'why'>
 export type Mirror = {
   latest: Observation | null
   digest: string | null

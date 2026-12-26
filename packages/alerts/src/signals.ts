@@ -59,7 +59,8 @@ export function signals(status: Status, mirror: Mirror, o: { upSeconds: number; 
       detail: { lastLook: mirror.latest?.at ?? null, lastSight: mirror.lastSight, why: mirror.latest?.problems[0] ?? null },
     })
     for (const r of mirror.routes) {
-      const lap = mirror.latest?.laps.find(l => l.route === r.route && l.amount === r.amount)
+      // The newest look may be a good one already. What was wrong is in the one that said no.
+      const last = r.bad?.last
       found.push({
         key: `mainnet/${r.route}/${r.amount}`,
         network: 'mainnet',
@@ -69,9 +70,9 @@ export function signals(status: Status, mirror: Mirror, o: { upSeconds: number; 
         good: r.confirmed === 'unknown' ? null : r.confirmed === 'good',
         title:
           r.confirmed === 'bad'
-            ? `${dollars(r.amount)} would not get home by "${r.name}"${lap?.stoppedAt ? `. It would stop at ${lap.stoppedAt}` : ''}`
+            ? `${dollars(r.amount)} would not get home by "${r.name}"${last?.stoppedAt ? `. It would stop at ${last.stoppedAt}` : ''}`
             : `${dollars(r.amount)} would get home by "${r.name}"`,
-        detail: { route: r.route, now: r.now, why: lap?.why ?? null, observation: mirror.digest },
+        detail: { route: r.route, now: r.now, ...last, first: r.bad?.first ?? null },
       })
     }
   }
