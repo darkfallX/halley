@@ -34,6 +34,8 @@ const fresh = () => ({
   priceAge: 60,
   kraken: { USDC: ['1.0000', '1.0000'], EURC: ['1.0700', '1.0700'], XLM: ['0.1', '0.1'] } as Record<string, [string, string] | null>,
   bitstamp: { USDC: '1.00', XLM: '0.10' } as Record<string, string | null>,
+  /** By market, such as EURC-USDC. */
+  coinbase: {} as Record<string, string>,
   /** What one coin fetches on the Stellar DEX, by direction. */
   dex: { 'USDC>EURC': 0.93, 'EURC>XLM': 10.7, 'XLM>USDC': 0.1, 'EURC>USDC': 1.07 } as Record<string, number>,
   dexPath: {} as Record<string, string[]>,
@@ -84,7 +86,10 @@ const pretend: typeof fetch = async (input, init) => {
     const p = world.bitstamp[url.pathname.split('/')[4]!.slice(0, -3).toUpperCase()]
     return p ? reply({ timestamp: String(now), bid: p, ask: p }) : reply([{ pair: 'BTC/USD', bid: '47227', ask: '47228' }])
   }
-  if (url.host === 'api.exchange.coinbase.com') return reply({}, 503)
+  if (url.host === 'api.exchange.coinbase.com') {
+    const p = world.coinbase[url.pathname.split('/')[2]!]
+    return p ? reply({ bid: p, ask: p, time: new Date(NOW).toISOString() }) : reply({}, 503)
+  }
   if (!world.horizon.up) return reply({}, 503)
   if (url.pathname === '/') {
     const closed = new Date((now - world.horizon.age) * 1_000).toISOString()
@@ -199,7 +204,7 @@ it('sees a healthy network, and shows which sources it used', async () => {
   expect(seen.problems).toEqual([])
   expect(seen.laps.map(l => l.state)).toEqual(Array(6).fill('healthy'))
   expect(seen.prices.EURC!.used.map(u => u.source).sort()).toEqual(['Kraken', 'RedStone', 'Reflector'])
-  expect(seen.prices.EURC!.rejected.map(r => r.source)).toEqual(['Chainlink'])
+  expect(seen.prices.EURC!.rejected.map(r => r.source)).toEqual(['Chainlink', 'Coinbase'])
   expect(seen.changedCode).toEqual([])
   expect(seen.issuers).toEqual({
     USDC: { mustApproveHolders: false, canFreeze: true, canTakeBack: false },
@@ -285,6 +290,24 @@ it('old prices are not used, and with too few left the answer is unknown, not ba
   expect(lap('R03')).toMatchObject({ state: 'unknown', returned: null, why: 'no agreed price for USDC in EURC' })
   expect(lap('R03').stops[0]!.fault).toBe('prices')
   expect(lap('R04').state).toBe('healthy') // the same coin back needs no price
+})
+
+it('still knows what EURC is worth when two companies are silent, and does not take USDC for a dollar', async () => {
+  world.kraken.EURC = null
+  world.redstone.EURC = 0n
+  const price = async () => (await look()).seen.prices.EURC!
+  expect((await price()).usd).toBeNull()
+  world.coinbase['EURC-USDC'] = '1.0700'
+  expect((await price()).used.map(u => u.source).sort()).toEqual(['Coinbase', 'Reflector'])
+
+  // USDC falls to 90 cents, so the same euro costs more of it.
+  Object.assign(world.reflector, { USDC: (E14 * 9n) / 10n })
+  Object.assign(world.redstone, { USDC: 90_000_000n })
+  Object.assign(world.kraken, { USDC: ['0.9000', '0.9000'] })
+  world.bitstamp.USDC = '0.90'
+  expect((await price()).usd).toBeNull()
+  world.coinbase['EURC-USDC'] = '1.1889'
+  expect(Number((await price()).usd) / 1e14).toBeCloseTo(1.07, 3)
 })
 
 it('does not mistake the price of Bitcoin for the price of a dollar', async () => {

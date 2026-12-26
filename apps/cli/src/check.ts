@@ -274,6 +274,7 @@ const CLAIMS: [string, string[]][] = [
       'apart from our own lost connection',
       'stops vouching for it once it is old',
       'never settles a price from one source',
+      'still knows what EURC is worth when two companies are silent',
       'is blind when its newest looks told it nothing',
       'says that it lost sight after three looks',
       'never "fine" while we see nothing',

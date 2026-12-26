@@ -20,7 +20,7 @@ type Source = {
   coins: Coin[]
   /** The contracts it is read from, if any. */
   code?: (keyof Watch['contracts'])[]
-  read: (look: Look, coin: Coin) => Promise<{ usd: bigint; at: number }>
+  read: (look: Look, coin: Coin, now: number) => Promise<{ usd: bigint; at: number }>
 }
 
 const MINUTE = 60
@@ -111,10 +111,16 @@ export const SOURCES: Source[] = [
   {
     source: 'Coinbase',
     maxAge: 5 * MINUTE,
-    coins: ['XLM'],
-    async read(look, coin) {
-      const { json } = await web(look, `https://api.exchange.coinbase.com/products/${coin}-USD/ticker`)
-      return { usd: middle(json.bid, json.ask), at: Math.floor(Date.parse(json.time) / 1000) }
+    coins: ['EURC', 'XLM'],
+    async read(look, coin, now) {
+      // Coinbase sells EURC only for USDC. That is not a dollar, so it is worth what the others say USDC is worth.
+      const money = coin === 'EURC' ? 'USDC' : 'USD'
+      const { json } = await web(look, `https://api.exchange.coinbase.com/products/${coin}-${money}/ticker`)
+      const [price, at] = [middle(json.bid, json.ask), Math.floor(Date.parse(json.time) / 1000)]
+      if (money === 'USD') return { usd: price, at }
+      const { usd } = await fairPrice(look, 'USDC', now)
+      if (usd === null) throw new NoAnswer('it sells this for USDC, and nobody agrees what USDC is worth')
+      return { usd: (price * usd) / 10n ** BigInt(PRICE_DECIMALS), at }
     },
   },
 ]
@@ -126,7 +132,7 @@ export async function fairPrice(look: Look, coin: Coin, now: number, sources = S
       .map(async s => {
         try {
           await look.trust(...(s.code ?? []))
-          const { usd, at } = await s.read(look, coin)
+          const { usd, at } = await s.read(look, coin, now)
           const age = now - at
           if (usd <= 0n) return { source: s.source, why: 'the price is not above zero' }
           if (!Number.isFinite(age) || age < -MINUTE) return { source: s.source, why: 'its time is in the future' }
