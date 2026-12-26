@@ -1377,6 +1377,51 @@ it('follows only the laps of its own network, and gives up one that was never si
   expect(books.read().laps.map(l => l.state)).toEqual(['expired', 'reserved'])
 })
 
+it('waits a second between two looks when nobody says how to wait', async () => {
+  vi.useFakeTimers()
+  try {
+    const f = flight()
+    let asked = 0
+    const slow: Rail = { ...f.rail, find: async hash => (++asked === 1 ? { found: null, oldest: 0, newest: 0 } : f.rail.find(hash)) }
+    const lap = fly({ ...f, rail: slow, wait: undefined })
+    await vi.advanceTimersByTimeAsync(999)
+    expect(asked).toBe(1)
+    await vi.advanceTimersByTimeAsync(1)
+    expect((await lap).state).toBe('reconciled')
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it('looks at the account after a failed payment too', async () => {
+  net.market = 9_000_000n
+  const f = flight()
+  const leaky: Rail = {
+    ...f.rail,
+    holdings: async who => ({ ...(await f.rail.holdings(who)), usdc: String(net.landed.size ? net.usdc - 1n : net.usdc) }),
+  }
+  expect((await fly({ ...f, rail: leaky })).state).toBe('failed')
+  expect(books.read().stopped).toBe("the account's dollars changed by -1, and the lap explains 0")
+})
+
+it('accepts the highest fee that was offered, and expects nothing back when somebody else is paid', async () => {
+  const elsewhere = thief.publicKey()
+  const f = flight(rules({ destination: elsewhere }), { plan: { destination: elsewhere } })
+  const odd: Rail = {
+    ...f.rail,
+    holdings: async who => ({
+      ...(await f.rail.holdings(who)),
+      ...(net.landed.size ? { usdc: String(4n * DOLLAR), spendableXlm: String(20n * DOLLAR - 1_000n) } : {}),
+    }),
+    find: async hash => {
+      const answer = await f.rail.find(hash)
+      return { ...answer, found: answer.found && { ...answer.found, feePaid: '1000' } }
+    },
+  }
+  expect((await fly({ ...f, rail: odd })).state).toBe('reconciled')
+  expect(books.read().stopped).toBeNull()
+})
+
 it('sets nothing aside for good when the signer says no', async () => {
   const f = flight(rules(), { key: thief })
   await expect(fly(f)).rejects.toThrow('does not hold that account')
