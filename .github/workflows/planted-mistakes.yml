@@ -39,6 +39,7 @@ jobs:
   table:
     name: One table
     needs: try
+    if: ${{ !cancelled() }} # a part that failed leaves a gap, and the table then says that it is not the whole result
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
