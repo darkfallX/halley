@@ -196,8 +196,16 @@ describe('6 December, from the original ledgers', async () => {
       expect(world.stables.get(e.pool)!.books[way[1]], e.name).toBe(e.held)
     }
   })
-  it('raises no false alarm for the 45 pools that were not emptied', async () => {
-    expect((await kindOf(data, 5))!.others).toEqual({ pools: 45, falseAlarms: 0, emptyAllAlong: 7 })
+  it('sees none of the 45 other pools run dry in that hour, and counts those that were short before it', async () => {
+    expect((await kindOf(data, 5))!.others).toEqual({ pools: 45, falseAlarms: 0, emptyAllAlong: 7, quietByStart: 2 })
+  })
+  it('would have raised two false alarms if it had seen every pool pay before the record begins', async () => {
+    const before = data.opening.map(f => (f.kind === 'stable' ? { ...f, books: f.books.map(() => '250000000000') } : f))
+    const longer = { ...data, opening: [...before, ...data.opening] }
+    expect((await kindOf(longer, 5))!.others).toEqual({ pools: 45, falseAlarms: 2, emptyAllAlong: 0, quietByStart: 0 })
+    const kind = rulesFor(data).find(r => r.id === 'kind')!
+    const says = async (d: Dataset) => (await kind.judge(new Playback(d).world)).state
+    expect([await says(data), await says(longer)]).toEqual(['ok', 'alarm'])
   })
   it('a forged start is found out by the ledger in which the pool was next touched', () => {
     const ledger = open(65_855_436)

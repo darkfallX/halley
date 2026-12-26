@@ -31,11 +31,19 @@ export async function kindOf(data: Dataset, delay: number): Promise<KindReplay |
   const quiet = new Playback(data)
   for (let w: World | null; (w = quiet.step()) && w.now < switched[0]!.at; ) for (const d of ranDry(w)) if (!six.has(d.id)) wrong.add(d.id)
   const end = player.seek(switched[0]!.at - 1)
-  const never = [...end.stables].filter(([id, p]) => p?.coins.some((_, i) => !end.paid.has(`${id} ${i}`)))
+  const never = [...end.stables].flatMap(([id, p]) => {
+    const missing = p?.coins.filter((_, i) => !end.paid.has(`${id} ${i}`)).length ?? 0
+    return missing ? [{ all: missing === p!.coins.length }] : []
+  })
   return {
     emptied,
     known: { at, byOurs, beforeSecond: second.at - at, byOursBeforeSecond: second.at - byOurs },
-    others: { pools: end.stables.size - six.size, falseAlarms: wrong.size, emptyAllAlong: never.length },
+    others: {
+      pools: end.stables.size - six.size,
+      falseAlarms: wrong.size,
+      emptyAllAlong: never.length,
+      quietByStart: never.filter(n => !n.all).length,
+    },
     off: { from: switched[0]!.at, to: switched.at(-1)!.at, pools: new Set(switched.map(f => f.kind === 'stable' && f.pool)).size },
   }
 }

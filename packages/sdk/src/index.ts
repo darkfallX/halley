@@ -671,8 +671,12 @@ export type KindReplay = {
   emptied: EmptiedPool[]
   /** When it was known that the first pool pays nothing: by a watch that never looks away, and at the latest by one like ours. */
   known: { at: number; byOurs: number; beforeSecond: number; byOursBeforeSecond: number }
-  /** The pools that were not emptied: how many ran dry all the same before the switch, and how many had been empty since before we looked. */
-  others: { pools: number; falseAlarms: number; emptyAllAlong: number }
+  /**
+   * The pools that were not emptied: how many ran dry all the same before the switch, and how many had none of some coin
+   * since before we looked. `quietByStart` of those still held another coin, so a watch that had once seen them pay
+   * would have raised a false alarm.
+   */
+  others: { pools: number; falseAlarms: number; emptyAllAlong: number; quietByStart: number }
   /** When the owner switched swaps off, and on how many pools. */
   off: { from: number; to: number; pools: number }
 }
