@@ -426,6 +426,8 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
       label.style.transform = `translate(${clamp(x, label.offsetWidth / 2 + 12, width - label.offsetWidth / 2 - 12)}px, ${y}px) translate(-50%, 0)`
   }
 
+  // For the page checks, which count what a visitor had to wait for.
+  performance.mark('take-off')
   running = requestAnimationFrame(frame)
   void fetchRest().catch(missing)
   return () => {
