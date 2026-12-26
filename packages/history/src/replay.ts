@@ -1,6 +1,7 @@
 import { digest } from '@orbit/domain'
 import { seal } from './datasets.ts'
 import type { Dataset, Fact, Sealed } from './facts.ts'
+import { type KindReplay, kindOf } from './kind.ts'
 import { FEED_AGE, type Rule, TRADE_AGE, type Verdict, type World, bookTrade, emptyWorld, forget, learn, rulesFor } from './rules.ts'
 
 /**
@@ -109,6 +110,8 @@ export type Replay = {
   losses: number
   firstLoss: number | null
   rules: RuleResult[]
+  /** Only when a whole kind of pools was hit. */
+  kind?: KindReplay
   digest: string
 }
 
@@ -127,7 +130,7 @@ export async function replay({ data, digest: record }: Sealed, o: { delay?: numb
       const player = new Playback(data)
       for (const l of data.losses) {
         const world = player.seek(l.at - 1)
-        said.push((await rule.judge(l.before ? { ...world, pool: l.before } : world)).state)
+        said.push((await rule.judge(l.before ? { ...world, pool: l.before } : world, l.emptied?.pool)).state)
       }
       const sum = (key: 'usdc' | 'xlm', from: number) =>
         data.losses.reduce((n, l) => (l.at >= from ? n + BigInt(l[key]) : n), 0n).toString()
@@ -152,7 +155,18 @@ export async function replay({ data, digest: record }: Sealed, o: { delay?: numb
       }
     }),
   )
-  const result = { dataset: data.name, record, from: startOf(data), to: endOf(data), delay, losses: data.losses.length, firstLoss, rules }
+  const kind = await kindOf(data, delay)
+  const result = {
+    dataset: data.name,
+    record,
+    from: startOf(data),
+    to: endOf(data),
+    delay,
+    losses: data.losses.length,
+    firstLoss,
+    rules,
+    ...(kind && { kind }),
+  }
   return { ...result, digest: digest('replay', result) }
 }
 

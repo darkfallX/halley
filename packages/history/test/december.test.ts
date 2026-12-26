@@ -1,7 +1,20 @@
 import { readFileSync } from 'node:fs'
 import { xdr } from '@stellar/stellar-sdk'
 import { describe, expect, it } from 'vitest'
-import { type Dataset, Playback, type Stable, pays, ranOut } from '../src/index.ts'
+import {
+  type Dataset,
+  EMPTIED,
+  Playback,
+  type Stable,
+  judgeAll,
+  kindOf,
+  load,
+  pays,
+  ranDry,
+  ranOut,
+  replay,
+  rulesFor,
+} from '../src/index.ts'
 import { December } from '../src/read.ts'
 
 describe('the price formula for pools of equal coins', () => {
@@ -127,5 +140,93 @@ describe('reading these pools from a ledger', () => {
     expect(ranOut(['5000000', '5000000'], ['5000001', '500'])).toBe(-1)
     expect(ranOut(['5000000', '5000000'], ['0', '0'])).toBe(-1)
     expect(ranOut(['0', '0'], ['0', '0'])).toBe(-1)
+  })
+})
+
+describe('6 December, from the original ledgers', async () => {
+  const december = await load('december')
+  const { data } = december
+  const time = (text: string) => Date.parse(`2026-12-06T${text}Z`) / 1_000
+  it('holds the six losses', () => {
+    expect(data.losses.map(l => [l.at, l.emptied!.name, l.emptied!.coin, l.emptied!.amount])).toEqual([
+      [time('12:42:20'), 'yUSDC/USDC', 'USDC', '253879768010'],
+      [time('12:47:05'), 'yUSDT/USDC', 'USDC', '245463468951'],
+      [time('12:47:15'), 'USDT0/yUSDT', 'USDT0', '259174662918'],
+      [time('12:47:20'), 'yBTC/BTC', 'BTC', '30521658'],
+      [time('12:47:25'), 'ySOL/SOL', 'SOL', '246181213235'],
+      [time('12:47:35'), 'yETH/ETH', 'ETH', '10044761136812391151'],
+    ])
+  })
+  it('the formula gives what every ordinary swap of that hour paid, to the last digit', () => {
+    const now = new Map(data.opening.map(f => [f.kind === 'stable' && f.pool, f as Stable]))
+    const swaps = data.facts.flatMap(f => {
+      if (f.kind === 'stable') now.set(f.pool, f)
+      return f.kind === 'swap' ? [[`${pays(now.get(f.pool)!, f.from, f.to, BigInt(f.paid))}`, f.got]] : []
+    })
+    expect(swaps).toHaveLength(252)
+    expect(swaps.filter(([ours, theirs]) => ours !== theirs)).toEqual([])
+  })
+  it('our own question could not have saved any of the six, and only the rule made afterwards speaks for the other five', async () => {
+    const { rules } = await replay(december)
+    expect(rules.map(r => [r.id, r.origin, r.atLosses])).toEqual([
+      ['lap', 'ours', { refused: 0, allowed: 0, unsure: 6 }],
+      ['kind', 'afterwards', { refused: 5, allowed: 1, unsure: 0 }],
+    ])
+    for (const r of rules) expect(r.firstAlarm, r.id).toMatchObject({ at: time('12:42:25'), beforeFirstLoss: -5 })
+  })
+  it('without a second price, a pool that still pays is never called fine', async () => {
+    const [lap] = rulesFor(data)
+    for (const s of await judgeAll(data, lap!, 0)) expect(s.state).toBe(s.from < time('12:42:20') ? 'cannot tell' : 'alarm')
+  })
+  it('says how much time was left, and what the pools held and would have paid', async () => {
+    const kind = (await kindOf(data, 5))!
+    expect(kind.known).toEqual({ at: time('12:42:25'), byOurs: time('12:44:24'), beforeSecond: 280, byOursBeforeSecond: 161 })
+    expect(kind.off).toEqual({ from: time('13:21:55'), to: time('13:22:15'), pools: 51 })
+    for (const e of kind.emptied) {
+      expect(BigInt(e.held) - BigInt(e.left), e.name).toBe(1n)
+      expect(e.back.before, e.name).toBeGreaterThanOrEqual(9_985)
+      expect(e.back.after, e.name).toBe(0)
+    }
+    // Nothing had left the other five yet when our watch would have known, at the latest.
+    const world = new Playback(data).seek(kind.known.byOurs)
+    for (const e of kind.emptied.slice(1)) {
+      const { way } = EMPTIED.find(p => p.id === e.pool)!
+      expect(world.stables.get(e.pool)!.books[way[1]], e.name).toBe(e.held)
+    }
+  })
+  it('raises no false alarm for the 45 pools that were not emptied', async () => {
+    expect((await kindOf(data, 5))!.others).toEqual({ pools: 45, falseAlarms: 0, emptyAllAlong: 7 })
+  })
+  it('knows nothing early', async () => {
+    const cut = time('12:42:19')
+    const facts = data.facts.map(f => (f.at > cut && f.kind === 'stable' ? { ...f, books: f.books.map(() => '1') } : f))
+    const [real, lied] = [new Playback(data).seek(cut), new Playback({ ...data, facts }).seek(cut)]
+    expect(lied).toEqual(real)
+    for (const r of rulesFor(data)) expect(await r.judge(lied)).toEqual(await r.judge(real))
+  })
+})
+
+describe("December's rules", () => {
+  const [lap, kind] = rulesFor({ name: 'december', facts: [] })
+  const [one, two] = EMPTIED as [(typeof EMPTIED)[number], (typeof EMPTIED)[number]]
+  const world = (facts: Stable[], missing: number[] = []) =>
+    new Playback(madeUp([pool(one.id, 0, FULL), pool(two.id, 0, FULL), pool('C', 0, FULL)], facts, missing)).seek(10)
+  it('one empty pool says nothing about another until its whole kind is judged', async () => {
+    const w = world([pool(one.id, 5, [FULL[0]!, '1'])])
+    expect((await lap!.judge(w, one.id)).state).toBe('alarm')
+    expect((await lap!.judge(w, two.id)).state).toBe('cannot tell')
+    expect((await kind!.judge(w, two.id)).state).toBe('alarm')
+  })
+  it('a pool whose last owner leaves is no alarm for its kind', async () => {
+    const w = world([pool('C', 5, ['0', '0'])])
+    expect(ranDry(w)).toEqual([])
+    expect((await kind!.judge(w)).state).toBe('ok')
+  })
+  it('a pool that is switched off does not bring a dollar home', async () => {
+    expect((await lap!.judge(world([{ ...pool(two.id, 5, FULL), off: true }]), two.id)).state).toBe('alarm')
+  })
+  it('after a ledger we do not hold, both say that they cannot tell', async () => {
+    const w = world([pool(one.id, 5, [FULL[0]!, '1'])], [7])
+    expect([(await lap!.judge(w)).state, (await kind!.judge(w)).state]).toEqual(['cannot tell', 'cannot tell'])
   })
 })
