@@ -22,7 +22,7 @@ const halley = new Halley('${location.origin}')
 const { dollar, lastLap } = await halley.status()
 
 if (dollar === 'stopped') {
-  console.log(lastLap.report.stoppedAt.venueName)
+  console.log(lastLap?.report?.stoppedAt?.venueName)
 }`
 const ALERT = `await halley.subscribe('https://your.app/halley', 'mainnet')
 
@@ -71,8 +71,8 @@ export default function Build() {
         <section className="sheet" id="contract">
           <h2>From a contract</h2>
           <p>
-            This is what our own treasury does. When the dollar was stuck, it stopped opening trades by itself, and withdrawals kept
-            working.
+            This is the heart of what our own treasury does. It also refuses to trade more than the last lap carried. When we made the
+            dollar get stuck on purpose, it stopped trading by itself, and withdrawals kept working.
           </p>
           <Code text={CONTRACT} name="Rust" />
           {lab.error && <Trouble again={lab.again}>{lab.error}</Trouble>}
@@ -92,7 +92,9 @@ export default function Build() {
           <h2>From an app</h2>
           <p>No key and no account. Reading is free, also for a page on another website.</p>
           <Code text={CURL} name="Terminal" />
-          <p>In TypeScript, our library does it for you. It is one file that needs nothing else: packages/sdk in our repository.</p>
+          <p>
+            In TypeScript, our own small library does it for you and needs no other. It is in our source code, in the folder packages/sdk.
+          </p>
           <Code text={CLIENT} name="TypeScript" />
           <h3>Hear about it</h3>
           <p>Give us an address, and we send it a word to repeat. After that it hears when something stops, and when it is over.</p>
