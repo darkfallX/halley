@@ -13,8 +13,8 @@ A command that needs a running server asks the one on this computer. Add `--serv
 | `pnpm lint`, `pnpm lint:contracts`, `pnpm format` | Style and common mistakes, for the program and for the contracts. `format` fixes the style |
 | `node apps/cli/src/fresh.ts` | Tries a copy that was never started: its first start, two visitors, a receipt, a broken pool, a real app and every page |
 | `pnpm check [--out docs/checks.md] [--quick]` | Everything we claim, checked by one command: types, tests, contract tests, secrets, library flaws and every receipt. Needs no server or key. Without Rust the contract tests are left out, and it says so |
-| `pnpm check:access [--only /fly] [--sabotage]` | Every page, also those of a finished trip, trial, secret round and plan, both colours, phone and desktop, in a real browser: accessibility rules, the Tab key, contrast over the sky, 320 wide. `--sabotage` puts faults in, to show that it finds them. Needs a running server and Chrome or Edge |
-| `pnpm check:visits [--visits 20] [--look] [--out file.json]` | Strangers with an empty browser, from the first look to the receipt of a dollar of their own, timed. Fails if the dollar does not fly in every visit, or if more than 600 KB are fetched before that. `--look` leaves after the first flight and sends nothing. Needs a running server and Chrome or Edge |
+| `pnpm check:access [--only /fly] [--sabotage]` | Every page, also those of a finished trip, trial, secret round and plan, both colours, phone and desktop, in a real browser: accessibility rules, the Tab key, 320 wide. `--sabotage` puts faults in, to show that it finds them. Needs a running server and Chrome or Edge |
+| `pnpm check:visits [--visits 20] [--look] [--out file.json]` | Strangers with an empty browser, from the first look to the receipt of a dollar of their own, timed. Fails if the front page does not come to life in every visit, or if it fetches more than 200 KB. `--look` leaves after that and sends nothing. Needs a running server and Chrome or Edge |
 | `pnpm check:secrets` | Looks for keys and passwords in every version of every file ever committed |
 | `pnpm test` | Money, records and receipt tests |
 | `pnpm typecheck` | Strict type check |
@@ -112,8 +112,8 @@ Needs Node 22.18 or newer and pnpm 10. Changing the contracts also needs Rust 1.
 | `packages/sdk` | Client for the API |
 | `packages/keys` | Makes and loads the test keys |
 | `packages/setup` | Makes the lab on the test network, and tells a copy's own addresses and receipts from ours |
-| `apps/web` | The website: Vite, React and three.js, built to plain files that `apps/api` serves |
-| `apps/web/src/sky` | The flight: the Earth, the Moon, the coin and the camera |
+| `apps/web` | The website: Vite and React, built to plain files that `apps/api` serves |
+| `apps/web/src/parts/Ring.tsx` | The ring that shows where the dollar is, or where it stopped |
 | `apps/api` | The web API and the worker, in one process |
 | `apps/cli` | The commands above |
 | `apps/web/check` | The checks that use a real browser |

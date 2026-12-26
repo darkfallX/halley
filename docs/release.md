@@ -34,12 +34,11 @@ It stands on the work of others, each under its own licence. `pnpm licenses list
 | What | Licence |
 |---|---|
 | Stellar SDK for JavaScript, Soroban SDK for Rust, Smart Account Kit, x402 | Apache-2.0 |
-| Stellar MPP and mppx, the private token library, React, React Router, three.js, Fastify, Vite, Vitest | MIT |
+| Stellar MPP and mppx, the private token library, React, React Router, Fastify, Vite, Vitest | MIT |
 | Biome | MIT or Apache-2.0 |
 | axe-core, only in our own checks, and Lightning CSS, only while building | MPL-2.0 |
 | PGlite, which is PostgreSQL inside the program | Apache-2.0 |
-| Pictures of the Earth, the Moon and the stars | NASA, free to use |
-| The clouds | Solar System Scope, CC BY 4.0 |
+| Nunito, the lettering | SIL Open Font Licence 1.1 |
 | Historic ledgers | Stellar's public archive on AWS |
 
 Halley's own code is [MIT](../LICENSE).
