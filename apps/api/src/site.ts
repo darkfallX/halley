@@ -8,7 +8,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 const POLICY = [
   "default-src 'self'",
   "connect-src 'self' https://horizon-testnet.stellar.org https://soroban-testnet.stellar.org https://soroban-rpc.testnet.stellar.gateway.fm https://rpc.testnet.arc.io",
-  "style-src 'self' 'unsafe-inline'", // the sky moves things by setting their style
+  "style-src 'self' 'unsafe-inline'", // the page brings its look along, so that it is there with the first words
   "img-src 'self' data: blob:",
   "object-src 'none'",
   "base-uri 'none'",

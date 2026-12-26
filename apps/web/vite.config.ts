@@ -55,5 +55,5 @@ function firstWords(): Plugin {
 export default defineConfig({
   plugins: [react(), firstWords(), squeeze()],
   server: { proxy: { '/v1': process.env.API ?? 'http://127.0.0.1:8787' } },
-  build: { target: 'es2022', chunkSizeWarningLimit: 900 },
+  build: { target: 'es2022' },
 })
