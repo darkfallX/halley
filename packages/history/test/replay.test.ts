@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   type Fact,
+  NAMES,
   Playback,
+  SPECS,
   carelessDollar,
   endOf,
   judgeAll,
@@ -182,6 +184,11 @@ it('a record is judged only by rules that were made for it', () => {
   expect(rulesFor(calmAugust.data).map(r => r.id)).toEqual(['trust', 'sources', 'lap', 'shares'])
   expect(rulesFor(calmFebruary.data).map(r => r.id)).toEqual(['trust', 'twice', 'sources'])
   for (const name of ['march', 'constructor']) expect(() => rulesFor({ name, facts: [] })).toThrow(`no rules for "${name}"`)
+})
+
+it('a record is read only through marks that were made for it', () => {
+  const all = NAMES.map(name => ({ month: name.split('-')[0], marks: SPECS[name].marks }))
+  for (const a of all) for (const b of all) expect(a.marks === b.marks, `${a.month} and ${b.month}`).toBe(a.month === b.month)
 })
 
 it('a changed record is refused', async () => {

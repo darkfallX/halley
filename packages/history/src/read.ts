@@ -13,7 +13,6 @@ export const YIELDBLOX = 'CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGY
 export const COMET = 'CAS3FL6TLZKDGGSISDBWGGPXT3NRR4DYTZD7YOD3HMYO6LTJUVGRVEAM'
 
 const idOf = (contract: string) => Uint8Array.from(StrKey.decodeContract(contract))
-/** A transaction that matters to us always contains one of these. */
 export const MARKS = {
   february: [Buffer.from('USTRY'), idOf(REFLECTOR), idOf(YIELDBLOX)],
   august: [Buffer.from('BLND'), idOf(COMET)],

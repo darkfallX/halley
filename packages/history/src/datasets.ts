@@ -24,6 +24,8 @@ type Spec = {
   notes: string[]
   /** Ledgers that are always checked. */
   anchors: number[]
+  /** A transaction that matters to this record always contains one of these. */
+  marks: Uint8Array[]
   reader: (start: number) => { read: (c: Closed) => Reading }
 }
 const COMMON = [
@@ -40,6 +42,7 @@ export const SPECS = {
       'Only direct offers between USTRY and USDC are followed, not routes through other coins.',
     ],
     anchors: [61_340_261, 61_340_263, 61_340_274, 61_340_315, 61_340_367, 61_340_371, 61_340_384, 61_340_408],
+    marks: MARKS.february,
     reader: start => new February(start),
   },
   'february-ordinary': {
@@ -52,6 +55,7 @@ export const SPECS = {
     trades: { asset: USTRY, from: 61_324_000, to: 61_356_000 },
     notes: ['Holds feed prices and trades only. There is no order book here, so the dollar lap cannot be judged.'],
     anchors: [61_340_315],
+    marks: MARKS.february,
     reader: start => new February(start),
   },
   august: {
@@ -67,6 +71,7 @@ export const SPECS = {
       'After 04:44 we hold only the ledgers with a loss or a transaction from the same accounts. Between them we cannot see the pool, so the rules say "cannot tell". Open-market trades there come from Stellar\'s own API.',
     ],
     anchors: [64_112_340, 64_112_425, 64_112_521],
+    marks: MARKS.august,
     reader: () => new August(),
   },
   'august-ordinary': {
@@ -76,6 +81,7 @@ export const SPECS = {
       'About 40 minutes, in which the pool changed once, by a small deposit. It says nothing about how often the pool rules raise a false alarm.',
     ],
     anchors: [],
+    marks: MARKS.august,
     reader: () => new August(),
   },
 } satisfies Record<string, Spec>
@@ -151,7 +157,7 @@ export async function build(name: Name, folder: string, log: (text: string) => v
     ledgers: [],
   }
   let before: Closed | null = null
-  for await (const closed of openMany(wanted, folder, name.startsWith('february') ? MARKS.february : MARKS.august)) {
+  for await (const closed of openMany(wanted, folder, spec.marks)) {
     if (before && closed.ledger === before.ledger + 1 && closed.previous !== before.hash)
       throw new Error(`ledger ${closed.ledger} does not follow the one before it`)
     const found = reader.read(closed)
