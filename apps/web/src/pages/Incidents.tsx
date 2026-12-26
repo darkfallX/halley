@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router'
 import { halley, plainly, sentence, useLoad, useNow } from '../lib/api.ts'
 import { ago, clock, coins, howLong } from '../lib/format.ts'
 import { homeAs, lostBy, sayingAt } from '../lib/playback.ts'
+import { watched } from '../lib/watching.ts'
 import { Trouble, Waiting } from '../parts/States.tsx'
 import { useSky } from '../sky/Sky.tsx'
 
@@ -314,6 +315,8 @@ const unsure = (i: Incident) => i.detail.now === 'unknown' || i.detail.now === '
 const WHERE = { mainnet: 'real network', testnet: 'test network', halley: 'our own fault' }
 function Now() {
   const { data, error, again } = useLoad(() => halley.incidents(), 20_000)
+  const { data: mirror, error: blind } = useLoad(halley.mirror, 30_000)
+  const open = data?.filter(i => !i.ended && i.network === 'mainnet').length ?? 0
   const now = useNow(true, 10_000)
   const [most, setMost] = useState(6)
   return (
@@ -322,7 +325,8 @@ function Now() {
       <p>What has stopped, what would stop, and when we lost sight ourselves.</p>
       {error && <Trouble again={again}>{error}</Trouble>}
       {!data && !error && <Waiting>Getting the list</Waiting>}
-      {data?.length === 0 && <p className="fact">Nothing. Every way we watch is fine.</p>}
+      {blind && <Trouble>We could not find out how old our last look at the real network is.</Trouble>}
+      {data && mirror && !error && !blind && <p className="fact">{watched(mirror, open, now)}</p>}
       {data && data.length > 0 && (
         <ul className="rows">
           {data.slice(0, most).map(i => (

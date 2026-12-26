@@ -1,0 +1,61 @@
+import type { Mirror, Observation, PaperState } from '@orbit/sdk'
+import { expect, it } from 'vitest'
+import { notes, sight, watched } from '../src/lib/watching.ts'
+
+const now = Date.parse('2026-12-25T13:26:00Z')
+const at = (secondsAgo: number) => new Date(now - secondsAgo * 1_000).toISOString()
+/** What the server says, with one state for each of the three ways we watch. */
+const mirror = (states: PaperState[], more: Partial<Mirror> = {}, secondsAgo = 40) => {
+  const laps = states.map((state, i) => ({ route: `R0${i + 2}`, name: 'x', amount: '10000000', state }))
+  const routes = laps.map(l => ({ ...l, now: l.state, confirmed: 'good' }))
+  return { latest: { at: at(secondsAgo), laps }, current: true, lastSight: at(secondsAgo), routes, ...more } as unknown as Mirror
+}
+const three = (state: PaperState) => [state, state, state]
+
+it('says what we watch and how old the last look is, and never "fine" while we see nothing', () => {
+  expect(watched(mirror(three('healthy')), 0, now)).toBe('No open problem on the 3 ways we watch on the real network. Looked 40 s ago.')
+  const blind = mirror(three('unknown'), { lastSight: at(130) })
+  for (const m of [blind, { ...blind, current: false }]) {
+    expect(watched(m, 0, now)).toBe(
+      'We cannot see the real network right now, so we cannot say if the 3 ways we watch there are fine. Looked 40 s ago, and could tell nothing. We last could 2 min ago.',
+    )
+  }
+  expect(watched(mirror(['unknown', 'stale', 'unavailable']), 0, now)).toMatch(/^We can judge only 1 of the 3 ways/)
+  expect(watched(mirror(three('healthy')), 1, now)).toBe('We watch 3 ways on the real network. Looked 40 s ago.')
+  expect(watched(mirror([], { latest: null, routes: [] }), 0, now)).toMatch(/^No look at the real network yet/)
+})
+
+it('tells an old look from a new one that saw nothing', () => {
+  expect(sight(mirror(three('healthy'), { current: false }, 700), now)).toBe('Looked 11 min ago, which is too old to rely on.')
+  expect(sight(mirror(three('unknown'), { lastSight: null }), now)).toBe('Looked 40 s ago, and could tell nothing.')
+  expect(sight(mirror([], { lastSight: null }), now)).toBe('Looked 40 s ago, and could tell nothing.')
+})
+
+it('shows changed code and what went wrong in a look, each once', () => {
+  const lap = (route: string, state: PaperState, why: string | null, more = {}) => ({
+    route,
+    name: route,
+    state,
+    why,
+    lossBps: null,
+    stoppedAt: null,
+    ...more,
+  })
+  const look = {
+    changedCode: ['soroswapRouter'],
+    problems: ['nobody answered'],
+    laps: [
+      lap('R02', 'unknown', 'nobody answered'),
+      lap('R03', 'unknown', 'no agreed price', { stoppedAt: 'Soroswap' }),
+      lap('R03', 'unknown', 'no agreed price', { stoppedAt: 'Soroswap' }),
+      lap('R04', 'degraded', 'borrowing is off', { lossBps: 1 }),
+      lap('R04', 'unavailable', 'it is frozen', { stoppedAt: 'Blend' }), // the table says this one
+    ],
+  } as unknown as Observation
+  expect(notes(look)).toEqual([
+    "Soroswap's router has new code that we have not checked",
+    'Soroswap: no agreed price',
+    'R04: borrowing is off',
+    'this look had a problem: nobody answered',
+  ])
+})

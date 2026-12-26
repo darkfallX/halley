@@ -1,0 +1,51 @@
+import type { Mirror, Observation, PaperState } from '@orbit/sdk'
+import { ago } from './format.ts'
+
+/** `unsure` is about us: we could not find out. */
+export const tone = (s: PaperState) => (s === 'healthy' || s === 'degraded' ? 'yes' : s === 'stale' || s === 'unknown' ? 'unsure' : 'no')
+
+/** How old our last look is, and whether it told us anything. A new look can still be a blind one. */
+export function sight({ latest, current, lastSight }: Mirror, now: number): string {
+  if (!latest) return 'No look at the real network yet. The first one takes about a minute.'
+  const looked = `Looked ${ago(latest.at, now)}`
+  if (latest.laps.some(l => tone(l.state) !== 'unsure')) return `${looked}${current ? '' : ', which is too old to rely on'}.`
+  return `${looked}, and could tell nothing.${lastSight ? ` We last could ${ago(lastSight, now)}.` : ''}`
+}
+
+/** What it means that a list shows no open problem. While we see nothing, that is not good news. */
+export function watched(mirror: Mirror, open: number, now: number): string {
+  const ways = [...new Set(mirror.routes.map(r => r.route))]
+  if (!ways.length) return sight(mirror, now)
+  const judged = ways.filter(w => mirror.routes.some(r => r.route === w && tone(r.now) !== 'unsure')).length
+  const many = `${ways.length} ways we watch`
+  const news = !judged
+    ? `We cannot see the real network right now, so we cannot say if the ${many} there are fine.`
+    : judged < ways.length
+      ? `We can judge only ${judged} of the ${many} on the real network right now.`
+      : open
+        ? `We watch ${ways.length} ways on the real network.`
+        : `No open problem on the ${many} on the real network.`
+  return `${news} ${sight(mirror, now)}`
+}
+
+const CODE: Record<string, string> = {
+  soroswapRouter: "Soroswap's router",
+  soroswapPool: "Soroswap's pool",
+  blendPool: "Blend's pool",
+  reflector: "Reflector's price contract",
+  redstone: "RedStone's price contract",
+  redstoneAdapter: "RedStone's price contract",
+  chainlink: "Chainlink's price contract",
+}
+/** What else a look found, said once each: a warning, why we could not tell, changed code, and what went wrong on our side. */
+export function notes({ laps, changedCode, problems }: Observation): string[] {
+  return [
+    ...new Set([
+      ...changedCode.map(c => `${CODE[c] ?? c} has new code that we have not checked`),
+      ...laps
+        .filter(l => l.why && !problems.includes(l.why) && (l.lossBps !== null || tone(l.state) !== 'no'))
+        .map(l => `${l.stoppedAt ?? l.name}: ${l.why}`),
+      ...problems.map(p => `this look had a problem: ${p}`),
+    ]),
+  ]
+}
