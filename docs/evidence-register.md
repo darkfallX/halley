@@ -40,7 +40,7 @@ Facts checked by running something, with the date. Anything not listed here is u
 | Recorded refusal | 10,000 through the shallow pool refused with code 14, and no tokens moved, on both laps | Horizon |
 | Receipt check | 10 of 10 checks pass on both laps. A copy with one changed number fails 2 checks | `pnpm orbit verify` |
 | Crash after broadcast | The restarted worker found the payment by its hash. The account shows one trade, not two | `apps/cli/src/crash-drill.ts` |
-| Treasury | Traded 1 unit, which the last lap covered (`d8997a13...`), and refused 2 units with code 24 (`cdb82399...`) | `apps/cli/src/treasury-drill.ts` |
+| Treasury | Traded 1 unit, which the last lap covered ([d8997a13](https://stellar.expert/explorer/testnet/tx/d8997a136520aa971d6940d307c9b88a801e3097489ccd55039b5ab293ae2d27)), and refused 2 units with code 24 ([cdb82399](https://stellar.expert/explorer/testnet/tx/cdb823996650d6fe94d26e3186e6510b867f144f9dff290cb4d99161936a0617)) | `apps/cli/src/treasury-drill.ts` |
 
 **Limits**
 - Both laps used our own lab pools and lab tokens. No real app has been touched.
@@ -53,7 +53,7 @@ Facts checked by running something, with the date. Anything not listed here is u
 | Item | Found | How |
 |---|---|---|
 | A visitor's lap | Dollar home after 17 seconds, whole lap in 23. No wallet, key or account | `evidence/d67c879c-2e86-4de1-b15b-bd35b0b40532` |
-| A stop broken in secret | Pool C was changed to pay 10% less. Halley named Pool C 13 seconds later, with laps every minute. The public record changed to stuck, and the treasury refused to trade (`e55ffda3...`). After the repair, everything recovered without help | `apps/cli/src/break-drill.ts` |
+| A stop broken in secret | Pool C was changed to pay 10% less. Halley named Pool C 13 seconds later, with laps every minute. [A second try](#the-full-orbit-your-own-amount-and-alerts-24-dec-2026) took 23 seconds. The public record changed to stuck, and the treasury refused to trade ([e55ffda3](https://stellar.expert/explorer/testnet/tx/e55ffda3733df92462fa033d94abdd0495dcb80eed9c6a27e11259a6d5f1053b)). After the repair, everything recovered without help | `apps/cli/src/break-drill.ts` |
 | The stuck lap's receipt | Passes every check, and shows the dollar still held as 0.9968308 ODEUR | `evidence/f92a1943-de36-4e7a-999f-72c9b243f968` |
 | Server killed just after sending a payment | The restarted server settled that payment and did not resend it | Process killed by hand |
 | Three visitors at once, plus the public lap | All came home. 41 to 51 seconds each | `pnpm orbit run`, three in parallel |
@@ -270,7 +270,7 @@ Each trip ran through our server, as a visitor would run it, on the test network
 - For PYUSD, YLDS and BENJI we have only the issuer's own word for who they are.
 
 ## Open prerequisites
-- No hosting is chosen, so nothing can run around the clock yet.
+- None on 23 December but hosting. That was settled [two days later](#on-a-public-server-25-dec-2026).
 
 ### The Full Orbit, your own amount, and alerts, 24 Dec 2026
 
@@ -288,13 +288,13 @@ All on the test network, with test money, through our own server.
 
 | Choice | The first place | Where it was approved |
 |---|---|---|
-| 10,000 through our own pools (`97a059bb...`) | Refused with code 14. It would have paid about 9,041 | About 9,872 |
-| 1 in February's empty market (`7b30043d...`) | It would have paid 0.0093 | 0.9419 |
-| 100 USDC into XLM, at that moment's real offers (`0b27854f...`) | Allowed | The same place |
+| 10,000 through our own pools (`evidence/plans/97a059bb-4053-4736-9500-ef6bb246d6aa`) | Refused with code 14. It would have paid about 9,041 | About 9,872 |
+| 1 in February's empty market (`evidence/plans/7b30043d-fad6-413e-bf70-3b6d052f7668`) | It would have paid 0.0093 | 0.9419 |
+| 100 USDC into XLM, at that moment's real offers (`evidence/plans/0b27854f-aef6-405a-9842-76f22e55e541`) | Allowed | The same place |
 
 | Check | Found | How |
 |---|---|---|
-| A pool broken in secret, with someone listening | Named 23 seconds later. The listener heard that it had started, and after the repair that it was over. Both signatures checked | `break-drill.ts` with `pnpm orbit listen` |
+| A pool broken in secret, with someone listening | Named 23 seconds later, against 13 the first time. The listener heard that it had started, and after the repair that it was over. Both signatures checked | `break-drill.ts` with `pnpm orbit listen` |
 | Alerts cannot be aimed inside a network | Private addresses are refused however they are written, also when a name leads to one, and redirects are never followed | `packages/alerts/test` |
 | Server killed in the middle of a Full Orbit | The restarted server looked up every payment it had sent, finished the trips it could, and closed the rest as "could not finish" | Killed on purpose |
 | Calling it off | Only its owner can, and only before a trip sets off. A Full Orbit starts nothing more | Tried live |
@@ -437,10 +437,10 @@ It showed us what a small server that never stops needs. We fixed all of this on
 | A Full Orbit by itself | One every ten minutes for two hours: 12 of 12 came home, in 4 to 7 minutes. 142 of their 144 parts finished. The other two were our fault, the last bug below | A copy of the server, `ORBIT_EVERY_MINUTES=10` |
 | The internet goes away | The power failed where our own computer is, and it had no internet for 29 minutes, from 06:08 to 06:37 UTC. The five laps that left there meanwhile failed, and each said that Stellar gave no answer for 180 seconds. Two Full Orbits already on their way waited, and came home with 12 of 12 parts after 29 and 35 minutes. The public copy is somewhere else: 24 of its 24 laps in those two hours came home | Not planned. `pnpm orbit operations` on each copy, and Windows' own log of the Wi-Fi |
 | Is anyone kept waiting while the first Full Orbit loads? | 833 questions were asked meanwhile. Half were answered within 7 ms, 95 in 100 within 31 ms, and the slowest took 0.4 s | One question after another, on that copy |
-| A line that says nothing for 70 seconds, while a lap asks our guard | The old code dropped the lap. The new code set new prices, asked again and brought the dollar home | Real laps on Stellar's test network. Last step of the new one: `0641764d...` |
-| The same just before the last trade, which must be refused | The old code called the lap complete on a "no" with code 12, our own old prices (`a9ed110b...`). The new code asked again and got code 14, too much would be lost (`cadf6816...`) | Real laps on Stellar's test network |
+| A line that says nothing for 70 seconds, while a lap asks our guard | The old code dropped the lap. The new code set new prices, asked again and brought the dollar home | Real laps on Stellar's test network. We did not keep the transaction, so this is our word only |
+| The same just before the last trade, which must be refused | The old code called the lap complete on a "no" with code 12, our own old prices. The new code asked again and got code 14, too much would be lost | Real laps on Stellar's test network. No transaction was kept, so our word only |
 | Our receipts in January, when Stellar's servers have forgotten the reasons | All 34 receipts in this repository hold, and nothing is called wrong. With the code of that morning, the first check in our README failed there, because it called a refusal missing | The real public record, with only those answers taken away |
-| A server that takes a payment and never passes it on | The old code gave it to the same server 27 times and gave up after 223 seconds. The new code also gives it to Stellar's other public server: landed after 15 seconds (`56e369e0...`) | Stellar's test network, behind a server of ours that loses payments |
+| A server that takes a payment and never passes it on | The old code gave it to the same server 27 times and gave up after 223 seconds. The new code also gives it to Stellar's other public server: landed after 15 seconds | Stellar's test network, behind a server of ours that loses payments. No transaction was kept, so our word only |
 | Would our tests notice a mistake? | 78 faults planted one at a time in the clean-up, the statistics, the signing, who gets the blame, and asking again. Twelve got through at first. After new tests and one needless line less, none did | Each rule taken out or changed |
 
 **Bugs found by running it**
@@ -469,3 +469,21 @@ It showed us what a small server that never stops needs. We fixed all of this on
 **Limits**
 - It is one small server on a trial plan. If it is down, so is the link.
 - An update still cuts off a dollar on its way. Its money is found again, but the lap counts as not finished.
+
+### Broken in secret, 26 Dec 2026
+
+Somebody takes a private copy of the route and breaks one of 13 things in it, or nothing, with a key that only they have. Their change goes straight to Stellar. Our server is not told what it was. Halley must name the place and the fault, sign that, and write its fingerprint on Stellar before it reads the change.
+
+| Check | Found | How |
+|---|---|---|
+| Every kind of break once, and once nothing | 13 of 13 right. Half of the answers came within 5.5 seconds, the slowest took 30. That one was the copy in which nothing was broken, because Halley then flies twice more to be sure | `node exam.mjs --rounds 13 --ours` against our own computer. Saved in `evidence/exam/every-break.json` |
+| The same 13, marked again on Stellar alone | 13 right, 0 wrong | `node exam.mjs --recheck evidence/exam/every-break.json`. It asks our server nothing |
+| A pool that pays only 0.3% less | Missed, as we say beforehand. We call half a percent or less too small to notice | By hand, on the website |
+| What five ordinary checks saw | Each break was noticed by at least one of them. The two cheating pools were noticed only by the one that counts the coins at the end of a trial run | The page of each round |
+| What it did to a payment that was already signed | With the two cheating pools it arrived and was short: 51.22 and 95.03 instead of about 99. Through the guard it was undone. In the other breaks ordinary protection was enough, or nothing was lost | The same pages |
+| The public dollar, counted without us | 288 laps in 24 hours, 288 home. The longest gap was 7.1 minutes | `node exam.mjs --laps`. It reads the reports of the laps on Stellar, which our own three reporters sign |
+
+**Limits**
+- We made these 13 breaks ourselves, one of each kind. That is a small sample, on our own computer, and it does not show how often Halley is right.
+- The copies are ours, and so are the coins in them. A visitor chooses from our list and cannot invent a fault of their own.
+- A real pool can cheat in ways that are not on the list.
