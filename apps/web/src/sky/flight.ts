@@ -287,7 +287,7 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
     if (rounds) {
       const to = controls.stopped && broken ? broken.by - SHORT_OF : controls.laps ? null : 0
       if (calm) laps.reset(to ?? 0)
-      else laps.step(dt, to, Math.abs(stand.z) * Math.tan((camera.fov * Math.PI) / 360) * camera.aspect)
+      else laps.step(Math.min(0.25, took), to, Math.abs(stand.z) * Math.tan((camera.fov * Math.PI) / 360) * camera.aspect)
     }
     const halted = controls.stopped && (!rounds || calm || (laps.left ?? 9) < 0.3)
     gap += ((halted ? 1 : 0) - gap) * near(4.3)
@@ -417,7 +417,9 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
     const reach = (gate.below ? -1.2 : 1.3) * Math.max(0.9, gate.size ?? 1)
     spot.copy(mesh.position).addScaledVector(up, reach).project(camera)
     const [x, y] = [((spot.x + 1) / 2) * width, ((1 - spot.y) / 2) * height]
-    const ceiling = gate.below ? 0 : (controls.words(stop)?.getBoundingClientRect().bottom ?? 0)
+    // The box of the words can be taller than they are, so the last of them counts.
+    const words = controls.words(stop)
+    const ceiling = gate.below ? 0 : ((words?.lastElementChild ?? words)?.getBoundingClientRect().bottom ?? 0)
     const shown = wanted && fade > 0.9 && spot.z < 1 && Math.abs(spot.x) < 0.97 && Math.abs(spot.y) < 0.9 && y + 2 > ceiling
     label.style.opacity = shown ? '1' : '0'
     if (shown)
