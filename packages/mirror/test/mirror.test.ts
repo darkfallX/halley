@@ -2,20 +2,33 @@ import { readFile, readdir } from 'node:fs/promises'
 import { Keypair, TransactionBuilder, nativeToScVal, scValToNative, xdr, Address } from '@stellar/stellar-sdk'
 import { beforeEach, expect, it } from 'vitest'
 import { NoAnswer } from '@orbit/market'
-import { ReadOnlyNetwork, agree, capacity, confirm, couldTell, follow, observe, type Reading, type Watch } from '../src/index.ts'
+import {
+  ReadOnlyNetwork,
+  agree,
+  capacity,
+  confirm,
+  couldTell,
+  follow,
+  ledgersOf,
+  observe,
+  pegOf,
+  type Reading,
+  type Watch,
+} from '../src/index.ts'
 
 const watch: Watch = JSON.parse(await readFile('config/mainnet/watch.json', 'utf8'))
 const NOW = Date.UTC(2026, 11, 23, 13)
 const now = NOW / 1000
 const E14 = 10n ** 14n
 
+type Provider = { up: boolean; age: number; passphrase: string /** Its newest, if not everyone's. */; ledger?: number }
 /** A small pretend network. Each test changes only what it is about. */
 let world: ReturnType<typeof fresh>
 let requests: { url: string; method: string; question?: string }[]
 const fresh = () => ({
   ledger: 1_000,
-  rpc: Object.fromEntries(watch.rpc.map(u => [u, { up: true, age: 5, passphrase: watch.passphrase }])),
-  horizon: { up: true, ledger: 1_000 },
+  rpc: Object.fromEntries(watch.rpc.map(u => [u, { up: true, age: 5, passphrase: watch.passphrase } as Provider])),
+  horizon: { up: true, ledger: 1_000, age: 5 },
   reflector: { USDC: E14, EURC: (E14 * 107n) / 100n, XLM: E14 / 10n } as Record<string, bigint>,
   redstone: { USDC: 100_000_000n, EURC: 107_000_000n, XLM: 10_000_000n } as Record<string, bigint>,
   priceAge: 60,
@@ -73,7 +86,14 @@ const pretend: typeof fetch = async (input, init) => {
   }
   if (url.host === 'api.exchange.coinbase.com') return reply({}, 503)
   if (!world.horizon.up) return reply({}, 503)
-  if (url.pathname === '/') return reply({ network_passphrase: watch.passphrase, history_latest_ledger: world.horizon.ledger })
+  if (url.pathname === '/') {
+    const closed = new Date((now - world.horizon.age) * 1_000).toISOString()
+    return reply({
+      network_passphrase: watch.passphrase,
+      history_latest_ledger: world.horizon.ledger,
+      history_latest_ledger_closed_at: closed,
+    })
+  }
   if (url.pathname.startsWith('/accounts/'))
     return reply({ flags: { auth_required: false, auth_revocable: true, auth_immutable: false, auth_clawback_enabled: false } })
   const [from, to] = [
@@ -99,15 +119,16 @@ const pretend: typeof fetch = async (input, init) => {
   })
 }
 
-async function answer(question: string, params: any, rpc: { age: number; passphrase: string }) {
+async function answer(question: string, params: any, rpc: Provider) {
   if (question === 'getNetwork') return { passphrase: rpc.passphrase }
   if (question === 'getHealth') return { latestLedger: world.ledger, oldestLedger: 100, latestLedgerCloseTime: String(now - rpc.age) }
   if (question === 'getLedgerEntries') {
     return {
+      latestLedger: rpc.ledger ?? world.ledger,
       entries: params.keys.map((key: string) => {
         const contract = Address.fromScAddress((xdr.LedgerKey.fromXDR(key, 'base64') as any).contractData.contract).toString()
-        const known = Object.values(watch.contracts).find(c => c.id === contract)!
-        const executable = xdr.ContractExecutable.fromXDR('00000000' + (world.code[contract] ?? known.code), 'hex')
+        const known = Object.values(watch.contracts).find(c => c.id === contract)
+        const executable = xdr.ContractExecutable.fromXDR('00000000' + (world.code[contract] ?? known?.code ?? '00'.repeat(32)), 'hex')
         const val = xdr.ScVal.scvContractInstance(new xdr.ScContractInstance({ executable, storage: null }))
         const data = new xdr.ContractDataEntry({
           ext: xdr.ExtensionPoint.fromXDR('00000000', 'hex'),
@@ -402,6 +423,24 @@ it('says so when a contract starts running different code', async () => {
   expect((await look()).seen.changedCode).toEqual(['blendPool'])
 })
 
+it('goes by nothing that code we have not checked says', async () => {
+  const why = 'its code has changed, and we have not checked the new code'
+  const change = (...names: (keyof Watch['contracts'])[]) =>
+    void (world.code = Object.fromEntries(names.map(n => [watch.contracts[n].id, 'ab'.repeat(32)])))
+  change('blendPool')
+  let { lap, seen } = await look()
+  expect(lap('R04')).toMatchObject({ state: 'unknown', reason: 'no_answer', stoppedAt: 'Blend', why })
+  expect([lap('R02').state, lap('R03').state]).toEqual(['healthy', 'healthy'])
+  change('soroswapPool', 'reflector')
+  ;({ lap, seen } = await look())
+  expect(lap('R03')).toMatchObject({ state: 'unknown', stoppedAt: 'Soroswap USDC/EURC pool', why })
+  // The other sources still agree on every price.
+  expect([lap('R02').state, lap('R04').state]).toEqual(['healthy', 'healthy'])
+  for (const coin of ['USDC', 'EURC', 'XLM']) expect(seen.prices[coin]!.rejected).toContainEqual({ source: 'Reflector', why })
+  const size = await capacity(network(), 'USDC', 'EURC', {}, undefined, NOW)
+  expect([size.candidates.map(c => c.id), size.problems]).toEqual([['dex'], [`Soroswap: ${why}`]])
+})
+
 it('does not believe a "no" for a small amount while a larger one gets home', async () => {
   // Nobody can lose more on one dollar than on the first dollar of a hundred.
   world.books['EURC>USDC'] = n => [[[], n < 50 ? n : n * 1.07]]
@@ -447,6 +486,49 @@ it('names every way it could not judge when it sees nothing at all', async () =>
   expect(blind.laps.map(l => [l.route, l.name, l.amount])).toEqual(seeing.laps.map(l => [l.route, l.name, l.amount]))
   for (const lap of blind.laps) expect(lap).toMatchObject({ state: 'unknown', reason: 'no_answer', returned: null, stops: [] })
   expect(blind.laps[0]!.why).toBe(blind.problems[0])
+})
+
+it('sees that Stellar itself has stopped, and does not take our own blindness for that', async () => {
+  const stand = (o: { horizon?: number; ledger?: number } = {}) => {
+    world = fresh()
+    for (const rpc of Object.values(world.rpc)) rpc!.age = 600
+    world.horizon.age = o.horizon ?? 600
+    world.rpc[watch.rpc[1]!]!.ledger = o.ledger ?? 1_000
+  }
+  stand()
+  const { seen, lap } = await look()
+  expect(seen.stopped).toEqual({ ledger: 1_000, closedAt: '2026-12-23T12:50:00.000Z' })
+  expect(lap('R02')).toMatchObject({ state: 'unknown', why: 'Stellar has closed no ledger since 12:50:00 UTC' })
+  expect([couldTell(seen), ledgersOf(seen).state]).toEqual([true, 'unavailable'])
+  // Horizon still sees new ledgers, or somebody else knows a newer one: then only our providers fell behind.
+  for (const o of [{ horizon: 5 }, { ledger: 1_001 }]) {
+    stand(o)
+    const blind = (await look()).seen
+    expect([blind.stopped, couldTell(blind), ledgersOf(blind).state]).toEqual([undefined, false, 'unknown'])
+  }
+  stand()
+  for (const rpc of Object.values(world.rpc)) rpc!.up = false // Horizon alone may only have fallen behind
+  expect((await look()).seen.stopped).toBeUndefined()
+  world = fresh()
+  expect(ledgersOf((await look()).seen).state).toBe('healthy')
+})
+
+it('notices when USDC is not worth a dollar any more, also while every trip still gets home', async () => {
+  const at = async (cents: bigint) => {
+    world = fresh()
+    world.reflector.USDC = cents * 10n ** 12n
+    world.redstone.USDC = cents * 10n ** 6n
+    world.kraken.USDC = null
+    world.bitstamp.USDC = null
+    const { seen, lap } = await look()
+    expect(lap('R04').state).toBe('healthy')
+    return pegOf(seen)
+  }
+  for (const cents of [99n, 100n, 101n]) expect((await at(cents)).state).toBe('healthy')
+  expect(await at(90n)).toMatchObject({ state: 'unsafe_under_policy', why: 'one USDC was worth $0.9000' })
+  expect((await at(103n)).state).toBe('unsafe_under_policy')
+  world.redstone.USDC = 200_000_000n
+  expect(pegOf((await look()).seen).state).toBe('unknown') // two sources that disagree are no price
 })
 
 it('waits its turn, and tries again when a busy provider turns it away', async () => {

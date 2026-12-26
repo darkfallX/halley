@@ -395,6 +395,8 @@ export type PaperStop = {
   reason: StopReason | null
   why: string | null
 }
+/** What one look says about one thing, and why. */
+export type Verdict = Pick<Trip, 'state' | 'stoppedAt' | 'reason' | 'why'>
 /** One amount, followed from the first stop to the last, or to where it stops. */
 export type Trip = {
   amount: string
@@ -416,6 +418,8 @@ export type Observation = {
   provider: string | null
   skippedProviders: string[]
   ledgers: { from: number; to: number } | null
+  /** Set when Stellar itself closed no ledger for a while, by the word of Horizon and of a provider. */
+  stopped?: { ledger: number; closedAt: string }
   prices: Record<string, Price>
   /** What the company behind each coin can do to someone who holds it. Null if we could not find out. */
   issuers: Record<string, { mustApproveHolders: boolean; canFreeze: boolean; canTakeBack: boolean } | null>
@@ -440,7 +444,7 @@ export type RouteWatch = {
   bad: { first: BadLook; last: BadLook } | null
 }
 /** One "no": when, where and why. `observation` is the digest of the look that saw it. */
-export type BadLook = { at: string; observation: string } & Pick<Trip, 'stoppedAt' | 'reason' | 'why'>
+export type BadLook = { at: string; observation: string } & Omit<Verdict, 'state'>
 export type Mirror = {
   latest: Observation | null
   digest: string | null

@@ -57,7 +57,9 @@ export async function observe(
     look = network.look(provider)
     Object.assign(blank, { provider: new URL(provider.url).host, skippedProviders: skipped })
   } catch (error) {
-    return unseen((error as Error).message)
+    const stopped = await network.stopped().catch(() => null)
+    if (!stopped) return unseen((error as Error).message)
+    return { ...unseen(`Stellar has closed no ledger since ${new Date(stopped.closedAt).toISOString().slice(11, 19)} UTC`), stopped }
   }
   const problems: string[] = []
   const noted = async <T>(what: string, work: Promise<T>, otherwise: T) =>
@@ -132,8 +134,8 @@ export async function observe(
 export const meaning = (state: PaperState): 'good' | 'bad' | 'unknown' =>
   state === 'healthy' || state === 'degraded' ? 'good' : state === 'unknown' || state === 'stale' ? 'unknown' : 'bad'
 
-/** A look can go wrong and tell us nothing about any way. Then we are blind, however new it is. */
-export const couldTell = (look: Observation) => look.laps.some(l => meaning(l.state) !== 'unknown')
+/** A look can go wrong and tell us nothing about any way. Then we are blind, however new it is. Seeing that Stellar stopped is no blindness. */
+export const couldTell = (look: Observation) => !!look.stopped || look.laps.some(l => meaning(l.state) !== 'unknown')
 
 /**
  * Nobody can lose more on the first ten dollars than on a hundred. So a "no" for ten, while a hundred get home in the

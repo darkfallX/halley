@@ -21,7 +21,7 @@ export type Provider = { url: string; ledger: number; ledgerAge: number; oldest:
 type Rpc = Record<Question, unknown> & {
   getHealth: { latestLedger: number; oldestLedger: number; latestLedgerCloseTime: string }
   getNetwork: { passphrase: string }
-  getLedgerEntries: { entries: { key: string; xdr: string }[] }
+  getLedgerEntries: { entries: { key: string; xdr: string }[]; latestLedger: number }
   simulateTransaction: { latestLedger: number; error?: string; results?: { xdr: string }[]; restorePreamble?: unknown }
   getEvents: { events: ChainEvent[]; cursor: string; latestLedger: number; oldestLedger: number }
 }
@@ -68,6 +68,28 @@ export class ReadOnlyNetwork {
       }
     }
     throw new NoAnswer(`no provider is usable (${skipped.join('; ')})`)
+  }
+
+  /**
+   * Has Stellar itself stopped? Only when Horizon's newest ledger is old by Horizon's own clock, a provider ends at that same
+   * ledger, and nobody knows a newer one. So neither our clock nor somebody who fell behind can look like it.
+   */
+  async stopped(): Promise<{ ledger: number; closedAt: string } | null> {
+    const { json, at } = await this.get(`${this.watch.horizon}/`)
+    const said = json as { network_passphrase: string; history_latest_ledger: number; history_latest_ledger_closed_at: string }
+    const [ledger, closedAt] = [said.history_latest_ledger, said.history_latest_ledger_closed_at]
+    const age = (at - Date.parse(closedAt)) / 1_000
+    if (said.network_passphrase !== this.watch.passphrase || !(age > this.watch.limits.ledgerAgeSeconds)) return null
+    const keys = [new Contract(this.watch.assets.USDC.contract).getFootprint().toXDR('base64')]
+    const newest = await Promise.all(
+      this.watch.rpc.map(url =>
+        this.ask(url, 'getLedgerEntries', { keys }).then(
+          a => a.latestLedger,
+          () => 0,
+        ),
+      ),
+    )
+    return Math.max(...newest) === ledger ? { ledger, closedAt } : null
   }
 
   async ask<Q extends Question>(url: string, question: Q, params?: object, inputs?: Input[]): Promise<Rpc[Q]> {
