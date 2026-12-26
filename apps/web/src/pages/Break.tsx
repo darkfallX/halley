@@ -144,13 +144,15 @@ function One({ id }: { id: string }) {
           ) : ended(e) ? (
             <Outcome e={e} info={info} />
           ) : (
-            <div aria-live="polite">
-              <h1 className="longer">{broken ? <span className="alarm">It is broken now.</span> : (info?.title ?? 'Breaking it.')}</h1>
-              <p className="fact">{newest ? `${newest.text}.` : 'Waiting for its turn.'}</p>
+            <>
+              <div aria-live="polite">
+                <h1 className="longer">{broken ? <span className="alarm">It is broken now.</span> : (info?.title ?? 'Breaking it.')}</h1>
+                <p className="fact">{newest ? `${newest.text}.` : 'Waiting for its turn.'}</p>
+              </div>
               <p className="hint">
                 {howLong((now - Date.parse(e.createdAt)) / 1000)} so far{info ? `, of about ${howLong(info.seconds)}` : ''}
               </p>
-            </div>
+            </>
           )}
         </div>
       </section>

@@ -2,7 +2,12 @@ import type { Moment } from '@orbit/sdk'
 import { clock, explorer } from '../lib/format.ts'
 import { Tx } from './States.tsx'
 
-const WHO: Record<Moment['who'], string> = { lab: 'Setting up', control: 'Healthy copy', careless: 'No protection', halley: 'With Halley' }
+const WHO: Record<Moment['who'], string> = {
+  lab: 'Setting up',
+  control: 'Healthy copy',
+  careless: 'With a limit only',
+  halley: 'With Halley',
+}
 
 /** Everything that happened, newest first while it is still going on. */
 export function Timeline({ moments, live }: { moments: Moment[]; live: boolean }) {
