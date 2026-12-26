@@ -20,6 +20,8 @@ export function withFirstWords(html: string): string {
       <App />
     </StaticRouter>,
   )
+  // React puts a stand-in where a part of the page failed, and goes on. That must not go online.
+  if (!page.includes(safe(PITCH))) throw new Error('the front page could not be written into the page')
   return html
     .replace(/<title>[^<]*/, () => `<title>${safe(TITLE)}`)
     .replace(/(<meta (?:name|property)="(?:og:)?description" content=")[^"]*/g, (_all, start: string) => start + words)
