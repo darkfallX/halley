@@ -51,6 +51,8 @@ for (const [guide, text] of texts) {
     const verb = /^pnpm orbit ([a-z]+)/.exec(command)?.[1]
     if (verb) must(usage.includes(`positionals[0] === '${verb}'`), `${guide} says "pnpm orbit ${verb}", which does not exist`)
   }
+  // Half a hash cannot be looked up, so it proves nothing.
+  for (const [cut] of text.matchAll(/`[0-9a-f]{6,63}(\.{3}|…)`/g)) must(false, `${guide} shows ${cut}, which nobody can look up`)
   for (const [, file] of text.matchAll(/node (apps\/[\w/.-]+\.ts)/g)) must(has(file!), `${guide} says "node ${file}", which does not exist`)
 }
 
