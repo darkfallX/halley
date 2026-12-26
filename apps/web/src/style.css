@@ -375,15 +375,23 @@ input[aria-invalid="true"] {
   background: var(--gold);
   box-shadow: 0 0 0 6px var(--bg);
 }
+/* In front of the ring, and yet not a frame of its own: trouble is placed by the ring. */
 .say {
-  position: relative;
+  z-index: 1;
   width: 72%;
 }
 .say,
-.say > div:not(.picks, .go) {
+.say > div:not(.picks, .go, .trouble) {
   display: grid;
   justify-items: center;
   gap: 12px;
+}
+/* There is no room for it in the ring. It covers the line below, until it is dealt with. */
+.say .trouble {
+  position: absolute;
+  top: calc(100% + 8px);
+  inset-inline: 0;
+  justify-content: center;
 }
 .say h1 {
   font-size: clamp(25px, min(7vw, 4.6svh), 42px);
@@ -1407,7 +1415,7 @@ footer p {
     padding-inline: 8px;
   }
   .say,
-  .say > div:not(.picks, .go) {
+  .say > div:not(.picks, .go, .trouble) {
     gap: 7px;
   }
   .say h1,
