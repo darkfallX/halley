@@ -11,6 +11,7 @@ import { Alerter } from './alerts.ts'
 import { Engine } from './engine.ts'
 import { buildServer } from './server.ts'
 import { readSettings } from './settings.ts'
+import { longestQuiet, watchOver } from './watchdog.ts'
 import { Watcher } from './watcher.ts'
 
 const settings = (() => {
@@ -74,6 +75,7 @@ const written = await readManifest()
 // Ours, and still there: after a wipe, the addresses are only a memory.
 let manifest: Manifest | null = isOurs(written, keys) && (await chain.code(written.guard)) ? written : null
 let engine: Engine | null = null
+let watchdog: ReturnType<typeof watchOver> | null = null
 let settingUp: Status['settingUp'] = null
 const alerts = { key: keys.evidence, allow: { local: settings.localAlerts } }
 const app = await buildServer({
@@ -129,6 +131,7 @@ setInterval(tidy, 3_600_000).unref()
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, async () => {
     console.log('Finishing the laps in progress, then stopping.')
+    await watchdog?.stop()
     await app.close()
     await Promise.all([engine?.stop(), watcher?.stop(), alerter.stop()])
     await store.close()
@@ -163,4 +166,11 @@ while (!manifest) {
 }
 settingUp = null
 engine = new Engine({ store, chain, labChain, manifest, keys, everyMinutes, orbitMinutes, kit, readyTarget })
+const laps = engine
+if (everyMinutes)
+  watchdog = watchOver({
+    longest: longestQuiet(everyMinutes),
+    lapsOver: () => laps.lapsOver,
+    onHold: async () => (await store.held('R01')) !== null,
+  })
 await engine.start()
