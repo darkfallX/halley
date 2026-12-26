@@ -9,11 +9,14 @@ import { Trouble } from './States.tsx'
 const PATIENCE_MS = 120_000
 const isSoon = (error: unknown) => error instanceof ApiError && ['NONE_READY', 'BUSY'].includes(error.code)
 
+/** Somebody pressed the button before the program was here (see main.ts). The build writes this page where there is no document. */
+const tapped = () => typeof document !== 'undefined' && document.documentElement.dataset.tapped === 'yes'
+
 /** Takes a private copy, and goes to where it can be broken. */
 export function Start({ children }: { children: string }) {
   const go = useNavigate()
   const [state, setState] = useState<{ busy: false | 'taking' | 'waiting'; error: string | null }>(() => ({
-    busy: document.documentElement.dataset.tapped ? 'taking' : false,
+    busy: tapped() ? 'taking' : false,
     error: null,
   }))
   const gone = useRef(false)
@@ -42,7 +45,7 @@ export function Start({ children }: { children: string }) {
   }
   // They tapped while the page was still coming.
   useEffect(() => {
-    if (!document.documentElement.dataset.tapped) return
+    if (!tapped()) return
     delete document.documentElement.dataset.tapped
     void start()
   }, [])
