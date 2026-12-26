@@ -1,5 +1,8 @@
-import { spawnSync } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
+import { once } from 'node:events'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
@@ -72,3 +75,29 @@ it('counts a round that did not end, and refuses a list it does not understand',
   }
   await rm(folder, { recursive: true })
 })
+
+it('asks again when the line drops, but never takes a second copy', async () => {
+  const asked = { copies: 0, looks: 0 }
+  let drop = 'the answer'
+  const server = createServer((request, reply) => {
+    if (request.method === 'POST') {
+      asked.copies++
+      return drop === 'the copy' ? request.socket.destroy() : reply.end('{"id":"r"}')
+    }
+    asked.looks++
+    if (asked.looks === 1) return request.socket.destroy()
+    if (asked.looks === 2) return reply.end('{"version":1,"sta')
+    reply.end('{"version":1,"state":"over"}')
+  }).listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  const play = async () => {
+    const exam = spawn(process.execPath, ['exam.mjs', '--server', `http://127.0.0.1:${(server.address() as AddressInfo).port}`])
+    return (await once(exam, 'exit'))[0]
+  }
+  expect(await play()).toBe(1) // it heard the whole answer: a round in which Halley said nothing
+  expect(asked).toEqual({ copies: 1, looks: 3 })
+  drop = 'the copy'
+  expect(await play()).toBe(2)
+  expect(asked).toEqual({ copies: 2, looks: 3 })
+  server.close()
+}, 30_000)

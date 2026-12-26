@@ -327,7 +327,20 @@ const json = flag('json')
 const say = (...lines) => json || console.log(...lines)
 const link = hash => `https://stellar.expert/explorer/testnet/tx/${hash}`
 
+/** The question never reached the server, so it may be asked again whatever it was. */
+const NEVER_ARRIVED = ['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'UND_ERR_CONNECT_TIMEOUT']
+/** The line between this computer and the server may drop for a moment. Reading again does no harm. Taking a copy twice would. */
 async function halley(path, body) {
+  for (let tries = 1; ; tries++) {
+    try {
+      return await once(path, body)
+    } catch (error) {
+      if (tries === 5 || !(error.neverArrived || (error.cutOff && !body))) throw error
+      await sleep(1000 * tries)
+    }
+  }
+}
+async function once(path, body) {
   let answer
   try {
     answer = await fetch(server + path, {
@@ -335,11 +348,18 @@ async function halley(path, body) {
       signal: AbortSignal.timeout(30_000),
     })
   } catch (error) {
-    throw new CannotTell(`Halley's server does not answer: ${error.cause?.code ?? error.message}`)
+    const code = error.cause?.code
+    throw Object.assign(new CannotTell(`Halley's server does not answer: ${code ?? error.message}`), {
+      neverArrived: NEVER_ARRIVED.includes(code),
+      cutOff: true,
+    })
   }
   const said = await answer.json().catch(() => null)
   if (answer.ok && said) return said
-  throw Object.assign(new CannotTell(said?.message ?? `Halley's server answered with ${answer.status}`), { code: said?.code })
+  throw Object.assign(new CannotTell(said?.message ?? `Halley's server answered with ${answer.status}, and the rest was cut off`), {
+    code: said?.code,
+    cutOff: !said || answer.status === 502,
+  })
 }
 async function takeCopy(key) {
   const began = Date.now()
