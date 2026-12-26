@@ -194,18 +194,15 @@ for (const look of LOOKS) {
     // The first visit fetches the page's code, which takes as long as the connection is slow.
     const moved = await browser.until(onTheTitle, 20).catch(() => null)
     if (moved === null) report('After a link inside the site, the keyboard stays where it was', 'every page')
-    // A finished trip brings another title with its answer.
-    const over = PAGES.find(p => p.startsWith('/fly/'))
-    if (over) {
-      await browser.run(`document.querySelector('.logo').click()`)
-      await browser.until(onTheTitle, 20).catch(() => {})
-      await browser.run(`document.querySelector('a.last').click()`)
-      await browser.until(`document.querySelector('.dots a')`, 30)
-      await browser.run(`document.querySelector('.dots li:last-child a').click()`)
-      await browser.until(`/^(Home|Stopped|We dropped)/.test(document.querySelector('#content h1').textContent)`, 60).catch(() => {})
+    // The page of a round has no title before its answer is there.
+    if (PAGES.some(p => p.startsWith('/round/'))) {
+      await browser.run(`document.querySelector('.bar nav a[href="/break"]').click()`)
+      await browser.until(`document.querySelector('.rows a[href^="/round/"]')`, 30)
+      await browser.run(`document.querySelector('.rows a[href^="/round/"]').click()`)
+      await browser.until(`location.pathname.startsWith('/round/') && document.querySelector('#content .ring h1')`, 30)
       await browser.run('new Promise(done => setTimeout(done, 500))')
       checks++
-      if (!(await browser.run<boolean>(onTheTitle))) report('When the title changes, the keyboard loses its place', 'every page')
+      if (!(await browser.run<boolean>(onTheTitle))) report('When the title comes later, the keyboard loses its place', 'every page')
     }
   }
   if (PAGES.includes('/nowhere')) {
