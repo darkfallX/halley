@@ -471,7 +471,7 @@ it('says it cannot tell when the network is out of reach, and does not flood it'
 
 it('replays an incident, and always gives the same answer', async () => {
   const list = (await app.inject('/v1/datasets')).json().datasets
-  expect(list.map((d: { name: string }) => d.name)).toEqual(['february', 'february-ordinary', 'august', 'august-ordinary'])
+  expect(list.map((d: { name: string }) => d.name)).toEqual(['february', 'february-ordinary', 'august', 'august-ordinary', 'december'])
   const ask = (body: object) => app.inject({ method: 'POST', url: '/v1/replays', payload: body })
   const [a, b] = await Promise.all([ask({ dataset: 'february' }), ask({ dataset: 'february' })])
   expect(a.json()).toEqual(b.json())
@@ -481,6 +481,19 @@ it('replays an incident, and always gives the same answer', async () => {
   for (const bad of [{}, { dataset: 'march' }, { dataset: 'february', delay: 7 }, { dataset: '../../.data/keys' }])
     expect((await ask(bad)).statusCode).toBe(400)
   expect((await app.inject('/v1/datasets/march')).statusCode).toBe(400)
+})
+
+it('replays 6 December, and offers no moment of it to trade through', async () => {
+  const { replay, scenarios } = (await app.inject({ method: 'POST', url: '/v1/replays', payload: { dataset: 'december' } })).json()
+  expect(replay).toMatchObject({ losses: 6, kind: { others: { pools: 45, quietByStart: 2 }, off: { pools: 51 } } })
+  expect(scenarios).toEqual([])
+  const plan = await app.inject({
+    method: 'POST',
+    url: '/v1/plans',
+    headers: { authorization: `Bearer ${await session()}`, 'idempotency-key': 'december-1' },
+    payload: { dataset: 'december', moment: 'any' },
+  })
+  expect([plan.statusCode, plan.json().code]).toEqual([400, 'CANNOT_PLAN'])
 })
 
 it('starts an experiment once per key, and only from the list', async () => {
