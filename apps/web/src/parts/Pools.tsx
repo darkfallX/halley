@@ -1,6 +1,6 @@
 import type { KindReplay } from '@orbit/sdk'
 import { clock, howLong } from '../lib/format.ts'
-import { amountOf, centsOf, pairOf } from '../lib/pools.ts'
+import { alarmsOf, amountOf, centsOf, pairOf } from '../lib/pools.ts'
 
 /** Pools of one kind, emptied one after another: what was still there when the first one could have warned the others. */
 export function Pools({ kind: { emptied, known, others, off } }: { kind: KindReplay }) {
@@ -11,8 +11,9 @@ export function Pools({ kind: { emptied, known, others, off } }: { kind: KindRep
     <section className="sheet">
       <h2>One was empty. Five were still full.</h2>
       <p>
-        From {at(first.at)} UTC on, the first pool paid nothing. A watch that looks once a minute, like ours, would have said stop by{' '}
-        {at(known.byOurs)}. The second pool was emptied {howLong(known.byOursBeforeSecond)} after that.
+        From {at(first.at)} UTC on, the first pool paid nothing. A watch like ours looks once a minute and says stop after two bad looks in
+        a row. The second look would have started by {at(known.byOurs)}, {howLong(known.byOursBeforeSecond)} before the next pool was
+        emptied. The answer comes when that look is done.
       </p>
       <ul className="rows">
         {emptied.map(e => (
@@ -34,15 +35,15 @@ export function Pools({ kind: { emptied, known, others, off } }: { kind: KindRep
       <ul className="notes">
         <li>It would not have saved the first pool.</li>
         <li>
-          It could only have reduced the loss, and only if the pools' owner had listened and switched them off. That day the switch came at{' '}
-          {at(off.from)}, {howLong(off.from - first.at)} after the first pool.
+          It could only have reduced the loss, and only if the pools' owner had listened and acted. That day swaps were switched off from{' '}
+          {at(off.from)}, {howLong(off.from - first.at)} after the first pool was emptied.
         </li>
         <li>Halley did not watch these pools on that day. It did not exist yet. This is a recording, played back.</li>
         <li>
           Stopping all pools of the same kind is an idea we had afterwards, so it proves less. It would also have stopped {others.pools}{' '}
-          pools that nobody emptied. {others.falseAlarms === 0 ? 'None' : others.falseAlarms} of those ran dry in this hour, so{' '}
-          {others.falseAlarms === 0 ? 'none' : 'only those'} would have set off a false alarm.
+          pools that nobody emptied.
         </li>
+        <li>{alarmsOf(others)}</li>
       </ul>
     </section>
   )
