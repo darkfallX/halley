@@ -19,6 +19,7 @@ Every row says how far it was tested, where the code is, and how to see it yours
 | How much can go, for real dollars | real network, worked out | `packages/market` | `pnpm orbit capacity --from USDC --to EURC` | `evidence/mainnet/2026-12-23-limits.json` |
 | Replay of February and August 2026 | this computer | `packages/history` | `pnpm orbit replay --dataset february` | `datasets/february.json` |
 | The moments of both incidents, in front of our contracts | test network | `apps/cli/src/incident-drill.ts` | `pnpm orbit replay --dataset august` | `evidence/incidents/testnet.json` |
+| Break a private copy in secret, thirteen ways | test network | `packages/blind` | `node exam.mjs` | `evidence/exam/every-break.json` |
 | The Failure Lab, twelve faults | test network | `packages/lab` | `pnpm orbit experiment --scenario poor-execution` | `evidence/experiments/poor-execution` |
 | The guard, the rules and the treasury that asks first | test network | `contracts/orbit-guard` | `pnpm test:contracts` | `config/testnet/manifest.json` |
 | A payout program that asks first | real network, worked out | `examples/payout` | `pnpm test examples` | `examples/payout/ask.test.ts` |
