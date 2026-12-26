@@ -483,8 +483,13 @@ it('asks Aquarius, and takes its off switch for a "no" and changed code for "can
   expect([changed('R02').state, changed('R03').state, seen.changedCode]).toEqual(['healthy', 'healthy', ['aquariusEurcPool']])
   expect((await ask('USDC', 'EURC')).pool.asked).toMatchObject({ verdict: 'unknown', why })
   world = fresh()
-  world.aquarius.coins = ['XLM', 'EURC']
-  expect((await look()).lap('R11')).toMatchObject({ state: 'unknown', why: 'the pool holds other coins' })
+  for (const coins of [
+    ['XLM', 'EURC'],
+    ['USDC', 'XLM'],
+  ] satisfies Coin[][]) {
+    world.aquarius.coins = coins
+    expect((await look()).lap('R11')).toMatchObject({ state: 'unknown', why: 'the pool holds other coins' })
+  }
 })
 
 it("finds the exact limit of Aquarius's pools, in both directions, by their own quotes", async () => {
