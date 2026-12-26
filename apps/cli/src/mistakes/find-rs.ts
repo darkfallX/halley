@@ -89,7 +89,10 @@ export function findInRust(code: string): Found[] {
       value('other reason', at, at + reason.length, reason === usual ? other : usual)
     })
     // Beside a comparison this would be the same mistake as moving the edge.
-    each(/(?<![\w.]|[<>]=? )\d[\d_]*(?![\w.]| [<>])/g, (at, n) => value('one more', at, at + n.length, `(${n} + 1)`))
+    each(/(?<![\w.]|[<>]=? )&?\d[\d_]*(?![\w.]| [<>])/g, (at, n) =>
+      // The `&` has to stay outside, or Rust says that the new number is gone before it is used.
+      value('one more', at, at + n.length, n.startsWith('&') ? `&(${n.slice(1)} + 1)` : `(${n} + 1)`),
+    )
     each(/\b(true|false)\b/g, (at, was) => value('true or false', at, at + was.length, String(was === 'false')))
     each(/(?<=(^|[{};])\s*\n\s*)(?!(let|return|if|match|for|while|loop|panic_with_error|Ok|Err|Some|None)\b)[A-Za-z*]/g, at => {
       const end = outside(text, at, i => text[i] === ';') + 1

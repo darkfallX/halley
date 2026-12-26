@@ -71,6 +71,7 @@ it('knows where an expression in a contract begins and ends', () => {
     let m = Mandate { left: m.left - amount };
     let spent = match all { Some(x) if x <= total => x, _ => stop() };
     let fee = amount - share(amount)?;
+    pool.swap(&out, &0);
 }`
   const text = plant(code, findInRust(code), 1, { value: (_, to, original) => `<${to}|${original}>`, statement: (_, o) => o }).text
   for (const part of [
@@ -79,6 +80,7 @@ it('knows where an expression in a contract begins and ends', () => {
     'left: <m.left + amount|',
     'if <x < total|<false|x <= total>> =>',
     'let fee = <amount + share(amount)?|amount - share(amount)?>;',
+    'pool.swap(<&0|&out>, <&out|<&(0 + 1)|&0>>);',
   ])
     expect(text).toContain(part)
 })
