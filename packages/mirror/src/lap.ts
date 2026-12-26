@@ -9,6 +9,9 @@ export type Prices = Record<Coin, FairPrice>
 const address = (a: string) => new Address(a).toScVal()
 export const i128 = (n: bigint) => xdr.ScVal.scvI128(new xdr.Int128Parts({ hi: n >> 64n, lo: n & ((1n << 64n) - 1n) }))
 
+const u32 = (n: number) => xdr.ScVal.scvU32(n)
+const u128 = (n: bigint) => xdr.ScVal.scvU128(new xdr.Uint128Parts({ hi: n >> 64n, lo: n & ((1n << 64n) - 1n) }))
+
 export const SOROSWAP = 'Soroswap USDC/EURC pool'
 export const soroswapPath = (look: Look, from: Coin, to: Coin) =>
   xdr.ScVal.scvVec([from, to].map(c => address(look.network.watch.assets[c].contract)))
@@ -34,6 +37,47 @@ export const soroswap = (look: Look, from: Coin, to: Coin): StopPlan => {
       if (amounts.length !== 2 || amounts[1] !== wanted) throw new NoAnswer('the quote was for something else')
       return amounts[0]!
     },
+  }
+}
+
+/** The pool we watch for each coin against USDC. Between EURC and XLM, Aquarius has no pool worth asking. */
+const AQUARIUS = { EURC: 'aquariusEurcPool', XLM: 'aquariusXlmPool' } as const
+export const aquariusPool = (from: Coin, to: Coin) => {
+  const other = from === 'USDC' ? to : to === 'USDC' ? from : null
+  return !other || other === 'USDC' ? null : { name: AQUARIUS[other], venue: `Aquarius USDC/${other} pool` }
+}
+/** Which of the pool's two coins goes in. A quote is given even while trading is switched off, so the switch is read too. */
+export async function aquariusSides(look: Look, from: Coin, to: Coin): Promise<[into: 0 | 1, out: 0 | 1]> {
+  const { name } = aquariusPool(from, to)!
+  await look.trust(name)
+  const { contracts, assets } = look.network.watch
+  const [coins, off] = (await Promise.all(['get_tokens', 'get_is_killed_swap'].map(m => look.read(contracts[name].id, m)))) as [
+    string[],
+    boolean,
+  ]
+  const into = coins.indexOf(assets[from].contract)
+  if (into < 0 || coins[1 - into] !== assets[to].contract) throw new NoAnswer('the pool holds other coins')
+  if (off) throw new SaidNo('trading in this pool is switched off', 'frozen')
+  return into ? [1, 0] : [0, 1]
+}
+
+/** Asks the pool itself. */
+export const aquarius = (look: Look, from: Coin, to: Coin): StopPlan => {
+  const { name, venue } = aquariusPool(from, to)!
+  const ask = async (method: string, amount: bigint) =>
+    (await look.read(
+      look.network.watch.contracts[name].id,
+      method,
+      ...(await aquariusSides(look, from, to)).map(u32),
+      u128(amount),
+    )) as bigint
+  return {
+    venue,
+    from,
+    to,
+    basis: 'quoted',
+    quote: async amount => ({ received: await ask('estimate_swap', amount), via: [] }),
+    need: wanted => ask('estimate_swap_strict_receive', wanted),
   }
 }
 
@@ -155,6 +199,12 @@ export const LAPS: { id: string; name: string; oneFormula: boolean; stops: (look
     stops: l => [soroswap(l, 'USDC', 'EURC'), stellarDex(l, 'EURC', 'USDC')],
   },
   { id: 'R04', name: 'Into Blend and back', oneFormula: true, stops: l => [blend(l, 'USDC')] },
+  {
+    id: 'R11',
+    name: 'Out through an Aquarius pool, home on the Stellar DEX',
+    oneFormula: false,
+    stops: l => [aquarius(l, 'USDC', 'EURC'), stellarDex(l, 'EURC', 'USDC')],
+  },
 ]
 /** Round trips that fit in one payment. Each stop is a single trade, because the payment must name its whole path. */
 export const ONE_PAYMENT_LAPS: typeof LAPS = [
