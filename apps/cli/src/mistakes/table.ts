@@ -37,8 +37,11 @@ export function table({ commit, date, parts, notCovered, results }: Report): str
     ]
     return row([name, list.length - count(list, 'does not compile'), ...numbers, count(list, 'does not compile')])
   }
+  const planted = results.length - count(results, 'does not compile')
+  const free = results.filter(harmless).length
+  const noticed = count(results, 'caught') + count(results, 'never ended')
   const list = (rows: Result[], last: (r: Result) => string) => [
-    row(['Where', 'What was changed', '']),
+    row(['Where', 'What was changed', rows.every(harmless) ? 'Why it cannot matter' : 'Kind']),
     row(['---', '---', '---']),
     ...rows.map(r => row([place(r), codeCell(r.change), cell(last(r))])),
   ]
@@ -52,6 +55,8 @@ export function table({ commit, date, parts, notCovered, results }: Report): str
     `own code, for example \`<\` instead of \`<=\`, or one line left out. Then it runs the tests that come past that line.`,
     `This page was written by that command on ${date}, from commit ${commit}.`,
     '',
+    `**${planted} mistakes planted. ${free} of them cannot matter. Of the other ${planted - free}, our tests noticed ${noticed}.**`,
+    '',
     row(['Part', 'Planted', 'Caught', 'Never ended', 'Missed', 'Cannot matter', 'No test comes there', 'Not certain', 'Rust refused']),
     row(['---', ...Array(8).fill('---:')]),
     ...parts.map(p =>
@@ -63,9 +68,10 @@ export function table({ commit, date, parts, notCovered, results }: Report): str
     ...(parts.length > 1 ? [line('**All**', results)] : []),
     '',
     '- **Never ended**: the mistake made the code run on for ever. The time limit of the test noticed it.',
-    '- **Cannot matter**: no test noticed it, and none could. The reasons are below.',
+    '- **Cannot matter**: no test noticed it, and none could. We looked at each one, and our reasons are below.',
     '- **Rust refused**: this mistake does not compile, for example two arguments of different types swapped. It is not counted as planted.',
     `- **Not covered at all**: ${notCovered.join(', ')}.`,
+    '- Many of our tests were written after this command had shown us what was missing. So this is not how good they were before.',
     '',
     ...section(
       'Missed',

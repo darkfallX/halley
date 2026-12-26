@@ -108,6 +108,7 @@ it('counts what was not noticed, and never hides what is not covered', () => {
   const results = number('x', 'x.ts', code, findInTypeScript(code), 1).map((m, i) => ({ ...m, verdict: verdicts[i]! }))
   const page = table({ commit: 'abc', date: '2026-12-26', parts: ['x'], notCovered: ['apps'], results })
   expect(page).toContain('| x | 3 | 1 | 0 | 1 | 0 | 1 | 0 | 1 |')
+  expect(page).toContain('3 mistakes planted. 0 of them cannot matter. Of the other 3, our tests noticed 1.')
   expect(page).toContain('**Not covered at all**: apps.')
   for (const heading of ['## Missed', '## No test comes there']) expect(page).toContain(heading)
   expect(page).toContain('| x.ts:1 | `a < 1  →  <=` | edge |')
