@@ -24,6 +24,8 @@ const fresh = () => ({
   /** What one coin fetches on the Stellar DEX, by direction. */
   dex: { 'USDC>EURC': 0.93, 'EURC>XLM': 10.7, 'XLM>USDC': 0.1, 'EURC>USDC': 1.07 } as Record<string, number>,
   dexPath: {} as Record<string, string[]>,
+  /** Several ways at once, by direction: what each brings for this amount. It stands in for the three around it. */
+  books: {} as Record<string, (n: number) => [via: string[], got: number][]>,
   soroswap: 0.93,
   /** The Soroswap pool's coins, [USDC, EURC], and an error it could be hiding. */
   pool: [8_000n * 10_000_000n, 7_476n * 10_000_000n],
@@ -73,22 +75,19 @@ const pretend: typeof fetch = async (input, init) => {
     url.searchParams.get('source_asset_code') ?? 'XLM',
     url.searchParams.get('destination_assets')!.split(':')[0]!.replace('native', 'XLM'),
   ]
+  const sent = url.searchParams.get('source_amount')!
   const rate = world.dex[`${from}>${to}`]
+  const one = (n: number): [string[], number][] => (rate && n <= world.dexDepth ? [[world.dexPath[`${from}>${to}`] ?? [], n * rate]] : [])
   const out = to === 'XLM' ? {} : { destination_asset_code: to, destination_asset_issuer: watch.assets[to as 'USDC'].issuer }
-  const path = (world.dexPath[`${from}>${to}`] ?? []).map(c => ({ asset_code: c, asset_issuer: watch.assets[c as 'USDC'].issuer }))
+  const coin = (c: string) => (c === 'XLM' ? {} : { asset_code: c, asset_issuer: watch.assets[c as 'USDC']?.issuer ?? 'GSOMEONE' })
   return reply({
     _embedded: {
-      records:
-        rate && Number(url.searchParams.get('source_amount')) <= world.dexDepth
-          ? [
-              {
-                source_amount: url.searchParams.get('source_amount'),
-                destination_amount: (Number(url.searchParams.get('source_amount')) * rate).toFixed(7),
-                path,
-                ...out,
-              },
-            ]
-          : [],
+      records: (world.books[`${from}>${to}`] ?? one)(Number(sent)).map(([via, got]) => ({
+        source_amount: sent,
+        destination_amount: got.toFixed(7),
+        path: via.map(coin),
+        ...out,
+      })),
     },
   })
 }
@@ -290,11 +289,57 @@ it('tells a market with no offers apart from our own lost connection', async () 
   expect(seen.problems[0]).toContain('Horizon')
 })
 
-it('may come back through a market, but never repeats a trade in the same direction', async () => {
+it('may come back through a market, but never repeats a trade in the same direction at the first price', async () => {
   world.dexPath['EURC>XLM'] = ['USDC'] // EURC > USDC > XLM: the way back
-  expect((await look()).lap('R02').state).toBe('healthy')
-  world.dexPath['XLM>USDC'] = ['USDC', 'EURC'] // XLM > USDC > EURC > USDC repeats USDC > EURC
-  expect((await look()).lap('R02')).toMatchObject({ state: 'unavailable', why: 'every path repeats a trade this lap already made' })
+  expect((await look()).lap('R02')).toMatchObject({ state: 'healthy', returned: '9951000' })
+  // Out by way of XLM, so the way on repeats USDC > XLM. One EURC brings 10.7 XLM, and the next one 10.6.
+  world.dexPath['USDC>EURC'] = ['XLM']
+  world.books['EURC>XLM'] = n => [[['USDC'], n < 1 ? n * 10.7 : 0.93 * 10.7 + (n - 0.93) * 10.6]]
+  const { lap } = await look()
+  expect(lap('R02')).toMatchObject({ state: 'healthy' })
+  expect(lap('R02').stops[1]).toMatchObject({ via: ['USDC'], received: '98580000' }) // 0.93 x 10.6, not x 10.7
+})
+
+it('says "cannot tell" when the only way repeats a trade, and nobody quotes a second one', async () => {
+  world.dexPath['USDC>EURC'] = ['XLM']
+  world.dexPath['EURC>XLM'] = ['USDC']
+  world.dexDepth = 1.5 // enough for one trade of 0.93 EURC, not for two
+  expect((await look()).lap('R02')).toMatchObject({ state: 'unknown', reason: 'no_answer', stoppedAt: 'Stellar DEX' })
+})
+
+/**
+ * What the exchange offered on 25 December 2026 at 13:26 UTC, worked out from the public record of trades. Then a small
+ * amount went out best by way of XLM and another euro coin. Only the direct price from USDC to EURC is our estimate.
+ */
+function christmas() {
+  for (const [coin, usd] of [
+    ['USDC', 99_969n],
+    ['EURC', 106_944n],
+    ['XLM', 11_829n],
+  ] as const) {
+    world.reflector[coin] = usd * 10n ** 9n
+    world.redstone[coin] = usd * 1_000n
+    world.kraken[coin] = null
+    world.bitstamp[coin] = null
+  }
+  const [xlmPerUsdc, eurcPerXlm, usdcPerEurc] = [29.0502335 / 3.4348299, 3.2216781 / 29.045574, 1.0661617]
+  world.books = {
+    'USDC>EURC': n => [[[], n / 1.067], ...(n <= 12 ? [[['XLM', 'EURMTL'], n * xlmPerUsdc * eurcPerXlm] as [string[], number]] : [])],
+    // The small pool of EURC and XLM, and the way back through USDC.
+    'EURC>XLM': n => [
+      [[], (0.997 * n * 3285.7861) / (365.6154 + 0.997 * n)],
+      [['USDC'], n * usdcPerEurc * xlmPerUsdc],
+    ],
+    'XLM>USDC': n => [[[], n * 0.1182]],
+  }
+}
+
+it('gets ten dollars home on 25 December at 13:26 UTC, when we once said that it would not', async () => {
+  christmas()
+  const { laps } = await observe(new ReadOnlyNetwork(watch, pretend, 1), ['R02'], NOW)
+  expect(laps.map(l => [l.amount, l.state])).toEqual(watch.amounts.map(a => [`${a}0000000`, 'healthy']))
+  expect(laps[1]!.stops.map(s => s.via)).toEqual([['XLM', 'EURMTL'], ['USDC'], []])
+  expect(Number(laps[1]!.returned) / 1e7).toBeCloseTo(9.998, 2)
 })
 
 it('reads the state of the Blend pool', async () => {

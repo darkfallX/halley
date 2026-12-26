@@ -75,18 +75,28 @@ export const stellarDex = (look: Look, from: Coin, to: Coin, direct = false): St
     to,
     basis: 'quoted',
     async quote(amount, used) {
-      const all = (
-        await paths('strict-send', {
-          ...exact('source', from, source),
-          source_amount: formatUnits(amount, 7),
-          destination_assets: list(to, target),
-        })
-      ).filter(o => !direct || !o.via.length)
-      // A second trade in the same direction would get a worse price than this quote says. Coming back the
-      // other way is fine: it meets different orders, and in a pool the first trade moved the price our way.
-      const best = all.filter(o => !o.markets.some(m => used.has(m))).sort((a, b) => (a.received > b.received ? -1 : 1))[0]
-      if (!best)
-        throw new SaidNo(all.length ? 'every path repeats a trade this lap already made' : 'nobody is offering this trade', 'no_depth')
+      const offers = async (sent: bigint) =>
+        (
+          await paths('strict-send', {
+            ...exact('source', from, source),
+            source_amount: formatUnits(sent, 7),
+            destination_assets: list(to, target),
+          })
+        )
+          .filter(o => !direct || !o.via.length)
+          .sort((a, b) => (a.received > b.received ? -1 : 1))
+      const all = await offers(amount)
+      const top = all[0]
+      if (!top) throw new SaidNo('nobody is offering this trade', 'no_depth')
+      // Coming back the other way is fine: it meets different orders, and in a pool the first trade moved the price our way.
+      let best = all.find(o => !o.markets.some(m => used.has(m)))
+      if (!best || top.received > best.received) {
+        // The same trade again meets only what the first one left: what twice the amount brings, less what the first half brings.
+        const twice = (await offers(amount * 2n)).find(o => o.markets.join() === top.markets.join())
+        const second = twice ? twice.received - top.received : 0n
+        if (second > (best?.received ?? 0n)) best = { ...top, received: second }
+      }
+      if (!best) throw new NoAnswer('every way repeats a trade this lap already made, and nobody quotes a second one')
       best.markets.forEach(m => used.add(m))
       return { received: best.received, via: best.via }
     },
