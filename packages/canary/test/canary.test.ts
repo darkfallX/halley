@@ -1238,6 +1238,8 @@ it('reads from Stellar what an account can really spend', () => {
     frozen: false,
     othersCanSign: false,
   })
+  const lumens = (balance: string) => read({ balances: [{ asset_type: 'native', balance }] }).spendableXlm
+  expect([lumens('3.0000001'), lumens('3.0000000'), lumens('2.9999999')]).toEqual(['1', '0', '0'])
   expect(read({ balances: [] })).toMatchObject({ usdc: '0', spendableXlm: '0', frozen: true })
   expect(read({ balances: [{ ...usdc, is_authorized: false }] }).frozen).toBe(true)
   expect(read({ signers: [{ key: thief.publicKey(), weight: 1 }] }).othersCanSign).toBe(true)
