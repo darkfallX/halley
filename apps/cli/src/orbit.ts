@@ -5,7 +5,7 @@ import type { Bundle } from '@orbit/evidence'
 import type { Question } from '@orbit/market'
 import { ReadOnlyNetwork, capacity, observe, type Watch } from '@orbit/mirror'
 import { labCapacity, recover, verifyLap } from '@orbit/routes'
-import { type CapacityPoint, type CapacityReport, Halley } from '@orbit/sdk'
+import { type CapacityPoint, type CapacityReport, Halley, whereAndWhy } from '@orbit/sdk'
 import { readManifest, signerOf } from '@orbit/setup'
 import { connect, isNoAnswer } from '@orbit/stellar'
 import { runExperiment, checkExperiment } from './experiment.ts'
@@ -137,8 +137,9 @@ async function run() {
   await mkdir(folder, { recursive: true })
   await Promise.all(Object.entries(bundle).map(([name, text]) => writeFile(`${folder}/${name}`, text)))
   const { state, stoppedAt, accounting } = report
+  const said = stoppedAt && whereAndWhy(stoppedAt)
   console.log(
-    `${state}${stoppedAt ? `: stopped at ${stoppedAt.venueName} (${stoppedAt.step}), ${stoppedAt.reason}` : ''}. Returned ${formatUnits(BigInt(accounting.returned), 7)} of ${formatUnits(BigInt(accounting.deployed), 7)}. Receipt: ${folder}`,
+    `${state}${stoppedAt ? `: ${stoppedAt.fault === 'ours' ? 'our own fault' : `stopped at ${said!.place}`} (${stoppedAt.step}). ${said!.why.replace(/\.$/, '')}` : ''}. Returned ${formatUnits(BigInt(accounting.returned), 7)} of ${formatUnits(BigInt(accounting.deployed), 7)}. Receipt: ${folder}`,
   )
 }
 
