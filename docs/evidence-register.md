@@ -98,6 +98,27 @@ Read-only. No real money moved, and there are no keys for the real network anywh
 - The loss limits (3% a stop, 5% a trip) are our own choice and have not been tuned.
 - Alerts were only shown in the API that day. Sending them came on 24 December, below.
 
+### The question before a payment, 26 Dec 2026
+
+Read-only. Nothing was sent. The same 1,000 USDC to EURC, asked at every place at 14:37:02 UTC, ledger 66200872:
+
+| Place | Would arrive | Against a fair price | Good enough at 0.5%? |
+|---|---|---|---|
+| Stellar's own exchange | 936.5104638 EURC | 0.32% better | Yes |
+| Aquarius USDC/EURC pool | 930.9262776 EURC | 0.28% worse | Yes |
+| Soroswap USDC/EURC pool | 831.4625058 EURC | 10.93% worse | No |
+
+The answer was go, through Stellar's own exchange, and to accept no less than 928.8131224 EURC. These are quotes, not trades. We asked from our own computer, with fair prices from our public copy's look at 14:36:12 UTC.
+
+| Item | Found | How |
+|---|---|---|
+| A go, a wait and a cannot tell | Three real answers, each with its time and ledger | `evidence/mainnet/2026-12-26-send-*.json` |
+| What one answer costs | About 7 requests and 1 to 4 seconds with the watch's prices. 16 to 19 requests and 13 to 16 seconds without | Counted on 26 Dec |
+| Many questions at once | A look took 1.8 s during 300 questions and 2.2 s alone. 12 were answered and 288 were asked to come back | On a pretend network with 0.2 s a request |
+| Watching Aquarius too | 59 requests a look instead of 48 or 49, and about 10 seconds either way | 16 looks, taken in turns |
+| Which Aquarius pools | Named on chain by Aquarius's own router, whose address is on its official page. No page of theirs names the pools | `config/mainnet/watch.json` |
+| What we leave out | Aquarius has a second USDC/XLM pool that is deeper than the one we ask. It paid 0.1% more for 1,000 USDC and 1.7% more for 20,000 | Read on chain at ledger 66201523 |
+
 ### How much can safely go, 23 Dec 2026
 
 "Safe" means losing at most 3% at a stop. Nobody's balance is checked, and "you have too little" is never mixed up with "the market is too small".
