@@ -58,7 +58,7 @@ export async function trip(stops: StopPlan[], amount: bigint, judge: Judge): Pro
     returned: held.toString(),
     lossBps,
     stoppedAt: null,
-    reason: over ? 'whole_trip' : null,
+    reason: !over ? null : lossBps > 0 ? 'whole_trip' : 'too_good',
     why: over ? `the whole trip ${words(lossBps)}` : (warned?.why ?? null),
     stops: seen,
   }
