@@ -15,16 +15,14 @@ const row = (cells: (string | number)[]) => `| ${cells.join(' | ')} |`
 const place = (r: Result) => `${r.file}:${r.line}`
 
 export function table({ commit, date, parts, notCovered, results }: Report): string {
-  const count = (list: Result[], verdict: Verdict) => list.filter(r => r.verdict === verdict).length
-  const missed = results.filter(r => r.verdict === 'missed')
+  const harmless = (r: Result) => (r.verdict === 'missed' || r.verdict === 'not reached') && !!reason(r)
+  const count = (list: Result[], verdict: Verdict) => list.filter(r => r.verdict === verdict && !harmless(r)).length
   const line = (name: string, list: Result[]) => {
-    const harmless = list.filter(r => r.verdict === 'missed' && reason(r)).length
-    const open = count(list, 'missed') - harmless
     const numbers = [
       count(list, 'caught'),
       count(list, 'never ended'),
-      open,
-      harmless,
+      count(list, 'missed'),
+      list.filter(harmless).length,
       count(list, 'not reached'),
       count(list, 'not certain'),
     ]
@@ -63,13 +61,13 @@ export function table({ commit, date, parts, notCovered, results }: Report): str
     ...section(
       'Missed',
       'No test notices these.',
-      missed.filter(r => !reason(r)),
+      results.filter(r => r.verdict === 'missed' && !harmless(r)),
       r => r.kind,
     ),
     ...section(
       'No test comes there',
       'These lines are never run by the tests of their own package.',
-      results.filter(r => r.verdict === 'not reached'),
+      results.filter(r => r.verdict === 'not reached' && !harmless(r)),
       r => r.kind,
     ),
     ...section(
@@ -78,12 +76,7 @@ export function table({ commit, date, parts, notCovered, results }: Report): str
       results.filter(r => r.verdict === 'not certain'),
       r => r.kind,
     ),
-    ...section(
-      'Cannot matter',
-      'No test noticed these either, for the reason given.',
-      missed.filter(r => reason(r)),
-      r => reason(r)!,
-    ),
+    ...section('Cannot matter', 'No test noticed these either, for the reason given.', results.filter(harmless), r => reason(r)!),
   ]
     .join('\n')
     .trimEnd()}\n`
