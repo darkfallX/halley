@@ -69,7 +69,11 @@ function One({ id }: { id: string }) {
   const lead = useRef<HTMLDivElement>(null)
   const trip = r?.answer?.answer.trip
   const stopped = !!r?.refusedAt && !!trip
-  useSky({ route: 'break', names: [['Pool A', 'Pool C']], stopped, words: () => lead.current })
+  const place = r?.answer?.answer.place
+  // The dollar stops at the pool that Halley names. For a price or a coin it stops in open sky, and neither ring is blamed.
+  const at = place === 'Pool A' ? 0 : place === 'Pool C' ? 1 : 'sky'
+  const laps = !!r && r.state !== 'over' && !r.answer
+  useSky({ route: 'break', names: [['Pool A', 'Pool C']], laps, stopped, at, words: () => lead.current })
   const choosing = !!r && r.state !== 'over' && !r.answer && !mine && !r.changedAt && holds(id)
   // Each part of the round is as tall as its own words, so somebody at the top stays at the top. Whoever reads further down is left alone.
   const part = r?.answer ? 'answer' : r?.refusedAt ? 'refused' : mine ? 'done' : choosing ? 'choosing' : 'waiting'
