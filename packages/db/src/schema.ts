@@ -281,4 +281,20 @@ export const MIGRATIONS = [
   create index experiments_whole on experiments (created_at) where bundle is not null;
   create index attempts_by_run on attempts (run_id);
   `,
+  `
+  -- One private copy of the route each, and what happened when somebody broke it in secret.
+  create table rounds (
+    id uuid primary key,
+    made_at timestamptz not null default now(),
+    taken_at timestamptz,
+    ours boolean not null default false,
+    copy jsonb not null,
+    kit jsonb,
+    round jsonb,
+    mark text,
+    seconds real
+  );
+  create index rounds_ready on rounds (made_at) where taken_at is null;
+  create index rounds_taken on rounds (taken_at) where taken_at is not null;
+  `,
 ]

@@ -8,12 +8,14 @@ import { claim } from './lock.ts'
 import { operations } from './operations.ts'
 import { type Packed, type Step, opened, packedIn, unpack } from './packed.ts'
 import { Plans } from './plans.ts'
+import { RoundsStore } from './rounds.ts'
 import { MIGRATIONS } from './schema.ts'
 import { SMALL_LOG, tidy } from './tidy.ts'
 
 export { Conflict, LimitReached } from './common.ts'
 export { type AlertRow, type Delivery, type DeliveryRow, shown as shownAlert } from './alerts.ts'
 export type { PlanRow } from './plans.ts'
+export type { RoundEnd, RoundRow } from './rounds.ts'
 export { backups, restore } from './backup.ts'
 export { type OperationsReport, type Times, times } from './operations.ts'
 
@@ -103,6 +105,7 @@ export class Store {
   readonly changes = new EventEmitter().setMaxListeners(0)
   readonly plans: Plans
   readonly alerts: Alerts
+  readonly rounds: RoundsStore
   readonly #letGo: () => void
   readonly #folder: string | undefined
   constructor(db: PGlite, letGo = () => {}, folder?: string) {
@@ -111,6 +114,7 @@ export class Store {
     this.#folder = folder
     this.plans = new Plans(db)
     this.alerts = new Alerts(db)
+    this.rounds = new RoundsStore(db)
   }
   async close() {
     await this.db.close()
