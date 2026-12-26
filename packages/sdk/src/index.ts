@@ -425,6 +425,8 @@ export type Observation = {
   problems: string[]
   inputs: { from: string; sha256: string }[]
 }
+/** `whole` is false once its details were let go, a day later. The digest is that of the whole look. */
+export type SavedLook = { digest: string; whole: boolean; look: Observation }
 export type RouteWatch = {
   route: string
   name: string
@@ -692,6 +694,8 @@ export class Halley {
   addresses = () => this.#get<Addresses>('/v1/addresses')
   /** The latest read-only look at the real network. */
   mirror = () => this.#get<Mirror>('/v1/mirror')
+  /** One look at the real network, by the digest that an incident points to. */
+  look = (digest: string) => this.#get<SavedLook>(`/v1/mirror/looks/${digest}`)
   /** How much can safely go this way right now? Amounts are plain numbers as text, such as "2500.5". */
   capacity = (question: CapacityQuestion) => this.#send<SavedCapacity>('/v1/capacity', question)
   savedCapacity = (id: string) => this.#get<SavedCapacity>(`/v1/capacity/${id}`)

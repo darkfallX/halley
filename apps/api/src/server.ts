@@ -40,8 +40,10 @@ import {
   type CapacityReport,
   type Experiment,
   FINISHED,
+  type Observation,
   type RouteHistory,
   type RunEvent,
+  type SavedLook,
   type Status,
 } from '@orbit/sdk'
 
@@ -215,6 +217,20 @@ export async function buildServer(o: ServerOptions) {
     '/v1/mirror',
     { schema: { summary: 'What would happen to a real dollar right now? Read-only: nothing is ever sent.' } },
     shared(limits.mirrorMs, () => mirrorOf(o)),
+  )
+  app.get<{ Params: { digest: string } }>(
+    '/v1/mirror/looks/:digest',
+    {
+      schema: {
+        summary: 'One look at the real network, by its digest. Whole for a day, and for good when an incident points to it.',
+        params: { type: 'object', required: ['digest'], properties: { digest: { type: 'string', pattern: '^[0-9a-f]{64}$' } } },
+      },
+    },
+    async ({ params: { digest } }, reply) => {
+      const found = await store.observation<Observation>('mainnet', digest)
+      if (!found) return refuse(reply, 404, 'NO_SUCH_LOOK', 'there is no such look')
+      return { digest, whole: found.whole, look: found.body } satisfies SavedLook
+    },
   )
 
   app.post<{ Body: CapacityQuestion }>(
