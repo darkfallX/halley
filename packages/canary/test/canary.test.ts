@@ -423,6 +423,7 @@ it('loses only the fee when the market falls after the last check', async () => 
   net.market = 9_000_000n
   expect(await fly(flight())).toMatchObject({ state: 'failed', feePaid: 100n, returned: null })
   expect(net.usdc).toBe(5n * DOLLAR)
+  expect(books.read().stopped).toBeNull()
   expect(totals(books.read().laps, 'testnet', now)).toMatchObject({ open: 0, dayLoss: 0n, dayFees: 100n })
 })
 
@@ -1270,7 +1271,50 @@ it('never takes books that it cannot read for empty ones', () => {
   expect(() => unreadable.stop(now, 'x')).toThrow(/EISDIR/)
   // Whatever went wrong, the lock is not left behind.
   expect(() => readFileSync(`${unreadable.file}.lock`)).toThrow(/ENOENT/)
-  expect(() => new Books(join(folder, 'gone', 'books.jsonl')).read()).not.toThrow()
+})
+
+it('starts books in a folder that is not there yet, and says so if the folder goes away', () => {
+  const folder = join(shelf, 'not', 'yet')
+  const fresh = new Books(join(folder, 'books.jsonl'))
+  expect(fresh.read().laps).toEqual([])
+  fresh.stop(now, 'the first line')
+  expect(fresh.read().stopped).toBe('the first line')
+  rmSync(folder, { recursive: true })
+  expect(() => fresh.stop(now, 'x')).toThrow(/ENOENT/)
+})
+
+it('names the line where the books were changed', () => {
+  for (const why of ['one', 'two', 'three']) books.stop(now, why)
+  writeFileSync(books.file, readFileSync(books.file, 'utf8').replace('"two"', '"2"'))
+  expect(() => books.read()).toThrow('the books have been changed at line 3')
+})
+
+it('does not believe a step that cannot happen, even in books that look whole', () => {
+  const { plan } = flight()
+  const lap = planDigest(plan)
+  const written = (...entries: object[]) => {
+    let before = ''
+    const lines = entries.map((entry, n) => {
+      const line = { n, at: now, before, entry }
+      before = digest('canary/books', line)
+      return `${JSON.stringify(line)}\n`
+    })
+    writeFileSync(books.file, lines.join(''))
+    return () => books.read()
+  }
+  const begun = { type: 'lap', lap, plan, kind: 'one lap' }
+  const move = (to: string) => ({ type: 'moved', lap, to })
+  expect(written(begun, move('signed'))().laps[0]!.state).toBe('signed')
+  expect(written(begun, move('reconciled'))).toThrow('a lap cannot go from reserved to reconciled')
+  expect(written(move('signed'))).toThrow('a lap cannot go from nothing to signed')
+})
+
+it('still writes when somebody has just deleted the lock by hand', () => {
+  books.write(now, () => {
+    rmSync(`${books.file}.lock`)
+    return { type: 'stopped', why: 'x' }
+  })
+  expect(books.read().stopped).toBe('x')
 })
 
 it('keeps the first reason for a stop, and never lets time run backwards', () => {
