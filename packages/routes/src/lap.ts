@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto'
 import { Asset, Keypair, Operation } from '@stellar/stellar-sdk'
 import type { Store } from '@orbit/db'
 import { BPS, formatUnits, lapResult, mulDivCeil } from '@orbit/domain'
@@ -49,9 +50,15 @@ export type LapReport = {
   accounting: { deployed: string; returned: string; principalDelta: string; returnBps: string; leftOver: string; networkFees: string }
 }
 
+/**
+ * The account of one lap. Its key is made from our own key and a label, so it is written down nowhere, and a server that starts
+ * again can still sign for a dollar that was away.
+ */
+export const lapAccount = (master: Keypair, label: string) =>
+  Keypair.fromRawEd25519Seed(createHmac('sha256', master.rawSecretKey()).update(`lap/${label}`).digest())
+
 /** A new test account that can hold both lab tokens. No wallet, no visitor key, nothing of value. */
-export async function openAccount(chain: Chain, m: Manifest, sponsor: Keypair, atoms: bigint) {
-  const account = Keypair.random()
+export async function openAccount(chain: Chain, m: Manifest, sponsor: Keypair, atoms: bigint, account = Keypair.random()) {
   await chain.fund(account.publicKey())
   const [usd, eur] = [new Asset('ODUSD', m.issuer), new Asset('ODEUR', m.issuer)]
   await chain.sendClassic(
@@ -74,6 +81,8 @@ export async function runLap(o: {
   account: Keypair
   id: string
   atoms: bigint
+  /** What the key of this account was made from. See `lapAccount`. */
+  label?: string
 }): Promise<LapReport> {
   const { chain, store, manifest: m, id, atoms } = o
   const owner = o.account.publicKey()
@@ -89,7 +98,9 @@ export async function runLap(o: {
     await store.moveRun(id, 'BLOCKED', { reason: 'INSUFFICIENT_BALANCE' })
     throw new Error('the account is not ready for this lap')
   }
-  for (const state of ['PLANNED', 'READY', 'RUNNING'] as const) await store.moveRun(id, state)
+  // Written down before any money moves. Without it, nobody could sign for this dollar once this program has stopped.
+  await store.moveRun(id, 'PLANNED', o.label ? { account: owner, label: o.label, ledger: startedLedger } : {})
+  for (const state of ['READY', 'RUNNING'] as const) await store.moveRun(id, state)
 
   const out: Leg = {
     name: 'out',

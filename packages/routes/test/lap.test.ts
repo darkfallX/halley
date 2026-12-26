@@ -3,7 +3,7 @@ import { Keypair } from '@stellar/stellar-sdk'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { type Store, openStore } from '@orbit/db'
 import { type Chain, NoAnswer, Refused, address } from '@orbit/stellar'
-import { R01_STEPS, beginRecovery, runLap } from '../src/lap.ts'
+import { R01_STEPS, beginRecovery, lapAccount, runLap } from '../src/lap.ts'
 import type { Manifest } from '../src/manifest.ts'
 import { unlessTooLate } from '../src/reasons.ts'
 import type { FeedKeeper } from '../src/upkeep.ts'
@@ -52,10 +52,15 @@ function pretend(owner: string, thief = 0n, noes = [14]) {
   return chain as unknown as Chain
 }
 const account = Keypair.random()
-async function fly(id: string, chain: Chain, feeds = { fresh: async () => {} } as unknown as FeedKeeper) {
+async function fly(
+  id: string,
+  chain: Chain,
+  feeds = { fresh: async () => {} } as unknown as FeedKeeper,
+  more: { label?: string; account?: Keypair } = {},
+) {
   await store.createRun(id, { network: 'testnet', actor: 'someone', idempotencyKey: id, route: 'R01', params: {}, steps: R01_STEPS })
   await store.claimRun(['R01'])
-  return runLap({ chain, store, manifest, feeds, account, id, atoms: 10_000_000n })
+  return runLap({ chain, store, manifest, feeds, account, id, atoms: 10_000_000n, ...more })
 }
 const lap = (id: string, thief = 0n) => fly(id, pretend(id, thief))
 
@@ -252,4 +257,18 @@ it('ends a lap just the same when it cannot look into it, and does not look when
   expect(blind.stoppedAt!.found).toEqual({ place: null, fault: null, says: expect.stringMatching(/^We cannot tell what it is/) })
   const late = await stopped('only late', 1, new Refused('x', 12, guard))
   expect([late.stoppedAt!.fault, late.stoppedAt!.found, late.asked]).toEqual(['ours', undefined, []])
+})
+
+it('writes down whose account it is before any money moves, and never the key', async () => {
+  const [ours, theirs] = [Keypair.random(), Keypair.random()]
+  const account = (master: Keypair, label: string) => lapAccount(master, label).publicKey()
+  expect(account(ours, 'a')).toBe(account(ours, 'a'))
+  expect(new Set([account(ours, 'a'), account(ours, 'b'), account(theirs, 'a')]).size).toBe(3)
+
+  await fly('labelled', pretend('labelled'), undefined, { label: 'a label', account: lapAccount(ours, 'a label') })
+  const story = await store.events('labelled')
+  const [saved, sent] = [story.findIndex(e => e.body.label === 'a label'), story.findIndex(e => e.body.to === 'SUBMITTED')]
+  expect(story[saved]!.body).toMatchObject({ to: 'PLANNED', ledger: 100, account: account(ours, 'a label') })
+  expect([saved >= 0, saved < sent]).toEqual([true, true])
+  for (const secret of [ours.secret(), lapAccount(ours, 'a label').secret()]) expect(JSON.stringify(story)).not.toContain(secret)
 })

@@ -3,6 +3,7 @@ export type { Manifest } from './manifest.ts'
 export {
   abandon,
   beginRecovery,
+  lapAccount,
   openAccount,
   runLap,
   recover,
