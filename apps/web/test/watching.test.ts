@@ -1,6 +1,6 @@
 import type { Mirror, Observation, PaperState } from '@orbit/sdk'
 import { expect, it } from 'vitest'
-import { notes, sight, watched } from '../src/lib/watching.ts'
+import { notes, reasonOf, sight, watched } from '../src/lib/watching.ts'
 
 const now = Date.parse('2026-12-25T13:26:00Z')
 const at = (secondsAgo: number) => new Date(now - secondsAgo * 1_000).toISOString()
@@ -58,4 +58,19 @@ it('shows changed code and what went wrong in a look, each once', () => {
     'R04: borrowing is off',
     'this look had a problem: nobody answered',
   ])
+})
+
+it('gives the reason of an incident with the look that shows it, and admits when none was kept', () => {
+  const first = { at: at(120), observation: 'aa', stoppedAt: 'Stellar DEX', reason: 'below_floor', why: 'it would lose 3.37%' }
+  const last = { ...first, at: at(60), observation: 'bb', why: 'it would lose 3.41%' }
+  const reason = (detail: object, network: 'mainnet' | 'testnet' | 'halley' = 'mainnet') => reasonOf({ network, detail: { ...detail } })
+  expect(reason({ ...last, first })).toEqual({ text: 'it would lose 3.37%, at Stellar DEX', look: 'aa' })
+  expect(reason({ ...last, stoppedAt: 'Soroswap', reason: 'no_depth', why: 'nobody is offering this trade', first })).toEqual({
+    text: 'it would lose 3.37%, at Stellar DEX. Last seen at 13:25:00 UTC: nobody is offering this trade, at Soroswap',
+    look: 'aa',
+  })
+  // From before we kept it. That digest is of a good look, so it proves nothing.
+  expect(reason({ why: null, observation: 'cc' })).toEqual({ text: 'We did not keep the reason', look: null })
+  expect(reason({ why: 'nobody answered us' }, 'halley')).toEqual({ text: 'nobody answered us', look: null })
+  expect([reason({ lastLook: at(60), why: null }, 'halley'), reason({ run: 'r' }, 'testnet')]).toEqual([null, null])
 })

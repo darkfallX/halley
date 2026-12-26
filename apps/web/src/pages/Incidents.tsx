@@ -4,8 +4,8 @@ import { useNavigate, useSearchParams } from 'react-router'
 import { halley, plainly, sentence, useLoad, useNow } from '../lib/api.ts'
 import { ago, clock, coins, howLong } from '../lib/format.ts'
 import { homeAs, lostBy, sayingAt } from '../lib/playback.ts'
-import { watched } from '../lib/watching.ts'
-import { Trouble, Waiting } from '../parts/States.tsx'
+import { reasonOf, watched } from '../lib/watching.ts'
+import { Trouble, Tx, Waiting } from '../parts/States.tsx'
 import { useSky } from '../sky/Sky.tsx'
 
 const PAST = [
@@ -312,6 +312,15 @@ function Moments({ name, moments }: { name: string; moments: { id: string; title
 
 /** It was bad when we last could tell. Since then we have not been able to find out. */
 const unsure = (i: Incident) => i.detail.now === 'unknown' || i.detail.now === 'stale'
+function Reason({ of }: { of: Incident }) {
+  const reason = reasonOf(of)
+  if (!reason) return null
+  return (
+    <p>
+      {sentence(reason.text)} {reason.look && <Tx href={`/v1/mirror/looks/${reason.look}`}>See the look that shows it</Tx>}
+    </p>
+  )
+}
 const WHERE = { mainnet: 'real network', testnet: 'test network', halley: 'our own fault' }
 function Now() {
   const { data, error, again } = useLoad(() => halley.incidents(), 20_000)
@@ -333,6 +342,7 @@ function Now() {
             <li key={i.id}>
               <div>
                 <h3>{i.title}</h3>
+                <Reason of={i} />
                 <small>
                   {WHERE[i.network]}. Began {ago(i.started, now)}
                   {i.ended ? `, over ${ago(i.ended, now)}` : ''}

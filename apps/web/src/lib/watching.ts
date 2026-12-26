@@ -1,5 +1,5 @@
-import type { Mirror, Observation, PaperState } from '@orbit/sdk'
-import { ago } from './format.ts'
+import type { BadLook, Incident, Mirror, Observation, PaperState } from '@orbit/sdk'
+import { ago, clock } from './format.ts'
 
 /** `unsure` is about us: we could not find out. */
 export const tone = (s: PaperState) => (s === 'healthy' || s === 'degraded' ? 'yes' : s === 'stale' || s === 'unknown' ? 'unsure' : 'no')
@@ -48,4 +48,15 @@ export function notes({ laps, changedCode, problems }: Observation): string[] {
       ...problems.map(p => `this look had a problem: ${p}`),
     ]),
   ]
+}
+
+const said = (b: Partial<BadLook>) => [b.why, b.stoppedAt && `at ${b.stoppedAt}`].filter(Boolean).join(', ')
+/** Why there was an incident, and the look that shows it. What began it comes first. What it was last is added when that is something else. */
+export function reasonOf({ network, detail }: Pick<Incident, 'network' | 'detail'>): { text: string; look: string | null } | null {
+  const { first, ...last } = detail as Partial<BadLook> & { first?: BadLook | null }
+  if (network === 'testnet') return null // its title says it already
+  if (!first)
+    return last.why ? { text: said(last), look: null } : network === 'mainnet' ? { text: 'We did not keep the reason', look: null } : null
+  const same = first.reason === last.reason && first.stoppedAt === last.stoppedAt
+  return { text: same ? said(first) : `${said(first)}. Last seen at ${clock(last.at!)} UTC: ${said(last)}`, look: first.observation }
 }
