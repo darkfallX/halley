@@ -13,7 +13,6 @@ const PRICE_HOSTS = ['api.kraken.com', 'www.bitstamp.net', 'api.exchange.coinbas
 
 /** Too busy to answer right now. */
 class TurnedAway extends NoAnswer {}
-const AT_ONCE = 5
 
 /** A fingerprint of one raw answer, so a saved observation can be matched to what was really received. */
 export type Input = { from: string; sha256: string }
@@ -41,11 +40,13 @@ export class ReadOnlyNetwork {
   readonly patience: number
   readonly #fetch: typeof fetch
   readonly #known = new Set<string>()
+  readonly #atOnce: number
   readonly #waiting: (() => void)[] = []
   #busy = 0
-  constructor(watch: Watch, fetcher: typeof fetch = fetch, patience = 250) {
+  constructor(watch: Watch, fetcher: typeof fetch = fetch, patience = 250, atOnce = 5) {
     this.watch = watch
     this.patience = patience
+    this.#atOnce = atOnce
     this.#fetch = fetcher
   }
 
@@ -96,7 +97,7 @@ export class ReadOnlyNetwork {
     if (!QUESTIONS.includes(question)) throw new Error(`"${question}" is not a read-only question`)
     if (!this.watch.rpc.includes(url)) throw new Error(`${url} is not an approved provider`)
     // Free providers turn us away when we ask too much at once, so wait our turn, and try again if we are.
-    if (this.#busy >= AT_ONCE) await new Promise<void>(go => this.#waiting.push(go))
+    if (this.#busy >= this.#atOnce) await new Promise<void>(go => this.#waiting.push(go))
     else this.#busy++
     try {
       for (let tries = 1; ; tries++) {
