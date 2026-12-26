@@ -143,7 +143,7 @@ async function run() {
   const { state, stoppedAt, accounting } = report
   const said = stoppedAt && whereAndWhy(stoppedAt)
   console.log(
-    `${state}${stoppedAt ? `: ${stoppedAt.fault === 'ours' ? 'our own fault' : `stopped at ${said!.place}`} (${stoppedAt.step}). ${said!.why.replace(/\.$/, '')}` : ''}. Returned ${formatUnits(BigInt(accounting.returned), 7)} of ${formatUnits(BigInt(accounting.deployed), 7)}. Receipt: ${folder}`,
+    `${state}${stoppedAt ? `: ${stoppedAt.fault === 'ours' ? 'our own fault' : said!.place ? `stopped at ${said!.place}` : 'stopped'} (${stoppedAt.step}). ${said!.why.replace(/\.$/, '')}` : ''}. Returned ${formatUnits(BigInt(accounting.returned), 7)} of ${formatUnits(BigInt(accounting.deployed), 7)}. Receipt: ${folder}`,
   )
 }
 

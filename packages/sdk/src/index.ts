@@ -23,9 +23,16 @@ export type Stop = {
   /** The place that broke, and how. `place` is null when Halley could not tell. Older receipts do not have this. */
   found?: { place: string | null; fault: string | null; short?: number; says: string }
 }
-/** Where the dollar stopped and why, as exactly as we know it. */
-export const whereAndWhy = ({ venueName, reason, found }: Stop): { place: string; why: string } =>
-  found?.place ? { place: found.place, why: found.says } : { place: venueName, why: reason }
+/**
+ * Where the dollar stopped and why, as exactly as we know it. `place` is null when Halley looked and could not tell which place broke.
+ * Then `why` only says where the dollar was.
+ */
+export function whereAndWhy({ step, venueName, reason, found }: Stop): { place: string | null; why: string } {
+  if (!found) return { place: venueName, why: reason }
+  if (found.place) return { place: found.place, why: found.says }
+  const was = step === 'refusal' ? `It was home already, and its last check was at ${venueName}` : `It was on its way through ${venueName}`
+  return { place: null, why: `${was}: ${reason}. ${found.says}` }
+}
 export type Leg = { name: string; hash: string; ledger: number; paid: string; received: string; floor: string; networkFee: string }
 export type Report = {
   runId: string

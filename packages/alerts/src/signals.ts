@@ -4,7 +4,7 @@ const dollars = (atoms: string) => `$${(Number(atoms) / 1e7).toLocaleString('en'
 
 const stopped = (stop: Stop) => {
   const { place, why } = whereAndWhy(stop)
-  return stop.found?.place ? `The dollar did not come home. ${why}` : `The dollar stopped at ${place}: ${why}`
+  return stop.found ? `The dollar stopped. ${why}` : `The dollar stopped at ${place}: ${why}`
 }
 
 /**
