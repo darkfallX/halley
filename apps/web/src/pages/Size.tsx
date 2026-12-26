@@ -1,9 +1,9 @@
-import type { CapacityReport, SavedCapacity } from '@orbit/sdk'
+import type { CapacityReport, MaySend } from '@orbit/sdk'
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { halley, plainly, sentence, useNow, useStatus } from '../lib/api.ts'
 import { ago, brief, coins, percent } from '../lib/format.ts'
-import { coinSize, fit, roomiest } from '../lib/limits.ts'
+import { coinSize, fit, lossOf, roomiest, standing } from '../lib/limits.ts'
 import { SettingUp, Trouble, Waiting } from '../parts/States.tsx'
 import { useSky } from '../sky/Sky.tsx'
 import { Mirror } from './Mirror.tsx'
@@ -12,6 +12,8 @@ type Net = 'testnet' | 'mainnet'
 const COINS: Record<Net, string[]> = { testnet: ['ODUSD', 'ODEUR'], mainnet: ['USDC', 'EURC', 'XLM'] }
 const NAMES: Record<string, string> = { ODUSD: 'test dollars', ODEUR: 'test euros' }
 const nameOf = (coin: string) => NAMES[coin] ?? coin
+/** How often the page looks at the clock. */
+const EVERY = 5_000
 const AMOUNT = /^\d{1,7}(\.\d{1,7})?$/
 const atomsOf = (text: string) => {
   const [whole, rest = ''] = text.split('.')
@@ -25,36 +27,52 @@ export default function Size() {
   const from = pick('from', COINS[net][0]!)
   const to = pick('to', COINS[net].find(c => c !== from)!)
   const [amount, setAmount] = useState(() => (AMOUNT.test(params.get('amount') ?? '') ? params.get('amount')! : '2500'))
-  const { saved, asking, error, ask } = useQuestion()
+  // Our test pools use the usual limit. For the real network, the payer's own limit counts, in everything on this page.
+  const maxLoss = lossOf(params.get('maxLoss'))
+  const sizes = useAnswer(halley.capacity)
+  const send = useAnswer(halley.maySend)
+  const saved = sizes.answer
+  const real = net === 'mainnet'
+  const asking = real ? send.asking : sizes.asking
   const lead = useRef<HTMLDivElement>(null)
   const good = AMOUNT.test(amount) && Number(amount) > 0
   const report = saved?.report.from === from && saved.report.to === to && saved.report.network === net ? saved.report : null
-  const now = useNow(true, 5_000)
+  const now = useNow(true, EVERY)
+  // The page looks at the clock every few seconds, so a "go" ends a little early and never late.
+  const may = real && good && !send.asking ? standing(send.answer, { from, to, amount, maxLoss }, now + EVERY) : null
 
   // Ask once by ourselves, so that nobody arrives at an empty page.
-  const first = `${net} ${from} ${to}`
+  const first = `${net} ${from} ${to} ${maxLoss}`
   // Our test pools have no answer while a new copy is still making them.
   const { data: status } = useStatus()
   const notYet = net === 'testnet' && !!status?.settingUp
-  useEffect(() => void (notYet || ask({ network: net, from, to, amount: good ? amount : '2500' })), [first, notYet])
+  const ask = async (amount: string) => {
+    if (!real) return sizes.ask({ network: net, from, to, amount })
+    // The quick answer first. How much can go at most takes many more questions.
+    if (await send.ask({ from, to, amount, maxLoss: String(maxLoss) }))
+      await sizes.ask({ network: net, from, to, amount, maxLossBps: Math.round(maxLoss * 100) })
+  }
+  useEffect(() => void (notYet || ask(good ? amount : '2500')), [first, notYet])
 
   const atoms = good ? atomsOf(amount) : 0n
   const seen = report && good ? fit(report, atoms) : null
   const most = report ? roomiest(report) : null
-  const fits = seen?.answer === 'fits' || seen?.answer === 'between'
+  const fits = may ? may === 'go' : seen?.answer === 'fits' || seen?.answer === 'between'
   useSky({
     route: 'size',
     aim: () => (fits ? 1 : 0),
     names: [most ? [`${coins(most.largestPassing!, 0)} at most`] : undefined],
-    blocked: seen?.answer === 'does not fit',
+    blocked: may ? may === 'wait' : seen?.answer === 'does not fit',
     coin: coinSize(atoms, most ? BigInt(most.largestPassing!) : null),
     words: () => lead.current,
   })
 
-  const change = (next: Record<string, string>) => setParams({ on: net, from, to, ...next }, { replace: true })
+  const limit = params.get('maxLoss')
+  const change = (next: Record<string, string>) =>
+    setParams({ on: net, from, to, ...next, ...(limit ? { maxLoss: limit } : {}) }, { replace: true })
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    if (good) void ask({ network: net, from, to, amount })
+    if (good) void ask(amount)
   }
   return (
     <main className="page">
@@ -65,8 +83,10 @@ export default function Size() {
               <h1>How much can go?</h1>
               <SettingUp />
             </>
+          ) : real && (may || send.asking) ? (
+            <Now said={send.answer} may={may} now={now} />
           ) : (
-            <Answer report={report} seen={seen} atoms={atoms} asking={asking} error={error} />
+            <Answer report={report} seen={seen} atoms={atoms} asking={sizes.asking} error={(real && send.error) || sizes.error} />
           )}
           <form className="ask" onSubmit={submit}>
             <label>
@@ -134,24 +154,69 @@ export default function Size() {
 /** Two leading digits are plenty while sliding. */
 const round = (n: number) => String(Math.round(Number(n.toPrecision(2))))
 
-function useQuestion() {
-  const [state, setState] = useState<{ saved: SavedCapacity | null; asking: boolean; error: string | null }>({
-    saved: null,
+/** Asks, and forgets an answer that comes after a newer question. */
+function useAnswer<Question, T>(get: (question: Question) => Promise<T>) {
+  const [state, setState] = useState<{ answer: T | null; asking: boolean; error: string | null }>({
+    answer: null,
     asking: false,
     error: null,
   })
   const newest = useRef(0)
-  const ask = async (question: { network: Net; from: string; to: string; amount: string }) => {
+  /** Says whether this was still the newest question when its answer came. */
+  const ask = async (question: Question) => {
     const turn = ++newest.current
     setState(old => ({ ...old, asking: true, error: null }))
-    try {
-      const saved = await halley.capacity(question)
-      if (turn === newest.current) setState({ saved, asking: false, error: null })
-    } catch (error) {
-      if (turn === newest.current) setState(old => ({ ...old, asking: false, error: plainly(error) }))
-    }
+    const next = await get(question).then(
+      answer => ({ answer, asking: false, error: null }),
+      error => ({ asking: false, error: plainly(error) }),
+    )
+    if (turn !== newest.current) return false
+    setState(old => ({ ...old, ...next }))
+    return true
   }
   return { ...state, ask }
+}
+
+/** The one question before a payment, answered for the real network. */
+function Now({ said, may, now }: { said: MaySend | null; may: ReturnType<typeof standing>; now: number }) {
+  if (!said || !may)
+    return (
+      <>
+        <h1>Can it go now?</h1>
+        <Waiting>Asking every place for exactly this amount</Waiting>
+      </>
+    )
+  const asked = ago(said.at, now)
+  const { to } = said.question
+  return (
+    <div aria-live="polite">
+      <h1>{{ go: 'Go.', wait: 'Wait.', 'cannot tell': 'We cannot tell.', 'too old': 'Ask again.' }[may]}</h1>
+      {may === 'go' && (
+        <>
+          <p className="fact">
+            Through {said.place}. Accept no less than {coins(atomsOf(said.atLeast!))} {to}.
+          </p>
+          <p>
+            About {coins(atomsOf(said.arrives!), 2)} {to} arrives. That is a quote from {asked}, not a promise.
+          </p>
+        </>
+      )}
+      {may === 'too old' && (
+        <>
+          <p className="fact">The answer was go, but that only holds for a minute.</p>
+          <p>Asked {asked}.</p>
+        </>
+      )}
+      {(may === 'wait' || may === 'cannot tell') && (
+        <>
+          <p className="fact">{said.why}</p>
+          <p>
+            Asked {asked}.{may === 'cannot tell' && ' That is about what we could find out. It does not mean the money would be lost.'}
+          </p>
+        </>
+      )}
+    </div>
+  )
 }
 
 function Answer({
