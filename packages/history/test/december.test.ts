@@ -85,11 +85,11 @@ describe('reading these pools from a ledger', () => {
     string,
     { ledger: number; at: number; kept: string[] }
   >
-  const read = (ledger: number, start: number) => {
+  const open = (ledger: number) => {
     const { at, kept: found } = kept[ledger]!
-    const transactions = found.map(t => xdr.TransactionResultMetaV1.fromXDR(t, 'base64'))
-    return new December(start).read({ ledger, at, hash: '', previous: '', file: '', transactions })
+    return { ledger, at, hash: '', previous: '', file: '', transactions: found.map(t => xdr.TransactionResultMetaV1.fromXDR(t, 'base64')) }
   }
+  const read = (ledger: number, start: number) => new December(start).read(open(ledger))
   it('finds a swap, and what the pool held after it', () => {
     const { facts, opening, losses } = read(65_854_813, 65_854_809)
     expect(facts).toMatchObject([
@@ -113,6 +113,14 @@ describe('reading these pools from a ledger', () => {
       [false, 65_845_579],
       [false, 65_836_211],
     ])
+  })
+  it("refuses amounts that do not match the network's own record of the call", () => {
+    const ledger = open(65_854_813)
+    const { txApplyProcessing: meta } = ledger.transactions[0]!
+    if (meta.type !== 'v4') throw new Error('not the sample we expect')
+    // The same call with one announcement left out.
+    meta.v4.operations[0]!.events.pop()
+    expect(() => new December(65_854_809).read(ledger)).toThrow("does not match the network's record")
   })
   it('calls a pool emptied only when one coin is gone and another is still there', () => {
     expect(ranOut(['5000000', '5000000'], ['5000001', '1'])).toBe(1)

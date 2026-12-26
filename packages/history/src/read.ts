@@ -1,5 +1,5 @@
-import { mulDivFloor } from '@orbit/domain'
-import { Asset, Networks, StrKey, scValToNative, type xdr } from '@stellar/stellar-sdk'
+import { mulDivFloor, sha256 } from '@orbit/domain'
+import { Asset, Networks, StrKey, scValToNative, xdr } from '@stellar/stellar-sdk'
 import { type Closed, hex } from './archive.ts'
 import type { Fact, Holds, Loss, Offer, Stable, Swap } from './facts.ts'
 import { EMPTIED, STABLE_CODE, ranOut } from './stable.ts'
@@ -30,7 +30,8 @@ function* operations(closed: Closed) {
     const results = outcome.type === 'txSuccess' ? outcome.results : outcome.type === 'txFeeBumpInnerSuccess' ? innerResults(outcome) : null
     if (!results || t.txApplyProcessing.type !== 'v4') continue
     const where = { at: closed.at, ledger: closed.ledger, tx: hex(t.result.transactionHash) }
-    for (const [i, operation] of t.txApplyProcessing.v4.operations.entries()) yield { where, operation, result: results[i] }
+    const answer = t.txApplyProcessing.v4.sorobanMeta?.returnValue
+    for (const [i, operation] of t.txApplyProcessing.v4.operations.entries()) yield { where, operation, result: results[i], answer }
   }
 }
 function innerResults(outcome: Extract<xdr.TransactionResultResult, { type: 'txFeeBumpInnerSuccess' }>) {
@@ -117,6 +118,17 @@ function eventsOf(operation: xdr.OperationMetaV2) {
       ? [{ contract: StrKey.encodeContract(Buffer.from(e.contractId.value)), topics: e.body.v0.topics, data: e.body.v0.data }]
       : [],
   )
+}
+
+/**
+ * The result of a contract call is a fingerprint of everything it announced, and the ledger's own fingerprint covers
+ * that result. So amounts that a contract announced do not rest on the archive alone.
+ */
+function checkEvents(operation: xdr.OperationMetaV2, result: xdr.OperationResult | undefined, answer: xdr.ScVal | null | undefined) {
+  const call = result?.type === 'opInner' && result.tr.type === 'invokeHostFunction' ? result.tr.invokeHostFunctionResult : null
+  const said = answer && new xdr.InvokeHostFunctionSuccessPreImage({ returnValue: answer, events: operation.events })
+  if (!said || call?.type !== 'invokeHostFunctionSuccess' || sha256(said.toXDR()) !== hex(call.success))
+    throw new Error("what a contract announced does not match the network's record of it")
 }
 
 /** February: the USTRY market, Reflector's price for it, and what was borrowed from the YieldBlox pool. */
@@ -274,7 +286,7 @@ export class December {
   }
   read(closed: Closed): Reading {
     const out: Reading = { facts: [], losses: [], opening: [] }
-    for (const { where, operation } of operations(closed)) {
+    for (const { where, operation, result, answer } of operations(closed)) {
       // Each pool as it was, kept up to date while we go through what happened, and as it was when all was over.
       const [now, over] = [new Map<string, Stable>(), new Map<string, Stable>()]
       for (const change of operation.changes) {
@@ -288,6 +300,7 @@ export class December {
           out.opening.push({ ...pool, ledger: entry.lastModifiedLedgerSeq, tx: '' })
         this.#known.add(pool.pool)
       }
+      if (over.size) checkEvents(operation, result, answer)
       let swap: Swap | null = null
       for (const e of eventsOf(operation)) {
         const [before, after] = [now.get(e.contract), over.get(e.contract)]
@@ -315,7 +328,8 @@ export class December {
   }
 }
 function lossOf(where: Where, before: Stable, after: Stable, coin: number): Loss {
-  const { name } = EMPTIED.find(p => p.id === before.pool)!
+  const name = EMPTIED.find(p => p.id === before.pool)?.name
+  if (!name) throw new Error(`the pool ${before.pool} ran out of a coin, and we have no name for it`)
   const amount = `${BigInt(before.books[coin]!) - BigInt(after.books[coin]!)}`
   return {
     ...where,

@@ -21,7 +21,7 @@ export const EMPTIED: Asked[] = [
 /** Which coin a pool ran out of while it still had another: less than a ten-thousandth is left. -1 if none. */
 export function ranOut(before: string[], after: string[]) {
   const gone = before.flatMap((b, i) => (BigInt(after[i]!) * BPS < BigInt(b) ? [i] : []))
-  // When all of them go at once, the owners took out what was theirs.
+  // All of them going at once is how the last owner leaves.
   return gone.length < before.length ? (gone[0] ?? -1) : -1
 }
 
