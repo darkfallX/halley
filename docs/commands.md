@@ -49,6 +49,7 @@ A command that needs a running server asks the one on this computer. Add `--serv
 | `pnpm orbit listen [testnet]` | Hears signed alerts on this computer. Start the server with `LOCAL_ALERTS=1` |
 | `pnpm orbit routes` | How every route has done lately |
 | `pnpm orbit crossings` | Every dollar that crossed to Arc, and whether it arrived |
+| `pnpm orbit laps [--own] [--json] [--out file.json]` | Counts our public dollars again from Stellar's own record: how many left, how many came home, and every one that did not, with its transaction and account. Needs no server or key, and does not ask ours. Reaches back about 7 days, and takes a minute or two. `--own` counts the contracts of this copy |
 | `pnpm orbit operations [--hours 24] [--since <time>] [--out file.md]` | How the laps have been running: due, home, failed and why, times, costs, alerts. Up to 60 days back. Failures are never left out. Needs a running server |
 | `pnpm orbit backup` | Copies the database. The server does this by itself every 6 hours, into `.data/backups`. Stop the server first |
 | `pnpm orbit restore [--file .data/backups/<name>]` | Goes back to a copy. What was there is kept, and dollars that left for another network since then are put back in. Stop the server first, and run `reconcile` after |
@@ -72,6 +73,8 @@ If you look for something under its usual name:
 
 For an outside watchdog, `GET /v1/ready` answers 200, or 503 with the reasons.
 
+`GET /v1/mirror/looks/{digest}` gives one look at the real network. It is whole for a day, and for good when an incident points to it. `whole: false` means that its details were let go.
+
 Needs Node 22.18 or newer and pnpm 10. Changing the contracts also needs Rust 1.99.1 and Stellar CLI 30 or newer: the SDK refuses to build without it. No database or Docker is needed: the database is inside the program, and updates itself when it starts.
 
 ## Layout
@@ -91,7 +94,7 @@ Needs Node 22.18 or newer and pnpm 10. Changing the contracts also needs Rust 1.
 | `config/mainnet/watch.json` | What is watched, code fingerprints and limits |
 | `packages/market` | Follows an amount through a trip and searches for where it stops being safe. No network, no keys |
 | `packages/history` | Reads old ledgers, replays them on their own clock and judges the rules. No keys |
-| `datasets` | The four records it plays: two incidents and two ordinary periods |
+| `datasets` | The five records it plays: three incidents and two ordinary periods |
 | `packages/routes` | The lap itself, and the limits of our test pools |
 | `packages/journeys` | The trips through real apps, the shop that programs pay, and the checker for both |
 | `packages/private` | OpenZeppelin's private token, kept apart |
