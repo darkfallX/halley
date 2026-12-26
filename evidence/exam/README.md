@@ -14,7 +14,7 @@
 | Not finished | 9 |
 
 - Of the 56, 53 were breaks and 3 were copies in which nothing was broken. Half of the answers came within 6 seconds, the slowest took 31.
-- **The nine that did not finish** are rounds 16, 17, 21, 22, 23, 24, 30, 37 and 46. In eight of them the computer that played did not reach our server, or got no answer from it, and never had a copy to break. In round 46 the break was made (Pool A frozen), and then the line was cut before the answer was read. We do not count any of them as right. We cannot tell how many were our internet line and how many were the server.
+- **The nine that did not finish** are rounds 16, 17, 21, 22, 23, 24, 30, 37 and 46. In eight of them the computer that played did not reach our server, or got no answer from it, and never had a copy to break. In round 46 the break was made (Pool A frozen), and then the line was cut before the answer was read. We do not count any of them as right. Round 37 fell into the two minutes in which we updated the server. In the others we cannot tell our internet line from the server.
 - Every line was played once, from first to last. None was repeated.
 - After this the exam learned to ask again when the line drops. These 65 were played without that.
 
