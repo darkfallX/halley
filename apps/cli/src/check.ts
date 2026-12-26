@@ -282,6 +282,34 @@ const CLAIMS: [string, string[]][] = [
     ],
   ],
   [
+    'Before a payment, only a fresh "go" is a yes',
+    [
+      'never takes "wait" or "cannot tell" for a yes',
+      'never takes silence for a yes',
+      'never takes an answer that makes no sense for a yes',
+      'never takes an answer past its time for a yes',
+      'never says go to a pool whose code we could not check',
+      'never says go to an offer that is too good to be true',
+      'says "cannot tell" when a place that might have done gave no answer',
+      'says that less may fit only when one coin would really go',
+      'does not offer a smaller amount when the only place for it has an open problem',
+      'brings the newest prices and every open problem to the question',
+      'never shows real money going through on what could go at most',
+    ],
+  ],
+  [
+    'Many questions at once do not make our watch late',
+    ['works a burst out a few at a time', 'asks the providers through a small queue of its own'],
+  ],
+  [
+    'Whoever hears our alerts can tell that they are ours',
+    [
+      'believes nothing that Halley did not sign',
+      'turns down an old message, and gives a repeated one only once',
+      'says so when an alert ends without getting better',
+    ],
+  ],
+  [
     'An incident on the real network keeps where, why and the look that shows it, also after it is over',
     [
       'keeps where and why a way stopped',
