@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
-import { xdr } from '@stellar/stellar-sdk'
+import { sha256 } from '@orbit/domain'
+import { StrKey, xdr } from '@stellar/stellar-sdk'
 import { describe, expect, it } from 'vitest'
 import {
   type Dataset,
@@ -103,6 +104,18 @@ const open = (ledger: number) => {
   return { ledger, at, hash: '', previous: '', file: '', transactions: found.map(t => xdr.TransactionResultMetaV1.fromXDR(t, 'base64')) }
 }
 
+/** Gives a changed sample the fingerprint that the network would have given it. */
+function signAgain({ txApplyProcessing: meta, result }: xdr.TransactionResultMetaV1) {
+  const outcome = result.result.result
+  const done = outcome.type === 'txFeeBumpInnerSuccess' ? outcome.innerResultPair.result.result : outcome
+  const call = done.type === 'txSuccess' ? done.results[0] : null
+  if (meta.type !== 'v4' || call?.type !== 'opInner' || call.tr.type !== 'invokeHostFunction') throw new Error('not the sample we expect')
+  const said = { returnValue: meta.v4.sorobanMeta!.returnValue!, events: meta.v4.operations[0]!.events }
+  const success = Buffer.from(sha256(new xdr.InvokeHostFunctionSuccessPreImage(said).toXDR()), 'hex')
+  const answer = call.tr.invokeHostFunctionResult
+  if (answer.type === 'invokeHostFunctionSuccess') answer.success.value.set(success)
+}
+
 describe('reading these pools from a ledger', () => {
   const read = (ledger: number, start: number) => new December(start).read(open(ledger))
   it('finds a swap, and what the pool held after it', () => {
@@ -136,6 +149,29 @@ describe('reading these pools from a ledger', () => {
     // The same call with one announcement left out.
     meta.v4.operations[0]!.events.pop()
     expect(() => new December(65_854_809).read(ledger)).toThrow("does not match the network's record")
+  })
+  it('writes down what left a pool that has run out of a coin', () => {
+    // Made up from the sample: the same pool under the name of one of the six, with one unit left of its second coin.
+    const [bitcoin, sample] = [EMPTIED.find(p => p.name === 'yBTC/BTC')!, open(65_854_813)]
+    const real = new December(65_854_809).read(sample).opening[0] as Stable
+    const id = (contract: string) => Buffer.from(StrKey.decodeContract(contract)).toString('hex')
+    const number = (n: bigint) => n.toString(16).padStart(32, '0')
+    const changed = Buffer.from(sample.transactions[0]!.toXDR())
+      .toString('hex')
+      .replaceAll(id(real.pool), id(bitcoin.id))
+      .replaceAll(number(9_307_116_102n), number(1n))
+    const made = xdr.TransactionResultMetaV1.fromXDR(Buffer.from(changed, 'hex'))
+    signAgain(made)
+    const { facts, losses } = new December(65_854_809).read({ ...sample, transactions: [made] })
+    expect(facts).toMatchObject([{ kind: 'stable', pool: bitcoin.id, books: ['7703052831', '1'] }])
+    expect(losses).toMatchObject([
+      {
+        ledger: 65_854_813,
+        what: 'left the yBTC/BTC pool',
+        usdc: '0',
+        emptied: { pool: bitcoin.id, name: 'yBTC/BTC', coin: 'BTC', decimals: 8, amount: '9307114534' },
+      },
+    ])
   })
   it('calls a pool emptied only when one coin is gone and another is still there', () => {
     expect(ranOut(['5000000', '5000000'], ['5000001', '1'])).toBe(1)
