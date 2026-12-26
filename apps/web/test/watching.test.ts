@@ -1,6 +1,6 @@
 import type { Mirror, Observation, PaperState } from '@orbit/sdk'
 import { expect, it } from 'vitest'
-import { notes, reasonOf, sight, watched } from '../src/lib/watching.ts'
+import { notes, reasonOf, sight, verdict, watched } from '../src/lib/watching.ts'
 
 const now = Date.parse('2026-12-25T13:26:00Z')
 const at = (secondsAgo: number) => new Date(now - secondsAgo * 1_000).toISOString()
@@ -43,6 +43,7 @@ it('shows changed code and what went wrong in a look, each once', () => {
   })
   const look = {
     changedCode: ['soroswapRouter'],
+    archived: ['blendPool'],
     problems: ['nobody answered'],
     laps: [
       lap('R02', 'unknown', 'nobody answered'),
@@ -54,6 +55,7 @@ it('shows changed code and what went wrong in a look, each once', () => {
   } as unknown as Observation
   expect(notes(look)).toEqual([
     "Soroswap's router has new code that we have not checked",
+    "part of Blend's pool is in Stellar's archive. The next trade brings it back, and pays a little for that",
     'Soroswap: no agreed price',
     'R04: borrowing is off',
     'this look had a problem: nobody answered',
@@ -73,4 +75,19 @@ it('gives the reason of an incident with the look that shows it, and admits when
   expect(reason({ why: null, observation: 'cc' })).toEqual({ text: 'We did not keep the reason', look: null })
   expect(reason({ why: 'nobody answered us' }, 'halley')).toEqual({ text: 'nobody answered us', look: null })
   expect([reason({ lastLook: at(60), why: null }, 'halley'), reason({ run: 'r' }, 'testnet')]).toEqual([null, null])
+})
+
+it('tells a loss from a way that is always too small, and from an offer we do not trust', () => {
+  expect(verdict({ state: 'unsafe_under_policy', reason: 'below_floor' })).toBe('Would lose too much')
+  expect(verdict({ state: 'unsafe_under_policy', reason: 'below_floor' }, true)).toBe('Too small for this size')
+  expect(verdict({ state: 'unsafe_under_policy', reason: 'too_good' }, true)).toBe('We would not trust it')
+  expect(verdict({ state: 'healthy', reason: null }, true)).toBe('Would come home')
+  expect(verdict({ state: 'unknown', reason: 'no_answer' }, true)).toBe('Cannot tell')
+})
+
+it('says that Stellar itself stopped, when it did, and not that we are blind', () => {
+  const m = mirror(three('unknown'))
+  const stopped = { ...m, latest: { ...m.latest!, stopped: { ledger: 1, closedAt: '2026-12-25T13:20:05Z' } } }
+  const said = 'Looked 40 s ago. Stellar itself has closed no ledger since 13:20:05 UTC, so nothing can move there.'
+  expect([sight(stopped, now), watched(stopped, 1, now)]).toEqual([said, said])
 })

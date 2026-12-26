@@ -1,13 +1,27 @@
-import type { BadLook, Incident, Mirror, Observation, PaperState } from '@orbit/sdk'
+import type { BadLook, Incident, Mirror, Observation, PaperLap, PaperState } from '@orbit/sdk'
 import { ago, clock } from './format.ts'
 
 /** `unsure` is about us: we could not find out. */
 export const tone = (s: PaperState) => (s === 'healthy' || s === 'degraded' ? 'yes' : s === 'stale' || s === 'unknown' ? 'unsure' : 'no')
 
+const WORDS: Record<PaperState, string> = {
+  healthy: 'Would come home',
+  degraded: 'Would come home',
+  unsafe_under_policy: 'Would lose too much',
+  unavailable: 'Would be refused',
+  stale: 'Cannot tell',
+  unknown: 'Cannot tell',
+}
+/** `limit`: this way has been too small for this much for a day. */
+export const verdict = ({ state, reason }: Pick<PaperLap, 'state' | 'reason'>, limit = false) =>
+  tone(state) !== 'no' ? WORDS[state] : reason === 'too_good' ? 'We would not trust it' : limit ? 'Too small for this size' : WORDS[state]
+
 /** How old our last look is, and whether it told us anything. A new look can still be a blind one. */
 export function sight({ latest, current, lastSight }: Mirror, now: number): string {
   if (!latest) return 'No look at the real network yet. The first one takes about a minute.'
   const looked = `Looked ${ago(latest.at, now)}`
+  if (latest.stopped && current)
+    return `${looked}. Stellar itself has closed no ledger since ${clock(latest.stopped.closedAt)} UTC, so nothing can move there.`
   if (latest.laps.some(l => tone(l.state) !== 'unsure')) return `${looked}${current ? '' : ', which is too old to rely on'}.`
   return `${looked}, and could tell nothing.${lastSight ? ` We last could ${ago(lastSight, now)}.` : ''}`
 }
@@ -15,7 +29,7 @@ export function sight({ latest, current, lastSight }: Mirror, now: number): stri
 /** What it means that a list shows no open problem. While we see nothing, that is not good news. */
 export function watched(mirror: Mirror, open: number, now: number): string {
   const ways = [...new Set(mirror.routes.map(r => r.route))]
-  if (!ways.length) return sight(mirror, now)
+  if (!ways.length || (mirror.latest?.stopped && mirror.current)) return sight(mirror, now)
   const judged = ways.filter(w => mirror.routes.some(r => r.route === w && tone(r.now) !== 'unsure')).length
   const many = `${ways.length} ways we watch`
   const news = !judged
@@ -36,12 +50,16 @@ const CODE: Record<string, string> = {
   redstone: "RedStone's price contract",
   redstoneAdapter: "RedStone's price contract",
   chainlink: "Chainlink's price contract",
+  USDC: 'USDC',
+  EURC: 'EURC',
+  XLM: 'XLM',
 }
 /** What else a look found, said once each: a warning, why we could not tell, changed code, and what went wrong on our side. */
-export function notes({ laps, changedCode, problems }: Observation): string[] {
+export function notes({ laps, changedCode, archived = [], problems }: Observation): string[] {
   return [
     ...new Set([
       ...changedCode.map(c => `${CODE[c] ?? c} has new code that we have not checked`),
+      ...archived.map(c => `part of ${CODE[c] ?? c} is in Stellar's archive. The next trade brings it back, and pays a little for that`),
       ...laps
         .filter(l => l.why && !problems.includes(l.why) && (l.lossBps !== null || tone(l.state) !== 'no'))
         .map(l => `${l.stoppedAt ?? l.name}: ${l.why}`),

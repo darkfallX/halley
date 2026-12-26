@@ -1,17 +1,8 @@
 import type { PaperLap } from '@orbit/sdk'
 import { halley, sentence, useLoad, useNow } from '../lib/api.ts'
 import { coins, percent } from '../lib/format.ts'
-import { notes, sight, tone } from '../lib/watching.ts'
+import { notes, sight, tone, verdict } from '../lib/watching.ts'
 import { Trouble, Waiting } from '../parts/States.tsx'
-
-const WORDS: Record<PaperLap['state'], string> = {
-  healthy: 'Would come home',
-  degraded: 'Would come home',
-  unsafe_under_policy: 'Would lose too much',
-  unavailable: 'Would be refused',
-  stale: 'Cannot tell',
-  unknown: 'Cannot tell',
-}
 
 /** What it would cost, or why it would stop and where. When we cannot tell, the reason is mostly the same for all, so it is said once. */
 function detail({ state, lossBps, why, stoppedAt }: PaperLap) {
@@ -68,7 +59,7 @@ export function Mirror() {
                         <td key={a} data-of={`$${coins(a)}`}>
                           {lap && (
                             <span className={`mark ${tone(lap.state)}`}>
-                              {WORDS[lap.state]}
+                              {verdict(lap, data?.routes.find(r => r.route === route && r.amount === a)?.limit)}
                               <small>{detail(lap)}</small>
                             </span>
                           )}
