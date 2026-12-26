@@ -24,6 +24,7 @@
     "check:secrets": "node apps/cli/src/secrets.ts",
     "build": "pnpm --filter @orbit/web build",
     "start": "pnpm build && node --env-file-if-exists=.env apps/api/src/main.ts",
+    "exam": "node exam.mjs",
     "doctor": "node --env-file-if-exists=.env apps/cli/src/doctor.ts",
     "demo": "node --env-file-if-exists=.env apps/cli/src/demo.ts",
     "demo:offline": "node apps/cli/src/offline.ts",

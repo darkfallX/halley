@@ -1,0 +1,50 @@
+import { spawnSync } from 'node:child_process'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { expect, it } from 'vitest'
+import { CARDS } from '../src/cards.ts'
+
+// The exam is one file without any of our code, so that nobody has to trust ours. These tests keep it in step with the rest.
+const exam = await readFile('exam.mjs', 'utf8')
+const SAVED = 'evidence/exam/every-break.json'
+const run = (...args: string[]) => spawnSync(process.execPath, ['exam.mjs', ...args], { encoding: 'utf8' })
+
+it('uses nothing but Node itself', () => {
+  const used = [...exam.matchAll(/from '([^']+)'/g)].map(m => m[1]!)
+  expect(used.length).toBeGreaterThan(0)
+  expect(used.filter(name => !name.startsWith('node:'))).toEqual([])
+  expect(exam).not.toMatch(/\bimport\(/)
+})
+it('knows every break, and marks it the way our server does', () => {
+  const table = [...exam.matchAll(/^ {2}'?([a-z0-9-]+)'?: \[(null|'[^']*'), (null|'[^']*'), c => /gm)].map(([, id, place, fault]) => ({
+    id: id!,
+    place: JSON.parse(place!.replaceAll("'", '"')),
+    fault: JSON.parse(fault!.replaceAll("'", '"')),
+  }))
+  const sorted = <T extends { id: string }>(list: T[]) => list.sort((a, b) => (a.id < b.id ? -1 : 1))
+  expect(sorted(table)).toEqual(sorted(CARDS.map(({ id, place, fault }) => ({ id, place, fault }))))
+})
+it('asks for the same code that we put on Stellar', async () => {
+  const { code } = JSON.parse(await readFile('config/testnet/manifest.json', 'utf8')) as { code: Record<string, string> }
+  for (const [name, contract] of [
+    ['pool', 'lab-pool'],
+    ['price', 'lab-feed'],
+    ['guard', 'orbit-guard'],
+  ])
+    expect(exam).toContain(`${name}: '${code[contract!]}'`)
+})
+it('finds every saved answer unchanged, and one word that somebody changed', async () => {
+  const good = run('--offline', SAVED)
+  expect(good.stdout).toContain('13 right, 0 wrong')
+  expect(good.status).toBe(0)
+
+  const folder = await mkdtemp(join(tmpdir(), 'halley-exam-'))
+  const saved = JSON.parse(await readFile(SAVED, 'utf8')) as { rounds: { answer: { answer: { place: string | null } } }[] }
+  saved.rounds[3]!.answer.answer.place = 'Pool B'
+  await writeFile(join(folder, 'changed.json'), JSON.stringify(saved))
+  const bad = run('--offline', join(folder, 'changed.json'))
+  expect(bad.stdout).toContain('12 right, 1 wrong')
+  expect(bad.status).toBe(1)
+  await rm(folder, { recursive: true })
+})
