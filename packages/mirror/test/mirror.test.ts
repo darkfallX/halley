@@ -356,6 +356,22 @@ it('says so when a contract starts running different code', async () => {
   expect((await look()).seen.changedCode).toEqual(['blendPool'])
 })
 
+it('does not believe a "no" for a small amount while a larger one gets home', async () => {
+  // Nobody can lose more on one dollar than on the first dollar of a hundred.
+  world.books['EURC>USDC'] = n => [[[], n < 50 ? n : n * 1.07]]
+  const [one, hundred] = (await look()).seen.laps.filter(l => l.route === 'R03')
+  expect(hundred).toMatchObject({ state: 'healthy' })
+  expect(one).toMatchObject({ state: 'unknown', reason: 'no_answer', returned: null, stoppedAt: 'Stellar DEX' })
+  expect(one!.why).toBe('it would lose 6.55%, but a larger amount gets home, so we cannot tell')
+  expect(one!.stops.at(-1)).toMatchObject({ state: 'unsafe_under_policy', lossBps: 655 }) // what we saw is kept
+  // The other way round is a real limit.
+  world.books['EURC>USDC'] = n => [[[], n < 50 ? n * 1.07 : n]]
+  expect((await look()).seen.laps.filter(l => l.route === 'R03').map(l => l.state)).toEqual(['healthy', 'unsafe_under_policy'])
+  // A small offer can really be too good.
+  world.books['EURC>USDC'] = n => [[[], n < 50 ? n * 1.5 : n * 1.07]]
+  expect((await look()).lap('R03')).toMatchObject({ state: 'unsafe_under_policy', reason: 'too_good' })
+})
+
 // --- Our own trouble ---
 
 it('switches to a backup when a provider is down, behind, or on the wrong network', async () => {

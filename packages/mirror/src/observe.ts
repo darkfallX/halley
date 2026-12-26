@@ -1,5 +1,5 @@
 import { parseUnits } from '@orbit/domain'
-import type { Observation, PaperState, Price } from '@orbit/sdk'
+import type { Observation, PaperLap, PaperState, Price } from '@orbit/sdk'
 import { NoAnswer, trip } from '@orbit/market'
 import { LAPS, type Prices, judge, lapCandidates } from './lap.ts'
 import type { Look, ReadOnlyNetwork } from './network.ts'
@@ -74,8 +74,8 @@ export async function observe(
   const wanted = lapCandidates(look, laps)
     .filter(r => routes.includes(r.id))
     .flatMap(lap => watch.amounts.map(amount => ({ lap, amount: parseUnits(amount, 7) })))
-  let trips = await Promise.all(
-    wanted.map(async w => ({ route: w.lap.id, name: w.lap.name, ...(await trip(w.lap.stops, w.amount, rules)) })),
+  let trips: PaperLap[] = believable(
+    await Promise.all(wanted.map(async w => ({ route: w.lap.id, name: w.lap.name, ...(await trip(w.lap.stops, w.amount, rules)) }))),
   )
 
   const ledgers = { from: Math.min(...look.ledgers), to: Math.max(...look.ledgers) }
@@ -104,6 +104,29 @@ export async function observe(
   }
 }
 
+const meaning = (state: PaperState): 'good' | 'bad' | 'unknown' =>
+  state === 'healthy' || state === 'degraded' ? 'good' : state === 'unknown' || state === 'stale' ? 'unknown' : 'bad'
+
+/**
+ * Nobody can lose more on the first ten dollars than on a hundred. So a "no" for ten, while a hundred get home in the
+ * same look, is about the way we tried and not about the market. An offer that is too good can be real at any size.
+ */
+const believable = (trips: PaperLap[]): PaperLap[] =>
+  trips.map(t =>
+    meaning(t.state) === 'bad' &&
+    t.reason !== 'too_good' &&
+    trips.some(o => o.route === t.route && BigInt(o.amount) > BigInt(t.amount) && meaning(o.state) === 'good')
+      ? {
+          ...t,
+          state: 'unknown',
+          returned: null,
+          lossBps: null,
+          reason: 'no_answer',
+          why: `${t.why}, but a larger amount gets home, so we cannot tell`,
+        }
+      : t,
+  )
+
 function powers(account: unknown) {
   const flags = (account as { flags?: Record<string, unknown> }).flags
   const [approve, freeze, clawback] = [flags?.auth_required, flags?.auth_revocable, flags?.auth_clawback_enabled]
@@ -126,7 +149,7 @@ export function confirm(states: PaperState[]): 'good' | 'bad' | 'unknown' {
   let answer: 'good' | 'bad' | 'unknown' = 'unknown'
   let [kind, streak]: [string, number] = ['', 0]
   for (const state of states) {
-    const now = state === 'healthy' || state === 'degraded' ? 'good' : state === 'unknown' || state === 'stale' ? 'unknown' : 'bad'
+    const now = meaning(state)
     streak = now === kind ? streak + 1 : 1
     kind = now
     if (streak >= (now === 'bad' ? 2 : 3)) answer = now
