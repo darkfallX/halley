@@ -422,6 +422,8 @@ export type Observation = {
   laps: PaperLap[]
   /** Contracts whose code is no longer the code we looked at. */
   changedCode: string[]
+  /** Contracts with something in Stellar's archive. The next trade brings it back, and pays a little for it. */
+  archived?: string[]
   problems: string[]
   inputs: { from: string; sha256: string }[]
 }

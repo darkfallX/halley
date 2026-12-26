@@ -120,6 +120,9 @@ export async function observe(
     issuers: Object.fromEntries(issuers),
     laps: trips,
     changedCode: contracts.filter(([, c]) => c.id in code && code[c.id] !== c.code).map(([name]) => name),
+    archived: [...contracts.map(([name, c]) => [name, c.id]), ...COINS.map(c => [c, watch.assets[c].contract])]
+      .filter(([, id]) => look.archived.has(id!))
+      .map(([name]) => name!),
     problems,
     inputs: look.inputs,
   }

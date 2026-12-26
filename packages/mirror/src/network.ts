@@ -149,6 +149,8 @@ export class Look {
   /** Every ledger an answer came from. */
   readonly ledgers: number[]
   readonly inputs: Input[] = []
+  /** Contracts with something in Stellar's archive. The next transaction brings it back by itself and pays a little for it. */
+  readonly archived = new Set<string>()
   readonly #answers = new Map<string, Promise<unknown>>()
   constructor(network: ReadOnlyNetwork, provider: Provider) {
     this.network = network
@@ -182,9 +184,12 @@ export class Look {
       .setTimeout(60)
       .build()
     const answer = await this.network.ask(this.provider.url, 'simulateTransaction', { transaction: tx.toXDR() }, this.inputs)
+    // Only the contract can say no. Any other error, such as the provider's own, tells us nothing about it.
+    const no = /^HostError: (Error\(Contract, #\d+\))/.exec(answer.error ?? '')?.[1]
+    if (answer.error && !no) throw new NoAnswer(`no usable answer to ${method}: ${answer.error.split('\n')[0]!.slice(0, 120)}`)
     this.ledgers.push(answer.latestLedger)
-    if (answer.error) throw new SaidNo(/Error\([^)]*\)/.exec(answer.error)?.[0] ?? answer.error.slice(0, 120))
-    if (answer.restorePreamble) throw new SaidNo('its data is archived')
+    if (no) throw new SaidNo(no)
+    if (answer.restorePreamble) this.archived.add(contract)
     const value = answer.results?.[0]?.xdr
     if (!value) throw new NoAnswer(`${method} gave no result`)
     return scValToNative(xdr.ScVal.fromXDR(value, 'base64'))
