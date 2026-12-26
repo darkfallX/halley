@@ -26,8 +26,10 @@ export function sealLap(m: Manifest, report: LapReport, events: RunEvent[], key:
 /**
  * Tells other contracts whether the dollar came home. Two of the reporters must say the same, and any two will do, so
  * one lost key does not stop the news. All of them are ours, so this is one party's word.
+ * A fault of ours is not news about the route, so then it tells them nothing.
  */
 export async function publishLap(chain: Chain, m: Manifest, report: LapReport, bundle: Bundle, reporters: Keypair[]) {
+  if (report.stoppedAt?.fault === 'ours') return
   const measured = report.legs.at(-1)?.ledger ?? report.startedLedger
   const lap = struct({
     route: symbol('OUT'),

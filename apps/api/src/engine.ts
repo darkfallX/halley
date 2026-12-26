@@ -202,9 +202,8 @@ export class Engine {
       await store.saveResult(run.id, report, bundle)
       const left = held + BigInt(report.accounting.principalDelta)
       if (report.state === 'COMPLETED' && left >= ACCOUNT_NEEDS) this.#ready.unshift({ account, held: left })
-      // Only the public lap speaks for the route, and a fault of ours is not news about the route.
-      if (publicLap && report.stoppedAt?.fault !== 'ours')
-        await publishLap(chain, manifest, report, bundle, [keys.reporter1, keys.reporter2, keys.reporter3])
+      // Only the public lap speaks for the route.
+      if (publicLap) await publishLap(chain, manifest, report, bundle, [keys.reporter1, keys.reporter2, keys.reporter3])
     } catch (error) {
       complain(`lap ${run.id}`)(error)
       await abandon(store, run.id, ourFault(error))
