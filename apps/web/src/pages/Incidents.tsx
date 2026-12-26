@@ -323,7 +323,7 @@ function Reason({ of }: { of: Incident }) {
 }
 const WHERE = { mainnet: 'real network', testnet: 'test network', halley: 'our own fault' }
 function Now() {
-  const { data, error, again } = useLoad(() => halley.incidents(), 20_000)
+  const { data, error, again } = useLoad(() => halley.openFirst(), 20_000)
   const { data: mirror, error: blind } = useLoad(halley.mirror, 30_000)
   const open = data?.filter(i => !i.ended && i.network === 'mainnet').length ?? 0
   const now = useNow(true, 10_000)

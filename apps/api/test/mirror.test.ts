@@ -1,6 +1,6 @@
 import { generateKeyPairSync } from 'node:crypto'
 import { type Store, openStore, shownAlert } from '@orbit/db'
-import type { PaperLap, PaperState } from '@orbit/sdk'
+import { Halley, type PaperLap, type PaperState } from '@orbit/sdk'
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import { Alerter } from '../src/alerts.ts'
 import { buildServer } from '../src/server.ts'
@@ -265,6 +265,22 @@ it('closes an incident as a limit after a day in which that much never got home'
   await halley.look()
   expect(await incidents()).toEqual([])
   expect(await incidents(false)).toMatchObject([{ size: '100000000', detail: { limit: true, ...FELL } }])
+})
+
+it('lists an incident that is still open first, even after fifty newer ones', async () => {
+  const add = (key: string, hoursAgo: number, over: boolean) =>
+    store.db.query(
+      `insert into alerts (id, key, network, place, severity, title, detail, opened_at, closed_at)
+       values (gen_random_uuid(), $1, 'mainnet', 'p', 'would stop', $1, '{}', now() - make_interval(hours => $2), case when $3 then now() end)`,
+      [key, hoursAgo, over],
+    )
+  await add('still open', 100, false)
+  for (let n = 1; n <= 50; n++) await add(`over ${n}`, n, true)
+  const alerts = { key: generateKeyPairSync('ed25519').privateKey }
+  const site = await buildServer({ ...settings(), alerts, addresses: () => null, wake: () => {} })
+  const listed = await new Halley(await site.listen({ port: 0, host: '127.0.0.1' })).openFirst()
+  expect([listed.length, listed[0]!.key, listed[1]!.key]).toEqual([51, 'still open', 'over 1'])
+  await site.close()
 })
 
 it('says "we would not trust it" about an offer that is too good', async () => {

@@ -765,6 +765,11 @@ export class Halley {
         `/v1/incidents?${new URLSearchParams(Object.fromEntries(Object.entries(o).map(([k, v]) => [k, String(v)])))}`,
       )
     ).incidents
+  /** All that are still open, however long ago they began, and after them the newest that are over. */
+  async openFirst(): Promise<Incident[]> {
+    const [open, newest] = await Promise.all([this.incidents({ open: true }), this.incidents()])
+    return [...new Map([...open, ...newest].map(i => [i.id, i])).values()]
+  }
   /** Your address must answer our first message by repeating its word. Check every message with `readAlert`. */
   async subscribe(url: string, network?: Signal['network']): Promise<{ id: string; token: string }> {
     return this.#send('/v1/subscriptions', { url, ...(network ? { network } : {}) }, { authorization: `Bearer ${await this.#pass()}` })
