@@ -199,6 +199,16 @@ export async function runLap(o: {
     await store.moveStep(id, seq, 'POLICY_CHECKED', { floor: checks.floor_out.toString() })
     const settled = await settledBy(o, seq, draft)
     const receipt = settled.value as { debit: bigint; credit: bigint }
+    // It happened, so it is in our report whatever comes after, also when we cannot look at the balances.
+    legs.push({
+      name: leg.name,
+      hash: settled.hash,
+      ledger: settled.ledger,
+      paid: `${receipt.debit}`,
+      received: `${receipt.credit}`,
+      floor: checks.floor_out.toString(),
+      networkFee: settled.feePaid.toString(),
+    })
     const now = await holdings(chain, m, owner)
     const [usd, eur] = [now.ODUSD - held.ODUSD, now.ODEUR - held.ODEUR]
     const [paid, received] = leg === out ? [-usd, eur] : [-eur, usd]
@@ -206,15 +216,6 @@ export async function runLap(o: {
       await holdRoute(`the balances after "${leg.name}" do not match its receipt`)
     held = now
     carrying = received
-    legs.push({
-      name: leg.name,
-      hash: settled.hash,
-      ledger: settled.ledger,
-      paid: paid.toString(),
-      received: received.toString(),
-      floor: checks.floor_out.toString(),
-      networkFee: settled.feePaid.toString(),
-    })
     await store.moveStep(id, seq, 'RECONCILED', { venue: leg.venueName, paid: paid.toString(), received: received.toString() })
   }
 
