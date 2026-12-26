@@ -1,0 +1,83 @@
+{
+  "about": "Asked of a server on our own computer, which sent nothing and held no key. It asked for fair prices itself, and we need two sources that agree. When we looked again from the same computer a minute later, only Reflector had a fresh price for EURC: Kraken did not answer, and RedStone and Chainlink were too old.",
+  "answer": {
+    "network": "mainnet",
+    "question": {
+      "from": "USDC",
+      "to": "EURC",
+      "amount": "1000.0000000",
+      "maxLoss": 0.5
+    },
+    "answer": "cannot tell",
+    "why": "We found no agreed price for EURC, so we cannot tell what is fair.",
+    "place": null,
+    "contract": null,
+    "path": null,
+    "arrives": null,
+    "atLeast": null,
+    "loss": null,
+    "at": "2026-12-26T14:38:51.807Z",
+    "validUntil": "2026-12-26T14:39:51.807Z",
+    "ledger": 66200893,
+    "places": [
+      {
+        "id": "dex",
+        "name": "Stellar DEX",
+        "answer": "cannot tell",
+        "why": "no agreed price for USDC in EURC",
+        "arrives": "936.5108557",
+        "loss": null,
+        "path": [
+          {
+            "code": "USDC",
+            "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+          },
+          {
+            "code": "EURC",
+            "issuer": "GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2"
+          }
+        ],
+        "contract": null
+      },
+      {
+        "id": "aquarius",
+        "name": "Aquarius USDC/EURC pool",
+        "answer": "cannot tell",
+        "why": "no agreed price for USDC in EURC",
+        "arrives": "930.9262776",
+        "loss": null,
+        "path": [
+          {
+            "code": "USDC",
+            "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+          },
+          {
+            "code": "EURC",
+            "issuer": "GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2"
+          }
+        ],
+        "contract": "CB37QM6EHVBDDNK7MAVQESV7WPLKV6G36TR7MHAOYWPZXLPQUWSDOK4E"
+      },
+      {
+        "id": "soroswap",
+        "name": "Soroswap USDC/EURC pool",
+        "answer": "cannot tell",
+        "why": "no agreed price for USDC in EURC",
+        "arrives": "831.4625058",
+        "loss": null,
+        "path": [
+          {
+            "code": "USDC",
+            "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+          },
+          {
+            "code": "EURC",
+            "issuer": "GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2"
+          }
+        ],
+        "contract": "CAG5LRYQ5JVEUI5TEID72EYOVX44TTUJT5BQR2J6J77FH65PCCFAJDDH"
+      }
+    ],
+    "smaller": null
+  }
+}

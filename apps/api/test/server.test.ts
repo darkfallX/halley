@@ -397,6 +397,7 @@ it('publishes its own description and hides nothing behind it', async () => {
     '/v1/runs/{id}/events',
     '/v1/runs/{id}/receipt',
     '/v1/scenarios',
+    '/v1/send',
     '/v1/sessions',
     '/v1/status',
     '/v1/subscriptions',

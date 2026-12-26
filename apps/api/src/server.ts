@@ -28,6 +28,7 @@ import { isPage, siteRoutes } from './site.ts'
 import { planRoutes } from './plans.ts'
 import { PUBLIC_ORBIT } from './long-way.ts'
 import { operationsRoutes } from './operations.ts'
+import { SEND_LIMITS, sendRoutes } from './send.ts'
 import { mirrorOf, statusOf, view } from './status.ts'
 import { alertRoutes } from './alerts.ts'
 import { roundRoutes } from './rounds.ts'
@@ -67,6 +68,8 @@ export type ServerOptions = {
   funds?: () => Promise<{ account: string; xlm: string }>
   /** Works out how much can go one way. Reads only. */
   measure?: (network: 'mainnet' | 'testnet', from: string, to: string, question: Question, maxLossBps?: number) => Promise<CapacityReport>
+  /** Answers whether one amount may go one way now. Reads only. */
+  send?: Parameters<typeof sendRoutes>[1]['send']
   /** What we sell to programs, for test money. */
   shop?: { looks: Looks; reports: PaidReports }
   /** Private copies that visitors may break in secret. Null while a new copy of Halley is still setting up. */
@@ -107,6 +110,7 @@ const LIMITS = {
   questionsPerHour: 60,
   purchasesPerHour: 300,
   freshAnswersPerHour: 40,
+  ...SEND_LIMITS,
   answerSeconds: 60,
   streams: 500,
   streamsPerVisitor: 50,
@@ -678,6 +682,7 @@ export async function buildServer(o: ServerOptions) {
   )
 
   if (o.alerts) alertRoutes(app, { ...o.alerts, store, limits, refuse, sessionOf, visitor })
+  sendRoutes(app, { store, send: o.send, limits, refuse, visitor })
   operationsRoutes(app, o)
   evidenceRoutes(app, store, refuse, o.evidence ? new Recorded(o.evidence) : undefined)
   planRoutes(app, { store, limits, refuse, sessionOf, record, wake: o.wake })

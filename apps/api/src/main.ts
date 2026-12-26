@@ -4,11 +4,12 @@ import { loadKeys, publicKeyOf } from '@orbit/keys'
 import { type Kit, Looks, PaidReports, XLM, loadLibraries } from '@orbit/journeys'
 import { type KnownCoin, ReadOnlyNetwork, type Watch, capacity } from '@orbit/mirror'
 import { type Manifest, labCapacity } from '@orbit/routes'
-import type { Status } from '@orbit/sdk'
+import type { Observation, Status } from '@orbit/sdk'
 import { OWN, STEPS, isOurs, readManifest, setAside, setUp, wasWiped } from '@orbit/setup'
 import { TESTNET, connect, ending, patient } from '@orbit/stellar'
 import { Alerter } from './alerts.ts'
 import { Engine } from './engine.ts'
+import { sender } from './send.ts'
 import { buildServer } from './server.ts'
 import { readSettings } from './settings.ts'
 import { Shelf } from './shelf.ts'
@@ -82,11 +83,16 @@ let settingUp: Status['settingUp'] = null
 const alerts = { key: keys.evidence, allow: { local: settings.localAlerts } }
 const app = await buildServer({
   measure: async (where, from, to, question, maxLossBps) => {
-    if (where === 'mainnet') return capacity(network, from, to, question, maxLossBps)
+    if (where === 'mainnet') {
+      // The same prices as the answer before a payment, so that the two cannot disagree on one page.
+      const [newest] = await store.observations<Observation>('mainnet', 1)
+      return capacity(network, from, to, question, maxLossBps, undefined, newest?.body)
+    }
     if (!engine || !manifest) throw new Error('asked before the test pools were ready')
     await engine.wakeFeeds()
     return labCapacity(from, to, question, { live: { chain, manifest }, maxLossBps })
   },
+  send: sender(watch, ending(fetch)),
   alerts,
   shop: { looks, reports },
   shelf: () => shelf,
