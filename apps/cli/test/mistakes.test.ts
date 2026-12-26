@@ -83,12 +83,12 @@ it('knows where an expression in a contract begins and ends', () => {
     expect(text).toContain(part)
 })
 
-it('blames a swap before the whole line that it is in', () => {
+it('blames a swap before what it is a part of', () => {
   const marks = new Map<string, Mark[]>([
     [
       'a.rs',
       [
-        { number: 1, kind: 'line dropped', start: 0, end: 90 },
+        { number: 1, kind: 'sum', start: 0, end: 90 },
         { number: 2, kind: 'swapped', start: 20, end: 30 },
         { number: 2, kind: 'swapped', start: 40, end: 50 },
         { number: 3, kind: 'one more', start: 60, end: 70 },

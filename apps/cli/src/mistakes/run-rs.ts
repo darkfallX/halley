@@ -115,9 +115,9 @@ export function blame(span: Span, marks: Map<string, Mark[]>): number[] {
   const near = planted.filter(m => m.start <= span.byte_start && span.byte_end <= m.end)
   if (near.length) {
     const closest = near.reduce((a, b) => (b.end - b.start < a.end - a.start ? b : a))
-    // Leaving a line out always compiles. Rust then means two things of different types that were swapped in it.
+    // Nearly always the fault is two things of different types that were swapped, but Rust often points at the words around them.
     const swaps = planted.filter(m => m.kind === 'swapped' && closest.start <= m.start && m.end <= closest.end)
-    return closest.kind === 'line dropped' && swaps.length ? swaps.map(m => m.number) : [closest.number]
+    return swaps.length ? swaps.map(m => m.number) : [closest.number]
   }
   return span.expansion ? blame({ ...span.expansion.span, is_primary: true }, marks) : []
 }
