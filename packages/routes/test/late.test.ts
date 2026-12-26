@@ -63,6 +63,8 @@ it('brings a dollar home that was away when our server stopped, and says that it
     accounting: { returned: '9900000', principalDelta: '-100000', leftOver: '0', networkFees: '200' },
     homeAfter: { seconds: 5 },
   })
+  const told = { hash: report!.legs[1]!.hash, received: '9900000', seconds: 5 }
+  expect((await store.events('away')).at(-1)!.body).toMatchObject({ to: 'PARTIAL', late: told })
   expect([sent, held.ODEUR, await store.runState('away')]).toEqual([['OUT', 'HOME'], 0n, 'PARTIAL'])
   expect(await store.strandedLaps()).toEqual([])
 })

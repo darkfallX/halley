@@ -71,8 +71,10 @@ async function fetchHome(o: Options): Promise<Homecoming> {
   const why = !out
     ? 'It had not left yet, so nothing was lost'
     : `The dollar came home all the same, about ${inWords(seconds)} after it left`
+  // For whoever follows this lap. The receipt it may already have was signed before this.
+  const late = { hash: home?.hash ?? null, received: home?.received ?? null, seconds }
   if (run.state !== 'RECOVERY_REQUIRED') {
-    await store.note(id, 'lap.home', { hash: home?.hash ?? null, received: home?.received ?? null, seconds, why })
+    await store.note(id, 'lap.home', { ...late, why })
     return { id, home: true, why }
   }
 
@@ -103,7 +105,7 @@ async function fetchHome(o: Options): Promise<Homecoming> {
     ...(home && { homeAfter: { seconds } }),
   }
   await store.moveRun(id, 'RECONCILING')
-  await store.moveRun(id, report.state, { returned: report.accounting.returned, stoppedAt: report.stoppedAt })
+  await store.moveRun(id, report.state, { returned: report.accounting.returned, stoppedAt: report.stoppedAt, late })
   return { id, home: true, why, report }
 }
 
