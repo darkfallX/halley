@@ -2,6 +2,7 @@
 import type { Round, Rounds } from './rounds.ts'
 
 export type * from './rounds.ts'
+export * from './secret.ts'
 
 export type RunState =
   | 'REQUESTED'
