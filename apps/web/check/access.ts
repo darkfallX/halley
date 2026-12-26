@@ -26,6 +26,7 @@ const OVER: [what: string, page: string, id: string | undefined][] = [
   ['receipt', '/receipt/', recorded[0]?.id],
   ['finished trial', '/break/', trial],
   ['finished trip', '/fly/', (await halley.status()).lastLap?.id],
+  ['finished round', '/round/', (await halley.rounds()).latest.find(r => r.mark)?.id],
   ['finished plan', '/plan/', (await halley.comparisons())[0]?.id],
 ]
 const PAGES = [
