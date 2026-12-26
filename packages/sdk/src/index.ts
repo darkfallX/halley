@@ -649,7 +649,32 @@ export type Replay = {
   losses: number
   firstLoss: number | null
   rules: RuleReplay[]
+  /** Only when a whole kind of pools was hit. */
+  kind?: KindReplay
   digest: string
+}
+/** One pool that was emptied. Amounts are in base units of `coin`. */
+export type EmptiedPool = {
+  pool: string
+  name: string
+  coin: string
+  decimals: number
+  at: number
+  /** What it held a second before, and what left it. */
+  held: string
+  left: string
+  /** What a swap of about a dollar would have brought back, a second before and right after. In hundredths of a percent of what went in. */
+  back: { before: number; after: number }
+}
+/** What happened when a whole kind of pools was hit, one after another. Times are in seconds. */
+export type KindReplay = {
+  emptied: EmptiedPool[]
+  /** When it was known that the first pool pays nothing: by a watch that never looks away, and at the latest by one like ours. */
+  known: { at: number; byOurs: number; beforeSecond: number; byOursBeforeSecond: number }
+  /** The pools that were not emptied: how many ran dry all the same before the switch, and how many had been empty since before we looked. */
+  others: { pools: number; falseAlarms: number; emptyAllAlong: number }
+  /** When the owner switched swaps off, and on how many pools. */
+  off: { from: number; to: number; pools: number }
 }
 /** A moment that can be traded through on test pools. */
 export type ReplayMoment = { id: string; title: string; at: number; basis: string; changed: string | null }

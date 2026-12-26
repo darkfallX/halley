@@ -1,7 +1,8 @@
 import { digest } from '@orbit/domain'
+import type { KindReplay } from '@orbit/sdk'
 import { seal } from './datasets.ts'
 import type { Dataset, Fact, Sealed } from './facts.ts'
-import { type KindReplay, kindOf } from './kind.ts'
+import { kindOf } from './kind.ts'
 import { FEED_AGE, type Rule, TRADE_AGE, type Verdict, type World, bookTrade, emptyWorld, forget, learn, rulesFor } from './rules.ts'
 
 /**
