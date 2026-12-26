@@ -7,6 +7,21 @@ export type Feed = Seen & { kind: 'feed'; round: number; price: string }
 /** Null means nobody saw it: it was not in this transaction, and we do not hold every ledger since it last was. */
 export type Holds = { usdc: string | null; coin: string | null; shares: string | null }
 export type Pool = Seen & Holds & { kind: 'pool' }
+/** A pool for coins that are meant to be worth the same, and everything that decides what it pays. */
+export type Stable = Seen & {
+  kind: 'stable'
+  pool: string
+  coins: string[]
+  decimals: number[]
+  /** What its own books say it holds of each coin, in that coin's base units. */
+  books: string[]
+  /** In hundredths of a percent of what goes in. */
+  fee: number
+  /** The setting that the published formula calls A. */
+  a: string
+  /** Its swaps are switched off. */
+  off: boolean
+}
 export type Fact = Trade | Offer | Feed | Pool
 
 /** What went wrong and when. Kept apart from the facts, so that no rule can ever see it. */
