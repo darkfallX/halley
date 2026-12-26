@@ -180,6 +180,7 @@ code {
 .bar nav a {
   padding: 10px;
   text-decoration: none;
+  white-space: nowrap;
 }
 .bar nav a:hover,
 .bar nav a.active {
@@ -1388,7 +1389,7 @@ footer p {
     min-height: 230px;
   }
 }
-@media (max-width: 350px) {
+@media (max-width: 380px) {
   .bar {
     padding-inline: 14px;
   }
@@ -1398,6 +1399,29 @@ footer p {
   }
   .logo {
     font-size: 19px;
+  }
+}
+/* The smallest phones: what stands in the ring has to stay clear of it. */
+@media (max-width: 345px) {
+  .top {
+    padding-inline: 8px;
+  }
+  .say,
+  .say > div:not(.picks, .go) {
+    gap: 7px;
+  }
+  .say h1,
+  .home .say h1 {
+    font-size: 24px;
+  }
+  .say .b {
+    min-height: 46px;
+    padding: 0 20px;
+  }
+  .picks button {
+    min-height: 42px;
+    padding: 0 11px;
+    font-size: 15px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
