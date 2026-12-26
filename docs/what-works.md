@@ -14,10 +14,16 @@ Every row says how far it was tested, where the code is, and how to see it yours
 | Part | How far | Code | See it | Record |
 |---|---|---|---|---|
 | The live dollar: laps by themselves, and yours | test network | `apps/api/src/engine.ts` | `pnpm orbit run` | `evidence/d67c879c-2e86-4de1-b15b-bd35b0b40532` |
+| Every dollar counted again from Stellar alone, the lost one included | test network | `packages/routes/src/recount.ts` | `pnpm orbit laps` | `evidence/recount/2026-12-26.json` |
+| A dollar that was away when the server died is fetched home | test network | `packages/routes/src/late.ts` | `pnpm test packages/routes/test/late.test.ts` | `docs/evidence-register.md` |
+| A server that hangs ends itself, so that its host starts it again. Not yet seen in a container | this computer | `apps/api/src/watchdog.ts` | `pnpm test apps/api/test/watchdog.test.ts` | `docs/running-halley.md` |
 | The real network beside it | real network, watched | `packages/mirror` | `pnpm orbit mirror` | `evidence/mainnet/2026-12-23-first-look.json` |
+| Incidents on the real network, each with its place, its reason and the look that shows it | real network, watched | `packages/alerts` | `pnpm orbit incidents` | `apps/api/test/mirror.test.ts` |
+| Warnings when Stellar closes no ledgers, when USDC is more than 1% away from a dollar, and when a contract we watch runs new code. Tried with made-up answers only | real network, watched | `packages/mirror/src/signs.ts` | `pnpm orbit mirror` | `packages/mirror/test/mirror.test.ts` |
 | How much can go, on our pools | test network | `packages/market` | `pnpm orbit capacity --lab` | `evidence/capacity/depth-v1.json` |
 | How much can go, for real dollars | real network, worked out | `packages/market` | `pnpm orbit capacity --from USDC --to EURC` | `evidence/mainnet/2026-12-23-limits.json` |
 | Replay of February and August 2026 | this computer | `packages/history` | `pnpm orbit replay --dataset february` | `datasets/february.json` |
+| Replay of 6 December 2026, six pools emptied | this computer | `packages/history` | `pnpm orbit replay --dataset december` | `datasets/december.json` |
 | The moments of both incidents, in front of our contracts | test network | `apps/cli/src/incident-drill.ts` | `pnpm orbit replay --dataset august` | `evidence/incidents/testnet.json` |
 | Break a private copy in secret, thirteen ways | test network | `packages/blind` | `node exam.mjs` | `evidence/exam/every-break.json` |
 | The Failure Lab, twelve faults | test network | `packages/lab` | `pnpm orbit experiment --scenario poor-execution` | `evidence/experiments/poor-execution` |

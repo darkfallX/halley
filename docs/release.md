@@ -9,7 +9,7 @@ One dollar, in permanent orbit around Stellar. Made for Stellar Hacks: Full Orbi
 | **Ran on another test network** | A dollar that went to Arc and back over Circle's bridge |
 | **Only looked at** | The real Stellar network: prices, pools, issuers and contract events |
 | **Worked out, not done** | What would happen to a real dollar, at any size. It is a quote at one moment, not a trade |
-| **Recorded** | The February and August 2026 incidents, from the original ledgers |
+| **Recorded** | The February, August and December 2026 incidents, from the original ledgers |
 | **Stand-ins of ours** | The dollar, the euro, the exchanges, price feeds, vault, bridge and shop in the laps and the experiments |
 | **Real money** | Never switched on, never signed for, never sent. This version cannot send it. [What is missing](real-money.md) |
 
