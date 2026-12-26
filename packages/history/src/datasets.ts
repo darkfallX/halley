@@ -90,6 +90,8 @@ export const SPECS = {
     notes: [
       "The network's fingerprint covers every amount a pool announced, so what moved is proven. What a pool held before its first change that hour, its fee and its switch are not covered, so there we rely on the archive.",
       'We chose the six pools knowing what happened to them. The others are here to see whether a rule raises a false alarm. All of them run the same code.',
+      'Of the 45 others, 7 had none or almost none of some coin before the record begins, and we did not count them. A watch that had been running longer could have raised a false alarm for 2 of them.',
+      'Halley already asked whether a dollar would come home, but not of these pools. We put the question to them only afterwards.',
       'What a swap would have brought is worked out with the published formula. It gives the same number, to the last digit, as every ordinary swap in the record.',
       'The record has no second price for most of these coins, so Halley could not have said "fine", only "cannot tell" or "stop".',
       'Pools of this kind that nobody touched in this hour leave no trace in it, so we cannot count them.',
