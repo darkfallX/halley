@@ -31,7 +31,7 @@ afterEach(({ task }) => {
   const errors = task.result?.errors ?? []
   failed ||= task.result?.state === 'fail' || errors.length > 0
   const endless = times > NEVER_ENDS || errors.some(e => /timed out in/.test(e.message))
-  write({ test: task.fullTestName, failed, endless, passes: [...passes] })
+  write({ test: task.fullTestName, failed, endless, passes: [...passes], ...(on === 0 && errors[0] ? { why: errors[0].message } : {}) })
   passes = whileLoading
 })
 afterAll(() => write({ passes: [...whileLoading] }))

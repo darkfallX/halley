@@ -46,7 +46,7 @@ const vitest = await createVitest(options, vite)
 const project = vitest.getRootProject()
 
 /** `on` is the number of the mistake, and 0 for a clean run. */
-export type Line = { on: number; test?: string; failed?: boolean; endless?: boolean; passes?: number[] }
+export type Line = { on: number; test?: string; failed?: boolean; endless?: boolean; passes?: number[]; why?: string }
 type Turn = { on: number; file: string; names: string[] | null }
 let batch = 0
 async function run(turns: Turn[]): Promise<Line[]> {
@@ -63,7 +63,10 @@ async function run(turns: Turn[]): Promise<Line[]> {
     .map(l => JSON.parse(l))
 }
 const isClean = (lines: Line[]) => lines.some(l => l.on === 0 && l.test) && !lines.some(l => l.on === 0 && l.failed)
-const failure = (lines: Line[]) => lines.find(l => l.on === 0 && l.failed)?.test ?? 'no test ran'
+const failure = (lines: Line[]) => {
+  const bad = lines.find(l => l.on === 0 && l.failed)
+  return bad ? `${bad.test}: ${bad.why}` : 'no test ran'
+}
 
 /** For each mistake, the tests that come past it. `null` means the whole file, because it is passed while loading. */
 const reach = new Map<number, Map<string, string[] | null>>()
