@@ -1,11 +1,12 @@
 import { generateKeyPairSync } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
 import { type Store, openStore } from '@orbit/db'
-import type { News } from '@orbit/mirror'
+import type { News, Watch } from '@orbit/mirror'
 import { Halley, type MaySend, type PaperState } from '@orbit/sdk'
 import type { FastifyInstance } from 'fastify'
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import { Alerter } from '../src/alerts.ts'
-import { newsOf } from '../src/send.ts'
+import { newsOf, sender } from '../src/send.ts'
 import { buildServer } from '../src/server.ts'
 
 let store: Store
@@ -88,6 +89,45 @@ it('has a limit for each visitor and one for everybody, and never keeps a failur
   expect((await get('from=USDC&to=XLM&amount=3')).statusCode).toBe(429)
   expect((await get('from=USDC&to=XLM&amount=3', '203.0.113.2')).statusCode).toBe(200)
   expect(asked).toHaveLength(4)
+})
+
+it('works a burst out a few at a time, and turns away what would wait too long', async () => {
+  let [inside, most] = [0, 0]
+  const busy = await build({
+    limits: { sendsAtOnce: 3, sendsWaiting: 4 },
+    send: async () => {
+      most = Math.max(most, ++inside)
+      await new Promise(done => setTimeout(done, 20))
+      inside--
+      return { answer: 'go' } as unknown as MaySend
+    },
+  })
+  const ask = (n: number, ip = '203.0.113.1') =>
+    busy.inject({ url: `/v1/send?from=USDC&to=EURC&amount=${n}`, remoteAddress: ip }).then(a => a.json().code ?? a.json().answer)
+  const answers = await Promise.all(Array.from({ length: 10 }, (_, i) => ask(i + 1)))
+  expect(answers.sort()).toEqual([...Array(3).fill('BUSY'), ...Array(7).fill('go')])
+  expect(most).toBe(3)
+  // The door opens again, and one visitor alone cannot keep it shut.
+  for (let n = 11; n <= 20; n++) expect(await ask(n)).toBe('go')
+  expect(await ask(21)).toBe('TOO_MANY_QUESTIONS')
+  expect(await ask(21, '203.0.113.2')).toBe('go')
+  await busy.close()
+})
+
+it("asks the providers through a small queue of its own, apart from the watcher's", async () => {
+  const watch: Watch = JSON.parse(await readFile('config/mainnet/watch.json', 'utf8'))
+  let [inside, most] = [0, 0]
+  const send = sender(watch, async (_, init) => {
+    if (init?.method !== 'POST') return new Response('{}')
+    most = Math.max(most, ++inside)
+    await new Promise(done => setTimeout(done, 5))
+    inside--
+    return new Response('{}')
+  })
+  const none = { look: null, everywhere: [], at: [] }
+  const all = await Promise.all(Array.from({ length: 8 }, (_, i) => send({ from: 'USDC', to: 'EURC', amount: BigInt(i + 1) }, none)))
+  expect(all.every(a => a.answer === 'cannot tell')).toBe(true)
+  expect(most).toBe(3)
 })
 
 it('is open to every website, described, and switched off without a way to ask', async () => {

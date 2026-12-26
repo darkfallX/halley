@@ -1,14 +1,18 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import type { Store } from '@orbit/db'
 import { parseUnits } from '@orbit/domain'
-import type { News } from '@orbit/mirror'
+import { type News, ReadOnlyNetwork, type Watch, maySend } from '@orbit/mirror'
 import type { MaySend, Observation, SendQuestion } from '@orbit/sdk'
 import { shared } from './shared.ts'
 
 /** One answer takes about 7 requests to free providers, where the search for the largest amount takes many times that. */
 export const SEND_LIMITS = {
   sendsPerHour: 300,
+  sendsPerMinute: 20,
   freshSendsPerHour: 600,
+  /** So many are worked out at the same time, and so many more wait. That is less than a minute of work. */
+  sendsAtOnce: 3,
+  sendsWaiting: 9,
   /** An answer holds for 60 seconds, so whoever shares one still has most of them left. */
   sendMs: 15_000,
 }
@@ -21,13 +25,42 @@ type Tools = {
   visitor: (request: FastifyRequest) => string
 }
 class TooMany extends Error {}
+
+/** It has its own small queue to the providers. In the watcher's, a burst of questions would make our looks late. */
+export function sender(watch: Watch, fetcher: typeof fetch): Ask {
+  const own = new ReadOnlyNetwork(watch, fetcher, 250, 3)
+  return (question, news) => maySend(own, question, news)
+}
+
+/** Lets a few in at once, keeps a few waiting, and turns the rest away. */
+function door(atOnce: number, most: number) {
+  const waiting: (() => void)[] = []
+  let inside = 0
+  return async <T>(work: () => Promise<T>): Promise<T> => {
+    if (inside < atOnce) inside++
+    else if (waiting.length < most) await new Promise<void>(go => waiting.push(go))
+    else throw new TooMany('too many people are asking at this moment, please try again in a few seconds')
+    try {
+      return await work()
+    } finally {
+      const next = waiting.shift()
+      if (next) next()
+      else inside--
+    }
+  }
+}
 const COIN = { type: 'string', enum: ['USDC', 'EURC', 'XLM'] } as const
 
 export function sendRoutes(app: FastifyInstance, { store, send, limits, refuse, visitor }: Tools) {
   // Counted in memory for an hour, never saved.
   let [asked, worked, answers] = [new Map<string, number>(), 0, new Map<string, () => Promise<MaySend>>()]
-  const forget = setInterval(() => ([asked, worked, answers] = [new Map(), 0, new Map()]), 3_600_000).unref()
-  app.addHook('onClose', async () => clearInterval(forget))
+  let justNow = new Map<string, number>()
+  const timers = [
+    setInterval(() => ([asked, worked, answers] = [new Map(), 0, new Map()]), 3_600_000).unref(),
+    setInterval(() => (justNow = new Map()), 60_000).unref(),
+  ]
+  app.addHook('onClose', async () => timers.forEach(clearInterval))
+  const oneOfFew = door(limits.sendsAtOnce, limits.sendsWaiting)
 
   app.get<{ Querystring: SendQuestion }>(
     '/v1/send',
@@ -64,24 +97,29 @@ export function sendRoutes(app: FastifyInstance, { store, send, limits, refuse, 
       const maxLossBps = maxLoss === undefined ? undefined : Number(parseUnits(maxLoss, 2))
       if (maxLossBps !== undefined && (maxLossBps < 1 || maxLossBps > 300))
         return refuse(reply, 400, 'BAD_LIMIT', 'maxLoss must be above 0 and at most 3 percent')
-      const times = (asked.get(visitor(request)) ?? 0) + 1
+      const who = visitor(request)
+      const [times, soon] = [(asked.get(who) ?? 0) + 1, (justNow.get(who) ?? 0) + 1]
       if (times > limits.sendsPerHour) return refuse(reply, 429, 'TOO_MANY_QUESTIONS', 'too many questions from here this hour')
-      asked.set(visitor(request), times)
+      if (soon > limits.sendsPerMinute) return refuse(reply, 429, 'TOO_MANY_QUESTIONS', 'too many questions from here this minute')
+      asked.set(who, times)
+      justNow.set(who, soon)
 
       const key = `${from} ${to} ${amount} ${maxLossBps ?? ''}`
       if (!answers.has(key))
         answers.set(
           key,
-          shared(limits.sendMs, async () => {
-            if (worked >= limits.freshSendsPerHour) throw new TooMany()
-            worked++
-            return send({ from, to, amount, ...(maxLossBps ? { maxLossBps } : {}) }, await newsOf(store))
-          }),
+          shared(limits.sendMs, () =>
+            oneOfFew(async () => {
+              if (worked >= limits.freshSendsPerHour) throw new TooMany('we have asked the network a lot this hour, please try again later')
+              worked++
+              return send({ from, to, amount, ...(maxLossBps ? { maxLossBps } : {}) }, await newsOf(store))
+            }),
+          ),
         )
       try {
         return await answers.get(key)!()
       } catch (error) {
-        if (error instanceof TooMany) return refuse(reply, 503, 'BUSY', 'we have asked the network a lot this hour, please try again later')
+        if (error instanceof TooMany) return refuse(reply, 503, 'BUSY', error.message)
         throw error
       }
     },

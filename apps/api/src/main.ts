@@ -2,13 +2,14 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { openStore } from '@orbit/db'
 import { loadKeys, publicKeyOf } from '@orbit/keys'
 import { type Kit, Looks, PaidReports, XLM, loadLibraries } from '@orbit/journeys'
-import { type KnownCoin, ReadOnlyNetwork, type Watch, capacity, maySend } from '@orbit/mirror'
+import { type KnownCoin, ReadOnlyNetwork, type Watch, capacity } from '@orbit/mirror'
 import { type Manifest, labCapacity } from '@orbit/routes'
 import type { Observation, Status } from '@orbit/sdk'
 import { OWN, STEPS, isOurs, readManifest, setAside, setUp, wasWiped } from '@orbit/setup'
 import { TESTNET, connect, ending, patient } from '@orbit/stellar'
 import { Alerter } from './alerts.ts'
 import { Engine } from './engine.ts'
+import { sender } from './send.ts'
 import { buildServer } from './server.ts'
 import { readSettings } from './settings.ts'
 import { Watcher } from './watcher.ts'
@@ -87,7 +88,7 @@ const app = await buildServer({
     await engine.wakeFeeds()
     return labCapacity(from, to, question, { live: { chain, manifest }, maxLossBps })
   },
-  send: (question, news) => maySend(network, question, news),
+  send: sender(watch, ending(fetch)),
   alerts,
   shop: { looks, reports },
   store,
