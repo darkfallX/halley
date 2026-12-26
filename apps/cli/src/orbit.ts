@@ -66,7 +66,7 @@ const USAGE = `Usage:
   pnpm orbit capacity [--from USDC --to EURC] [--amount 2500] [--receive 1000]   (how much can safely go. Real network, sends nothing)
   pnpm orbit capacity --lab [--from ODUSD --to ODEUR]   (the same for our own test pools)
   pnpm orbit capacity --scenario depth-v1 [--amounts 1,10000]   (a fixed test case. Needs no network)
-  pnpm orbit replay --dataset february|august [--speed 60]   (real incidents, second by second. Needs no network)
+  pnpm orbit replay --dataset february|august|december [--speed 60]   (real incidents, second by second. Needs no network)
   pnpm orbit history verify --dataset february   (checks our record against the original ledgers)
   pnpm orbit experiment [--scenario poor-execution]   (breaks something on purpose, on test contracts made just for it)
   pnpm orbit experiment verify --bundle evidence/experiments/<name>

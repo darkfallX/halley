@@ -2,6 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { formatUnits } from '@orbit/domain'
 import {
   NAMES,
+  type Loss,
   type Name,
   type Replay,
   Playback,
@@ -17,6 +18,7 @@ import {
   verify,
   withoutTrades,
 } from '@orbit/history'
+import type { KindReplay } from '@orbit/sdk'
 
 const clock = (at: number) => new Date(at * 1_000).toISOString().slice(11, 19)
 const stamp = (at: number) => new Date(at * 1_000).toISOString().slice(5, 19).replace('T', ' ')
@@ -33,6 +35,12 @@ const span = (s: number) =>
             ? `${Math.floor(s / 60)} min ${s % 60} s`
             : `${(s / 3_600).toFixed(1)} hours`
 const money = (atoms: string) => Math.round(Number(atoms) / 1e7).toLocaleString('en')
+const amount = ({ coin, decimals }: { coin: string; decimals: number }, atoms: string) => {
+  const n = Number(formatUnits(BigInt(atoms), decimals))
+  return `${n.toLocaleString('en', { maximumFractionDigits: n < 1 ? 4 : n < 1_000 ? 2 : 0 })} ${coin}`
+}
+const lossOf = (l: Loss) =>
+  l.emptied ? amount(l.emptied, l.emptied.amount) : l.usdc === '0' ? `${money(l.xlm)} XLM` : `${money(l.usdc)} USDC`
 const named = (text: string | undefined): Name => {
   if (text && isName(text)) return text
   throw new Error(`choose one with --dataset: ${NAMES.join(', ')}`)
@@ -93,7 +101,7 @@ async function live({ data }: Awaited<ReturnType<typeof load>>, speed: number, d
   for await (const world of new Playback(data, delay).play(speed)) {
     while (losses[0] && losses[0].at <= world.now) {
       const l = losses.shift()!
-      console.log(`${clock(l.at)}  LOSS     ${l.usdc === '0' ? `${money(l.xlm)} XLM` : `${money(l.usdc)} USDC`} ${l.what}`)
+      console.log(`${clock(l.at)}  LOSS     ${lossOf(l)} ${l.what}`)
     }
     for (const rule of rules) {
       const v = await rule.judge(world)
@@ -110,7 +118,8 @@ function show(r: Replay, { data }: Awaited<ReturnType<typeof load>>) {
   console.log(
     `${data.title}\n${stamp(r.from)} to ${stamp(r.to)} UTC, from ${data.ledgers.length} original ledgers. News reaches us ${r.delay} seconds late.`,
   )
-  if (r.firstLoss !== null)
+  if (r.kind) showPools(r.kind)
+  else if (r.firstLoss !== null)
     console.log(
       `First loss at ${clock(r.firstLoss)}. ${r.losses} in all: ${money(r.rules[0]!.lost.usdc)} USDC${r.rules[0]!.lost.xlm === '0' ? '' : ` and ${money(r.rules[0]!.lost.xlm)} XLM`}.`,
     )
@@ -145,7 +154,7 @@ function show(r: Replay, { data }: Awaited<ReturnType<typeof load>>) {
       console.log(
         `  Just before each of the ${r.losses} losses it said: stop ${rule.atLosses.refused}, fine ${rule.atLosses.allowed}, cannot tell ${rule.atLosses.unsure}`,
       )
-    if (r.losses && first && r.rules[0])
+    if (r.losses && first && r.rules[0] && !r.kind)
       console.log(
         `  Left after that first alarm: ${money(rule.lost.usdcAfterAlarm)} USDC${rule.lost.xlm === '0' ? '' : ` and ${money(rule.lost.xlmAfterAlarm)} XLM`}`,
       )
@@ -168,4 +177,28 @@ function show(r: Replay, { data }: Awaited<ReturnType<typeof load>>) {
       )
   }
   for (const note of data.notes) console.log(`! ${note}`)
+}
+
+/** What a whole kind of pools held, what a dollar would have brought, and what a warning could have changed. */
+function showPools({ emptied, known, others, off }: KindReplay) {
+  console.log('\nSix pools were emptied. A swap of about a dollar would have brought back, just before and right after:')
+  for (const e of emptied)
+    console.log(
+      `  ${clock(e.at)}  ${e.name.padEnd(12)} ${(e.back.before / 100).toFixed(2)}%, then ${e.back.after / 100}%. ${amount(e, e.left)} left it`,
+    )
+  const still = emptied.filter(e => e.at > known.byOurs)
+  const spare = (s: number) => (s > 0 ? `${span(s)} before the second pool` : `${span(-s)} after the second pool`)
+  console.log(`The first pool paid nothing from then on. That could be known at ${clock(known.at)}, ${spare(known.beforeSecond)}.`)
+  console.log(
+    `A watch like ours, once a minute and twice in a row, would have said stop by ${clock(known.byOurs)}, ${spare(known.byOursBeforeSecond)}.`,
+  )
+  if (still.length) console.log(`Still in the others then, and gone later: ${still.map(e => amount(e, e.held)).join(', ')}.`)
+  for (const line of [
+    `The pools' owner switched off swaps on ${off.pools} pools from ${clock(off.from)} to ${clock(off.to)}.`,
+    `${others.pools} of them were not emptied. ${others.falseAlarms} of those ran dry in this hour, so there were ${others.falseAlarms} false alarms.`,
+    `But stopping the whole kind would have stopped them too. ${others.emptyAllAlong} had none of some coin since before we looked, which counts as no alarm.`,
+    'It would not have saved the first pool. It could have reduced the loss, but only if the owner had listened and acted.',
+    'Halley did not watch these pools on that day. It did not exist yet.',
+  ])
+    console.log(line)
 }
