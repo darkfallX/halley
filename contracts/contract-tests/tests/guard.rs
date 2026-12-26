@@ -1,130 +1,14 @@
 //! End-to-end contract tests. Every contract here is the real one, wired together
 //! the way it is deployed. Amounts use seven decimals.
+mod common;
+use common::*;
 use orbit_types::{Decision, Health, Intent, Observation, Policy, Reason, Venue, TESTNET_ID};
 use soroban_sdk::{
     symbol_short,
-    testutils::{Address as _, Events as _, Ledger as _},
+    testutils::{Address as _, Ledger as _},
     token::{StellarAssetClient, TokenClient},
-    vec, Address, BytesN, Env, Executable, Symbol,
+    vec, Address, BytesN,
 };
-
-const U: i128 = 10_000_000;
-const ROUTE: Symbol = symbol_short!("OUT");
-
-struct Lab {
-    env: Env,
-    admin: Address,
-    judge: Address,
-    usd: Address,
-    eur: Address,
-    pool_a: Address,
-    pool_b: Address,
-    pool_c: Address,
-    feeds: [Address; 2],
-    policy: Address,
-    guard: Address,
-}
-
-impl Lab {
-    /// Shallow pool A, deep pool B, separate return pool C.
-    fn new() -> Lab {
-        let env = Env::default();
-        env.mock_all_auths();
-        env.ledger().with_mut(|l| {
-            l.timestamp = 1_800_000_000;
-            l.sequence_number = 1_000;
-            l.network_id = TESTNET_ID;
-        });
-        let (admin, judge) = (Address::generate(&env), Address::generate(&env));
-        let token = || env.register_stellar_asset_contract_v2(admin.clone()).address();
-        let (usd, eur) = (token(), token());
-        for t in [&usd, &eur] {
-            StellarAssetClient::new(&env, t).mint(&admin, &(10_000_000 * U));
-        }
-        StellarAssetClient::new(&env, &usd).mint(&judge, &(1_000_000 * U));
-        let pool = |depth: i128| {
-            let p = env.register(lab_pool::LabPool, (&admin, &usd, &eur));
-            lab_pool::LabPoolClient::new(&env, &p).deposit(&(depth * U), &(depth * U));
-            p
-        };
-        let (pool_a, pool_b, pool_c) = (pool(100_000), pool(1_000_000), pool(1_000_000));
-        let feed = || env.register(lab_feed::LabFeed, (&admin, U));
-        let feeds = [feed(), feed()];
-        let policy = env.register(orbit_policy::OrbitPolicy, (&admin,));
-        let guard = env.register(orbit_guard::OrbitGuard, (&policy,));
-        orbit_policy::OrbitPolicyClient::new(&env, &policy).set_guard(&guard);
-        let lab = Lab { env, admin, judge, usd, eur, pool_a, pool_b, pool_c, feeds, policy, guard };
-        lab.rules().publish_policy(&ROUTE, &lab.rule());
-        lab
-    }
-
-    fn rules(&self) -> orbit_policy::OrbitPolicyClient<'_> {
-        orbit_policy::OrbitPolicyClient::new(&self.env, &self.policy)
-    }
-    fn guard(&self) -> orbit_guard::OrbitGuardClient<'_> {
-        orbit_guard::OrbitGuardClient::new(&self.env, &self.guard)
-    }
-    fn pool(&self, p: &Address) -> lab_pool::LabPoolClient<'_> {
-        lab_pool::LabPoolClient::new(&self.env, p)
-    }
-    fn feed(&self, i: usize) -> lab_feed::LabFeedClient<'_> {
-        lab_feed::LabFeedClient::new(&self.env, &self.feeds[i])
-    }
-    fn balances(&self, who: &Address) -> (i128, i128) {
-        (TokenClient::new(&self.env, &self.usd).balance(who), TokenClient::new(&self.env, &self.eur).balance(who))
-    }
-    fn venue(&self, address: &Address) -> Venue {
-        let Some(Executable::Wasm(code)) = address.executable() else { panic!("not a contract") };
-        Venue { address: address.clone(), code }
-    }
-    fn rule(&self) -> Policy {
-        Policy {
-            token_in: self.usd.clone(),
-            token_out: self.eur.clone(),
-            venues: vec![&self.env, self.venue(&self.pool_a), self.venue(&self.pool_b)],
-            feeds: vec![&self.env, self.feeds[0].clone(), self.feeds[1].clone()],
-            max_amount_in: 200_000 * U,
-            window_budget: 250_000 * U,
-            window_ledgers: 100,
-            max_loss_bps: 300,
-            max_feed_age_secs: 60,
-            max_feed_gap_bps: 150,
-        }
-    }
-    fn intent(&self, venue: &Address, units: i128) -> Intent {
-        Intent {
-            owner: self.judge.clone(),
-            recipient: self.judge.clone(),
-            route: ROUTE,
-            revision: self.rules().active_policy(&ROUTE).0,
-            venue: venue.clone(),
-            token_in: self.usd.clone(),
-            token_out: self.eur.clone(),
-            amount_in: units * U,
-            min_out: 0,
-            nonce: self.guard().next_nonce(&self.judge),
-            expires_ledger: self.env.ledger().sequence() + 20,
-        }
-    }
-
-    /// Both ways of saying no must agree, and neither may change anything.
-    fn assert_refused(&self, intent: &Intent, reason: Reason) {
-        let state = || {
-            (
-                self.balances(&self.judge),
-                self.pool(&self.pool_a).reserves(),
-                self.pool(&self.pool_b).reserves(),
-                self.guard().next_nonce(&self.judge),
-                self.rules().budget_left(&ROUTE),
-            )
-        };
-        let before = state();
-        assert_eq!(self.guard().check_and_record(intent), Decision::Refused(reason as u32));
-        assert!(!self.env.events().all().events().is_empty(), "a refusal must leave a public record");
-        assert_eq!(self.guard().try_execute_exact_in(intent), Err(Ok(reason)));
-        assert_eq!(before, state());
-    }
-}
 
 #[test]
 fn a_dollar_loses_exactly_what_was_worked_out_by_hand() {
@@ -288,66 +172,6 @@ fn nothing_moves_without_the_right_signature() {
 }
 
 // ---- The registry and the treasury that depends on it ----
-
-struct Desk {
-    lab: Lab,
-    owner: Address,
-    reporters: [Address; 3],
-    registry: Address,
-    treasury: Address,
-}
-
-impl Desk {
-    fn new() -> Desk {
-        let lab = Lab::new();
-        let e = &lab.env;
-        let owner = Address::generate(e);
-        let reporters = [Address::generate(e), Address::generate(e), Address::generate(e)];
-        let list = vec![e, reporters[0].clone(), reporters[1].clone(), reporters[2].clone()];
-        let registry = e.register(orbit_registry::OrbitRegistry, (list, 2u32, 200u32));
-        let treasury = e.register(orbit_consumer::OrbitConsumer, (&owner, &lab.guard, &registry, 50u32));
-        StellarAssetClient::new(e, &lab.usd).mint(&treasury, &(10_000 * U));
-        Desk { owner, reporters, registry, treasury, lab }
-    }
-    fn registry(&self) -> orbit_registry::OrbitRegistryClient<'_> {
-        orbit_registry::OrbitRegistryClient::new(&self.lab.env, &self.registry)
-    }
-    fn treasury(&self) -> orbit_consumer::OrbitConsumerClient<'_> {
-        orbit_consumer::OrbitConsumerClient::new(&self.lab.env, &self.treasury)
-    }
-    fn lap(&self, health: Health, units: i128) -> Observation {
-        let now = self.lab.env.ledger().sequence();
-        Observation {
-            route: ROUTE,
-            max_amount: units * U,
-            health,
-            measured_ledger: now,
-            expires_ledger: now + 100,
-            digest: BytesN::from_array(&self.lab.env, &[1; 32]),
-        }
-    }
-    fn publish(&self, lap: &Observation) {
-        assert!(!self.registry().report(&self.reporters[0], lap));
-        assert!(self.registry().report(&self.reporters[1], lap));
-    }
-    fn intent(&self, units: i128) -> Intent {
-        let nonce = self.lab.guard().next_nonce(&self.treasury);
-        Intent {
-            owner: self.treasury.clone(),
-            recipient: self.treasury.clone(),
-            nonce,
-            ..self.lab.intent(&self.lab.pool_b, units)
-        }
-    }
-    fn assert_blocked(&self, units: i128, reason: Reason) {
-        let before = self.lab.balances(&self.treasury);
-        assert_eq!(self.treasury().trade(&self.intent(units)), Decision::Refused(reason as u32));
-        assert_eq!(before, self.lab.balances(&self.treasury));
-    }
-    fn later(&self, ledgers: u32) {
-        self.lab.env.ledger().with_mut(|l| l.sequence_number += ledgers);
-    }
-}
 
 #[test]
 fn the_treasury_only_trades_while_the_dollar_keeps_coming_home() {
