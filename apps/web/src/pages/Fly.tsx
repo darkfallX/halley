@@ -1,4 +1,4 @@
-import { type JourneyInfo, type LegInfo, OUR_SIDE, type OrbitLeg, type OrbitNews, type Run, isOurs } from '@orbit/sdk'
+import { type JourneyInfo, type LegInfo, OUR_SIDE, type OrbitLeg, type OrbitNews, type Run, isOurs, whereAndWhy } from '@orbit/sdk'
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { halley, isLost, plainly, sentence, useLoad, useNow, useStatus } from '../lib/api.ts'
@@ -309,12 +309,13 @@ function Ended({ run, p, seconds }: { run: Run; p: Progress; seconds: number }) 
   const stop = report?.stoppedAt
   const failed = isOurs(journey?.problem) ? undefined : journey?.steps.find(s => s.result === 'failed')
   const leg = orbit?.legs.find(l => l.result === 'stopped' && !isOurs(l.why))
-  const where = stop?.fault === 'route' ? stop.venueName : failed?.app
+  const said = stop && whereAndWhy(stop)
+  const where = stop?.fault === 'route' ? said!.place : failed?.app
   if (!where && !leg) return <Dropped run={run} p={p} />
   return (
     <>
       <h1 className="alarm">{where ? `Stopped at ${where}.` : 'One part stopped.'}</h1>
-      <p className="fact">{leg ? `${leg.name}: ${leg.why}.` : sentence(stop?.reason ?? failed?.why ?? 'it did not go through')}</p>
+      <p className="fact">{leg ? `${leg.name}: ${leg.why}.` : sentence(said?.why ?? failed?.why ?? 'it did not go through')}</p>
       {report && (
         <p>
           {coins(report.accounting.returned)} came home, and {coins(report.accounting.leftOver)} is still in the other coin.
