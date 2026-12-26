@@ -463,7 +463,7 @@ It showed us what a small server that never stops needs. We fixed all of this on
 - Why a trade was refused could only be asked for about a week. So from 30 December our own checks would have called good receipts wrong. Stellar's ledger does keep a fingerprint of what a contract answered, for good. Receipts now carry that answer word for word, and anyone can hold it against the ledger, also in the browser.
 - The check of a lap's receipt saw that the last trade had moved nothing, but never asked why it was refused. Now it must have been for losing too much.
 - On the website, the trial about a lost answer had lost nothing since the day before. Our server asks again when a line breaks, so the answer got through and the trial said "not as expected". We found it by starting trials as a visitor does.
-- A trial could freeze for good, and then nobody else could start one. When our time limit struck half way through a compressed answer, Node's own `fetch` never came back: 843 of 4,000 questions in a test of just that moment. Every question now ends when its time is up.
+- A trial could freeze for good, and then nobody else could start one. Our time limit struck when a compressed answer had arrived but was not unpacked yet, and Node's own `fetch` never came back. Node knew this fault and cured it in 22.23.4: a small program hangs 10 times out of 10 on 22.21.0, and never on 22.23.4. Every question of ours now ends when its time is up, on any version, and `pnpm run doctor` tells you if yours is an older one.
 - One trip asked Soroswap and our own adapter for the price of the same pool. A stranger traded in between, and Halley named Soroswap. Both answers must now be about the same ledger.
 
 **Limits**
