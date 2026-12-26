@@ -172,6 +172,21 @@ it('calls it a limit when a way was always too small for that much, and an incid
   expect([await limits(), (await incidents()).length]).toEqual([[false, false, false], 3])
 })
 
+it('remembers what got home while nobody asked, and reads a day of looks only when it must', async () => {
+  const read = vi.spyOn(store, 'lastHome')
+  await look(0, sizes('healthy', 'healthy'))
+  expect(await limits()).toEqual([false, false])
+  // For more than a day nobody opens the page. Ten dollars got home until just before the end of it.
+  later(90_000)
+  for (let n = 30; n > 11; n--) await look(n * 60, sizes('healthy', 'healthy'))
+  for (let n = 11; n >= 0; n--) await look(n * 60, sizes('healthy', 'unsafe_under_policy'))
+  expect(await limits()).toEqual([false, false])
+  expect(read).toHaveBeenCalledTimes(2)
+  await alerter().look() // it shares what is known
+  expect(read).toHaveBeenCalledTimes(2)
+  read.mockRestore()
+})
+
 it('closes an incident as a limit after a day in which that much never got home', async () => {
   const halley = alerter()
   for (const ago of [240, 180, 120]) await look(ago, sizes('healthy', 'healthy'))

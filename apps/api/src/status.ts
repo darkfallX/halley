@@ -94,16 +94,21 @@ function steady(seen: Seen, of: (look: Observation) => Verdict | undefined): Wat
   return { now: states[0]!, confirmed, bad: first && last && { first, last } }
 }
 
-/** When each amount last got home each way. A day of looks is much to read, so it is read once and then kept up. */
-const homes = new WeakMap<Settings, Map<string, number>>()
-async function lastHome(o: Settings, seen: Seen) {
-  if (!homes.has(o))
-    homes.set(o, new Map((await o.store.lastHome('mainnet', new Date(Date.now() - DAY))).map(h => [key(h), h.at.getTime()])))
-  const known = homes.get(o)!
-  for (const s of seen)
-    for (const lap of s?.body.laps ?? [])
-      if (meaning(lap.state) === 'good') known.set(key(lap), Math.max(known.get(key(lap)) ?? 0, Date.parse(s!.body.at)))
-  return known
+/** When each amount last got home each way. The server and its alerts share one memory, so that they say the same. */
+const homes = new WeakMap<Store, { newest: string | undefined; ways: Map<string, number> }>()
+async function lastHome(store: Store, newest: NonNullable<Seen[number]>[]) {
+  let known = homes.get(store)
+  // A day of looks is much to read, so it is only kept up. It is read again when we missed looks in between.
+  if (!known || !newest.some(s => s.digest === known!.newest)) {
+    const day = await store.lastHome('mainnet', new Date(Date.now() - DAY))
+    known = { newest: undefined, ways: new Map(day.map(h => [key(h), h.at.getTime()])) }
+  }
+  for (const s of newest)
+    for (const lap of s.body.laps)
+      if (meaning(lap.state) === 'good') known.ways.set(key(lap), Math.max(known.ways.get(key(lap)) ?? 0, Date.parse(s.body.at)))
+  known.newest = newest[0]?.digest
+  homes.set(store, known)
+  return known.ways
 }
 const ABOUT_SIZE: (StopReason | null)[] = ['below_floor', 'no_depth', 'too_large', 'whole_trip']
 
@@ -124,7 +129,7 @@ export async function mirrorOf(o: Settings): Promise<Mirror> {
   })
   const about = (of: Parameters<typeof steady>[1]): Watched =>
     current ? steady(seen, of) : { now: 'stale', confirmed: 'unknown', bad: null }
-  const home = await lastHome(o, seen)
+  const home = await lastHome(store, newest)
   // A look that saw nothing has no laps, so the list of routes comes from the last look that did.
   const ways = (newest.find(s => s.body.laps.length)?.body.laps ?? []).map(lap => ({
     route: lap.route,
