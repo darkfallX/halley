@@ -4,7 +4,7 @@ import { STORY } from './pages/story.ts'
 
 // Only the build runs this, where there is no page yet. The colours need something to be written on.
 Object.assign(globalThis, { document: { documentElement: { dataset: {} }, querySelector: () => null } })
-const { App } = await import('./App.tsx')
+const { App, TITLE } = await import('./App.tsx')
 Reflect.deleteProperty(globalThis, 'document')
 
 const safe = (text: string) => text.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;')
@@ -22,6 +22,7 @@ export function withFirstWords(html: string): string {
     </StaticRouter>,
   )
   return html
+    .replace(/<title>[^<]*/, () => `<title>${safe(TITLE)}`)
     .replace(/(<meta (?:name|property)="(?:og:)?description" content=")[^"]*/g, (_all, start: string) => start + words)
     .replace(/(<main class="plain">\s*<h1>)[^<]*/, (_all, start: string) => start + words)
     .replace('<div id="root"></div>', () => `<div id="root"><!--first--><div class="first">${page}</div><!--/first--></div>`)
