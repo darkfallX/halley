@@ -44,20 +44,21 @@ fn note(number: u32) {
 /** Our tests spend nearly all their time in Stellar's own library, so that is worth building well once. */
 const FASTER = '\n[profile.dev.package."*"]\nopt-level = 1\n'
 
-function start(command: string, args: string[], cwd: string, more: Record<string, string>, seconds = 3_600) {
-  return new Promise<{ code: number | null; out: string; late: boolean }>(done => {
+/** What a program answers (`out`) and what it says beside it (`err`) stay apart, or one could land in the middle of the other. */
+export function start(command: string, args: string[], cwd: string, more: Record<string, string>, seconds = 3_600) {
+  return new Promise<{ code: number | null; out: string; err: string; late: boolean }>(done => {
     const child = spawn(command, args, { cwd, env: bareSettings({ ...rustSettings(), ...more }) })
-    let [out, late] = ['', false]
+    let [out, err, late] = ['', '', false]
     const timer = setTimeout(() => {
       late = true
       child.kill('SIGKILL')
     }, seconds * 1_000)
     child.stdout.on('data', d => (out += d))
-    child.stderr.on('data', d => (out += d))
-    child.on('error', e => (out += e.message))
+    child.stderr.on('data', d => (err += d))
+    child.on('error', e => (err += e.message))
     child.on('close', code => {
       clearTimeout(timer)
-      done({ code, out, late })
+      done({ code, out, err, late })
     })
   })
 }
@@ -92,7 +93,7 @@ async function build(files: RustFile[], refused: Set<number>): Promise<string[]>
   for (let round = 1; ; round++) {
     const marks = write(files, refused)
     const args = ['build', '--offline', '--workspace', '--tests', '--keep-going', '--message-format=json']
-    const { code, out } = await start('cargo', args, COPY, {})
+    const { code, out, err } = await start('cargo', args, COPY, {})
     const messages = out.split('\n').flatMap(l => (l.startsWith('{') ? [JSON.parse(l) as Message] : []))
     if (code === 0) return messages.flatMap(m => (m.executable && m.profile?.test ? [m.executable] : []))
     const before = refused.size
@@ -103,7 +104,7 @@ async function build(files: RustFile[], refused: Set<number>): Promise<string[]>
       if (!guilty.length && message!.spans.length) unknown.push(message!.rendered)
     }
     console.log(`  build ${round}: Rust does not accept ${refused.size - before} more of them`)
-    if (refused.size === before) throw new Error(`the contracts do not build:\n${unknown.join('\n') || out.slice(-3_000)}`)
+    if (refused.size === before) throw new Error(`the contracts do not build:\n${unknown.join('\n') || err.slice(-3_000)}`)
   }
 }
 
@@ -147,8 +148,8 @@ export async function runRust(files: RustFile[], chosen: Set<number>): Promise<R
   const reach = new Map<number, Test[]>()
   for (const [i, program] of programs.entries()) {
     const notes = `${HOME}/tmp/reach-${i}`
-    const { code, out } = await start(program, [], `${COPY}/contracts/contract-tests`, { PLANTED_REACH: notes })
-    if (code !== 0) throw new Error(`the tests already fail with nothing planted:\n${out.slice(-3_000)}`)
+    const { code, out, err } = await start(program, [], `${COPY}/contracts/contract-tests`, { PLANTED_REACH: notes })
+    if (code !== 0) throw new Error(`the tests already fail with nothing planted:\n${(out + err).slice(-3_000)}`)
     if (!existsSync(notes)) continue
     for (const line of readFileSync(notes, 'utf8').trim().split('\n')) {
       const [n, name] = line.split(' ') as [string, string]

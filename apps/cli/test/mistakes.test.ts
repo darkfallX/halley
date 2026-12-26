@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { findInRust } from '../src/mistakes/find-rs.ts'
 import { findInTypeScript } from '../src/mistakes/find-ts.ts'
 import { type Found, type Mark, number, plant, type Result } from '../src/mistakes/plant.ts'
-import { blame } from '../src/mistakes/run-rs.ts'
+import { blame, start } from '../src/mistakes/run-rs.ts'
 import { SWITCH } from '../src/mistakes/run-ts.ts'
 import { joined, type Report, table } from '../src/mistakes/table.ts'
 
@@ -83,6 +83,12 @@ it('knows where an expression in a contract begins and ends', () => {
     'pool.swap(<&0|&out>, <&out|<&(0 + 1)|&0>>);',
   ])
     expect(text).toContain(part)
+})
+
+it('keeps what a program answers apart from what it says beside it', async () => {
+  const halves = `process.stdout.write('{"a"'); setTimeout(() => process.stderr.write('Compiling'), 100)
+    setTimeout(() => process.stdout.write(':1}'), 200)`
+  expect(await start(process.execPath, ['-e', halves], '.', {})).toEqual({ code: 0, out: '{"a":1}', err: 'Compiling', late: false })
 })
 
 it('blames a swap before what it is a part of', () => {
