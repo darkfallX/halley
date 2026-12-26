@@ -98,6 +98,12 @@ describe('holding the answer against it', () => {
     expect(mark(right('pool-a-pays-less'), sent(call(copy.pools.A, 'drain', u32(5_000))))).toBe('set aside')
     expect(mark(null, sent(cheat(1_000), { successful: false }))).toBe('not taken')
   })
+
+  it('does not take credit for a trip that was refused before anything was changed', () => {
+    const early = { ...right('pool-a-frozen'), trip: { hash: 'b'.repeat(64), ledger: 99, code: 11 } }
+    expect(mark(early, sent(card('pool-a-frozen').act(copy)))).toBe('false alarm')
+    expect(mark({ ...early, trip: { ...early.trip, ledger: 100 } }, sent(card('pool-a-frozen').act(copy)))).toBe('found')
+  })
 })
 
 it('signs its answer so that nobody can change it afterwards, not even us', () => {
