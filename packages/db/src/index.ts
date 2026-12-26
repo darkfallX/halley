@@ -2,6 +2,7 @@ import { EventEmitter } from 'node:events'
 import { PGlite, type Transaction } from '@electric-sql/pglite'
 import { RUN_NEXT, canMoveRun, canMoveStep, digest, sha256, type RunState, type StepState } from '@orbit/domain'
 import { Alerts } from './alerts.ts'
+import { AWAY } from './away.ts'
 import { type Left, backUp, diskOf, writeDown } from './backup.ts'
 import { Conflict, takeTurn } from './common.ts'
 import { claim } from './lock.ts'
@@ -283,20 +284,9 @@ export class Store {
     ).rows
   }
 
-  /**
-   * Laps of the last day whose dollar may still be away: a stopped worker left them, or the way home said no. Only those that
-   * saved whose account it is, because nobody can sign for the others.
-   */
+  /** Laps that have ended while their dollar may still be away. */
   async strandedLaps() {
-    return (
-      await this.db.query<{ id: string }>(
-        `select id from runs r where route = 'R01' and created_at > now() - interval '1 day'
-           and (state = 'RECOVERY_REQUIRED' or state = 'PARTIAL' and report->'accounting'->>'leftOver' <> '0')
-           and exists (select from events where run_id = r.id and body ? 'label')
-           and not exists (select from events where run_id = r.id and kind = 'lap.home')
-         order by created_at`,
-      )
-    ).rows.map(r => r.id)
+    return (await this.db.query<{ id: string }>(`select id from runs r where ${AWAY} order by created_at`)).rows.map(r => r.id)
   }
 
   /** One more step for a lap that has ended. Not while something it sent may still land: until then, nobody knows what is left to do. */

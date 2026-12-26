@@ -238,7 +238,8 @@ it('cancels what has not started, and never what is on its way', async () => {
 })
 
 it('lists the laps whose dollar may still be away, and adds a step only when nothing is in the air', async () => {
-  const end = async (id: string, state: 'RECOVERY_REQUIRED' | 'PARTIAL', leftOver: string | null, label: object = { label: id }) => {
+  type End = 'RECOVERY_REQUIRED' | 'PARTIAL' | 'FAILED'
+  const end = async (id: string, state: End, leftOver: string | null, label: object = { label: id }) => {
     await store.createRun(id, { ...request, idempotencyKey: id })
     await store.claimRun(['R01'])
     await store.moveRun(id, 'PLANNED', label as Record<string, unknown>)
@@ -250,9 +251,11 @@ it('lists the laps whose dollar may still be away, and adds a step only when not
   await end('home, but late', 'PARTIAL', '0')
   await end('nobody knows the account', 'RECOVERY_REQUIRED', null, {})
   await end('long ago', 'RECOVERY_REQUIRED', null)
-  await store.db.exec(`update runs set created_at = now() - interval '25 hours' where id = 'long ago'`)
-  expect(await store.strandedLaps()).toEqual(['dropped', 'refused on the way home'])
-  await store.note('refused on the way home', 'lap.home', {})
+  await store.db.exec(`update events set created_at = now() - interval '25 hours' where run_id = 'long ago'`)
+  await end('never left', 'FAILED', '0')
+  await end('left, but we did not see it', 'FAILED', '9930000')
+  expect(await store.strandedLaps()).toEqual(['dropped', 'refused on the way home', 'left, but we did not see it'])
+  for (const id of ['refused on the way home', 'left, but we did not see it']) await store.note(id, 'lap.home', {})
   expect(await store.strandedLaps()).toEqual(['dropped'])
 
   await store.lease('GSOURCE', 'dropped', 60)
@@ -262,4 +265,48 @@ it('lists the laps whose dollar may still be away, and adds a step only when not
   await store.settleAttempt('dropped', 1, 'h1', 'expired')
   expect(await store.addStep('dropped', 'home late')).toBe(2)
   expect((await store.run('dropped'))!.steps.at(-1)).toEqual({ name: 'home late', state: 'PENDING' })
+})
+
+it('goes by what was sent and what landed, not by what a report said before that, and keeps its details as long', async () => {
+  const id = 'landed after its receipt'
+  await store.createRun(id, { ...request, idempotencyKey: id })
+  await store.claimRun(['R01'])
+  await store.moveRun(id, 'PLANNED', { label: id })
+  for (const to of ['READY', 'RUNNING'] as const) await store.moveRun(id, to)
+  const generation = (await store.lease(id, id, 60))!
+  await toAuthorized(store, id, 0)
+  await store.recordAttempt(id, 0, { ...attempt('out of it'), source: id, generation })
+  for (const to of ['RECONCILING', 'FAILED'] as const) await store.moveRun(id, to)
+  // Nothing had left when this was signed.
+  await store.saveResult(id, { accounting: { leftOver: '0' } }, { 'events.ndjson': '' })
+  const away = async () => (await store.strandedLaps()).includes(id)
+  const daysPass = () =>
+    store.db.exec(`update runs set created_at = created_at - interval '3 days' where id = '${id}';
+      update events set created_at = created_at - interval '3 days' where run_id = '${id}'`)
+
+  // While a payment may still land, no time is too long.
+  await daysPass()
+  expect(await away()).toBe(true)
+  await store.settleAttempt(id, 0, 'out of it', 'success', 7)
+  expect(await away()).toBe(true)
+  await store.tidy()
+  expect((await store.run(id))!.steps[0]).toMatchObject({ state: 'CONFIRMED' })
+  expect(await store.addStep(id, 'home late')).toBe(2)
+  await toAuthorized(store, id, 2)
+  await store.recordAttempt(id, 2, { ...attempt('home at last'), source: id, generation })
+  await store.settleAttempt(id, 2, 'home at last', 'success', 8)
+  expect(await away()).toBe(false)
+})
+
+it('gives a dollar up a day after the last thing we learned about it', async () => {
+  const id = 'given up'
+  await store.createRun(id, { ...request, idempotencyKey: id })
+  await store.claimRun(['R01'])
+  await store.moveRun(id, 'PLANNED', { label: id })
+  for (const to of ['READY', 'RUNNING', 'RECONCILING', 'RECOVERY_REQUIRED'] as const) await store.moveRun(id, to)
+  // The computer was off for days, so nobody has tried yet.
+  await store.db.exec(`update runs set created_at = now() - interval '5 days' where id = '${id}'`)
+  expect(await store.strandedLaps()).toContain(id)
+  await store.db.exec(`update events set created_at = now() - interval '25 hours' where run_id = '${id}'`)
+  expect(await store.strandedLaps()).not.toContain(id)
 })
