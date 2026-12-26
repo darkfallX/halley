@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { Keypair } from '@stellar/stellar-sdk'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { type Store, openStore } from '@orbit/db'
-import { type Chain, Refused } from '@orbit/stellar'
+import { type Chain, NoAnswer, Refused, address } from '@orbit/stellar'
 import { R01_STEPS, beginRecovery, runLap } from '../src/lap.ts'
 import type { Manifest } from '../src/manifest.ts'
 import { unlessTooLate } from '../src/reasons.ts'
@@ -34,6 +34,7 @@ function pretend(owner: string, thief = 0n, noes = [14]) {
       if (method === 'preview') return { floor_out: 1n }
       return contract === manifest.pools.A ? 9_930_000n : 9_900_000n
     },
+    readTogether: async () => Promise.reject(new NoAnswer('nobody answers')),
     simulate: async () => ({}),
     sign: () => ({ hash: `${owner}-${sent}`, validUntil: 1, bytes: '' }),
     submit: async ({ hash }: { hash: string }) => {
@@ -186,4 +187,69 @@ it('never says that the dollar came home when one unit is missing only at the ve
   })
   expect(await store.held('R01')).toMatchObject({ run: 'late thief', why })
   await store.resume('R01')
+})
+
+/** A lap that is turned down from its `nth` question on. `others` is what the network answers to anyone who looks into it. */
+async function stopped(id: string, nth: number, no: Refused, others: Partial<Record<string, unknown>> = {}) {
+  const [chain, asked] = [pretend(id), [] as string[]]
+  const { read } = chain
+  let questions = 0
+  const answer = async (...[contract, method, ...args]: Parameters<Chain['read']>) => {
+    if (!['reserves', 'latest', 'authorized'].includes(method)) return read(contract, method, ...args)
+    asked.push(method)
+    const said = others[method]
+    if (said === undefined) throw new NoAnswer('nobody answers')
+    return typeof said === 'function' ? said(...args) : said
+  }
+  Object.assign(chain, {
+    read: answer,
+    readTogether: (...all: Parameters<Chain['read']>[]) => Promise.all(all.map(q => answer(...q))),
+    simulate: async () => (++questions >= nth ? Promise.reject(no) : {}),
+  })
+  const report = await fly(id, chain)
+  const story = (await store.events(id)).filter(e => e.body.stoppedAt).map(e => e.body.stoppedAt)
+  return { ...report, asked, story }
+}
+
+it('names the place that broke the trip, from what that trip left behind', async () => {
+  const { guard, pools, assets } = manifest
+  const cheated = {
+    moves: [{ coin: assets.ODUSD, from: pools.C, to: account.publicKey(), amount: 8_910_000n }],
+    answers: [{ by: pools.C, method: 'swap', value: 9_900_000n }],
+  }
+  const { state, stoppedAt, story, asked } = await stopped('cheated', 2, new Refused('x', 16, guard, cheated))
+  expect([state, asked]).toEqual(['PARTIAL', []])
+  // The old fields say what they always said, so old readers go on working.
+  expect(stoppedAt).toEqual({
+    step: 'home',
+    venue: pools.C,
+    venueName: 'Pool C',
+    fault: 'route',
+    code: 16,
+    reason: 'less arrived than was promised',
+    found: { place: 'Pool C', fault: 'pays less', short: 1_000, says: expect.stringContaining('Pool C pays 10.00% less than it says') },
+  })
+  expect(story).toEqual([stoppedAt, stoppedAt])
+})
+
+it("does not take a pool that a coin's issuer froze for a fault of ours", async () => {
+  const { pools, assets } = manifest
+  const frozen = JSON.stringify(address(pools.A))
+  const no = new Refused('the contract refused with code 11', 11, assets.ODEUR)
+  const { stoppedAt } = await stopped('frozen', 1, no, { authorized: (who: unknown) => JSON.stringify(who) !== frozen })
+  expect(stoppedAt).toMatchObject({ venueName: 'Pool A', fault: 'route', code: 11, found: { place: 'Pool A', fault: 'frozen' } })
+  // Too little of a coin is another number, and that is our own doing.
+  expect((await stopped('too little', 1, new Refused('x', 10, assets.ODUSD))).stoppedAt).toMatchObject({
+    fault: 'ours',
+    found: { place: null },
+  })
+})
+
+it('ends a lap just the same when it cannot look into it, and does not look when we were only late', async () => {
+  const { guard } = manifest
+  const blind = await stopped('no view', 1, new Refused('x', 14, guard))
+  expect(blind).toMatchObject({ state: 'FAILED', stoppedAt: { fault: 'route', reason: 'it would lose too much' } })
+  expect(blind.stoppedAt!.found).toEqual({ place: null, fault: null, says: expect.stringMatching(/^We cannot tell what it is/) })
+  const late = await stopped('only late', 1, new Refused('x', 12, guard))
+  expect([late.stoppedAt!.fault, late.stoppedAt!.found, late.asked]).toEqual(['ours', undefined, []])
 })

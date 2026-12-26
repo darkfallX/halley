@@ -2,6 +2,7 @@ import { Asset, Keypair, Operation } from '@stellar/stellar-sdk'
 import type { Store } from '@orbit/db'
 import { BPS, formatUnits, lapResult, mulDivCeil } from '@orbit/domain'
 import { type Chain, type Outcome, Refused, type Signed, TESTNET, address, call, i128, intent, symbol } from '@orbit/stellar'
+import { type Finding, type Scene, whatBroke } from './finder.ts'
 import type { Manifest } from './manifest.ts'
 import type { FeedKeeper } from './upkeep.ts'
 import { guardSaid, unlessTooLate, untilInTime } from './reasons.ts'
@@ -27,7 +28,16 @@ export function blame(error: unknown, at: { guard: string; venue: string }): Pic
   }
 }
 
-export type Stop = { step: string; venue: string; venueName: string; fault: 'route' | 'ours'; code: number | null; reason: string }
+export type Stop = {
+  step: string
+  venue: string
+  venueName: string
+  fault: 'route' | 'ours'
+  code: number | null
+  reason: string
+  /** The place that broke, and how, when a contract said no. Its `place` is null when we could not tell. Older receipts lack it. */
+  found?: Pick<Finding, 'place' | 'fault' | 'short' | 'says'>
+}
 export type LapReport = {
   runId: string
   owner: string
@@ -106,6 +116,19 @@ export async function runLap(o: {
   let sure = true
   let held = start
   let carrying = atoms
+  const coins = { [m.assets.ODUSD]: 'dollar', [m.assets.ODEUR]: 'euro' }
+  const sceneOf = (leg: Leg, amount: bigint): Scene => ({
+    guard: m.guard,
+    policy: m.policy,
+    route: leg.route,
+    owner,
+    pool: { name: leg.venueName, id: leg.venue },
+    pays: { name: coins[leg.tokenIn]!, id: leg.tokenIn },
+    gets: { name: coins[leg.tokenOut]!, id: leg.tokenOut },
+    amount,
+    pools: [out, home].map(l => ({ name: l.venueName, id: l.venue })),
+    prices: m.feeds.map((id, i) => ({ name: `Price ${i + 1}`, id })),
+  })
 
   /** Money moved in a way that we cannot explain. No other lap may leave until a person has looked. */
   const holdRoute = async (why: string): Promise<never> => {
@@ -217,7 +240,7 @@ export async function runLap(o: {
         step: R01_STEPS[seq]!,
         venue: leg.venue,
         venueName: leg.venueName,
-        ...blame(error, { guard: m.guard, venue: leg.venue }),
+        ...(await lookInto(chain, error, sceneOf(leg, act === refuse ? TOO_MUCH : carrying))),
       }
       const now = (await store.run(id))!.steps[seq]!.state
       if (['PENDING', 'OBSERVED', 'QUOTED', 'SIMULATED'].includes(now)) await store.moveStep(id, seq, 'REJECTED_PREFLIGHT', { stoppedAt })
@@ -259,6 +282,15 @@ export async function runLap(o: {
   await store.moveRun(id, state, { returned: report.accounting.returned, stoppedAt })
   await letGo(store, id)
   return report
+}
+
+/** Who is to blame, and which place it was if a contract said no. Not when we were only late: that says nothing about any place. */
+async function lookInto(chain: Chain, error: unknown, at: Scene): Promise<Pick<Stop, 'fault' | 'code' | 'reason' | 'found'>> {
+  const why = blame(error, { guard: at.guard, venue: at.pool.id })
+  if (!(error instanceof Refused) || error.code === undefined || guardSaid(error, at.guard)?.tooLate) return why
+  const { read: _, ...found } = await whatBroke(chain, error, at)
+  // A coin's "no" looks like a mistake of ours, until we see that its issuer froze somebody.
+  return { ...why, ...(found.place && { fault: 'route' }), found }
 }
 
 /** Gives the account back at once, so that the next lap can use it. Unless something this run sent may still land. */
