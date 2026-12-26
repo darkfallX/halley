@@ -11,6 +11,7 @@ import { Alerter } from './alerts.ts'
 import { Engine } from './engine.ts'
 import { buildServer } from './server.ts'
 import { readSettings } from './settings.ts'
+import { Shelf } from './shelf.ts'
 import { Watcher } from './watcher.ts'
 
 const settings = (() => {
@@ -74,6 +75,7 @@ const written = await readManifest()
 // Ours, and still there: after a wipe, the addresses are only a memory.
 let manifest: Manifest | null = isOurs(written, keys) && (await chain.code(written.guard)) ? written : null
 let engine: Engine | null = null
+let shelf: Shelf | null = null
 let settingUp: Status['settingUp'] = null
 const alerts = { key: keys.evidence, allow: { local: settings.localAlerts } }
 const app = await buildServer({
@@ -85,6 +87,9 @@ const app = await buildServer({
   },
   alerts,
   shop: { looks, reports },
+  shelf: () => shelf,
+  // On your own computer you are the only visitor.
+  limits: settings.host === '127.0.0.1' ? { roundsPerHour: 1_000 } : {},
   store,
   addresses: () => (engine ? manifest : null),
   settingUp: () => settingUp,
@@ -130,7 +135,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, async () => {
     console.log('Finishing the laps in progress, then stopping.')
     await app.close()
-    await Promise.all([engine?.stop(), watcher?.stop(), alerter.stop()])
+    await Promise.all([engine?.stop(), shelf?.stop(), watcher?.stop(), alerter.stop()])
     await store.close()
     process.exit(0)
   })
@@ -164,3 +169,14 @@ while (!manifest) {
 settingUp = null
 engine = new Engine({ store, chain, labChain, manifest, keys, everyMinutes, orbitMinutes, kit, readyTarget })
 await engine.start()
+if (settings.readyCopies) {
+  shelf = new Shelf({
+    store,
+    chain: await connect(),
+    code: manifest.code,
+    master: keys.admin,
+    key: keys.evidence,
+    target: settings.readyCopies,
+  })
+  shelf.start()
+}

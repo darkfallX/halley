@@ -6,6 +6,7 @@ export type Settings = {
   watchSeconds: number | null
   backUpHours: number | null
   readyAccounts: number
+  readyCopies: number
   trustProxy: boolean
   visitorHeader: string | null
   localAlerts: boolean
@@ -33,6 +34,7 @@ export function readSettings(env: Record<string, string | undefined>): Settings 
     watchSeconds: number('WATCH_EVERY_SECONDS', 60, 86_400) || null,
     backUpHours: number('BACKUP_EVERY_HOURS', 6, 168, false) || null,
     readyAccounts: number('READY_ACCOUNTS', 3, 50),
+    readyCopies: number('READY_COPIES', 2, 20),
     trustProxy: flag('TRUST_PROXY'),
     visitorHeader: env.VISITOR_HEADER?.trim().toLowerCase() || null,
     localAlerts: flag('LOCAL_ALERTS'),
