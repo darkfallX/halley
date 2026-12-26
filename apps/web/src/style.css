@@ -884,6 +884,90 @@ td b {
   border-color: var(--ink);
 }
 
+/* Breaking a private copy */
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.lead.choosing {
+  padding-top: 9svh;
+}
+.choosing h1 {
+  margin-bottom: 6px;
+}
+.pick {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.pick .switch {
+  flex-wrap: wrap;
+  justify-content: center;
+  border-radius: 26px;
+}
+.pick .which button {
+  font-size: 18px;
+  font-weight: 800;
+  padding: 0 22px;
+}
+.size {
+  display: block;
+  font-size: 18px;
+  color: var(--soft);
+}
+.size b {
+  color: var(--ink);
+  font-size: 30px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.size .slide {
+  margin-block: 0;
+}
+.size small {
+  display: block;
+}
+/* The answer comes in three beats. */
+.beats > * {
+  animation: beat-in 0.5s both;
+}
+.beats > :nth-child(3) {
+  animation-delay: 0.9s;
+}
+.beats > :nth-child(n + 4) {
+  animation-delay: 1.5s;
+}
+@keyframes beat-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.checks h3 {
+  flex: 1;
+  font-size: 19px;
+}
+.checks .mark {
+  flex: 1.4;
+  white-space: normal;
+  margin: 0;
+}
+pre {
+  overflow-x: auto;
+  padding: 16px 20px;
+  border-radius: 18px;
+  background: var(--raised);
+  border: 1px solid var(--edge);
+}
+@media (prefers-reduced-motion: reduce) {
+  .beats > * {
+    animation: none;
+  }
+}
+
 footer {
   position: relative;
   z-index: 2;

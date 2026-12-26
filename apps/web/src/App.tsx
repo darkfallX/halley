@@ -11,6 +11,7 @@ const Fly = lazy(() => import('./pages/Fly.tsx'))
 const Size = lazy(() => import('./pages/Size.tsx'))
 const Plan = lazy(() => import('./pages/Plan.tsx'))
 const Break = lazy(() => import('./pages/Break.tsx'))
+const Round = lazy(() => import('./pages/Round.tsx'))
 const Receipt = lazy(() => import('./pages/Receipt.tsx'))
 const Incidents = lazy(() => import('./pages/Incidents.tsx'))
 const Build = lazy(() => import('./pages/Build.tsx'))
@@ -101,6 +102,14 @@ export function App() {
               element={
                 <Page name="Break it">
                   <Break />
+                </Page>
+              }
+            />
+            <Route
+              path="/round/:id"
+              element={
+                <Page name="Break it in secret">
+                  <Round />
                 </Page>
               }
             />
