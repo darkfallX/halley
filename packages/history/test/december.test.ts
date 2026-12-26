@@ -1,5 +1,8 @@
+import { readFileSync } from 'node:fs'
+import { xdr } from '@stellar/stellar-sdk'
 import { describe, expect, it } from 'vitest'
-import { type Dataset, Playback, type Stable, pays } from '../src/index.ts'
+import { type Dataset, Playback, type Stable, pays, ranOut } from '../src/index.ts'
+import { December } from '../src/read.ts'
 
 describe('the price formula for pools of equal coins', () => {
   it('gives what real swaps paid on 6 December, to the last digit', () => {
@@ -73,5 +76,48 @@ describe('many pools at once', () => {
     ])
     // It paid before the gap, so it must have run dry in it.
     expect([[...player.seek(9).dry], player.world.stables.get('C')]).toEqual([['A 1'], null])
+  })
+})
+
+describe('reading these pools from a ledger', () => {
+  // Two real ledgers of that day, cut down to the one transaction in each that touched such a pool.
+  const kept = JSON.parse(readFileSync(new URL('./ledgers.json', import.meta.url), 'utf8')) as Record<
+    string,
+    { ledger: number; at: number; kept: string[] }
+  >
+  const read = (ledger: number, start: number) => {
+    const { at, kept: found } = kept[ledger]!
+    const transactions = found.map(t => xdr.TransactionResultMetaV1.fromXDR(t, 'base64'))
+    return new December(start).read({ ledger, at, hash: '', previous: '', file: '', transactions })
+  }
+  it('finds a swap, and what the pool held after it', () => {
+    const { facts, opening, losses } = read(65_854_813, 65_854_809)
+    expect(facts).toMatchObject([
+      { kind: 'swap', from: 1, to: 0, paid: '1568', got: '1566' },
+      { kind: 'stable', books: ['7703052831', '9307116102'], decimals: [8, 8], fee: 10, a: '1500', off: false },
+    ])
+    // Before it, the pool had last changed in the ledger just before the record begins.
+    expect(opening).toMatchObject([{ kind: 'stable', ledger: 65_854_808, tx: '', books: ['7703054397', '9307114535'] }])
+    expect(losses).toEqual([])
+    expect(read(65_854_813, 65_854_808).opening).toEqual([])
+  })
+  it('sees swaps being switched off, although nothing a pool holds has changed', () => {
+    const { facts, opening } = read(65_855_436, 65_854_809)
+    expect(facts.map(f => f.kind === 'stable' && [f.off, f.books])).toEqual([
+      [true, ['1', '6']],
+      [true, ['4555085503', '39325434']],
+      [true, ['254192189', '1740287710']],
+    ])
+    expect(opening.map(f => f.kind === 'stable' && [f.off, f.ledger])).toEqual([
+      [false, 65_645_151],
+      [false, 65_845_579],
+      [false, 65_836_211],
+    ])
+  })
+  it('calls a pool emptied only when one coin is gone and another is still there', () => {
+    expect(ranOut(['5000000', '5000000'], ['5000001', '1'])).toBe(1)
+    expect(ranOut(['5000000', '5000000'], ['5000001', '500'])).toBe(-1)
+    expect(ranOut(['5000000', '5000000'], ['0', '0'])).toBe(-1)
+    expect(ranOut(['0', '0'], ['0', '0'])).toBe(-1)
   })
 })

@@ -1,7 +1,8 @@
 import { mulDivFloor } from '@orbit/domain'
 import { Asset, Networks, StrKey, scValToNative, type xdr } from '@stellar/stellar-sdk'
 import { type Closed, hex } from './archive.ts'
-import type { Fact, Holds, Loss, Offer } from './facts.ts'
+import type { Fact, Holds, Loss, Offer, Stable, Swap } from './facts.ts'
+import { EMPTIED, STABLE_CODE, ranOut } from './stable.ts'
 
 export const PRICE = 10n ** 14n
 export const USDC = new Asset('USDC', 'GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN')
@@ -16,6 +17,7 @@ const idOf = (contract: string) => Uint8Array.from(StrKey.decodeContract(contrac
 export const MARKS = {
   february: [Buffer.from('USTRY'), idOf(REFLECTOR), idOf(YIELDBLOX)],
   august: [Buffer.from('BLND'), idOf(COMET)],
+  december: [Buffer.from(STABLE_CODE, 'hex')],
 }
 
 export type Reading = { facts: Fact[]; losses: Loss[]; opening: Fact[] }
@@ -236,5 +238,90 @@ export class August {
       }
     }
     return out
+  }
+}
+
+/** A pool of equal coins, if this is one. It keeps everything about itself in one entry, so every change shows all of it. */
+function stableOf(where: Where, entry: xdr.LedgerEntry | null): Stable | null {
+  if (entry?.data.type !== 'contractData') return null
+  const { contract, val } = entry.data.contractData
+  if (contract.type !== 'scAddressTypeContract' || val.type !== 'scvContractInstance') return null
+  const { executable, storage } = val.instance
+  if (executable.type !== 'contractExecutableWasm' || hex(executable.wasmHash) !== STABLE_CODE) return null
+  const kept = (name: string) => {
+    const found = storage?.find(s => (scValToNative(s.key) as string[])[0] === name)
+    return found && scValToNative(found.val)
+  }
+  return {
+    kind: 'stable',
+    ...where,
+    pool: StrKey.encodeContract(Buffer.from(contract.contractId.value)),
+    coins: kept('Tokens'),
+    decimals: kept('Decimals'),
+    books: (kept('Reserves') as bigint[]).map(String),
+    fee: kept('Fee'),
+    a: `${kept('FutureA')}`,
+    off: kept('IsKilledSwap') === true,
+  }
+}
+
+/** December: every pool that runs the same code as the six that were emptied, each change to one, and each swap. */
+export class December {
+  readonly #known = new Set<string>()
+  readonly #start: number
+  constructor(start: number) {
+    this.#start = start
+  }
+  read(closed: Closed): Reading {
+    const out: Reading = { facts: [], losses: [], opening: [] }
+    for (const { where, operation } of operations(closed)) {
+      // Each pool as it was, kept up to date while we go through what happened, and as it was when all was over.
+      const [now, over] = [new Map<string, Stable>(), new Map<string, Stable>()]
+      for (const change of operation.changes) {
+        const entry = entryOf(change)
+        const pool = stableOf(where, entry)
+        if (!pool || !entry) continue
+        if (change.type === 'ledgerEntryState') now.set(pool.pool, pool)
+        else over.set(pool.pool, pool)
+        // First sight of a pool that was last changed before our record begins: it was like this all along.
+        if (!this.#known.has(pool.pool) && entry.lastModifiedLedgerSeq < this.#start)
+          out.opening.push({ ...pool, ledger: entry.lastModifiedLedgerSeq, tx: '' })
+        this.#known.add(pool.pool)
+      }
+      let swap: Swap | null = null
+      for (const e of eventsOf(operation)) {
+        const [before, after] = [now.get(e.contract), over.get(e.contract)]
+        if (!before || !after) continue
+        const [what, from, to] = e.topics.map(scValToNative) as [string, string, string]
+        if (what === 'trade') {
+          const [paid, got] = scValToNative(e.data) as bigint[]
+          const [i, j] = [after.coins.indexOf(from), after.coins.indexOf(to)]
+          swap = { kind: 'swap', ...where, pool: after.pool, from: i, to: j, paid: `${paid}`, got: `${got}` }
+        }
+        if (what !== 'update_reserves') continue
+        const next = { ...before, books: (scValToNative(e.data) as bigint[]).map(String) }
+        const gone = ranOut(before.books, next.books)
+        // Of an emptied pool we write down what left it, and nothing else.
+        if (gone >= 0) out.losses.push(lossOf(where, before, next, gone))
+        else if (swap) out.facts.push(swap)
+        out.facts.push(next)
+        now.set(after.pool, next)
+        swap = null
+      }
+      // Whatever else changed, such as the switch.
+      for (const pool of over.values()) if (JSON.stringify(now.get(pool.pool)) !== JSON.stringify(pool)) out.facts.push(pool)
+    }
+    return out
+  }
+}
+function lossOf(where: Where, before: Stable, after: Stable, coin: number): Loss {
+  const { name } = EMPTIED.find(p => p.id === before.pool)!
+  const amount = `${BigInt(before.books[coin]!) - BigInt(after.books[coin]!)}`
+  return {
+    ...where,
+    what: `left the ${name} pool`,
+    usdc: before.coins[coin] === contractOf(USDC) ? amount : '0',
+    xlm: '0',
+    emptied: { pool: before.pool, name, coin: name.split('/')[coin]!, decimals: before.decimals[coin]!, amount },
   }
 }
