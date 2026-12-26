@@ -187,6 +187,28 @@ it('remembers what got home while nobody asked, and reads a day of looks only wh
   read.mockRestore()
 })
 
+it('ends nothing while we cannot tell if less still gets home', async () => {
+  const halley = alerter()
+  for (const ago of [240, 180, 120]) await look(ago, sizes('healthy', 'healthy', 'healthy'))
+  const dead = sizes('unavailable', 'unavailable', 'unavailable')
+  for (const ago of [60, 0]) await look(ago, dead)
+  await halley.look()
+  later(90_000)
+  for (const ago of [120, 60, 0]) await look(ago, dead)
+  await halley.look()
+  const before = await incidents()
+  expect(before).toHaveLength(3)
+  for (let n = 0; n < 3; n++) {
+    later(60)
+    await look(0, sizes('unknown', 'unavailable', 'unavailable'))
+    await halley.look()
+  }
+  expect(await limits()).toEqual([false, null, null])
+  const now = await incidents()
+  expect(now.map(i => i.id).sort()).toEqual(before.map(i => i.id).sort())
+  expect(now.map(i => i.detail.now).sort()).toEqual(['unavailable', 'unavailable', 'unknown'])
+})
+
 it('closes an incident as a limit after a day in which that much never got home', async () => {
   const halley = alerter()
   for (const ago of [240, 180, 120]) await look(ago, sizes('healthy', 'healthy'))

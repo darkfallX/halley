@@ -143,11 +143,11 @@ export async function mirrorOf(o: Settings): Promise<Mirror> {
     current,
     lastSight: newest.find(s => couldTell(s.body))?.observed_at.toISOString() ?? null,
     routes: ways.map(way => {
-      const smaller = ways.filter(w => w.route === way.route && BigInt(w.amount) < BigInt(way.amount))
-      // It has not taken this much for a day, and nothing is wrong with less. That is its size. When it used to, it is news.
-      const never = (home.get(key(way)) ?? 0) < Date.now() - DAY
-      const limit = !!way.bad && ABOUT_SIZE.includes(way.bad.last.reason) && never && smaller.some(w => w.confirmed !== 'bad')
-      return { ...way, limit }
+      const less = ways.filter(w => w.route === way.route && BigInt(w.amount) < BigInt(way.amount)).map(w => w.confirmed)
+      const lately = (home.get(key(way)) ?? 0) >= Date.now() - DAY
+      // It used to take this much, or it takes nothing at all any more. Both are news.
+      if (!way.bad || !ABOUT_SIZE.includes(way.bad.last.reason) || lately || less.every(c => c === 'bad')) return { ...way, limit: false }
+      return { ...way, limit: less.includes('good') || null }
     }),
     dollar: about(pegOf),
     stellar: about(ledgersOf),

@@ -13,7 +13,7 @@ const WORDS: Record<PaperState, string> = {
   unknown: 'Cannot tell',
 }
 /** `limit`: this way has been too small for this much for a day. */
-export const verdict = ({ state, reason }: Pick<PaperLap, 'state' | 'reason'>, limit = false) =>
+export const verdict = ({ state, reason }: Pick<PaperLap, 'state' | 'reason'>, limit: boolean | null = false) =>
   tone(state) !== 'no' ? WORDS[state] : reason === 'too_good' ? 'We would not trust it' : limit ? 'Too small for this size' : WORDS[state]
 
 /** How old our last look is, and whether it told us anything. A new look can still be a blind one. */

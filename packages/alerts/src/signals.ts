@@ -81,6 +81,8 @@ export function signals(status: Status, mirror: Mirror, o: { upSeconds: number; 
       }),
     )
     for (const r of mirror.routes) {
+      // It may have been like this all along. So nothing new begins, and what is open stays just as it is.
+      if (r.limit === null) continue
       const [much, last] = [dollars(r.amount), r.bad?.last]
       const odd = last?.reason === 'too_good'
       const signal = told(`mainnet/${r.route}/${r.amount}`, r.name, odd ? 'warning' : 'would stop', r, {

@@ -447,8 +447,11 @@ export type RouteWatch = Watched & {
   route: string
   name: string
   amount: string
-  /** Less gets home this way, and this much has not for a whole day. So the way is too small for it, which is not news. */
-  limit: boolean
+  /**
+   * Less gets home this way, and this much has not for a whole day. So the way is too small for it, which is not news.
+   * Null means that it would stop, and that we cannot say yet if that is new.
+   */
+  limit: boolean | null
 }
 /** One "no": when, where and why. `observation` is the digest of the look that saw it. */
 export type BadLook = { at: string; observation: string } & Omit<Verdict, 'state'>
