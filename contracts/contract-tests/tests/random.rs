@@ -4,7 +4,7 @@
 //! The numbers are the same on every run. `HALLEY_SEED=7 cargo test --test random` tries other ones.
 mod common;
 use common::*;
-use orbit_types::{Decision, Health, Intent, Policy};
+use orbit_types::{Decision, Health, Intent, Policy, Reason};
 use soroban_sdk::{
     token::{StellarAssetClient, TokenClient},
     Address,
@@ -25,8 +25,11 @@ impl Dice {
     fn one_in(&mut self, n: i128) -> bool {
         self.below(n) == 0
     }
-    /// Small and large amounts are equally likely.
+    /// Half are of any size up to the largest, so that they use up the budget. The other half are mostly small.
     fn amount(&mut self, most: i128) -> i128 {
+        if self.one_in(2) {
+            return self.below(most) + 1;
+        }
         let digits = self.below(12) as u32;
         (self.below(10i128.pow(digits + 1)) + 1).min(most)
     }
@@ -77,26 +80,33 @@ struct Spending {
 #[test]
 fn no_random_sequence_makes_money_appear_or_breaks_a_limit() {
     let first = std::env::var("HALLEY_SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(1u64);
-    let (mut accepted, mut refused) = (0, 0);
+    let mut all = Count::default();
     for seed in first..first + SEQUENCES {
         // Only shown when the test fails.
         println!("HALLEY_SEED={seed}");
-        let (yes, no) = sequence(seed);
-        (accepted, refused) = (accepted + yes, refused + no);
+        sequence(seed, &mut all);
     }
-    println!("{accepted} trades accepted, {refused} refused");
-    assert!(accepted > 8 && refused > 8, "the sequences hardly tried anything");
+    println!("{all:?}");
+    assert!(all.accepted > 8 && all.refused > 8, "the sequences hardly tried anything");
+    assert!(all.over_budget > 2, "the budget was hardly reached, so nothing was learned about it");
 }
 
-fn sequence(seed: u64) -> (u32, u32) {
+/// How the trades ended. `over_budget` are those of the refused ones that the guard refused for the budget.
+#[derive(Debug, Default)]
+struct Count {
+    accepted: u32,
+    refused: u32,
+    over_budget: u32,
+}
+
+fn sequence(seed: u64, count: &mut Count) {
     let w = World::new();
     let (d, l) = (&w.d, &w.d.lab);
     let mut dice = Dice(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15));
-    let mut rule = Policy { max_amount_in: 2_000 * U, window_budget: 3_000 * U, window_ledgers: 20, ..l.rule() };
+    let mut rule = Policy { max_amount_in: 1_000 * U, window_budget: 1_500 * U, window_ledgers: 40, ..l.rule() };
     l.rules().publish_policy(&ROUTE, &rule);
     d.publish(&d.lap(Health::Returned, 800));
     let mut spending = Spending { since: 0, spent: 0 };
-    let (mut accepted, mut refused) = (0, 0);
     let mut before = w.state();
     let everything = total(&before);
 
@@ -107,16 +117,18 @@ fn sequence(seed: u64) -> (u32, u32) {
         let mut traded = false;
         match what {
             0..=4 => {
-                // The third one is not approved.
-                let venue = [&l.pool_a, &l.pool_b, &l.pool_a, &l.pool_b, &l.pool_c][dice.below(5) as usize];
-                let mut intent = Intent { amount_in: dice.amount(2_010 * U), ..l.intent(venue, 1) };
+                let approved = [&l.pool_a, &l.pool_b][dice.below(2) as usize];
+                let venue = if dice.one_in(12) { &l.pool_c } else { approved };
+                let mut intent = Intent { amount_in: dice.amount(1_005 * U), ..l.intent(venue, 1) };
                 if dice.one_in(4) {
                     intent.min_out = intent.amount_in * (9_900 + dice.below(200)) / 10_000;
                 }
-                if dice.one_in(8) {
+                if dice.one_in(16) {
                     intent.nonce += 1;
                 }
-                if let Ok(receipt) = l.guard().try_execute_exact_in(&intent) {
+                let answer = l.guard().try_execute_exact_in(&intent);
+                count.over_budget += (answer == Err(Ok(Reason::BudgetExhausted))) as u32;
+                if let Ok(receipt) = answer {
                     let receipt = receipt.unwrap();
                     assert!(receipt.credit >= receipt.floor_out && receipt.credit >= intent.min_out);
                     assert_eq!(receipt.debit, intent.amount_in);
@@ -153,7 +165,8 @@ fn sequence(seed: u64) -> (u32, u32) {
             9 => {
                 let price = U + dice.below(200_000) - 100_000;
                 l.feed(0).set(&price, &0);
-                l.feed(1).set(&(price + dice.below(165_000)), &(dice.below(66) as u64));
+                let gap = if dice.one_in(4) { 200_000 } else { 100_000 };
+                l.feed(1).set(&(price + dice.below(gap)), &(dice.below(63) as u64));
             }
             10 if dice.one_in(3) || l.rules().is_paused(&ROUTE) => {
                 if l.rules().is_paused(&ROUTE) {
@@ -164,7 +177,7 @@ fn sequence(seed: u64) -> (u32, u32) {
                 }
             }
             10 => {
-                rule.window_budget = 2_000 * U + dice.amount(2_000 * U);
+                rule.window_budget = 1_000 * U + dice.amount(1_000 * U);
                 l.rules().publish_policy(&ROUTE, &rule);
             }
             _ => {
@@ -175,7 +188,8 @@ fn sequence(seed: u64) -> (u32, u32) {
             }
         }
         if what <= 6 {
-            (accepted, refused) = if traded { (accepted + 1, refused) } else { (accepted, refused + 1) };
+            count.accepted += traded as u32;
+            count.refused += !traded as u32;
         }
         let after = w.state();
         assert_eq!(total(&after), everything, "a coin appeared or disappeared");
@@ -189,7 +203,6 @@ fn sequence(seed: u64) -> (u32, u32) {
         before = after;
     }
     assert_eq!(TokenClient::new(&l.env, &l.usd).balance(&l.guard), 0);
-    (accepted, refused)
 }
 
 fn spend(s: &mut Spending, rule: &Policy, now: u32, amount: i128) {
