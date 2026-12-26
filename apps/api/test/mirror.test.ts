@@ -150,13 +150,20 @@ it('does not add up looks with a long gap between them', async () => {
 
 /** One way at three sizes, smallest first. */
 const sizes = (...states: PaperState[]) =>
-  states.map((state, i) => lap(state, { amount: `${10 ** i}0000000`, ...(state === 'healthy' ? {} : FELL) }))
+  states.map((state, i) => lap(state, { amount: `${10 ** i}0000000`, ...(['healthy', 'unknown'].includes(state) ? {} : FELL) }))
 const [FITS, FULL] = [sizes('healthy', 'healthy', 'unsafe_under_policy'), sizes('healthy', 'unsafe_under_policy', 'unsafe_under_policy')]
+/** The same look every hour, for the day that ends two minutes ago. */
+const aDayOf = async (laps: object[]) => {
+  for (let hours = 24; hours > 0; hours--) await look(hours * 3_600, laps)
+  for (const ago of [180, 120]) await look(ago, laps)
+}
+const FROZEN = FULL.map(l => (l.state === 'healthy' ? l : { ...l, state: 'unavailable', reason: 'frozen', why: 'the pool is frozen' }))
 const limits = async () => (await watching()).routes.map(r => r.limit)
 
 it('calls it a limit when a way was always too small for that much, and an incident when it used to be big enough', async () => {
   const halley = alerter()
-  for (const ago of [180, 120, 60]) await look(ago, FITS)
+  await aDayOf(FITS)
+  await look(60, FITS)
   await halley.look()
   expect([await limits(), await incidents()]).toEqual([[false, false, true], []])
   // Ten dollars got home until now, so this is news.
@@ -172,8 +179,25 @@ it('calls it a limit when a way was always too small for that much, and an incid
   expect([await limits(), (await incidents()).length]).toEqual([[false, false, false], 3])
 })
 
+it('does not call it a limit before it has watched for most of a day, and says that it cannot tell yet', async () => {
+  const halley = alerter()
+  for (const ago of [180, 120, 60, 0]) await look(ago, FULL)
+  await halley.look()
+  expect([await limits(), await incidents()]).toEqual([[false, null, null], []])
+  // Hours in which we could not tell, or in which it was frozen, are not hours in which it was too small.
+  await store.db.exec('truncate observations')
+  for (let hours = 24; hours > 0; hours--)
+    await look(hours * 3_600, hours > 18 ? FULL : hours > 15 ? sizes('healthy', 'unknown', 'unknown') : FROZEN)
+  for (const ago of [180, 120, 60, 0]) await look(ago, FULL)
+  expect(await limits()).toEqual([false, null, null])
+  await store.db.exec('truncate observations')
+  await aDayOf(FULL)
+  for (const ago of [60, 0]) await look(ago, FULL)
+  expect(await limits()).toEqual([false, true, true])
+})
+
 it('remembers what got home while nobody asked, and reads a day of looks only when it must', async () => {
-  const read = vi.spyOn(store, 'lastHome')
+  const read = vi.spyOn(store, 'lately')
   await look(0, sizes('healthy', 'healthy'))
   expect(await limits()).toEqual([false, false])
   // For more than a day nobody opens the page. Ten dollars got home until just before the end of it.
@@ -194,7 +218,8 @@ it('ends nothing while we cannot tell if less still gets home', async () => {
   for (const ago of [60, 0]) await look(ago, dead)
   await halley.look()
   later(90_000)
-  for (const ago of [120, 60, 0]) await look(ago, dead)
+  await aDayOf(dead)
+  for (const ago of [60, 0]) await look(ago, dead)
   await halley.look()
   const before = await incidents()
   expect(before).toHaveLength(3)
@@ -216,8 +241,9 @@ it('closes an incident as a limit after a day in which that much never got home'
   for (const ago of [60, 0]) await look(ago, full)
   await halley.look()
   expect(await incidents()).toHaveLength(1)
-  later(86_400)
-  for (const ago of [120, 60, 0]) await look(ago, full)
+  later(87_000)
+  await aDayOf(full)
+  for (const ago of [60, 0]) await look(ago, full)
   await halley.look()
   expect(await incidents()).toEqual([])
   expect(await incidents(false)).toMatchObject([{ size: '100000000', detail: { limit: true, ...FELL } }])
