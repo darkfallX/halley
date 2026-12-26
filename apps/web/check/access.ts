@@ -7,6 +7,7 @@ import { createRequire } from 'node:module'
 import { parseArgs } from 'node:util'
 import { Halley } from '@orbit/sdk'
 import { Browser, STARTED } from './browser.ts'
+import { isExpected, leadsNowhere } from './judge.ts'
 
 const { values } = parseArgs({
   options: {
@@ -19,10 +20,11 @@ const { values } = parseArgs({
 const axe = await readFile(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8')
 const halley = new Halley(values.server)
 const recorded = await halley.recorded()
+const trial = recorded.find(r => r.kind === 'experiment')?.id
 /** Pages about one thing that is over. A new copy may not have one of each yet, and then says so. */
 const OVER: [what: string, page: string, id: string | undefined][] = [
   ['receipt', '/receipt/', recorded[0]?.id],
-  ['finished trial', '/break/', recorded.find(r => r.kind === 'experiment')?.id],
+  ['finished trial', '/break/', trial],
   ['finished trip', '/fly/', (await halley.status()).lastLap?.id],
   ['finished plan', '/plan/', (await halley.comparisons())[0]?.id],
 ]
@@ -198,13 +200,11 @@ for (const look of LOOKS) {
     checks++
     if (!(await browser.run<boolean>(onTheTitle))) report('When the title changes, the keyboard loses its place', 'every page')
   }
-  // An address that leads nowhere has to answer 404, and a browser complains about exactly that.
-  const leadsNowhere = (problem: string) => problem.includes('404') && problem.endsWith('/nowhere')
   if (PAGES.includes('/nowhere')) {
     checks++
     if (!browser.problems.some(leadsNowhere)) report('An address that leads nowhere does not answer 404', look.name)
   }
-  for (const problem of new Set(browser.problems.filter(p => !leadsNowhere(p)))) report(`The page complained: ${problem}`, look.name)
+  for (const problem of new Set(browser.problems.filter(p => !isExpected(p, trial)))) report(`The page complained: ${problem}`, look.name)
   await browser.close()
 }
 for (const [what, places] of found) console.log(`\n! ${what}\n    ${[...places].join('\n    ')}`)
