@@ -149,7 +149,8 @@ export class Shelf {
 
   async #close(round: Round) {
     const { mark, played, answer } = round
-    const seconds = played && answer ? (Date.parse(answer.answer.at) - Date.parse(played.at)) / 1_000 : null
+    // Stellar counts in whole seconds, so a very quick answer can seem to come before the question.
+    const seconds = played && answer ? Math.max(0, (Date.parse(answer.answer.at) - Date.parse(played.at)) / 1_000) : null
     await this.#o.store.rounds.close(round.id, round, { mark: mark!, seconds })
   }
 
