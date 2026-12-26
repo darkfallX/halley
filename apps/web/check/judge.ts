@@ -1,12 +1,12 @@
-/** Everything that a visitor's browser may fetch before the dollar flies, in thousands of bytes. */
-export const MOST_KB = 600
+/** Everything that a visitor's browser may fetch for the front page, in thousands of bytes. */
+export const MOST_KB = 200
 
-/** Says what is wrong with the first flights, or null. A sky that never flew has fetched nothing, and that is not light but broken. */
-export function flightFault(visits: { kb?: number }[]): string | null {
-  const still = visits.filter(v => !v.kb).length
-  if (still) return `The dollar did not fly in ${still} of ${visits.length} visits.`
+/** Says what is wrong with the first pages, or null. A page that never came to life has fetched little, and is not light but broken. */
+export function weightFault(visits: { kb?: number }[]): string | null {
+  const dead = visits.filter(v => !v.kb).length
+  if (dead) return `The front page did not come to life in ${dead} of ${visits.length} visits.`
   const heaviest = Math.max(...visits.map(v => v.kb!))
-  return heaviest > MOST_KB ? `Before the first flight, ${heaviest} KB were fetched. At most ${MOST_KB} are allowed.` : null
+  return heaviest > MOST_KB ? `The front page fetched ${heaviest} KB. At most ${MOST_KB} are allowed.` : null
 }
 
 /**

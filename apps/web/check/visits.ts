@@ -1,14 +1,14 @@
 /**
  * Visits as a person who knows nothing: a new browser each time, nothing remembered, the front page first, then a
  * dollar of their own, sent and followed home. Half on a phone, half on a desktop, and some on a slow line.
- * The dollar has to fly in every visit, and that may not cost more than 600 KB. `--look` leaves after that, and sends nothing.
+ * The front page has to come to life in every visit, and may not cost more than 200 KB. `--look` leaves after that, and sends nothing.
  * Needs a running server and Chrome or Edge.
  * Run: pnpm check:visits [--server http://127.0.0.1:8787] [--visits 20] [--look] [--out docs/visits.json]
  */
 import { writeFile } from 'node:fs/promises'
 import { parseArgs } from 'node:util'
-import { Browser, type Look } from './browser.ts'
-import { MOST_KB, flightFault } from './judge.ts'
+import { Browser, type Look, STARTED } from './browser.ts'
+import { MOST_KB, weightFault } from './judge.ts'
 
 const { values } = parseArgs({
   options: {
@@ -22,20 +22,15 @@ const PHONE = { name: 'phone', width: 375, height: 812 }
 const DESKTOP = { name: 'desktop', width: 1440, height: 900 }
 /** About what a busy mobile network gives: 1.6 megabits a second, and 150 ms for every question. */
 const SLOW = { speed: 200_000, delay: 150 }
-/** What it asked for before the first flight. Null where a browser cannot draw the sky, and shows the still one. */
-const BEFORE_THE_FLIGHT = `(() => {
-  const flew = performance.getEntriesByName('take-off')[0]?.startTime
-  if (!flew) return null
-  const files = [...performance.getEntriesByType('navigation'), ...performance.getEntriesByType('resource')]
-  return { flew, bytes: files.filter(f => f.startTime < flew).reduce((sum, f) => sum + f.transferSize, 0) }
-})()`
+/** Everything that was fetched for the page. */
+const FETCHED = `[...performance.getEntriesByType('navigation'), ...performance.getEntriesByType('resource')].reduce((sum, f) => sum + f.transferSize, 0)`
 
 type Visit = {
   look: string
   words: number
   news: number
-  /** Until the dollar flew, and what had been fetched by then. */
-  flew?: number
+  /** Until its buttons worked, and what the whole page had fetched once it was quiet. */
+  ready?: number
   kb?: number
   answered?: number
   home?: number
@@ -81,14 +76,14 @@ for (let n = 0; n < Number(values.visits); n++) {
     await browser.go(values.server)
     await browser.until(`document.querySelector('h1')?.getBoundingClientRect().width`, 60)
     visit.words = Date.now() - began
+    await browser.until(STARTED, 60)
+    visit.ready = Date.now() - began
     // The answer to "is it still going?", from the server and not from the page.
-    await browser.until(`!/Looking|No signal/.test(document.querySelector('.chip')?.textContent ?? 'Looking')`, 60)
+    await browser.until(`!/Looking|No signal/.test(document.querySelector('.last')?.textContent ?? 'Looking')`, 60)
     visit.news = Date.now() - began
-    await browser.until(`document.querySelector('.sky:not(.loading)')`, 60)
-    // Something asked for before the flight may still be on its way.
+    // Something may still be on its way.
     await browser.run('new Promise(done => setTimeout(done, 1500))')
-    const flight = await browser.run<{ flew: number; bytes: number } | null>(BEFORE_THE_FLIGHT)
-    if (flight) [visit.flew, visit.kb] = [Math.round(flight.flew), Math.round(flight.bytes / 1_000)]
+    visit.kb = Math.round((await browser.run<number>(FETCHED)) / 1_000)
     if (values.look) visit.ended = 'only looked'
     else await sendOne(browser, visit)
   } catch (error) {
@@ -97,7 +92,7 @@ for (let n = 0; n < Number(values.visits); n++) {
   visits.push(visit)
   const s = (ms?: number) => (ms === undefined ? '-' : `${(ms / 1_000).toFixed(1)} s`)
   console.log(
-    `${String(n + 1).padStart(2)}  ${visit.look.padEnd(18)} words ${s(visit.words)}, news ${s(visit.news)}, flew ${s(visit.flew)} after ${visit.kb ?? '-'} KB, answered ${s(visit.answered)}, ended ${s(visit.home)}, receipt ${s(visit.receipt)}: ${visit.ended}${visit.problems.length ? `  ! ${visit.problems.join(' | ')}` : ''}`,
+    `${String(n + 1).padStart(2)}  ${visit.look.padEnd(18)} words ${s(visit.words)}, ready ${s(visit.ready)}, news ${s(visit.news)}, ${visit.kb ?? '-'} KB, answered ${s(visit.answered)}, ended ${s(visit.home)}, receipt ${s(visit.receipt)}: ${visit.ended}${visit.problems.length ? `  ! ${visit.problems.join(' | ')}` : ''}`,
   )
   await browser.close()
 }
@@ -118,10 +113,10 @@ const [usual, slow] = [visits.filter(v => !v.look.includes('slow')), visits.filt
 const table = {
   'first words': spread(v => v.words, usual),
   'live news': spread(v => v.news, usual),
-  'first flight': spread(v => v.flew, usual),
+  'buttons work': spread(v => v.ready, usual),
   'first words, slow line': spread(v => v.words, slow),
   'live news, slow line': spread(v => v.news, slow),
-  'first flight, slow line': spread(v => v.flew, slow),
+  'buttons work, slow line': spread(v => v.ready, slow),
   'answer to "Send it"': spread(v => v.answered),
   'sent to home': spread(v => (v.ended === 'Home.' ? v.home : undefined)),
   receipt: spread(v => v.receipt),
@@ -130,8 +125,8 @@ console.table(table)
 const home = visits.filter(v => v.ended === 'Home.' && v.receipt !== undefined).length
 const done = values.look ? visits.filter(v => v.ended === 'only looked').length : home
 const heaviest = Math.max(...visits.map(v => v.kb ?? 0))
-const fault = flightFault(visits)
-console.log(fault ?? `Before the first flight, at most ${heaviest} KB of ${MOST_KB} were fetched.`)
+const fault = weightFault(visits)
+console.log(fault ?? `The front page fetched at most ${heaviest} KB, of ${MOST_KB} allowed.`)
 if (!values.look) console.log(`${home} of ${visits.length} visitors saw their dollar come home and opened its receipt.`)
 if (values.out)
   await writeFile(

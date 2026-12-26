@@ -83,10 +83,10 @@ async function walk(browser: Browser, where: string) {
 }
 
 /**
- * The rule set cannot judge words that lie over the sky. So we take the words away, look at what is behind them, and
- * compare. Nineteen of twenty points behind the words must be far enough from their colour.
+ * The rule set cannot judge words that lie over something drawn, such as the ring. So we take the words away, look at what is
+ * behind them, and compare. Nineteen of twenty points behind the words must be far enough from their colour.
  */
-async function overTheSky(browser: Browser, targets: string[], where: string) {
+async function overAnything(browser: Browser, targets: string[], where: string) {
   for (const target of targets) {
     const words = await browser.run<{
       x: number
@@ -133,13 +133,13 @@ async function overTheSky(browser: Browser, targets: string[], where: string) {
       return all.sort((a, b) => a - b)[Math.floor(all.length / 20)]
     })()`)
     checks++
-    overSky++
+    measured++
     lowest = Math.min(lowest, contrast)
     if (contrast < (words.large ? 3 : 4.5))
-      report(`Hard to read over the sky: "${words.text}" has a contrast of ${contrast.toFixed(1)}`, where)
+      report(`Hard to read over what is behind it: "${words.text}" has a contrast of ${contrast.toFixed(1)}`, where)
   }
 }
-let [overSky, lowest] = [0, Infinity]
+let [measured, lowest] = [0, Infinity]
 
 for (const look of LOOKS) {
   const browser = await Browser.open({ ...look, calm: !values.moving })
@@ -164,7 +164,7 @@ for (const look of LOOKS) {
           `${v.help} [${v.id}, ${v.impact}]: ${n.target.join(' ')} ${n.html.slice(0, 110)}${v.id === 'color-contrast' ? ` ${/contrast of [\d.]+/.exec(n.failureSummary ?? '')?.[0] ?? ''}` : ''}`,
           where,
         )
-    await overTheSky(browser, unsure, where)
+    await overAnything(browser, unsure, where)
     await browser.run('scrollTo(0, 0)')
     const stops = await walk(browser, where)
     const moving = await browser.run<number>(`document.getAnimations().filter(a => a.playState === 'running').length`)
@@ -189,17 +189,24 @@ for (const look of LOOKS) {
     await browser.until(STARTED, 30)
     await browser.run('new Promise(done => setTimeout(done, 1500))')
     await browser.run(`document.querySelector('.bar nav a[href="/size"]').click()`)
-    const settled = () => browser.run('new Promise(done => setTimeout(done, 500))')
     const onTheTitle = `document.activeElement?.tagName === 'H1'`
     checks++
     // The first visit fetches the page's code, which takes as long as the connection is slow.
     const moved = await browser.until(onTheTitle, 20).catch(() => null)
     if (moved === null) report('After a link inside the site, the keyboard stays where it was', 'every page')
-    // The answer brings another title with it.
-    await browser.until(`!document.querySelector('#content h1').textContent.includes('How much')`, 60).catch(() => {})
-    await settled()
-    checks++
-    if (!(await browser.run<boolean>(onTheTitle))) report('When the title changes, the keyboard loses its place', 'every page')
+    // A finished trip brings another title with its answer.
+    const over = PAGES.find(p => p.startsWith('/fly/'))
+    if (over) {
+      await browser.run(`document.querySelector('.logo').click()`)
+      await browser.until(onTheTitle, 20).catch(() => {})
+      await browser.run(`document.querySelector('a.last').click()`)
+      await browser.until(`document.querySelector('.dots a')`, 30)
+      await browser.run(`document.querySelector('.dots li:last-child a').click()`)
+      await browser.until(`/^(Home|Stopped|We dropped)/.test(document.querySelector('#content h1').textContent)`, 60).catch(() => {})
+      await browser.run('new Promise(done => setTimeout(done, 500))')
+      checks++
+      if (!(await browser.run<boolean>(onTheTitle))) report('When the title changes, the keyboard loses its place', 'every page')
+    }
   }
   if (PAGES.includes('/nowhere')) {
     checks++
@@ -209,6 +216,8 @@ for (const look of LOOKS) {
   await browser.close()
 }
 for (const [what, places] of found) console.log(`\n! ${what}\n    ${[...places].join('\n    ')}`)
-console.log(`\nWords over the sky: ${overSky} measured, lowest contrast ${lowest.toFixed(1)}.`)
+console.log(
+  `\nWords over something drawn: ${measured} measured, ${measured ? `lowest contrast ${lowest.toFixed(1)}` : 'so nothing to compare'}.`,
+)
 console.log(`${checks} checks, ${found.size} different problem(s).`)
 process.exitCode = found.size ? 1 : 0
