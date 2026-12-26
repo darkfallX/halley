@@ -102,7 +102,7 @@ const LIMITS = {
   subscribersMost: 200,
   subscriptionsPerHour: 10,
   approvalSeconds: 120,
-  roundsPerHour: 12,
+  roundsPerHour: 20, // people in one office share an address
   roundsOpen: 3,
   roundsPerDay: 400,
   experimentsWaiting: 5,
