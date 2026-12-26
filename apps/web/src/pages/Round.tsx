@@ -281,7 +281,9 @@ function Money({ r }: { r: Data }) {
             {!p.guarded
               ? 'It was never picked up.'
               : p.guarded.got === null
-                ? 'Undone in the same moment. The payer still has all 100.'
+                ? p.direct?.got && small
+                  ? 'Held back, because one price could not be trusted. This time it would have arrived in full.'
+                  : 'Undone in the same moment. The payer still has all 100.'
                 : `${two(p.guarded.got)} arrived. The payer accepts up to half a percent less.`}
           </p>
           {p.guarded && <Tx href={explorer.testnet(p.guarded.hash)}>See it on Stellar</Tx>}
