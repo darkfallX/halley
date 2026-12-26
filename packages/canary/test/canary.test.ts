@@ -2,8 +2,9 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { readdir, readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { Account, Asset, Keypair, Memo, Operation, TransactionBuilder } from '@stellar/stellar-sdk'
-import { afterAll, beforeEach, expect, it } from 'vitest'
+import { digest } from '@orbit/domain'
+import { Account, Asset, Keypair, Memo, Operation, StrKey, type Transaction, TransactionBuilder } from '@stellar/stellar-sdk'
+import { afterAll, beforeEach, expect, it, vi } from 'vitest'
 import {
   evidenceDigest,
   Books,
@@ -15,6 +16,7 @@ import {
   type Holdings,
   type Limits,
   type Network,
+  NOBODY,
   PASSPHRASE,
   type Plan,
   type Rail,
@@ -624,6 +626,20 @@ it('notices every change to the finished payment', () => {
     'it is wrapped inside another payment',
   ])
   expect(review('AAAA', plan)).toEqual(['it cannot be read'])
+  const other = build(b => b.clearOperations().addOperation(Operation.accountMerge({ destination: thief.publicKey() })))
+  expect(review(other.toXDR(), plan)).toEqual(['the step is accountMerge'])
+})
+
+it('writes a payment only for a route and coins that it knows', () => {
+  const plan = planFor(rules(), saw(), { route: 'C02' })
+  const { operations } = TransactionBuilder.fromXDR(write(plan), PASSPHRASE.testnet) as Transaction
+  const { path } = operations[0] as Operation.PathPaymentStrictSend
+  expect(path).toEqual([new Asset('EURC', issuers.EURC), Asset.native()])
+  expect(() => write({ ...plan, route: 'C09' })).toThrow('unknown route C09')
+  const strange = (more: object) => () => write({ ...plan, issuers: { ...issuers, ...more } as Plan['issuers'] })
+  expect(strange({ XLM: thief.publicKey() })).toThrow('wrong issuer for XLM')
+  expect(strange({ EURC: null })).toThrow('wrong issuer for EURC')
+  expect([...StrKey.decodeEd25519PublicKey(NOBODY)]).toEqual(Array(32).fill(0))
 })
 
 // --- Limits over time ---
