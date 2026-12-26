@@ -264,7 +264,10 @@ it('closes an incident as a limit after a day in which that much never got home'
   for (const ago of [60, 0]) await look(ago, full)
   await halley.look()
   expect(await incidents()).toEqual([])
-  expect(await incidents(false)).toMatchObject([{ size: '100000000', detail: { limit: true, ...FELL } }])
+  const [ended] = await incidents(false)
+  expect(ended).toMatchObject({ size: '100000000', detail: { limit: true, ...FELL } })
+  // Whoever hears that it is closed also hears that it did not get better, and nothing about "always": it was fine before.
+  expect(ended!.detail.outcome).toMatch(/^this did not get better. We have not seen \$10 get home this way for a whole day/)
 })
 
 it('lists an incident that is still open first, even after fifty newer ones', async () => {

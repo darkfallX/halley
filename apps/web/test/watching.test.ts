@@ -25,6 +25,18 @@ it('says what we watch and how old the last look is, and never "fine" while we s
   expect(watched(mirror([], { latest: null, routes: [] }), 0, now)).toMatch(/^No look at the real network yet/)
 })
 
+it('does not say "no open problem" about an amount that would stop, when it cannot say if that is new', () => {
+  const m = mirror(['healthy', 'unavailable', 'unavailable'])
+  const [ten, hundred] = [
+    { route: 'R02', amount: '100000000', limit: null },
+    { route: 'R02', amount: '1000000000', limit: null },
+  ]
+  const routes = m.routes.map((r, i) => ({ ...r, ...[{}, ten, hundred][i] }))
+  expect(watched({ ...m, routes }, 0, now)).toBe(
+    'We watch 1 ways on the real network. $10 and $100 would not get home by "x". We cannot say yet if that is new. Looked 40 s ago.',
+  )
+})
+
 it('tells an old look from a new one that saw nothing', () => {
   expect(sight(mirror(three('healthy'), { current: false }, 700), now)).toBe('Looked 11 min ago, which is too old to rely on.')
   expect(sight(mirror(three('unknown'), { lastSight: null }), now)).toBe('Looked 40 s ago, and could tell nothing.')

@@ -345,12 +345,18 @@ function Now() {
                 <Reason of={i} />
                 <small>
                   {WHERE[i.network]}. Began {ago(i.started, now)}
-                  {i.ended ? `, over ${ago(i.ended, now)}` : ''}
-                  {i.detail.limit ? ': it is always too small for that much' : ''}
+                  {i.ended ? `, ${i.detail.limit ? 'closed' : 'over'} ${ago(i.ended, now)}` : ''}
+                  {typeof i.detail.outcome === 'string' && `. ${sentence(i.detail.outcome)}`}
                 </small>
               </div>
               <b className={i.ended || i.severity === 'lost sight' || unsure(i) ? '' : 'alarm'}>
-                {i.ended ? 'Over' : unsure(i) ? 'Cannot tell now' : sentence(i.severity).slice(0, -1)}
+                {i.ended
+                  ? i.detail.limit
+                    ? 'Did not get better'
+                    : 'Over'
+                  : unsure(i)
+                    ? 'Cannot tell now'
+                    : sentence(i.severity).slice(0, -1)}
               </b>
             </li>
           ))}
