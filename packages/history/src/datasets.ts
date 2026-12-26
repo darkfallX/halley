@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { digest, parseUnits } from '@orbit/domain'
 import type { Asset } from '@stellar/stellar-sdk'
 import { ARCHIVE, type Closed, download, openLedger, openMany } from './archive.ts'
-import type { Dataset, Fact, Sealed } from './facts.ts'
+import type { Dataset, Fact, Sealed, Stable } from './facts.ts'
 import { August, BLND, December, February, MARKS, type Reading, USDC, USTRY } from './read.ts'
 
 const HORIZON = 'https://horizon.stellar.org'
@@ -95,7 +95,9 @@ export const SPECS = {
       'Pools of this kind that nobody touched in this hour leave no trace in it, so we cannot count them.',
       'The time of the first public warning is not in the ledgers, so nothing is compared with it.',
     ],
-    anchors: [65_854_957, 65_855_014, 65_855_016, 65_855_017, 65_855_018, 65_855_020, 65_855_432, 65_855_436],
+    anchors: [
+      65_854_957, 65_855_014, 65_855_016, 65_855_017, 65_855_018, 65_855_020, 65_855_432, 65_855_433, 65_855_434, 65_855_435, 65_855_436,
+    ],
     marks: MARKS.december,
     reader: start => new December(start),
   },
@@ -255,8 +257,22 @@ export async function verify(name: Name, o: { sample?: number; folder?: string }
       ok: added.length + lost.length === 0,
       detail: `${theirsNow.length} found`,
     })
+    const pools = again.opening.filter(f => f.kind === 'stable')
+    if (pools.length)
+      checks.push({
+        what: `Ledger ${ledger}: before it, these pools were as our record says`,
+        ok: pools.every(p => sameAsKnown(data, p)),
+        detail: `${pools.length} pools`,
+      })
   }
   return checks
+}
+
+/** A ledger also shows how a pool was before it. Our record must say the same. The pool may have been touched since, in a way we do not follow. */
+export function sameAsKnown({ opening, facts }: Dataset, seen: Stable) {
+  const known = [...opening, ...facts].findLast(f => f.kind === 'stable' && f.pool === seen.pool && f.ledger <= seen.ledger)
+  const plain = (f: Fact) => ({ ...f, at: 0, ledger: 0, tx: '' })
+  return known !== undefined && agrees(plain(known), plain(seen))
 }
 
 /** One ledger on its own may not mention everything the pool holds. Whatever it does mention must be the same in our record. */

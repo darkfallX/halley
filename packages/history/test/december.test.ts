@@ -14,6 +14,7 @@ import {
   ranOut,
   replay,
   rulesFor,
+  sameAsKnown,
 } from '../src/index.ts'
 import { December } from '../src/read.ts'
 
@@ -92,16 +93,17 @@ describe('many pools at once', () => {
   })
 })
 
+// Two real ledgers of that day, cut down to the one transaction in each that touched such a pool.
+const kept = JSON.parse(readFileSync(new URL('./ledgers.json', import.meta.url), 'utf8')) as Record<
+  string,
+  { ledger: number; at: number; kept: string[] }
+>
+const open = (ledger: number) => {
+  const { at, kept: found } = kept[ledger]!
+  return { ledger, at, hash: '', previous: '', file: '', transactions: found.map(t => xdr.TransactionResultMetaV1.fromXDR(t, 'base64')) }
+}
+
 describe('reading these pools from a ledger', () => {
-  // Two real ledgers of that day, cut down to the one transaction in each that touched such a pool.
-  const kept = JSON.parse(readFileSync(new URL('./ledgers.json', import.meta.url), 'utf8')) as Record<
-    string,
-    { ledger: number; at: number; kept: string[] }
-  >
-  const open = (ledger: number) => {
-    const { at, kept: found } = kept[ledger]!
-    return { ledger, at, hash: '', previous: '', file: '', transactions: found.map(t => xdr.TransactionResultMetaV1.fromXDR(t, 'base64')) }
-  }
   const read = (ledger: number, start: number) => new December(start).read(open(ledger))
   it('finds a swap, and what the pool held after it', () => {
     const { facts, opening, losses } = read(65_854_813, 65_854_809)
@@ -196,6 +198,13 @@ describe('6 December, from the original ledgers', async () => {
   })
   it('raises no false alarm for the 45 pools that were not emptied', async () => {
     expect((await kindOf(data, 5))!.others).toEqual({ pools: 45, falseAlarms: 0, emptyAllAlong: 7 })
+  })
+  it('a forged start is found out by the ledger in which the pool was next touched', () => {
+    const ledger = open(65_855_436)
+    const seen = new December(ledger.ledger).read(ledger).opening.filter(f => f.kind === 'stable')
+    expect(seen.map(p => sameAsKnown(data, p))).toEqual([true, true, true])
+    const opening = data.opening.map(f => (f.kind === 'stable' ? { ...f, fee: f.fee + 1 } : f))
+    expect(seen.some(p => sameAsKnown({ ...data, opening }, p))).toBe(false)
   })
   it('knows nothing early', async () => {
     const cut = time('12:42:19')
