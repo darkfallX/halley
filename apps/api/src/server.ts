@@ -30,6 +30,8 @@ import { PUBLIC_ORBIT } from './long-way.ts'
 import { operationsRoutes } from './operations.ts'
 import { mirrorOf, statusOf, view } from './status.ts'
 import { alertRoutes } from './alerts.ts'
+import { roundRoutes } from './rounds.ts'
+import type { Shelf } from './shelf.ts'
 import { type Manifest, R01_STEPS } from '@orbit/routes'
 import { NAMES, type Name, type Replay, type Sealed, load, replay, scenarios } from '@orbit/history'
 import { type Question, NoAnswer } from '@orbit/market'
@@ -65,6 +67,8 @@ export type ServerOptions = {
   measure?: (network: 'mainnet' | 'testnet', from: string, to: string, question: Question, maxLossBps?: number) => Promise<CapacityReport>
   /** What we sell to programs, for test money. */
   shop?: { looks: Looks; reports: PaidReports }
+  /** Private copies that visitors may break in secret. Null while a new copy of Halley is still setting up. */
+  shelf?: () => Shelf | null
   /** Lets people hear about it when something stops. `allow` is for trying it out on one computer. */
   alerts?: { key: KeyObject; allow?: Allow }
   limits?: Partial<typeof LIMITS>
@@ -93,6 +97,9 @@ const LIMITS = {
   subscribersMost: 200,
   subscriptionsPerHour: 10,
   approvalSeconds: 120,
+  roundsPerHour: 12,
+  roundsOpen: 3,
+  roundsPerDay: 400,
   experimentsWaiting: 5,
   experimentsPerDay: 200,
   questionsPerHour: 60,
@@ -104,6 +111,7 @@ const LIMITS = {
   /** How long visitors share one answer. */ statusMs: 1_000,
   mirrorMs: 5_000,
   routesMs: 10_000,
+  roundsMs: 2_000,
 }
 /** Browsers must not guess what a file is, and must not tell others which page a visitor came from. */
 const SAFE = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' }
@@ -192,9 +200,13 @@ export async function buildServer(o: ServerOptions) {
   let visits = new Map<string, number>()
   let questions = new Map<string, number>()
   let purchases = new Map<string, number>()
+  let played = new Map<string, number>()
   let measured = 0
   const measuring = new Map<string, Promise<{ id: string; digest: string; report: CapacityReport }>>()
-  const forget = setInterval(() => ([visits, questions, purchases, measured] = [new Map(), new Map(), new Map(), 0]), 3_600_000).unref()
+  const forget = setInterval(
+    () => ([visits, questions, purchases, played, measured] = [new Map(), new Map(), new Map(), new Map(), 0]),
+    3_600_000,
+  ).unref()
   app.addHook('onClose', async () => clearInterval(forget))
 
   app.get('/v1/openapi.json', { schema: { hide: true } }, async () => app.swagger())
@@ -653,6 +665,12 @@ export async function buildServer(o: ServerOptions) {
   operationsRoutes(app, o)
   evidenceRoutes(app, store, refuse, o.evidence ? new Recorded(o.evidence) : undefined)
   planRoutes(app, { store, limits, refuse, sessionOf, record, wake: o.wake })
+  const tooOften = (request: FastifyRequest) => {
+    const rounds = (played.get(visitor(request)) ?? 0) + 1
+    played.set(visitor(request), rounds)
+    return rounds > limits.roundsPerHour
+  }
+  roundRoutes(app, { store, shelf: o.shelf ?? (() => null), limits, refuse, tooOften })
 
   app.get<{ Params: { id: string } }>(
     '/v1/runs/:id',
