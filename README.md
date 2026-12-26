@@ -41,7 +41,7 @@ It does not help everywhere:
 |---|---|---|
 | 22 February 2026, a false price | "Stop" before all three loans | Prevented, if the lender had asked |
 | August 2026, a pool emptied | Nothing before the first loss | Not helped |
-| 6 December 2026, [six pools emptied one after another](docs/evidence-register.md#replaying-6-december-2026-26-dec-2026) | Too late for the first. Then 2 min 41 s of warning before the second, for a watch that looks once a minute | Smaller, if the owner had listened |
+| 6 December 2026, [six pools emptied one after another](docs/evidence-register.md#replaying-6-december-2026-26-dec-2026) | Too late for the first. A watch that looks once a minute would have started its second bad look 2 min 41 s before the second pool was emptied. Stopping the other pools too is a rule we made afterwards | Smaller, if the pools' owner had listened. Halley did not watch these pools |
 
 Each one can be played back from Stellar's own ledgers: `pnpm orbit replay --dataset december`.
 
@@ -119,8 +119,8 @@ To change the contracts you need Rust 1.99.1 and Stellar CLI 30: `pnpm test:cont
 - **Ours:** in the laps and the secret breaks, the dollar, the euro, the pools and the prices are test contracts of ours, so that they can be broken. The three reporters are ours too, so together they are one party.
 - **Real:** in the longer trips, the test-network contracts of Soroswap, Blend, Circle, x402, OpenZeppelin and Stellar's exchange. [All eight trips](docs/what-works.md#the-trips).
 - **You cannot prove that we never peeked** at a secret break, since a ledger is public. You can see the order of events, and you can try the 0.3% that a peeking program would not miss.
-- **When Halley is down, it says nothing**, and "nothing" must not be read as "fine". The contract's answer carries the ledger it was measured in, so an old one shows. A watchdog restarts the server when laps stop.
-- **We lost one visitor's test dollar**, on 25 December, when our own update cut its lap short: [`7de8…99ba`](https://stellar.expert/explorer/testnet/tx/7de80d01c8e6371eab81ea39b346d50013c503ac5222fa8fc8b55f964e6999ba). Laps can now be brought home after a restart.
+- **When Halley is down, it says nothing**, and "nothing" must not be read as "fine". The contract's answer carries the ledger it was measured in, so an old one shows. A server whose laps stop ends itself, so that its host starts it again.
+- **We lost one visitor's test dollar**, on 25 December, when our own update cut its lap short: [`7de8…99ba`](https://stellar.expert/explorer/testnet/tx/7de80d01c8e6371eab81ea39b346d50013c503ac5222fa8fc8b55f964e6999ba). It stays lost. Since then a dollar that is away when Halley stops is fetched home at the next start. Count them without asking us: `pnpm orbit laps` found 414 that left and 413 that came home.
 - **Missing:** outside users, an audit, a long record, and a second party among the reporters.
 
 [What works, piece by piece](docs/what-works.md) · [What was proven, and its limits](docs/evidence-register.md) · [The demo, in three minutes](docs/demo.md) · [Running Halley for others](docs/running-halley.md) · [This release](docs/release.md)
