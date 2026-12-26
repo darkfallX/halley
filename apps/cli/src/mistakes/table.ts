@@ -8,6 +8,15 @@ export const reason = (m: Mistake) => REASONS.find(r => r.file === m.file && r.s
 
 export type Report = { commit: string; date: string; parts: string[]; notCovered: string[]; results: Result[] }
 
+/** Several runs as one, for example the eight parts of one, or one run for each package. */
+export function joined(reports: Report[]): Report {
+  if (new Set(reports.map(r => r.commit)).size !== 1) throw new Error('These runs are not from one and the same commit.')
+  const parts = [...new Set(reports.flatMap(r => r.parts))]
+  const left = [...new Set(reports.flatMap(r => r.notCovered))].filter(name => !parts.includes(name.replace('packages/', '')))
+  const results = new Map(reports.flatMap(r => r.results).map(r => [r.number, r]))
+  return { ...reports[0]!, parts, notCovered: left, results: [...results.values()].sort((a, b) => a.number - b.number) }
+}
+
 const cell = (text: string) => text.replaceAll('|', '\\|')
 /** Two marks on each side, because the code itself may contain one. */
 const codeCell = (text: string) => (text.includes('`') ? `\`\` ${cell(text)} \`\`` : `\`${cell(text)}\``)

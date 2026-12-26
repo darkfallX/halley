@@ -3,7 +3,7 @@
  * and runs the tests that come past it. No keys, no internet, and nothing of yours is touched.
  * Run: pnpm check:mistakes [--only contracts,canary] [--part 2/8] [--out docs/planted-mistakes.md]
  *      pnpm check:mistakes --show 123              (one mistake: what it is, and which test catches it)
- *      pnpm check:mistakes --join folder --out x.md   (puts the .json files of several parts into one table)
+ *      pnpm check:mistakes --join folder --out x.md   (puts the .json files of several runs into one table)
  */
 import { execFileSync } from 'node:child_process'
 import { existsSync, globSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -12,7 +12,7 @@ import { makeCopy, removeCopy } from './mistakes/copy.ts'
 import type { Mistake, Result } from './mistakes/plant.ts'
 import { type RustFile, readRust, runRust } from './mistakes/run-rs.ts'
 import { readTypeScript, runTypeScript } from './mistakes/run-ts.ts'
-import { type Report, reason, table } from './mistakes/table.ts'
+import { joined, type Report, reason, table } from './mistakes/table.ts'
 import { typed } from './typed.ts'
 
 /** The contracts, and the packages that count money or keep the proof. */
@@ -94,9 +94,7 @@ async function some(): Promise<Report> {
 function join(folder: string): Report {
   const files = globSync(`${folder}/**/*.json`)
   if (!files.length) stop(`There are no .json files in ${folder}.`)
-  const reports = files.map(f => JSON.parse(readFileSync(f, 'utf8')) as Report)
-  if (new Set(reports.map(r => r.commit)).size > 1) stop('These parts are from different commits.')
-  return { ...reports[0]!, results: reports.flatMap(r => r.results).sort((a, b) => a.number - b.number) }
+  return joined(files.map(f => JSON.parse(readFileSync(f, 'utf8')) as Report))
 }
 
 if (values.show) await show(Number(values.show))

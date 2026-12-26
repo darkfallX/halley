@@ -4,7 +4,7 @@ import { findInTypeScript } from '../src/mistakes/find-ts.ts'
 import { type Found, type Mark, number, plant, type Result } from '../src/mistakes/plant.ts'
 import { blame } from '../src/mistakes/run-rs.ts'
 import { SWITCH } from '../src/mistakes/run-ts.ts'
-import { table } from '../src/mistakes/table.ts'
+import { joined, type Report, table } from '../src/mistakes/table.ts'
 
 const says = (found: Found[]) => found.map(f => `${f.kind}: ${f.change}`)
 /** Runs a small program with every mistake in it, and one of them switched on. */
@@ -111,4 +111,25 @@ it('counts what was not noticed, and never hides what is not covered', () => {
   expect(page).toContain('**Not covered at all**: apps.')
   for (const heading of ['## Missed', '## No test comes there']) expect(page).toContain(heading)
   expect(page).toContain('| x.ts:1 | `a < 1  →  <=` | edge |')
+})
+
+it('joins several runs, and still names what none of them covered', () => {
+  const [first, second] = number('x', 'x.ts', 'a < 1', findInTypeScript('a < 1'), 1).map(m => ({ ...m, verdict: 'caught' as const }))
+  const run = (part: string, notCovered: string[], results: Report['results']) => ({
+    commit: 'abc',
+    date: '',
+    parts: [part],
+    notCovered,
+    results,
+  })
+  const x = run('x', ['packages/y', 'contracts', 'apps'], [second!])
+  const rust = run('contracts', ['packages/x', 'packages/y', 'apps'], [first!])
+  expect(joined([x, rust])).toEqual({
+    commit: 'abc',
+    date: '',
+    parts: ['x', 'contracts'],
+    notCovered: ['packages/y', 'apps'],
+    results: [first, second],
+  })
+  expect(() => joined([x, { ...rust, commit: 'abd' }])).toThrow('one and the same commit')
 })
