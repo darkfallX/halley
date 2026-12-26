@@ -68,7 +68,11 @@ it(
   'really ends a program with a failure, also when that is stuck in a loop or waits for ever',
   async () => {
     const waiting = await program(`watch({ onHold: () => new Promise(() => {}) }); setInterval(() => {}, 1_000)`)
-    expect(waiting).toMatchObject({ code: 1, said: expect.stringMatching(/^watchdog: No lap has ended/) })
+    // Only its database hangs, and that must not keep it from saying that it is still there.
+    expect(waiting).toMatchObject({
+      code: 1,
+      said: expect.stringMatching(/^watchdog: No lap has ended.*although laps are due\. Ending it/),
+    })
     const looping = await program(`watch(); setTimeout(() => { for (;;); }, 300)`)
     expect(looping).toMatchObject({ code: 1, said: expect.stringMatching(/^watchdog: No lap has ended/) })
     // It was interrupted, and did not have to be killed.
