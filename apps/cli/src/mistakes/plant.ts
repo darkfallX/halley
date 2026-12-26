@@ -33,6 +33,12 @@ export function number(part: string, file: string, code: string, found: Found[],
   })
 }
 
+/** "2/8" is every eighth place, beginning with the second. Null when there is no such part. */
+export function share<T>(all: T[], text: string): T[] | null {
+  const [part, of] = /^(\d+)\/(\d+)$/.exec(text)?.slice(1).map(Number) ?? [0, 0]
+  return part! >= 1 && part! <= of! ? all.filter((_, i) => i % of! === part! - 1) : null
+}
+
 export type Switch = {
   value: (number: number, to: string, original: string) => string
   statement: (number: number, original: string) => string

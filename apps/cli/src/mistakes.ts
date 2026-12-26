@@ -9,7 +9,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, globSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { makeCopy, removeCopy } from './mistakes/copy.ts'
-import type { Mistake, Result } from './mistakes/plant.ts'
+import { type Mistake, type Result, share } from './mistakes/plant.ts'
 import { type RustFile, readRust, runRust } from './mistakes/run-rs.ts'
 import { readTypeScript, runTypeScript } from './mistakes/run-ts.ts'
 import { joined, type Report, reason, table } from './mistakes/table.ts'
@@ -71,12 +71,8 @@ async function some(): Promise<Report> {
   const parts = values.only?.split(',') ?? USUAL
   const unknown = parts.find(p => p !== 'contracts' && !packages.includes(p))
   if (unknown) stop(`There is no package called ${unknown}.`)
-  const [part, of] =
-    /^(\d+)\/(\d+)$/
-      .exec(values.part ?? '1/1')
-      ?.slice(1)
-      .map(Number) ?? stop('Write the part like this: --part 2/8')
-  const chosen = mistakes.filter(m => parts.includes(m.part)).filter((_, i) => i % of! === part! - 1)
+  const all = mistakes.filter(m => parts.includes(m.part))
+  const chosen = share(all, values.part ?? '1/1') ?? stop('Write the part like this: --part 2/8. The first is 1/8 and the last is 8/8.')
   const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' }).trim()
   const changed = git('status', '--porcelain', '--untracked-files=no') ? ', with changes that are not committed' : ''
   return {
