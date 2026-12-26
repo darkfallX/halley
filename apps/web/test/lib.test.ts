@@ -1,12 +1,12 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { canonical as serverCanonical } from '@orbit/domain'
-import type { CapacityCandidate, CapacityReport, Loss, RuleReplay, RunEvent } from '@orbit/sdk'
+import type { CapacityCandidate, CapacityReport, Loss, MaySend, RuleReplay, RunEvent } from '@orbit/sdk'
 import { expect, it, vi } from 'vitest'
 import { HALLEY, canonical, checkFiles, claims, lookUp } from '../src/lib/check.ts'
 import { plan } from '../src/lib/flightplan.ts'
 import { ago, coins, howLong, tally } from '../src/lib/format.ts'
-import { coinSize, fit, roomiest } from '../src/lib/limits.ts'
+import { coinSize, fit, lossOf, roomiest, standing } from '../src/lib/limits.ts'
 import { lostBy, sayingAt } from '../src/lib/playback.ts'
 import { fresh, learn } from '../src/lib/progress.ts'
 import { crc32, zip } from '../src/lib/zip.ts'
@@ -196,4 +196,23 @@ it('packs files into a zip that can be read back', async () => {
   expect(view.getUint32(end, true)).toBe(0x06054b50)
   expect(view.getUint16(end + 10, true)).toBe(2)
   expect(view.getUint32(view.getUint32(end + 16, true), true)).toBe(0x02014b50)
+})
+
+it('lets an answer stand only for its own question, and a "go" only while it holds', () => {
+  const question = { from: 'USDC', to: 'EURC', amount: '1000', maxLoss: 0.5 }
+  const until = Date.parse('2026-12-26T12:01:00.000Z')
+  const said = (answer: MaySend['answer']) =>
+    ({ answer, question: { ...question, amount: '1000.0000000' }, validUntil: new Date(until).toISOString() }) as MaySend
+  expect(standing(said('go'), question, until - 1)).toBe('go')
+  expect(standing(said('go'), question, until)).toBe('too old')
+  expect(standing({ ...said('go'), validUntil: 'soon' }, question, until - 1)).toBe('too old')
+  expect(standing(said('wait'), question, until)).toBe('wait')
+  for (const other of [{ amount: '1001' }, { from: 'XLM' }, { to: 'XLM' }, { maxLoss: 1 }])
+    expect(standing(said('go'), { ...question, ...other }, until - 1), JSON.stringify(other)).toBeNull()
+  expect(standing(null, question, until - 1)).toBeNull()
+})
+
+it('takes the limit out of a link only when it is one', () => {
+  expect(['0.2', '3', '1.25'].map(lossOf)).toEqual([0.2, 3, 1.25])
+  expect([null, '', '0', '0.00', '3.01', '5', '-1', '1e0', 'x', '0.005'].map(lossOf)).toEqual(Array(10).fill(0.5))
 })

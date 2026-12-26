@@ -1,4 +1,4 @@
-import type { CapacityCandidate, CapacityReport } from '@orbit/sdk'
+import type { CapacityCandidate, CapacityReport, MaySend } from '@orbit/sdk'
 
 export type Fit = {
   /** `fits`: it was tried, or a single formula covers it. `between`: two tries around it agree, but nobody tried this amount. */
@@ -25,6 +25,20 @@ export function fit(report: CapacityReport, atoms: bigint): Fit {
   }
   if (maybe) return { answer: 'between', through: maybe }
   return { answer: unsure ? 'cannot tell' : 'does not fit', through: null }
+}
+
+/** The percent that a payer may lose, from a link. What we use when nobody says is the server's own default. */
+export const lossOf = (text: string | null) => (text && /^[0-3](\.\d{1,2})?$/.test(text) && +text > 0 && +text <= 3 ? +text : 0.5)
+
+/** What an answer says about the question on the page now. It says nothing about another question, and a "go" does not last. */
+export function standing(
+  said: MaySend | null,
+  { from, to, amount, maxLoss }: { from: string; to: string; amount: string; maxLoss: number },
+  now: number,
+): MaySend['answer'] | 'too old' | null {
+  const about = said?.question
+  if (!about || about.from !== from || about.to !== to || Number(about.amount) !== Number(amount) || about.maxLoss !== maxLoss) return null
+  return said.answer === 'go' && !(now < Date.parse(said.validUntil)) ? 'too old' : said.answer
 }
 
 /** The place that takes the most. */
