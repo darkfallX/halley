@@ -2,8 +2,8 @@ import { Asset, Keypair, Operation, type xdr } from '@stellar/stellar-sdk'
 import { afterEach, expect, it, vi } from 'vitest'
 import { TESTNET } from '@orbit/stellar'
 import { AppFault } from '../src/fault.ts'
-import { EURC, ONE, USDC, XLM, amount, bestWay, buyExactly, coinId, readiness, sellExactly, units } from '../src/money.ts'
-import type { Step } from '../src/trip.ts'
+import { EURC, ONE, USDC, XLM, amount, bestWay, buyExactly, coinId, readiness, sellExactly, takeDollar, units } from '../src/money.ts'
+import type { Step, Trip } from '../src/trip.ts'
 
 const who = Keypair.random()
 const me = who.publicKey()
@@ -88,6 +88,26 @@ it('stops when less arrives than was bought, or when nobody sells', async () => 
   record(() => null)
   await expect(buyExactly(step, who, USDC, ONE)).rejects.toBeInstanceOf(AppFault)
   expect(seen.sent).toEqual([])
+})
+
+it('takes over a dollar only when all of it is really there', async () => {
+  const take = async (held: bigint) => {
+    const { step, seen } = fakeStep()
+    const arrived: [string, bigint][] = []
+    const trip = {
+      dollar: { account: who, atoms: ONE },
+      chain: { fund: async () => {}, sendClassic: async () => {}, balance: async () => held },
+      step: (_name: string, work: (s: Step) => Promise<unknown>) => work(step),
+      arrived: (...what: [string, bigint]) => arrived.push(what),
+    }
+    return { taken: await takeDollar(trip as unknown as Trip).catch((e: Error) => e), arrived, seen }
+  }
+  const short = await take(ONE - 1n)
+  expect([short.taken, short.arrived]).toEqual([new AppFault('the dollar from the trip before is here'), []])
+  // Whatever lay there before is not part of the dollar.
+  const { taken, arrived, seen } = await take(3n * ONE)
+  expect([taken, arrived]).toEqual([{ who, atoms: ONE }, [[me, ONE]]])
+  expect(seen.facts).toMatchObject({ handedOver: '1 USDC', setAsideEarlier: '2 USDC' })
 })
 
 const way = (receive: bigint) => ({ send: ONE, receive, through: [Asset.native()], names: 'USDC > XLM > EURC' })
