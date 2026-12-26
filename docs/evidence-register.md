@@ -472,7 +472,7 @@ It showed us what a small server that never stops needs. We fixed all of this on
 
 ### Broken in secret, 26 Dec 2026
 
-Somebody takes a private copy of the route and breaks one of 13 things in it, or nothing, with a key that only they have. Their change goes straight to Stellar. Our server is not told what it was. Halley must name the place and the fault, sign that, and write its fingerprint on Stellar before it reads the change.
+Somebody takes a private copy of the route and breaks one of 12 things in it, or nothing, with a key that only they have. Their change goes straight to Stellar. Our server is not told what it was. Halley must name the place and the fault, sign that, and write its fingerprint on Stellar before it reads the change.
 
 | Check | Found | How |
 |---|---|---|
@@ -484,6 +484,6 @@ Somebody takes a private copy of the route and breaks one of 13 things in it, or
 | The public dollar, counted without us | 288 laps in 24 hours, 288 home. The longest gap was 7.1 minutes | `node exam.mjs --laps`. It reads the reports of the laps on Stellar, which our own three reporters sign |
 
 **Limits**
-- We made these 13 breaks ourselves, one of each kind. That is a small sample, on our own computer, and it does not show how often Halley is right.
+- We made these 13 changes ourselves, one of each kind. That is a small sample, on our own computer, and it does not show how often Halley is right.
 - The copies are ours, and so are the coins in them. A visitor chooses from our list and cannot invent a fault of their own.
 - A real pool can cheat in ways that are not on the list.

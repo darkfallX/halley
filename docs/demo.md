@@ -5,7 +5,7 @@ Open [the public copy](https://orbitapi-production-374bf4ee.up.railway.app), whe
 | Time | Do | Say |
 |---|---|---|
 | 0:00 | Open `/`, then **Break it in secret** | One dollar goes round Stellar and has to come home. I will break its route, and I will not tell it how |
-| 0:15 | Get a copy. Choose one of the 13 faults and its size, or none. Break it | These pools, prices and coins are a copy just for me. My browser made the only key that can change them. It tells Stellar what I did, and tells Halley nothing |
+| 0:15 | Get a copy. Choose one of the 12 faults, or none. Break it | These pools, prices and coins are a copy just for me. My browser made the only key that can change them. It tells Stellar what I did, and tells Halley nothing |
 | 0:40 | Watch the dollar | It keeps flying. The moment it cannot come home, Halley has to say where, why and by how much |
 | 1:00 | The answer. Scroll down for the proof | Halley wrote the fingerprint of its answer on Stellar before it looked at what I did. A guess is right 1 time in 13 |
 | 1:20 | The money | A payment that was checked, signed and then sent loses. The same one through the guard is undone. When ordinary protection would have been enough, the page says that too |

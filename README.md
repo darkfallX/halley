@@ -14,7 +14,7 @@ One file, no installation, only Node 22 or newer. It does not use our code, and 
 ```sh
 curl -O https://orbitapi-production-374bf4ee.up.railway.app/exam.mjs     # or use the one in this repository
 
-node exam.mjs            # takes a private copy of the route, breaks one of 13 things in it, tells nobody, and marks our answer
+node exam.mjs            # takes a private copy of the route, breaks one of 12 things in it, or nothing, tells nobody, and marks our answer
 node exam.mjs --laps     # counts every lap of the last 24 hours from Stellar's own records
 ```
 
