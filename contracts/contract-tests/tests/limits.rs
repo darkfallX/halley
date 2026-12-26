@@ -358,16 +358,38 @@ fn a_report_counts_from_its_first_ledger_to_its_last() {
     assert_eq!(report(1, &longest), Ok(Ok(true)));
 }
 
+/// This is how the contract behaves, not how it was meant to. Its call to `extend_ttl` never makes a new vote live
+/// longer, so the network's own 720 ledgers decide, although our reports may live for up to 17,280.
 #[test]
-fn votes_are_kept_until_the_report_runs_out() {
-    let d = Desk::new();
-    // The test network keeps a short-lived entry for 720 ledgers, which is as long as our reports live.
-    d.lab.env.ledger().with_mut(|l| l.min_temp_entry_ttl = 720);
-    let lap = d.lap(Health::Returned, 1);
-    let lap = Observation { expires_ledger: lap.measured_ledger + 200, ..lap };
-    assert!(!d.registry().report(&d.reporters[0], &lap));
-    d.later(200);
-    assert!(d.registry().report(&d.reporters[1], &lap));
+fn a_vote_is_lost_after_720_ledgers_even_if_the_report_still_lives() {
+    for (wait, still_counts) in [(719, true), (720, false), (17_280, false)] {
+        let env = Env::default();
+        env.mock_all_auths();
+        // What the test network said on 26 December 2026.
+        env.ledger().with_mut(|l| {
+            l.sequence_number = 6_458_312;
+            l.min_temp_entry_ttl = 720;
+            l.min_persistent_entry_ttl = 120_960;
+            l.max_entry_ttl = 3_110_400;
+        });
+        let (first, second) = (Address::generate(&env), Address::generate(&env));
+        let both = vec![&env, first.clone(), second.clone()];
+        let registry = env.register(orbit_registry::OrbitRegistry, (both, 2u32, 17_280u32));
+        let registry = orbit_registry::OrbitRegistryClient::new(&env, &registry);
+        let lap = Observation {
+            route: ROUTE,
+            max_amount: 1,
+            health: Health::Returned,
+            measured_ledger: 6_458_312,
+            expires_ledger: 6_458_312 + 17_280,
+            digest: BytesN::from_array(&env, &[1; 32]),
+        };
+        assert!(!registry.report(&first, &lap));
+        pass(&env, wait);
+        assert_eq!(registry.report(&second, &lap), still_counts, "after {wait} ledgers");
+        // A lost vote does no other harm: signing once more is enough.
+        assert!(still_counts || registry.report(&first, &lap));
+    }
 }
 
 // ---- The treasury ----
