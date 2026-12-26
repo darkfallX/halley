@@ -709,6 +709,16 @@ export class Store {
     ])
     return rows[0] ? { body: rows[0].body, whole: digest('observation', rows[0].body) === hash } : null
   }
+  /** When each amount last got home each way, by the looks since then. */
+  async lastHome(network: string, since: Date) {
+    return (
+      await this.db.query<{ route: string; amount: string; at: Date }>(
+        `select l->>'route' route, l->>'amount' amount, max(observed_at) "at" from observations, jsonb_array_elements(body->'laps') l
+         where network = $1 and observed_at >= $2 and l->>'state' in ('healthy', 'degraded') group by 1, 2`,
+        [network, since],
+      )
+    ).rows
+  }
   async watchSummary(network: string) {
     const [looks, events, gaps] = await Promise.all([
       this.db.query<{ n: number; since: Date | null }>(
