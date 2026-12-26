@@ -362,6 +362,7 @@ h1:focus {
   width: min(100%, 900px);
 }
 .lead p {
+  text-wrap: balance;
   margin-inline: auto;
 }
 .lead h1 {
