@@ -23,6 +23,9 @@ Tried on computers that had never seen it, on 24 December 2026: Linux, macOS and
 - **An audit.** Nobody outside has checked the contracts.
 - **A phone passkey.** The smart-account trip uses passkeys made in software.
 
+## After an update
+Open [`/v1/send?from=USDC&to=EURC&amount=1000`](https://orbitapi-production-374bf4ee.up.railway.app/v1/send?from=USDC&to=EURC&amount=1000) and run `node examples/payout/pay.ts --amount 1000`. Both must give an answer of today. Then `node exam.mjs`, and `pnpm orbit laps`.
+
 ## Whose work it is
 All the code in `apps`, `packages`, `contracts` and the tests was written for this event, from 23 December 2026. Nothing was brought from an earlier project. The history shows it.
 

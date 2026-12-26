@@ -28,6 +28,7 @@ A command that needs a running server asks the one on this computer. Add `--serv
 | `pnpm orbit verify --bundle evidence/<run>` | Checks a receipt against Horizon |
 | `pnpm orbit mirror [--route R02] [--json]` | One look at the real network. Needs no server or key, and sends nothing |
 | `pnpm orbit capacity --from USDC --to EURC [--amount 2500] [--receive 1000]` | How much can safely go on the real network. Sends nothing. `--lab` asks our test pools, `--scenario depth-v1` needs no network |
+| `node examples/payout/pay.ts --amount 1000 [--from USDC --to EURC] [--maxLoss 0.5] [--server URL]` | May this much go now, on the real network? Sends nothing. Exit code 0 is yes, 2 is no |
 | `node apps/cli/src/depth-drill.ts` | Proves our fixed test numbers with test trades on fresh pools. Stop the server first |
 | `pnpm orbit mainnet rehearse --no-broadcast [--route C01] [--account G...] [--out file.json]` | One real dollar's lap at real prices, up to the moment of signing. Writes a report for whoever has to approve it. Sends nothing, and needs no key |
 | `pnpm orbit mainnet rehearse --testnet [--out file.json]` | The same code flies for real with test money, and is attacked on the way. Makes its own throwaway accounts |
@@ -100,6 +101,7 @@ Needs Node 22.18 or newer and pnpm 10. Changing the contracts also needs Rust 1.
 | `packages/private` | OpenZeppelin's private token, kept apart |
 | `packages/metered` | Stellar's MPP payment library, kept apart |
 | `examples/payout` | How another program asks Halley before it pays |
+| `examples/alerts` | A small program that hears our alerts and checks who signed them. Run: `KEY=<evidenceKey from /v1/addresses> node examples/alerts/listen.ts` |
 | `contracts/soroswap-venue` | Lets the guard trade on Soroswap, and nowhere else |
 | `contracts/agent-limit` | A spending rule for a smart account: one shop, so much at once, so much in all |
 | `config/mainnet/coins.json` | The real coins and funds we look at, and how we know who issued them |
