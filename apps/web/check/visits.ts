@@ -1,13 +1,14 @@
 /**
  * Visits as a person who knows nothing: a new browser each time, nothing remembered, the front page first, then a
  * dollar of their own, sent and followed home. Half on a phone, half on a desktop, and some on a slow line.
- * The first flight may not cost more than 600 KB. `--look` leaves after that, and sends nothing.
+ * The dollar has to fly in every visit, and that may not cost more than 600 KB. `--look` leaves after that, and sends nothing.
  * Needs a running server and Chrome or Edge.
  * Run: pnpm check:visits [--server http://127.0.0.1:8787] [--visits 20] [--look] [--out docs/visits.json]
  */
 import { writeFile } from 'node:fs/promises'
 import { parseArgs } from 'node:util'
 import { Browser, type Look } from './browser.ts'
+import { MOST_KB, flightFault } from './judge.ts'
 
 const { values } = parseArgs({
   options: {
@@ -21,8 +22,6 @@ const PHONE = { name: 'phone', width: 375, height: 812 }
 const DESKTOP = { name: 'desktop', width: 1440, height: 900 }
 /** About what a busy mobile network gives: 1.6 megabits a second, and 150 ms for every question. */
 const SLOW = { speed: 200_000, delay: 150 }
-/** Everything a visitor's browser fetched before the dollar flew, in thousands of bytes. */
-const MOST_KB = 600
 /** What it asked for before the first flight. Null where a browser cannot draw the sky, and shows the still one. */
 const BEFORE_THE_FLIGHT = `(() => {
   const flew = performance.getEntriesByName('take-off')[0]?.startTime
@@ -131,9 +130,8 @@ console.table(table)
 const home = visits.filter(v => v.ended === 'Home.' && v.receipt !== undefined).length
 const done = values.look ? visits.filter(v => v.ended === 'only looked').length : home
 const heaviest = Math.max(...visits.map(v => v.kb ?? 0))
-console.log(
-  heaviest ? `Before the first flight, at most ${heaviest} KB of ${MOST_KB} were fetched.` : 'No browser here could draw the sky.',
-)
+const fault = flightFault(visits)
+console.log(fault ?? `Before the first flight, at most ${heaviest} KB of ${MOST_KB} were fetched.`)
 if (!values.look) console.log(`${home} of ${visits.length} visitors saw their dollar come home and opened its receipt.`)
 if (values.out)
   await writeFile(
@@ -144,4 +142,4 @@ if (values.out)
       2,
     ) + '\n',
   )
-process.exitCode = done === visits.length && heaviest <= MOST_KB ? 0 : 1
+process.exitCode = done === visits.length && !fault ? 0 : 1
