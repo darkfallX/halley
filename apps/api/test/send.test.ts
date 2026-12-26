@@ -117,8 +117,10 @@ it('works a burst out a few at a time, and turns away what would wait too long',
 it("asks the providers through a small queue of its own, apart from the watcher's", async () => {
   const watch: Watch = JSON.parse(await readFile('config/mainnet/watch.json', 'utf8'))
   let [inside, most] = [0, 0]
-  const send = sender(watch, async (_, init) => {
+  const providers = new Set<string>()
+  const send = sender(watch, async (url, init) => {
     if (init?.method !== 'POST') return new Response('{}')
+    providers.add(String(url))
     most = Math.max(most, ++inside)
     await new Promise(done => setTimeout(done, 5))
     inside--
@@ -128,6 +130,8 @@ it("asks the providers through a small queue of its own, apart from the watcher'
   const all = await Promise.all(Array.from({ length: 8 }, (_, i) => send({ from: 'USDC', to: 'EURC', amount: BigInt(i + 1) }, none)))
   expect(all.every(a => a.answer === 'cannot tell')).toBe(true)
   expect(most).toBe(3)
+  // The watcher's provider is only asked when the others are of no use.
+  expect([...providers]).toEqual([...watch.rpc.slice(1), watch.rpc[0]])
 })
 
 it('is open to every website, described, and switched off without a way to ask', async () => {

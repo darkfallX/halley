@@ -26,9 +26,13 @@ type Tools = {
 }
 class TooMany extends Error {}
 
-/** It has its own small queue to the providers. In the watcher's, a burst of questions would make our looks late. */
+/**
+ * It has its own small queue, and asks the watcher's provider last. Otherwise a burst of questions would make our looks late,
+ * or that provider would turn us away.
+ */
 export function sender(watch: Watch, fetcher: typeof fetch): Ask {
-  const own = new ReadOnlyNetwork(watch, fetcher, 250, 3)
+  const [first, ...others] = watch.rpc
+  const own = new ReadOnlyNetwork({ ...watch, rpc: [...others, first!] }, fetcher, 250, 3)
   return (question, news) => maySend(own, question, news)
 }
 
@@ -69,7 +73,7 @@ export function sendRoutes(app: FastifyInstance, { store, send, limits, refuse, 
         summary:
           'May I send this amount this way, now? Answers go, wait or cannot tell, with the place, the path and the least to accept. Nothing is sent.',
         description:
-          'Asks every place we know on the real network once. Only "go" is a yes, and only until validUntil. It is a quote and not a promise: put atLeast into the payment itself, and the network enforces it. maxLoss is in percent of a fair price, 0.5 if you leave it out and 3 at most.',
+          'Asks every place we know on the real network once. Only "go" is a yes, and only until validUntil. It is a quote and not a promise: put atLeast into the payment itself, and the network enforces it. maxLoss is in percent of a fair price, 0.5 if you leave it out and 3 at most. Aquarius has several pools for the same two coins. We ask one of them, so another may offer more.',
         querystring: {
           type: 'object',
           required: ['from', 'to', 'amount'],
