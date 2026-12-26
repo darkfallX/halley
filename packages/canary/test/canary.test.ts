@@ -18,6 +18,7 @@ import {
   PASSPHRASE,
   type Plan,
   type Rail,
+  type Trust,
   Signer,
   type Ask,
   campaignDigest,
@@ -26,6 +27,8 @@ import {
   fly,
   follow,
   grantBytes,
+  type HorizonAccount,
+  holdingsOf,
   planDigest,
   readCampaign,
   recover,
@@ -1102,4 +1105,246 @@ it('knows the number that the account should have from the laps that reached Ste
   // The highest one counts, in whatever order they were written down.
   expect(after(() => (flown(START, { sequence: '105' }, 'failed'), flown(START, { sequence: '103' }, 'failed')), '105')).toEqual([])
   expect(after(() => flown(START, { sequence: '99' }, 'failed'), '100')).toEqual([])
+})
+
+// --- The signer, the file, the account and the books on their own ---
+
+it('puts a signature on the payment that Stellar accepts, and only that one', async () => {
+  const f = flight()
+  expect((await fly(f)).hash).toMatch(/^[0-9a-f]{64}$/)
+  const tx = TransactionBuilder.fromXDR(net.sent[0]!, PASSPHRASE.testnet)
+  expect(tx.signatures).toHaveLength(1)
+  expect(account.verify(tx.hash(), tx.signatures[0]!.signature.toBytes())).toBe(true)
+  // Once signed, it can never be signed again.
+  expect(() => f.signer.sign({ bytes: write(f.plan), plan: f.plan, campaign: f.campaign, grants: f.grants, now })).toThrow(
+    'or it was signed before',
+  )
+})
+
+it('the signer checks people, rules and time without trusting whoever asks', () => {
+  const f = flight()
+  books.write(now, () => ({ type: 'lap', lap: planDigest(f.plan), plan: f.plan, kind: 'one lap' }))
+  const reasons = (change: Partial<Parameters<Signer['sign']>[0]>, people: Trust = trust) => {
+    try {
+      new Signer({ network: 'testnet', key: account, trust: people, books }).sign({
+        bytes: write(f.plan),
+        plan: f.plan,
+        campaign: f.campaign,
+        grants: f.grants,
+        now,
+        ...change,
+      })
+      return []
+    } catch (error) {
+      return (error as Denied).reasons.map(r => `${r.rule}: ${r.why}`)
+    }
+  }
+  const changedRules = 'campaign: the rules are switched off, or are not the ones the plan was made for'
+  expect(reasons({ campaign: rules({ id: 'swapped' }) })).toEqual([changedRules])
+  expect(reasons({ now: f.plan.notAfter * 1_000 })).toEqual(['deadline: the payment is out of date'])
+  expect(reasons({}, { approver: null, operator: trust.operator })).toEqual(['approval: the approver has not signed these rules'])
+  expect(reasons({}, { approver: trust.approver, operator: null })).toEqual(['approval: the operator has not signed this exact lap'])
+  expect(reasons({ now: f.plan.notAfter * 1_000 - 1 })).toEqual([])
+  const off = rules({ enabled: false })
+  const plan = planFor(off, f.evidence)
+  books.write(now, () => ({ type: 'lap', lap: planDigest(plan), plan, kind: 'one lap' }))
+  const grants = [yes('campaign', campaignDigest(off), approver), yes('lap', planDigest(plan), operator)]
+  expect(reasons({ campaign: off, plan, bytes: write(plan), grants })).toEqual([changedRules])
+})
+
+it('checks every single field of the rules file', async () => {
+  const good = { trust: { ...trust }, campaign: { ...rules(), manifest } }
+  expect(readCampaign(good).campaign).toEqual(good.campaign)
+  const wrong: [string, unknown[], string][] = [
+    ['enabled', ['yes', 1, null], 'enabled must be'],
+    ['id', ['ab', 'a'.repeat(41), 'Big', 'a b', 7], 'id must be'],
+    ['network', ['futurenet', null], 'unknown network'],
+    ['kind', ['many', null], 'unknown kind'],
+    ['account', ['me', 7, account.secret()], 'account must be'],
+    ['destination', ['me', 7], 'destination must be'],
+    ['manifest', ['aa', 'AA'.repeat(32), 7], 'manifest must be'],
+    ['routes', ['C01', null, [1]], 'routes must be'],
+    ['startsAt', ['today', '2026-12-24', '2026-13-24T00:00:00Z', 7], 'startsAt must be'],
+    ['expiresAt', ['2026-12-24T00:00:00+01:00'], 'expiresAt must be'],
+    ['topUps', [true, null], 'can only be false'],
+    ['borrowing', [true, null], 'can only be false'],
+    ['otherPeoplesMoney', [true, null], 'can only be false'],
+  ]
+  for (const [field, values, why] of wrong)
+    for (const value of values)
+      expect(() => readCampaign({ ...good, campaign: { ...good.campaign, [field]: value } }), `${field}: ${value}`).toThrow(why)
+  const from = (startsFrom: unknown) => () => readCampaign({ ...good, campaign: { ...good.campaign, startsFrom } })
+  for (const value of ['old', 'aa', 7]) expect(from({ books: value, sequence: '1' })).toThrow('startsFrom.books must be')
+  for (const value of ['-1', '1.5', '1'.repeat(20), 7])
+    expect(from({ books: 'new', sequence: value })).toThrow('startsFrom.sequence must be')
+  expect(from({ books: 'aa'.repeat(32), sequence: '1' })).not.toThrow()
+  expect(from({ books: null, sequence: null })).not.toThrow()
+  const limit = (name: string, value: unknown) => () =>
+    readCampaign({ ...good, campaign: { ...good.campaign, limits: { ...limits, [name]: value } } })
+  for (const name of ['principal', 'openExposure', 'dailyTurnover', 'dailyLoss', 'totalLoss', 'feePerLap', 'dailyFees'])
+    expect(limit(name, 5)).toThrow(`${name} must be whole base units`)
+  for (const name of ['lapLossBps', 'lapsAtOnce', 'laps', 'minutesApart', 'evidenceAgeSeconds', 'secondsToLand']) {
+    for (const value of [-1, 1.5, '5']) expect(limit(name, value)).toThrow(`${name} must be a whole number`)
+    expect(limit(name, 0)).not.toThrow()
+  }
+  for (const who of ['approver', 'operator'])
+    expect(() => readCampaign({ ...good, trust: { ...trust, [who]: 7 } })).toThrow(`${who} must be`)
+  for (const file of [null, 'text', [], { trust }]) expect(() => readCampaign(file)).toThrow('is not valid')
+  expect(() => readCampaign({ ...good, more: 1 })).toThrow('the file has missing or unknown fields: more')
+})
+
+it('reads from Stellar what an account can really spend', () => {
+  const me = account.publicKey()
+  const usdc = { asset_type: 'credit_alphanum4', asset_code: 'USDC', asset_issuer: issuers.USDC, balance: '7.0000000', is_authorized: true }
+  const seen: HorizonAccount = {
+    account_id: me,
+    sequence: '42',
+    subentry_count: 3,
+    num_sponsoring: 2,
+    num_sponsored: 1,
+    signers: [{ key: me, weight: 1 }],
+    balances: [
+      { ...usdc, asset_issuer: thief.publicKey(), balance: '900.0000000' }, // the same name from somebody else is another coin
+      { ...usdc, selling_liabilities: '2.0000000' },
+      { asset_type: 'native', balance: '10.0000000', selling_liabilities: '1.0000000' },
+    ],
+  }
+  const read = (change: Partial<HorizonAccount> = {}) => holdingsOf({ ...seen, ...change }, issuers.USDC, 5, 6)
+  // Stellar keeps back half an XLM for each of 2 + 3 + 2 - 1 things.
+  expect(read()).toEqual({
+    at: 5,
+    theirClock: 6,
+    account: me,
+    usdc: '50000000',
+    spendableXlm: '60000000',
+    sequence: '42',
+    frozen: false,
+    othersCanSign: false,
+  })
+  expect(read({ balances: [] })).toMatchObject({ usdc: '0', spendableXlm: '0', frozen: true })
+  expect(read({ balances: [{ ...usdc, is_authorized: false }] }).frozen).toBe(true)
+  expect(read({ signers: [{ key: thief.publicKey(), weight: 1 }] }).othersCanSign).toBe(true)
+  expect(read({ signers: [{ key: thief.publicKey(), weight: 0 }] }).othersCanSign).toBe(false)
+})
+
+it('never takes books that it cannot read for empty ones', () => {
+  const folder = join(shelf, 'not-a-file')
+  mkdirSync(join(folder, 'books.jsonl'), { recursive: true })
+  const unreadable = new Books(join(folder, 'books.jsonl'))
+  expect(() => unreadable.read()).toThrow(/EISDIR/)
+  expect(() => unreadable.stop(now, 'x')).toThrow(/EISDIR/)
+  // Whatever went wrong, the lock is not left behind.
+  expect(() => readFileSync(`${unreadable.file}.lock`)).toThrow(/ENOENT/)
+  expect(() => new Books(join(folder, 'gone', 'books.jsonl')).read()).not.toThrow()
+})
+
+it('keeps the first reason for a stop, and never lets time run backwards', () => {
+  const blank = books.read()
+  expect(blank).toMatchObject({ laps: [], stopped: null, newest: 0, last: 'new' })
+  books.stop(now, 'first')
+  books.stop(now - 5_000, 'second')
+  expect(books.read()).toMatchObject({ stopped: 'first', newest: now })
+  writeFileSync(books.stopFile, '')
+  books.release(now + 1, 'owner')
+  expect(books.read()).toMatchObject({ stopped: `the file ${books.stopFile} is there`, newest: now + 1 })
+  rmSync(books.stopFile)
+  expect(books.read().stopped).toBeNull()
+  expect(books.read().marks.has('new') && books.read().marks.has(books.read().last)).toBe(true)
+})
+
+it('moves a lap only along the way it can really go', () => {
+  const { plan } = flight()
+  const id = planDigest(plan)
+  const lap = { type: 'lap', lap: id, plan, kind: 'one lap' } as const
+  expect(() => books.move(now, id, 'signed')).toThrow('a lap cannot go from nothing to signed')
+  books.write(now, () => lap)
+  expect(() => books.move(now, id, 'reconciled')).toThrow('a lap cannot go from reserved to reconciled')
+  expect(books.read().laps).toEqual([
+    {
+      id,
+      plan,
+      kind: 'one lap',
+      state: 'reserved',
+      at: now,
+      changedAt: now,
+      hash: null,
+      bytes: null,
+      ledger: null,
+      feePaid: 0n,
+      returned: null,
+    },
+  ])
+  books.move(now + 1, id, 'signed', { hash: 'ab', bytes: 'cd' })
+  books.move(now + 2, id, 'submitted')
+  books.move(now + 3, id, 'confirmed', { ledger: 7, feePaid: '100', returned: '5' })
+  expect(books.read().laps[0]).toMatchObject({
+    state: 'confirmed',
+    at: now,
+    changedAt: now + 3,
+    hash: 'ab',
+    bytes: 'cd',
+    ledger: 7,
+    feePaid: 100n,
+    returned: 5n,
+  })
+  // The same lap twice, or a lap under another name, makes the books worthless.
+  books.write(now + 4, () => lap)
+  expect(() => books.read()).toThrow('a lap that does not match its plan')
+  books = emptyBooks()
+  books.write(now, () => ({ ...lap, lap: 'ff'.repeat(32) }))
+  expect(() => books.read()).toThrow('a lap that does not match its plan')
+})
+
+it('asks again every few seconds, and an answer that is only just late enough counts', async () => {
+  const f = flight()
+  const id = planDigest(f.plan)
+  books.write(now, () => ({ type: 'lap', lap: id, plan: f.plan, kind: 'one lap' }))
+  books.move(now, id, 'signed', f.signer.sign({ bytes: write(f.plan), plan: f.plan, campaign: f.campaign, grants: f.grants, now }))
+  let asked = 0
+  const waits: number[] = []
+  const quiet: Rail = {
+    ...f.rail,
+    // The first time after the deadline and ten seconds is the first proof that it can never land.
+    find: async () => ({ found: null, oldest: 0, newest: f.plan.notAfter + (++asked < 12 ? 10 : 11) }),
+    send: async bytes => {
+      net.sent.push(bytes)
+      throw new Error('sending failed, which proves nothing')
+    },
+  }
+  expect(await follow({ ...f, rail: quiet, id, wait: async ms => void waits.push(ms) })).toMatchObject({ state: 'expired' })
+  expect([asked, net.sent.length, new Set(waits).size, waits[0]]).toEqual([12, 3, 1, 1_000])
+})
+
+it('a provider must remember from before the lap was written down', async () => {
+  for (const [oldest, dies] of [
+    [START / 1_000 - 1, true],
+    [START / 1_000, false],
+  ] as const) {
+    books = emptyBooks()
+    const f = flight()
+    const id = planDigest(f.plan)
+    books.write(now, () => ({ type: 'lap', lap: id, plan: f.plan, kind: 'one lap' }))
+    books.move(now, id, 'signed', { hash: 'ab', bytes: 'cd' })
+    const forgetful: Rail = { ...f.rail, find: async () => ({ found: null, oldest, newest: f.plan.notAfter + 11 }) }
+    const end = follow({ ...f, rail: forgetful, id })
+    if (dies) expect(await end).toMatchObject({ state: 'expired' })
+    else await expect(end).rejects.toThrow('no longer remembers')
+  }
+})
+
+it('follows only the laps of its own network, and gives up one that was never signed', async () => {
+  const f = flight()
+  flown(now, { sequence: '7' }, 'open')
+  flown(now, { sequence: '8', network: 'mainnet' }, 'open')
+  const [real] = books.read().laps.filter(l => l.plan.network === 'mainnet')
+  expect((await recover(f)).map(l => [l.plan.sequence, l.state])).toEqual([['7', 'expired']])
+  await expect(follow({ ...f, id: real!.id })).rejects.toThrow('this lap belongs to another network')
+  expect(books.read().laps.map(l => l.state)).toEqual(['expired', 'reserved'])
+})
+
+it('sets nothing aside for good when the signer says no', async () => {
+  const f = flight(rules(), { key: thief })
+  await expect(fly(f)).rejects.toThrow('does not hold that account')
+  expect(books.read().laps.map(l => l.state)).toEqual(['expired'])
+  expect(net.sent).toEqual([])
 })
