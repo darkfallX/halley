@@ -335,6 +335,9 @@ fn a_registry_needs_different_reporters_and_a_reachable_number_of_them() {
     assert!(!make(&both, 0, 1), "nobody has to sign");
     assert!(!make(&both, 3, 1), "more than there are");
     assert!(!make(&both, 1, 0), "a report that never counts");
+    let registry = l.env.register(orbit_registry::OrbitRegistry, (&both, 2u32, 1u32));
+    let again = || orbit_registry::OrbitRegistry::__constructor(l.env.clone(), twice.clone(), 1, 1);
+    assert_eq!(l.env.as_contract(&registry, again), Err(Reason::InvalidPolicy));
 }
 
 #[test]
@@ -388,6 +391,28 @@ fn the_treasury_trusts_a_lap_to_its_last_ledger_and_last_unit() {
     assert_eq!(d.treasury().trade(&d.intent(1)), Decision::Accepted);
     d.later(1);
     d.assert_blocked(1, Reason::StaleObservation);
+}
+
+/// A guard whose answer is not the one we know.
+#[contract]
+struct OddGuard;
+#[contractimpl]
+impl OddGuard {
+    pub fn preview(_env: Env, _intent: Intent) -> u32 {
+        1
+    }
+}
+
+#[test]
+fn the_treasury_does_not_trade_when_it_cannot_read_the_floor() {
+    let d = Desk::new();
+    let e = &d.lab.env;
+    let guard = e.register(OddGuard, ());
+    let treasury = e.register(orbit_consumer::OrbitConsumer, (&d.owner, &guard, &d.registry, 50u32));
+    d.publish(&d.lap(Health::Returned, 1_000));
+    let order = Intent { owner: treasury.clone(), recipient: treasury.clone(), ..d.intent(1) };
+    let answer = orbit_consumer::OrbitConsumerClient::new(e, &treasury).try_trade(&order);
+    assert_eq!(answer, Err(Ok(Reason::BelowFloor)));
 }
 
 #[test]
@@ -536,6 +561,25 @@ fn the_soroswap_venue_needs_a_pool_with_money_on_both_sides() {
         FakePairClient::new(&s.env, &empty).sync();
     }
     assert_eq!(v.quote(&s.t0, &10), 0);
+    // Whatever the pool says that it holds. Its answers are not ours.
+    let says = |held: (i128, i128)| s.env.as_contract(&empty, || s.env.storage().instance().set(&2u32, &held));
+    says((0, 5));
+    assert_eq!(v.try_quote(&s.t0, &10), Err(Ok(Reason::BadAmount)));
+    says((i128::MAX, 5));
+    assert_eq!(v.try_quote(&s.t0, &10), Err(Ok(Reason::Overflow)));
+}
+
+#[test]
+fn the_soroswap_venue_takes_and_pays_only_what_was_agreed_both_ways() {
+    let s = swap();
+    let v = SoroswapVenueClient::new(&s.env, &s.venue);
+    let has = |t: &Address, who: &Address| TokenClient::new(&s.env, t).balance(who);
+    for (pays, gets) in [(&s.t0, &s.t1), (&s.t1, &s.t0)] {
+        let friend = Address::generate(&s.env);
+        let before = has(pays, &s.user);
+        let out = v.swap(&s.user, pays, &U, &1, &friend);
+        assert_eq!((has(pays, &s.user), has(pays, &friend), has(gets, &friend)), (before - U, 0, out));
+    }
 }
 
 // ---- The lab's own contracts ----
@@ -547,6 +591,7 @@ fn the_lab_pool_keeps_its_own_limits() {
     for wrong in [(-1, 1), (1, -1)] {
         assert_eq!(pool.try_deposit(&wrong.0, &wrong.1), Err(Ok(Reason::BadAmount)));
     }
+    assert_eq!(pool.try_deposit(&i128::MAX, &0), Err(Ok(Reason::Overflow)));
     pool.deposit(&0, &0);
     pool.deposit(&3, &5);
     assert_eq!(pool.reserves(), (100_000 * U + 3, 100_000 * U + 5));
@@ -571,6 +616,12 @@ fn the_lab_pool_keeps_its_own_limits() {
     let out = pool.swap(&l.judge, &l.eur, &U, &0, &friend);
     assert_eq!(l.balances(&friend), (out, 0));
     assert_eq!(pool.reserves(), (100_001 * U + 3 - out, 100_001 * U + 5));
+
+    // A coin that the pool has less of is worth more.
+    pool.deposit(&0, &(100_000 * U));
+    let (dollars, euros) = pool.reserves();
+    let fair = |held_in, held_out| orbit_types::math::constant_product_out(U, held_in, held_out).unwrap();
+    assert_eq!((pool.quote(&l.usd, &U), pool.quote(&l.eur, &U)), (fair(dollars, euros), fair(euros, dollars)));
 }
 
 #[test]
@@ -684,6 +735,11 @@ fn what_is_in_use_is_kept_for_thirty_days() {
     l.guard().execute_exact_in(&l.intent(&l.pool_b, 1));
     assert_eq!(kept(e, &l.guard), 3);
 
+    // A trade is enough on its own.
+    let other = Lab::new();
+    other.guard().execute_exact_in(&other.intent(&other.pool_b, 1));
+    assert_eq!(kept(&other.env, &other.guard), 3);
+
     // Spending keeps the rule itself alive, half a month after it was published.
     pass(e, TTL_TARGET - TTL_MIN + 1);
     assert_eq!(kept(e, &l.policy), 0);
@@ -733,6 +789,10 @@ fn the_venue_and_the_lab_are_kept_too() {
         act(&l.pool(&pool));
         assert_eq!(kept(e, &pool), 1);
     }
+    pass(e, TTL_TARGET - TTL_MIN + 1);
+    assert_eq!(kept(e, &l.pool_a), 0);
+    l.pool(&l.pool_a).swap(&l.judge, &l.usd, &U, &0, &l.judge);
+    assert_eq!(kept(e, &l.pool_a), 1);
     assert_eq!(kept(e, &l.feeds[0]), 0);
     l.feed(0).set(&U, &0);
     assert_eq!(kept(e, &l.feeds[0]), 1);
