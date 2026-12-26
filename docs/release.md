@@ -17,7 +17,7 @@ Tried on computers that had never seen it, on 24 December 2026: Linux, macOS and
 
 ## What is missing
 - **A long public record.** The public copy began on 25 December 2026, so its history is short. It is one server, on a trial plan.
-- **A real outage.** We broke pools on purpose, once in secret. No real one has been caught on the test network.
+- **A real outage.** We broke things on purpose, also in secret. No real one has been caught on the test network.
 - **Outside voices.** No wallet team or treasury has tried it yet, so whether they want it is our belief, not a finding.
 - **Independent reporters.** We run all three, so together they are one party.
 - **An audit.** Nobody outside has checked the contracts.
