@@ -1,3 +1,4 @@
+import type { OnStellar, RoundPayment, TreasuryAnswer } from '@orbit/sdk'
 import { type Chain, Refused, type Signed, address, bytes, call, i128, restamp, signedAs, struct, symbol, u32 } from '@orbit/stellar'
 import type { Keypair } from '@stellar/stellar-sdk'
 import { type Copy, HUNDRED, type Office } from './copy.ts'
@@ -44,13 +45,10 @@ export async function signEarly(chain: Chain, copy: Copy, payer: Keypair, until:
   return { A: a.signed, C: c.signed, checked: { A: a.checked, C: c.checked } }
 }
 
-/** `got` is what arrived for the 100. Null when Stellar undid the payment, and the payer kept all of it. */
-export type Paid = { hash: string; ledger: number; got: string | null; code: number | null }
-
 /** Sends what was signed before the break. First through our guard, then straight to the pool. */
 export async function payNow(chain: Chain, copy: Copy, leg: Leg, early: SignedEarly) {
   const { gets } = sceneOf(copy, leg, HUNDRED, copy.payer)
-  const send = async (signed: Signed): Promise<Paid | null> => {
+  const send = async (signed: Signed): Promise<RoundPayment | null> => {
     const outcome = await chain.submit(signed)
     if (outcome.status === 'expired') return null
     const { hash, ledger } = outcome
@@ -76,7 +74,7 @@ export async function tell(
   copy: Copy,
   lap: { home: boolean; ledger: number; amount: bigint; digest: string },
   turn = 0,
-): Promise<{ hash: string; ledger: number }> {
+): Promise<OnStellar> {
   const news = struct({
     route: symbol(copy.routes.out),
     max_amount: i128(lap.amount),
@@ -95,7 +93,7 @@ export async function tell(
 }
 
 /** A treasury contract is told to trade 100. It reads the last lap itself, and writes its decision on Stellar. */
-export async function askTreasury(chain: Chain, office: Office, copy: Copy) {
+export async function askTreasury(chain: Chain, office: Office, copy: Copy): Promise<TreasuryAnswer> {
   const scene = sceneOf(copy, 'A', HUNDRED, copy.treasury)
   const [quote, nonce, ledger] = (await Promise.all([
     chain.read(scene.pool.id, 'quote', address(scene.pays.id), i128(HUNDRED)),

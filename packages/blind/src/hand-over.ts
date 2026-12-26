@@ -1,11 +1,10 @@
+import type { PreparedCard } from '@orbit/sdk'
 import { type Chain, TESTNET, hashOf, restamp } from '@orbit/stellar'
 import { type Keypair, Operation, Transaction, xdr } from '@stellar/stellar-sdk'
 import { CARDS } from './cards.ts'
 import type { Copy } from './copy.ts'
 
-/** A break that only the visitor can sign. `hash` is what they sign, and what Stellar will call it if they send it. */
-export type Prepared = { card: string; hash: string; unsigned: string }
-export type HandedOver = { hash: string; ledger: number; cards: Prepared[]; until: string }
+export type HandedOver = { hash: string; ledger: number; number: bigint; cards: PreparedCard[] }
 
 /** How long the cards of one copy can be played. */
 export const OPEN_SECONDS = 600
@@ -57,7 +56,7 @@ export async function handOver(
   return {
     hash: done.hash,
     ledger: done.ledger,
-    until: new Date(until * 1_000).toISOString(),
+    number,
     cards: Object.entries(cards).map(([card, bytes]) => {
       const tx = restamp(new Transaction(bytes, TESTNET.passphrase), { until, number, extraBid: EXTRA_BID })
       return { card, hash: hashOf(tx), unsigned: tx.toXDR() }

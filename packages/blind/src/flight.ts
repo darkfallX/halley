@@ -1,4 +1,5 @@
 import { type Finding, whatBroke } from '@orbit/routes'
+import type { PassedLeg } from '@orbit/sdk'
 import { type Chain, Refused, TESTNET, address, i128, u64 } from '@orbit/stellar'
 import { type Keypair, Transaction } from '@stellar/stellar-sdk'
 import type { Copy } from './copy.ts'
@@ -9,8 +10,6 @@ const OUR_DOING = [1, 2]
 const TRIES = 5
 const ORDER_LEDGERS = 20
 
-/** What the dollar did on one leg. */
-export type Passed = { leg: Leg; lap: number; hash: string; ledger: number; paid: string; received: string }
 /** Where and why it stopped. `trip` is the refused trip itself, which Stellar ran and then undid. */
 export type Stopped = {
   leg: Leg
@@ -32,7 +31,7 @@ export type FlightOptions = {
   shapes: Shapes
   /** Called when the dollar sets off for a pool, and again when Stellar confirms that it got through. */
   onGoing?: (leg: Leg, lap: number) => void
-  onPassed?: (passed: Passed) => void
+  onPassed?: (passed: PassedLeg) => void
   /** Called once a trip was refused, before we know why. */
   onRefused?: (leg: Leg) => void
   /** Asked before each lap. False keeps the dollar at home for good. */

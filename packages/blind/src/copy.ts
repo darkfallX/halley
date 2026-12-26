@@ -1,25 +1,9 @@
 import { createHash, createHmac } from 'node:crypto'
+import type { RouteCopy } from '@orbit/sdk'
 import { type Chain, TESTNET, address, bytes, call, i128, list, struct, symbol, u32, u64 } from '@orbit/stellar'
 import { Address, Asset, Keypair, Operation, xdr } from '@stellar/stellar-sdk'
 
-/** The public addresses of one private copy of the route. */
-export type Copy = {
-  id: string
-  /** Issues both coins, and is the only administrator of the pools, the prices and the rules. This is what the visitor takes over. */
-  boss: string
-  /** Carries the dollar. */
-  carrier: string
-  /** An ordinary payer, who does not ask us. */
-  payer: string
-  coins: { usd: string; eur: string }
-  pools: { A: string; C: string }
-  prices: [string, string]
-  policy: string
-  guard: string
-  /** A contract that asks the registry before it trades. */
-  treasury: string
-  routes: { out: string; home: string }
-}
+export type Copy = RouteCopy
 export type Pockets = { boss: Keypair; carrier: Keypair; payer: Keypair }
 
 /** What all copies share: where the dollar's last lap is reported, who reports it, and who runs the treasuries. */

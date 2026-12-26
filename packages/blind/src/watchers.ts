@@ -1,3 +1,4 @@
+import type { Look } from '@orbit/sdk'
 import { type Chain, Refused, address, i128 } from '@orbit/stellar'
 import { type Copy, RULES, UNIT } from './copy.ts'
 import { accept } from './trade.ts'
@@ -9,10 +10,7 @@ export const WATCHERS = [
   { id: 'offers', asks: 'Do the pools offer a fair price?' },
   { id: 'dry-run', asks: 'Would a trade go through?' },
   { id: 'counted', asks: 'Would all the coins arrive?' },
-] as const
-export type WatcherId = (typeof WATCHERS)[number]['id']
-/** `alarm` means that it noticed something. `says` is its answer, in words. */
-export type Look = { id: WatcherId; says: string; alarm: boolean }
+] as const satisfies { id: Look['id']; asks: string }[]
 
 const show = (atoms: bigint) => (Number(atoms) / Number(UNIT)).toFixed(4)
 

@@ -1,4 +1,8 @@
 /** Client for the Halley API. Uses only `fetch`, so it runs in browsers and in Node. */
+import type { Round, Rounds } from './rounds.ts'
+
+export type * from './rounds.ts'
+
 export type RunState =
   | 'REQUESTED'
   | 'VALIDATING'
@@ -694,6 +698,14 @@ export class Halley {
   experiment = (id: string) => this.#get<Experiment>(`/v1/experiments/${id}`)
   /** The signed files of a finished experiment. */
   experimentEvidence = (id: string) => this.#get<Record<string, string>>(`/v1/experiments/${id}/evidence`)
+
+  /** Is a private copy of the route ready to be broken, and how have the rounds gone so far? */
+  rounds = () => this.#get<Rounds>('/v1/rounds')
+  /** Takes a copy. `key` is a public key that you made. Only the secret one that goes with it can change anything in the copy. */
+  takeCopy = (key: string, ours = false) => this.#send<{ id: string }>('/v1/rounds', { key, ours })
+  /** With `after`, it waits some seconds for something newer than that version. `cards: false` leaves out the prepared transactions. */
+  round = (id: string, o: { after?: number; cards?: boolean } = {}) =>
+    this.#get<Round>(`/v1/rounds/${id}?${new URLSearchParams({ after: `${o.after ?? 0}`, cards: o.cards === false ? 'no' : 'yes' })}`)
 
   /** Breaks something on purpose, on test contracts made just for this. */
   async startExperiment(scenario: string, key: string = crypto.randomUUID()): Promise<{ id: string; created: boolean }> {

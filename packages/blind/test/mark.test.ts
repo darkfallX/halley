@@ -1,11 +1,12 @@
 import { generateKeyPairSync, verify } from 'node:crypto'
 import { digest } from '@orbit/domain'
+import type { Mark, RoundAnswer } from '@orbit/sdk'
 import { address, call, i128, u32 } from '@orbit/stellar'
 import type { xdr } from '@stellar/stellar-sdk'
 import { describe, expect, it } from 'vitest'
-import { type Answer, answerFrom, seal } from '../src/answer.ts'
+import { answerFrom, seal } from '../src/answer.ts'
 import { CARDS, NOTHING } from '../src/cards.ts'
-import { type Mark, type Sent, markOf, playedIn, tooSmall } from '../src/mark.ts'
+import { type Sent, markOf, playedIn, tooSmall } from '../src/mark.ts'
 import { copy, envelope } from './pretend.ts'
 
 const sent = (operation: xdr.Operation, more: Partial<Sent> = {}): Sent => ({
@@ -18,7 +19,7 @@ const sent = (operation: xdr.Operation, more: Partial<Sent> = {}): Sent => ({
 })
 const card = (id: string) => CARDS.find(c => c.id === id)!
 const cheat = (bps: number) => call(copy.pools.A, 'set_short_delivery', u32(bps))
-const answer = (says: Partial<Answer>): Answer => ({
+const answer = (says: Partial<RoundAnswer>): RoundAnswer => ({
   round: 'pretend',
   verdict: 'stopped',
   place: null,
@@ -33,7 +34,7 @@ const right = (id: string, short: number | null = null) => {
   const { place, fault } = card(id)
   return place ? answer({ place, fault, short: fault === 'pays less' ? (short ?? 1_000) : null }) : answer({ verdict: 'fine' })
 }
-const mark = (a: Answer | null, ...all: Sent[]) => markOf(a, playedIn(copy, all))
+const mark = (a: RoundAnswer | null, ...all: Sent[]) => markOf(a, playedIn(copy, all))
 
 describe('reading from Stellar what the visitor did', () => {
   it('knows every card, and nothing else', () => {
@@ -104,6 +105,6 @@ it('signs its answer so that nobody can change it afterwards, not even us', () =
   const said = answerFrom('pretend', { laps: 3 }, '2026-12-26T00:00:00.000Z')
   const sealed = seal(said, privateKey)
   expect(sealed.digest).toBe(digest('answer', said))
-  const holds = (a: Answer) => verify(null, Buffer.from(digest('answer', a)), publicKey, Buffer.from(sealed.signature, 'base64'))
+  const holds = (a: RoundAnswer) => verify(null, Buffer.from(digest('answer', a)), publicKey, Buffer.from(sealed.signature, 'base64'))
   expect([holds(said), holds({ ...said, verdict: 'stopped' }), holds({ ...said, at: 'later' })]).toEqual([true, false, false])
 })

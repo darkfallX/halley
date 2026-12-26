@@ -1,31 +1,11 @@
+import type { Mark, Played, RoundAnswer } from '@orbit/sdk'
 import { TESTNET, publicRecord } from '@orbit/stellar'
 import { Transaction, type xdr } from '@stellar/stellar-sdk'
-import type { Answer } from './answer.ts'
 import { CARDS, NOTHING, TOO_SMALL } from './cards.ts'
 import type { Copy } from './copy.ts'
 
 /** One transaction of an account, as Stellar's public record shows it. */
 export type Sent = { hash: string; ledger: number; successful: boolean; created_at: string; envelope_xdr: string }
-/**
- * What the visitor did, read from Stellar after our answer was given. `more` is how many other changes were made before that.
- * `short` is the size of a cheat, which only the visitor knew.
- */
-export type Played = {
-  what: 'card' | 'something else' | 'not taken'
-  card: string | null
-  short: number | null
-  hash: string
-  ledger: number
-  at: string
-  more: number
-}
-
-/**
- * How a round ended. `found` and `left alone` are right. `missed`, `wrong`, `false alarm`, `unsure` and `no answer` are ours to
- * answer for. A round is `set aside` only when Stellar shows that something other than one card was played.
- */
-export type Mark =
-  'found' | 'left alone' | 'missed' | 'wrong' | 'false alarm' | 'unsure' | 'no answer' | 'set aside' | 'not taken' | 'not played'
 export const RIGHT: Mark[] = ['found', 'left alone']
 export const OURS_TO_ANSWER_FOR: Mark[] = ['missed', 'wrong', 'false alarm', 'unsure', 'no answer']
 
@@ -78,11 +58,13 @@ function callIn(tx: Transaction) {
 }
 
 /** Holds the answer against what was played. Two sizes of a cheat are the same if they round to the same hundredth of a percent. */
-export function markOf(answer: Answer | null, played: Played | null): Mark {
+export function markOf(answer: RoundAnswer | null, played: Played | null): Mark {
   if (!played) return answer?.verdict === 'stopped' ? 'false alarm' : 'not played'
   if (played.what === 'not taken') return 'not taken'
   if (played.what === 'something else' || played.more > 0) return 'set aside'
   if (!answer) return 'no answer'
+  // The dollar was refused before anything was changed, so whatever it found was not this.
+  if (answer.trip && answer.trip.ledger < played.ledger) return 'false alarm'
   if (answer.verdict === 'unsure') return 'unsure'
   const card = CARDS.find(c => c.id === played.card)!
   if (answer.verdict === 'fine') return card.place ? 'missed' : 'left alone'
