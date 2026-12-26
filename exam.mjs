@@ -1,0 +1,449 @@
+#!/usr/bin/env node
+// An exam for Halley. It takes a private copy of the route, breaks one thing in it in secret, and asks Halley what is wrong.
+// Then it checks the answer on Stellar itself. One file, nothing to install: node exam.mjs
+import { createHash, generateKeyPairSync, randomInt, sign } from 'node:crypto'
+import { readFile, writeFile } from 'node:fs/promises'
+import { setTimeout as sleep } from 'node:timers/promises'
+
+const HELP = `node exam.mjs [options]
+
+  --server URL    the copy of Halley to examine (default: the public one)
+  --rounds N      how many breaks in a row (default 1)
+  --card ID       break this instead of something at random, for example pool-c-pays-less, or: nothing
+  --cheat N       how much less a cheating pool pays, in percent (default: at random, from 1 to 50)
+  --recheck FILE  check rounds that were saved earlier, on Stellar alone. Halley's server is not asked
+  --offline FILE  check only what needs no network: that no saved answer was changed
+  --save FILE     save the rounds, so that anyone can recheck them
+  --json          print one line of JSON per round
+  --ours          for our own tests, so that they are counted apart
+
+It ends with 0 if every answer was right, with 1 if one was wrong, and with 2 if it could not find out.`
+
+const PUBLIC = 'https://orbitapi-production-374bf4ee.up.railway.app'
+const RPC = ['https://soroban-testnet.stellar.org', 'https://soroban-rpc.testnet.stellar.gateway.fm']
+const RECORD = 'https://horizon-testnet.stellar.org'
+const NETWORK = 'Test SDF Network ; September 2015'
+/** The code that every copy has to run. Build the contracts yourself, and you get the same fingerprints. */
+const CODE = {
+  pool: 'fa38b9328d4788e489638a7d65b87cfdd5432a47bcb9d1bce1a5cf3201b0ab78',
+  price: '4f6510396d25784e6526502f6863aae6563ecd0e78ce6ce6c3fcb9e5f051be73',
+  guard: '080707d8f1ad1a513cdd5dbd276ca7dfcf5bd8fa1fe01d82084f1b7ac75d44d8',
+}
+
+/** What can be broken: where the prepared transaction has to go, and what Halley then has to say. */
+const CARDS = {
+  'pool-a-pays-less': ['Pool A', 'pays less', c => c.pools.A, 'set_short_delivery'],
+  'pool-a-empty': ['Pool A', 'empty', c => c.pools.A, 'drain'],
+  'pool-a-frozen': ['Pool A', 'frozen', c => c.coins.usd, 'set_authorized'],
+  'pool-c-pays-less': ['Pool C', 'pays less', c => c.pools.C, 'set_short_delivery'],
+  'pool-c-empty': ['Pool C', 'empty', c => c.pools.C, 'drain'],
+  'pool-c-frozen': ['Pool C', 'frozen', c => c.coins.usd, 'set_authorized'],
+  'price-1-silent': ['Price 1', 'silent', c => c.prices[0], 'set'],
+  'price-1-lies': ['Price 1', 'lies', c => c.prices[0], 'set'],
+  'price-2-silent': ['Price 2', 'silent', c => c.prices[1], 'set'],
+  'price-2-lies': ['Price 2', 'lies', c => c.prices[1], 'set'],
+  'dollar-frozen': ['dollar', 'frozen', c => c.coins.usd, 'set_authorized'],
+  'euro-frozen': ['euro', 'frozen', c => c.coins.eur, 'set_authorized'],
+  nothing: [null, null, c => c.pools.A, 'set_short_delivery'],
+}
+const NAMES = { empty: 'is empty', frozen: 'is frozen', silent: 'has gone silent', lies: 'lies' }
+/** We say beforehand that Halley does not see a cheat of half a percent or less. People accept that much when they pay. */
+const TOO_SMALL = 50
+
+class CannotTell extends Error {}
+const sha = data => createHash('sha256').update(data).digest()
+const hex = data => Buffer.from(data).toString('hex')
+
+// ---- Stellar, without a library ----
+
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
+function checksum(bytes) {
+  let crc = 0
+  for (const byte of bytes) {
+    crc ^= byte << 8
+    for (let i = 0; i < 8; i++) crc = crc & 0x8000 ? (crc << 1) ^ 0x1021 : crc << 1
+  }
+  return [crc & 0xff, (crc >> 8) & 0xff]
+}
+/** The address of a public key: G, the key and a checksum, five bits a letter. */
+function accountOf(key) {
+  const bytes = [6 << 3, ...key]
+  let [bits, text] = ['', '']
+  for (const byte of [...bytes, ...checksum(bytes)]) bits += byte.toString(2).padStart(8, '0')
+  for (let i = 0; i < bits.length; i += 5) text += LETTERS[Number.parseInt(bits.slice(i, i + 5).padEnd(5, '0'), 2)]
+  return text
+}
+const bytesOf = address => {
+  let bits = ''
+  for (const letter of address) bits += LETTERS.indexOf(letter).toString(2).padStart(5, '0')
+  return Buffer.from(bits.match(/.{8}/g).map(b => Number.parseInt(b, 2))).subarray(1, 33)
+}
+const u32 = (...numbers) =>
+  Buffer.concat(
+    numbers.map(n => {
+      const b = Buffer.alloc(4)
+      b.writeUInt32BE(n)
+      return b
+    }),
+  )
+/** A word the way Stellar writes it: its length, its letters, and zeros up to a multiple of four. */
+const word = text => Buffer.concat([u32(text.length), Buffer.from(text), Buffer.alloc((4 - (text.length % 4)) % 4)])
+
+async function ask(method, params) {
+  for (let tries = 0; ; tries++) {
+    try {
+      const answer = await fetch(RPC[tries % 2], {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+        signal: AbortSignal.timeout(10_000),
+      })
+      const { result, error } = await answer.json()
+      if (result) return result
+      throw new Error(error?.message ?? `status ${answer.status}`)
+    } catch (error) {
+      if (tries === 7) throw new CannotTell(`Stellar's servers do not answer: ${error.message}`)
+      await sleep(400 * (tries + 1))
+    }
+  }
+}
+async function record(path) {
+  for (let tries = 0; ; tries++) {
+    try {
+      const answer = await fetch(RECORD + path, { signal: AbortSignal.timeout(10_000) })
+      if (answer.ok) return await answer.json()
+      if (answer.status === 404 && tries >= 9) return null
+      throw new Error(`status ${answer.status}`)
+    } catch (error) {
+      if (tries === 9) throw new CannotTell(`Stellar's public record does not answer: ${error.message}`)
+      await sleep(700)
+    }
+  }
+}
+/** The public record keeps every transaction, so rounds can be rechecked for as long as the test network lives. */
+async function transaction(hash) {
+  const found = await record(`/transactions/${hash}`)
+  if (!found) throw new CannotTell(`Stellar's public record does not know the transaction ${hash}`)
+  return {
+    ledger: found.ledger,
+    worked: found.successful,
+    at: found.created_at,
+    from: found.source_account,
+    envelope: Buffer.from(found.envelope_xdr, 'base64'),
+  }
+}
+/** The fingerprint of the code behind each address. */
+async function codeOf(contracts) {
+  // A contract's own entry: contract data, its address, "the contract itself", kept for good.
+  const keys = contracts.map(c => Buffer.concat([u32(6, 1), bytesOf(c), u32(20, 1)]).toString('base64'))
+  const { entries } = await ask('getLedgerEntries', { keys })
+  const code = new Map(entries.map(e => [e.key, hex(Buffer.from(e.xdr, 'base64').subarray(60, 92))]))
+  return keys.map(k => code.get(k))
+}
+
+/** Writes the size of the cheat into a prepared transaction. Until now nobody but this program knows it. */
+function setCheat(raw, hundredths) {
+  const place = Buffer.concat([word('set_short_delivery'), u32(1, 3)])
+  let found = 0
+  for (let i = raw.indexOf(place); i >= 0; i = raw.indexOf(place, i + 1)) {
+    raw.writeUInt32BE(hundredths, i + place.length)
+    found++
+  }
+  if (found !== 2) throw new CannotTell('the prepared transaction does not look as expected')
+}
+/** Signs a transaction that has no signature yet. What is signed is the network's name and the transaction, hashed together. */
+function signed(raw, me) {
+  const body = raw.subarray(0, -4)
+  const hash = sha(Buffer.concat([sha(NETWORK), body]))
+  const signature = sign(null, hash, me.secret)
+  return { hash: hex(hash), bytes: Buffer.concat([body, u32(1), me.key.subarray(-4), u32(64), signature]).toString('base64') }
+}
+
+// ---- What Halley says ----
+
+/** The same rule for writing an answer down as Halley's: names in order, no spaces. */
+const inOrder = value =>
+  Array.isArray(value)
+    ? `[${value.map(inOrder).join(',')}]`
+    : value && typeof value === 'object'
+      ? `{${Object.keys(value)
+          .sort()
+          .map(k => `${JSON.stringify(k)}:${inOrder(value[k])}`)
+          .join(',')}}`
+      : JSON.stringify(value)
+const fingerprint = answer => hex(sha(`orbit/v1/answer\n${inOrder(answer)}`))
+
+/** Reads a played transaction. Only its envelope is needed, which holds the contract, the call and the size of a cheat. */
+function whatWasPlayed(envelope, copy) {
+  for (const [id, [, , place, call]] of Object.entries(CARDS)) {
+    if (id === 'nothing' || !envelope.includes(Buffer.concat([bytesOf(place(copy)), word(call)]))) continue
+    if (call === 'set_short_delivery') {
+      const at = Buffer.concat([word(call), u32(1, 3)])
+      const size = envelope.readUInt32BE(envelope.indexOf(at) + at.length)
+      return size ? { card: id, size } : { card: 'nothing', size: null }
+    }
+    if (call === 'drain') return { card: id, size: null }
+    // A freeze names whom it freezes, and a price says how old it is.
+    if (call === 'set_authorized') {
+      const who = id === 'dollar-frozen' || id === 'euro-frozen' ? copy.carrier : copy.pools[id === 'pool-a-frozen' ? 'A' : 'C']
+      if (
+        envelope.includes(
+          Buffer.concat([
+            word(call),
+            u32(2, 18, who === copy.carrier ? 0 : 1),
+            who === copy.carrier ? u32(0) : Buffer.alloc(0),
+            bytesOf(who),
+          ]),
+        )
+      )
+        return { card: id, size: null }
+      continue
+    }
+    const at = Buffer.concat([word('set'), u32(2, 10)])
+    const old = envelope.readBigUInt64BE(envelope.indexOf(at) + at.length + 20) > 0n
+    if (old === id.endsWith('silent')) return { card: id, size: null }
+  }
+  return null
+}
+
+const describe = ({ card, size }) => {
+  const [place, fault] = CARDS[card]
+  if (!place) return 'nothing. I only touched a switch and left it off'
+  return size === null ? `${place} ${NAMES[fault]}` : `${place} pays ${(size / 100).toFixed(2)}% less than it promises`
+}
+
+/** Is the answer right? Everything here can be read on Stellar by anyone. `secret` is what this program played, if it knows. */
+async function check(round, secret) {
+  const { copy, answer: sealed } = round
+  const checks = []
+  const must = (what, holds) => checks.push({ what, holds: !!holds })
+  if (!sealed || !round.told)
+    return { result: 'FAIL', why: round.problem ? `Halley broke down: ${round.problem}` : 'Halley gave no answer', checks }
+  const { answer, digest } = sealed
+  const [mine, told, trip] = await Promise.all([
+    transaction(round.played.hash),
+    transaction(round.told.hash),
+    answer.trip && transaction(answer.trip.hash),
+  ])
+  const seen = whatWasPlayed(mine.envelope, copy)
+  if (!seen) throw new CannotTell('the transaction that was played is none of the prepared ones')
+  if (secret) must('what I broke is what Stellar shows', seen.card === secret.card && seen.size === secret.size && mine.from === copy.boss)
+  must('the answer was not changed: its fingerprint fits', fingerprint(answer) === digest && answer.round === round.id)
+  must(
+    'that fingerprint is on Stellar, written after the break',
+    told.worked && told.ledger >= mine.ledger && told.envelope.includes(Buffer.from(digest, 'hex')),
+  )
+  if (trip)
+    must(
+      "Halley's own dollar was refused on Stellar after the break",
+      !trip.worked && trip.ledger >= mine.ledger && trip.from === copy.carrier,
+    )
+
+  const [place, fault] = CARDS[seen.card]
+  const small = seen.size !== null && seen.size <= TOO_SMALL
+  must(
+    place && !small ? 'Halley named the right place and the right fault' : 'Halley accused nobody',
+    place && !small
+      ? answer.verdict === 'stopped' &&
+          answer.place === place &&
+          answer.fault === fault &&
+          (seen.size === null || Math.abs(answer.short - seen.size) <= 1)
+      : answer.verdict === 'fine',
+  )
+  const wrong = checks.filter(c => !c.holds)
+  // Stellar rounds the time of a ledger up to a second, so a very quick answer can seem to come before the question.
+  const seconds = Math.max(0, (Date.parse(answer.at) - Date.parse(mine.at)) / 1_000)
+  return { result: wrong.length ? 'FAIL' : 'PASS', why: wrong.map(c => c.what).join('; '), checks, seen, seconds }
+}
+
+// ---- One round ----
+
+const args = process.argv.slice(2)
+const flag = name => args.includes(`--${name}`)
+const option = (name, fallback) => (flag(name) ? args[args.indexOf(`--${name}`) + 1] : fallback)
+const server = option('server', process.env.HALLEY ?? PUBLIC).replace(/\/$/, '')
+const json = flag('json')
+const say = (...lines) => json || console.log(...lines)
+const link = hash => `https://stellar.expert/explorer/testnet/tx/${hash}`
+
+async function halley(path, body) {
+  let answer
+  try {
+    answer = await fetch(server + path, {
+      ...(body && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+      signal: AbortSignal.timeout(30_000),
+    })
+  } catch (error) {
+    throw new CannotTell(`Halley's server does not answer: ${error.cause?.code ?? error.message}`)
+  }
+  const said = await answer.json().catch(() => null)
+  if (answer.ok && said) return said
+  throw Object.assign(new CannotTell(said?.message ?? `Halley's server answered with ${answer.status}`), { code: said?.code })
+}
+async function takeCopy(key) {
+  for (const end = Date.now() + 240_000; ; ) {
+    try {
+      return (await halley('/v1/rounds', { key, ours: flag('ours') })).id
+    } catch (error) {
+      if (!['NONE_READY', 'BUSY'].includes(error.code) || Date.now() > end) throw error
+      say(`   ${error.message}`)
+      await sleep(15_000)
+    }
+  }
+}
+/** Follows a round until `enough` says so. */
+async function follow(id, enough, round = { version: 0 }) {
+  for (const end = Date.now() + 240_000; Date.now() < end; ) {
+    round = await halley(`/v1/rounds/${id}?after=${round.version}`)
+    if (enough(round) || round.state === 'over') return round
+    await sleep(100)
+  }
+  throw new CannotTell('the round took longer than four minutes')
+}
+
+function choose() {
+  const cards = Object.keys(CARDS)
+  const card = option('card', cards[randomInt(cards.length)])
+  if (!CARDS[card]) throw new CannotTell(`there is no card "${card}". There are: ${cards.join(', ')}`)
+  if (CARDS[card][1] !== 'pays less') return { card, size: null }
+  return { card, size: flag('cheat') ? Math.round(Number(option('cheat')) * 100) : randomInt(100, 5_001) }
+}
+
+/** Do I really hold the only key? Is this the same code as the public orbit? Both questions go to Stellar, not to Halley. */
+async function inspect(copy, me) {
+  const [account, code] = await Promise.all([
+    record(`/accounts/${copy.boss}`),
+    codeOf([copy.pools.A, copy.pools.C, ...copy.prices, copy.guard]),
+  ])
+  const inCharge = account.signers.filter(s => s.weight > 0).map(s => s.key)
+  if (inCharge.length !== 1 || inCharge[0] !== me.account) throw new CannotTell('somebody else can still change this copy')
+  const { pool, price, guard } = CODE
+  if (code.join() !== [pool, pool, price, price, guard].join()) throw new CannotTell('this copy runs other code than the public orbit')
+}
+
+async function play() {
+  const { privateKey: secret, publicKey } = generateKeyPairSync('ed25519')
+  const key = publicKey.export({ format: 'der', type: 'spki' }).subarray(-32)
+  const me = { secret, key, account: accountOf(key) }
+  const mine = choose()
+
+  const id = await takeCopy(me.account)
+  const open = await follow(id, r => r.cards)
+  if (!open.cards) return { round: open, mine }
+  await inspect(open.copy, me)
+  say('   I have a private copy of the route. Stellar says that my key alone can change it, and that it runs the same code.')
+
+  const card = open.cards.find(c => c.card === mine.card)
+  const raw = Buffer.from(card.unsigned, 'base64')
+  if (mine.size !== null) setCheat(raw, mine.size)
+  const seen = whatWasPlayed(raw, open.copy)
+  if (seen?.card !== mine.card || seen.size !== mine.size) throw new CannotTell('the prepared transaction does something else than it says')
+  const { hash, bytes } = signed(raw, me)
+  say(`   My secret: ${describe(mine)}.`)
+  // Straight to Stellar. Halley's server never sees what was chosen, or this hash.
+  await ask('sendTransaction', { transaction: bytes })
+  let landed
+  do {
+    await sleep(500)
+    landed = await ask('getTransaction', { hash })
+  } while (landed.status === 'NOT_FOUND')
+  if (landed.status !== 'SUCCESS') throw new CannotTell(`Stellar did not take my change: ${link(hash)}`)
+  say(`   It is on Stellar, in ledger ${landed.ledger}: ${link(hash)}`)
+
+  const answered = await follow(id, r => r.answer && r.told, open)
+  if (answered.answer) say(`   Halley: "${answered.answer.answer.says}"`)
+  if (answered.answer?.answer.trip) say(`   Its dollar was refused here: ${link(answered.answer.answer.trip.hash)}`)
+  const round = await follow(id, r => r.state === 'over', answered)
+  for (const line of others(round)) say(`   ${line}`)
+  return { round: { ...round, played: { ...round.played, hash } }, mine }
+}
+
+/** What everybody else saw, and what became of money that was on its way. */
+function others({ looks, payment }) {
+  const lines = []
+  if (looks)
+    lines.push(
+      `Of five ordinary checks, ${looks.filter(l => l.alarm).length || 'none'} noticed: ${
+        looks
+          .filter(l => l.alarm)
+          .map(l => l.id)
+          .join(', ') || '-'
+      }.`,
+    )
+  if (payment?.direct?.got && payment.guarded && !payment.guarded.got) {
+    const show = atoms => (Number(atoms) / 1e7).toFixed(2)
+    lines.push(
+      `A payment that was checked before my break got ${show(payment.direct.got)} of ${show(payment.arrives)}: ${link(payment.direct.hash)}`,
+    )
+    lines.push(`The same payment through Halley's guard was undone, so nothing was lost: ${link(payment.guarded.hash)}`)
+  }
+  return lines
+}
+
+const saved = ({ id, copy, answer, told, played, problem, takenAt }) => ({
+  id,
+  takenAt,
+  copy,
+  answer,
+  told,
+  played: { hash: played.hash },
+  ...(problem && { problem }),
+})
+function report(n, of, round, { result, why, checks, seconds }) {
+  if (json) return console.log(JSON.stringify({ round: round?.id ?? null, result, why, checks, seconds: seconds ?? null }))
+  for (const c of checks) console.log(`   ${c.holds ? 'yes' : 'NO '}  ${c.what}`)
+  console.log(`   ${result}${result === 'PASS' ? ` in ${seconds.toFixed(1)} seconds` : `: ${why}`}${of > 1 ? `   (${n} of ${of})` : ''}\n`)
+}
+
+async function main() {
+  if (flag('help')) return console.log(HELP)
+  const results = []
+  const kept = []
+  const run = async (n, of, work) => {
+    let round = null
+    let end
+    try {
+      const done = await work()
+      round = done.round
+      end = await check(round, done.mine)
+      kept.push(saved(round))
+    } catch (error) {
+      if (!(error instanceof CannotTell)) throw error
+      end = { result: 'CANNOT TELL', why: error.message, checks: [] }
+    }
+    results.push(end)
+    report(n, of, round, end)
+  }
+
+  if (flag('offline')) {
+    say('OFFLINE. No network is used. This only shows that no saved answer was changed since it was given.\n')
+    for (const { id, answer } of JSON.parse(await readFile(option('offline'), 'utf8')).rounds) {
+      const holds = !!answer && fingerprint(answer.answer) === answer.digest && answer.answer.round === id
+      const end = { result: holds ? 'PASS' : 'FAIL', why: holds ? '' : 'the fingerprint does not fit', checks: [], seconds: 0 }
+      results.push(end)
+      say(`   ${end.result}  ${id}  ${answer?.answer.says ?? 'no answer'}`)
+    }
+  } else if (flag('recheck')) {
+    const { rounds } = JSON.parse(await readFile(option('recheck'), 'utf8'))
+    say(`LEDGER. ${rounds.length} saved rounds, checked against Stellar alone. Halley's server is not asked.\n`)
+    for (const [i, round] of rounds.entries()) {
+      say(`${i + 1}. ${round.answer?.answer.says ?? 'No answer'}`)
+      await run(i + 1, rounds.length, async () => ({ round, mine: null }))
+    }
+  } else {
+    const rounds = Number(option('rounds', 1))
+    say(`LIVE. ${server} against me, on Stellar's test network. No real money.\n`)
+    for (let n = 1; n <= rounds; n++) {
+      say(`${n}. Taking a copy`)
+      await run(n, rounds, play)
+    }
+  }
+  if (flag('save')) await writeFile(option('save'), `${JSON.stringify({ server, rounds: kept }, null, 1)}\n`)
+  const count = what => results.filter(r => r.result === what).length
+  say(`${count('PASS')} right, ${count('FAIL')} wrong, ${count('CANNOT TELL')} not finished.`)
+  process.exitCode = count('FAIL') ? 1 : count('CANNOT TELL') || !results.length ? 2 : 0
+}
+main().catch(error => {
+  console.error(`This exam itself has a fault: ${error.stack}`)
+  process.exitCode = 2
+})
