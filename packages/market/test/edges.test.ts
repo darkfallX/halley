@@ -52,6 +52,16 @@ describe('one stop', () => {
       why: 'it offers 3.01% more than is fair, which is suspicious',
     })
   })
+  it('may lose nothing at all when the limit is zero', async () => {
+    expect(await one(pays(9_999n), { ...even, stopLossBps: 0 })).toMatchObject({ reason: 'below_floor', why: 'it would lose 0.01%' })
+    expect((await one(pays(10_000n), { ...even, stopLossBps: 0 })).state).toBe('healthy')
+  })
+  it('is judged by the price from what goes in to what comes out', async () => {
+    const asked: unknown[] = []
+    await one(pays(1n), { ...even, fair: (...question) => (asked.push(question), 1n) })
+    expect(asked).not.toEqual([])
+    for (const question of asked) expect(question).toEqual(['a', 'b', 10_000n])
+  })
   it('that pays nothing is not safe, whatever the price is', async () => {
     const wide = { ...even, stopLossBps: 10_000, tripLossBps: 10_000 }
     expect(await one(pays(0n), wide)).toMatchObject({ reason: 'below_floor', why: 'it would pay back nothing' })
@@ -269,6 +279,45 @@ describe('the answer about one way', () => {
       ),
     ).toMatchObject({ certainty: 'exact', largestPassing: null, passing: [] })
   })
+  it('is only ever sampled when there is no single formula, even if everything passes', async () => {
+    const answer = await measure(
+      way(a => ({ received: a, via: [] })),
+      even,
+      {},
+    )
+    expect(answer).toMatchObject({ certainty: 'sampled', firstFailing: null })
+  })
+  /** Every amount that a way is asked for, in order, after the usual ones. */
+  const asks = async (passes: (a: bigint) => boolean, amount?: bigint, oneFormula = false) => {
+    const asked: bigint[] = []
+    const c = way(a => (asked.push(a), { received: passes(a) ? a : 1n, via: [] }), oneFormula)
+    await measure(c, even, { amount })
+    return asked.slice(GRID.length + (amount ? 1 : 0))
+  }
+  it('stops looking at a gap of exactly 2%, from either side', async () => {
+    const between = (list: bigint[], from: bigint, to: bigint) => list.filter(a => a > from && a < to)
+    const [low, high] = [UNIT, (UNIT * 102n) / 100n]
+    expect(between(await asks(a => a <= low, high), low, high)).toEqual([])
+    expect(between(await asks(a => a <= low, high + 1n), low, high + 1n)).not.toEqual([])
+    expect(await asks(a => a >= high, high)).toEqual([])
+  })
+  it('asks a real market four at a time and 28 times at most, and a formula one at a time', async () => {
+    const upToOne = (a: bigint) => a <= UNIT
+    expect((await asks(upToOne)).slice(0, 4)).toEqual([28n, 46n, 64n, 82n].map(n => (n * UNIT) / 10n))
+    expect((await asks(upToOne, undefined, true)).slice(0, 2)).toEqual([(55n * UNIT) / 10n, (325n * UNIT) / 100n])
+    let turn = 0
+    expect(await asks(() => ++turn % 2 === 0)).toHaveLength(28 - GRID.length)
+  })
+  it('looks exactly 512 units past the edge of a formula', async () => {
+    const flips = (by: bigint) =>
+      measure(
+        way(a => ({ received: a <= 5n * UNIT || a === 5n * UNIT + by ? a : 1n, via: [] }), true),
+        even,
+        {},
+      )
+    expect(await flips(512n)).toMatchObject({ largestPassing: String(5n * UNIT + 512n), passing: [{ from: String(UNIT) }] })
+    expect((await flips(513n)).largestPassing).toBe(String(5n * UNIT))
+  })
   it('calls small flips at the edge one range, and a real gap two', async () => {
     const holes = (...bad: bigint[]) => way(a => ({ received: bad.includes(a) || a > 5n * UNIT + 600n ? 1n : a, via: [] }), true)
     const near = await measure(holes(5n * UNIT, 5n * UNIT + 1n), even, { amount: 5n * UNIT })
@@ -335,6 +384,9 @@ describe('how much to send so that enough arrives', () => {
     const most = 20n * UNIT
     expect(a!.stops[0]!.quote(most, new Set())).toMatchObject({ via: [] })
     expect(() => a!.stops[0]!.quote(most + 1n, new Set())).toThrow('above the most the guard allows')
+    const send = BigInt(why(10n * UNIT))
+    const [exact] = labCandidates({ ...DEPTH_V1, maxAmount: { ODUSD: send, ODEUR: 1n } }, 'ODUSD', 'ODEUR')
+    expect(exact!.stops[0]!.need!(10n * UNIT)).toBe(send)
   })
 })
 
@@ -372,6 +424,29 @@ it('names each test pool, and knows which pairs it has', () => {
     ['B>C', ['Pool B: ODUSD>ODEUR', 'Pool C: ODEUR>ODUSD']],
   ])
   expect([ways('ODEUR', 'ODEUR'), ways('ODUSD', 'x'), ways('x', 'ODUSD')]).toEqual([[], [], []])
+})
+
+it('knows which side of a pool is which', async () => {
+  const s = {
+    ...DEPTH_V1,
+    feeBps: 0n,
+    pools: { ...DEPTH_V1.pools, A: [100n, 300n] as [bigint, bigint], C: [100n, 300n] as [bigint, bigint] },
+  }
+  const [out] = labCandidates(s, 'ODUSD', 'ODEUR')
+  const [home] = labCandidates(s, 'ODEUR', 'ODUSD')
+  expect([await out!.stops[0]!.quote(100n, new Set()), await home!.stops[0]!.quote(100n, new Set())]).toEqual([
+    { received: 150n, via: [] },
+    { received: 25n, via: [] },
+  ])
+})
+
+it('starts every test case from the same limits', () => {
+  const { stopLossBps, tripLossBps, maxAmount } = DEPTH_V1
+  expect({ stopLossBps, tripLossBps, maxAmount }).toEqual({
+    stopLossBps: 300,
+    tripLossBps: 500,
+    maxAmount: { ODUSD: 2_000_000_000_000n, ODEUR: 2_000_000_000_000n },
+  })
 })
 
 it('turns a price around for the way home, and rounds it like the guard', () => {
