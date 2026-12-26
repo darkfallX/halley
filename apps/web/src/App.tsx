@@ -22,7 +22,8 @@ let lastPlace: string | null = null
 function Page({ name, children }: { name: string | null; children: ReactNode }) {
   const { pathname } = useLocation()
   useEffect(() => {
-    if (!location.hash) scrollTo({ top: 0, behavior: 'instant' })
+    // The first page was there before this program, so somebody may be reading it already.
+    if (!location.hash && lastPlace !== null) scrollTo({ top: 0, behavior: 'instant' })
     document.title = name ? `${name} · Halley` : 'Halley: one dollar, in permanent orbit around Stellar'
   }, [pathname, name])
   // Another kind of page is a new place: a screen reader hears its heading, and the keyboard starts there.
