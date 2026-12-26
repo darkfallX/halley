@@ -177,6 +177,46 @@ const CLAIMS: [string, string[]][] = [
     ],
   ],
   [
+    'A dollar that is still away when its lap ends or our server stops is brought home, and we say that it came late',
+    [
+      'brings a dollar home that was away when our server stopped',
+      'fetches a dollar that left while we could not look at the balance',
+      'fetches a dollar when nobody knew that it had left',
+      'never sends a second trade home when the first one landed',
+      'sends nothing while the first trade may still land',
+      'sends no second trade when our server stops again',
+      'writes down whose account it is before any money moves',
+      'goes through every dollar that is away',
+      'flies with accounts it can make again',
+    ],
+  ],
+  [
+    'Anyone can count our dollars from Stellar alone, and a missing one is never left out',
+    [
+      'counts a dollar as home only when the next trade',
+      'counts nothing at all when the server does not tell everything',
+      'names every dollar that is missing',
+      'never leaves out a dollar that did not come home',
+    ],
+  ],
+  [
+    'A server that hangs ends itself, so that it can be started again',
+    [
+      'ends a server whose laps have stopped coming to an end',
+      'really ends a program with a failure',
+      'leaves a route that is on hold alone',
+      'does nothing after a normal stop, on hold, or while laps end',
+    ],
+  ],
+  [
+    'A lap never says that the dollar came home when a single unit is missing, and a stop names the place that broke',
+    [
+      'one unit is missing only at the very end',
+      'names the place that broke the trip',
+      'says which place broke when it knows, and blames nobody when it cannot tell',
+    ],
+  ],
+  [
     'If one single unit goes missing, no other dollar leaves until a person has looked',
     ['holds every lap when one single unit', 'sends no dollar while the books'],
   ],
@@ -203,6 +243,20 @@ const CLAIMS: [string, string[]][] = [
     ],
   ],
   [
+    'The December replay says what six pools held and how much time was left, and does not claim that our own question would have saved any of them',
+    [
+      'holds the six losses',
+      'the formula gives what every ordinary swap of that hour paid, to the last digit',
+      'our own question could not have saved any of the six',
+      'news that comes too late does not count as a warning',
+      'says how much time was left, and what the pools held and would have paid',
+      'sees none of the 45 other pools run dry in that hour, and counts those that were short before it',
+      'would have raised two false alarms if it had seen every pool pay before the record begins',
+      'says what the December record cannot show, as plainly as what it shows',
+      'a record is judged only by rules that were made for it',
+    ],
+  ],
+  [
     'The Failure Lab breaks only what it made, and never passes by accident',
     [
       'breaks only what it made itself',
@@ -220,7 +274,40 @@ const CLAIMS: [string, string[]][] = [
       'apart from our own lost connection',
       'stops vouching for it once it is old',
       'never settles a price from one source',
+      'is blind when its newest looks told it nothing',
+      'says that it lost sight after three looks',
+      'never "fine" while we see nothing',
+      'and says when it cannot tell any more',
     ],
+  ],
+  [
+    'An incident on the real network keeps where, why and the look that shows it, also after it is over',
+    [
+      'keeps where and why a way stopped',
+      'keeps the look that began an incident',
+      'keeps the looks that an incident points to',
+      'gives the reason of an incident with the look that shows it',
+      'lists an incident that is still open first',
+    ],
+  ],
+  [
+    'On the real network, only a real "no" counts as one, and a way that is too small for an amount is a limit, not an incident',
+    [
+      'takes only a "no" that a contract itself gave',
+      'does not take an answer about another amount',
+      'does not believe a "no" for a small amount',
+      'gets ten dollars home on 25 December',
+      'goes by nothing that code we have not checked says',
+      'does not add up looks with a long gap',
+      'calls it a limit when a way was always too small',
+      'does not call it a limit before it has watched for most of a day',
+      'ends nothing while we cannot tell if less still gets home',
+      'never takes a frozen way for a small one',
+    ],
+  ],
+  [
+    'We notice when Stellar itself stops, and when USDC is not worth a dollar any more',
+    ['sees that Stellar itself has stopped', 'notices when USDC is not worth a dollar', 'opens an incident when Stellar itself stops'],
   ],
   [
     'Nothing here can send to the real network, or sign for it',
