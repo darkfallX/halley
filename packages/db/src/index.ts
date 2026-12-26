@@ -2,6 +2,7 @@ import { EventEmitter } from 'node:events'
 import { PGlite, type Transaction } from '@electric-sql/pglite'
 import { RUN_NEXT, canMoveRun, canMoveStep, digest, sha256, type RunState, type StepState } from '@orbit/domain'
 import { Alerts } from './alerts.ts'
+import { AWAY } from './away.ts'
 import { type Left, backUp, diskOf, writeDown } from './backup.ts'
 import { Conflict, takeTurn } from './common.ts'
 import { claim } from './lock.ts'
@@ -285,6 +286,25 @@ export class Store {
         `select id, route, state from runs where state in ('VALIDATING', 'PLANNED', 'READY', 'RUNNING', 'RECONCILING') order by created_at`,
       )
     ).rows
+  }
+
+  /** Laps that have ended while their dollar may still be away. */
+  async strandedLaps() {
+    return (await this.db.query<{ id: string }>(`select id from runs r where ${AWAY} order by created_at`)).rows.map(r => r.id)
+  }
+
+  /** One more step for a lap that has ended. Not while something it sent may still land: until then, nobody knows what is left to do. */
+  addStep(id: string, name: string): Promise<number> {
+    return this.#commit(async tx => {
+      await tx.query('select from runs where id = $1 for update', [id])
+      const open = await tx.query(`select 1 from attempts where run_id = $1 and outcome = 'pending'`, [id])
+      if (open.rows.length) throw new Conflict('this run sent something that may still land')
+      const made = await tx.query<{ seq: number }>(
+        'insert into steps (run_id, seq, name) select $1, max(seq) + 1, $2 from steps where run_id = $1 returning seq',
+        [id, name],
+      )
+      return made.rows[0]!.seq
+    })
   }
 
   /** The parts of a larger run, by the name each was given when it was started. The first to start comes first. */

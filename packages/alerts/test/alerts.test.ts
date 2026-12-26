@@ -81,6 +81,21 @@ it('signs so that nothing can be changed or sent again later', async () => {
   await expect(readAlert({}, body, key)).rejects.toThrow('too old')
 })
 
+it('says which place broke when it knows, and blames nobody when it cannot tell', () => {
+  const stop = { step: 'home', venue: 'C', venueName: 'Pool C', fault: 'route', code: 13, reason: 'the prices disagree' }
+  const says = (found?: object, step = 'home') => {
+    const status = { everyMinutes: 5, dollar: 'stopped', onHold: null, lastLap: { report: { stoppedAt: { ...stop, step, found } } } }
+    return signals(status as unknown as Status, {} as Mirror, { upSeconds: 0, watchSeconds: null })[0]!.title
+  }
+  expect(says()).toBe('The dollar stopped at Pool C: the prices disagree')
+  expect(says({ place: 'Price 1', fault: 'lies', says: 'Price 1 is wrong.' })).toBe('The dollar stopped. Price 1 is wrong.')
+  const unclear = { place: null, fault: null, says: 'We cannot tell what it is.' }
+  expect(says(unclear)).toBe('The dollar stopped. It was on its way through Pool C: the prices disagree. We cannot tell what it is.')
+  expect(says(unclear, 'refusal')).toBe(
+    'The dollar stopped. It was home already, and its last check was at Pool C: the prices disagree. We cannot tell what it is.',
+  )
+})
+
 const problem = (good: boolean | null) => [
   { key: 'k', network: 'testnet', place: 'p', size: null, severity: 'stopped', good, title: 't', detail: {} },
 ]

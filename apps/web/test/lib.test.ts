@@ -1,17 +1,20 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { canonical as serverCanonical } from '@orbit/domain'
-import type { CapacityCandidate, CapacityReport, Loss, RuleReplay, RunEvent } from '@orbit/sdk'
+import type { CapacityCandidate, CapacityReport, Loss, RuleReplay, RunEvent, Status } from '@orbit/sdk'
 import { expect, it, vi } from 'vitest'
 import { HALLEY, canonical, checkFiles, claims, lookUp } from '../src/lib/check.ts'
 import { plan } from '../src/lib/flightplan.ts'
 import { ago, coins, howLong, tally } from '../src/lib/format.ts'
 import { coinSize, fit, roomiest } from '../src/lib/limits.ts'
 import { lostBy, sayingAt } from '../src/lib/playback.ts'
-import { fresh, learn } from '../src/lib/progress.ts'
+import { fresh, learn, whereNow } from '../src/lib/progress.ts'
 import { crc32, zip } from '../src/lib/zip.ts'
 import { ORBIT_ID } from '../src/pages/story.ts'
+import { words } from '../src/parts/Bar.tsx'
 
+// It changes the page as soon as it is loaded, and there is no page here.
+vi.mock('../src/lib/theme.ts', () => ({}))
 const ORBIT = `evidence/orbits/${ORBIT_ID}`
 function read(folder: string) {
   const files: Record<string, string> = {}
@@ -61,6 +64,38 @@ it('a dollar that stopped never flies home', () => {
   p = learn(p, { seq: 99, kind: 'run.state', at: '2026-01-01T00:00:00Z', body: { to: 'PARTIAL', reason: 'our worker stopped' } })
   expect(p).toMatchObject({ done: true, reason: 'our worker stopped' })
   expect(plan('R01', p).stop).toBeLessThan(4)
+})
+it('says where a dollar is that we dropped, and that it came home once it did', () => {
+  const at = '2026-01-01T00:00:00Z'
+  const told = (...all: [string, Record<string, unknown>][]) => all.reduce((p, [kind, body]) => learn(p, { seq: 0, at, kind, body }), fresh)
+  const out = (to: string): [string, Record<string, unknown>] => ['step.state', { step: 0, to }]
+  const end: [string, Record<string, unknown>] = ['run.state', { to: 'PARTIAL' }]
+  const home = { hash: 'abc', received: '9900000', seconds: 3_700 }
+
+  expect(whereNow(told(out('OBSERVED'), end))).toContain('never left')
+  // It landed, although we did not see what it brought.
+  expect(whereNow(told(out('CONFIRMED'), end))).toContain('still in our own test account')
+  expect(whereNow(told(out('UNKNOWN_SUBMISSION'), end))).toContain('do not know')
+  for (const late of [
+    told(out('CONFIRMED'), end, ['lap.home', home]),
+    told(out('CONFIRMED'), ['run.state', { to: 'RECOVERY_REQUIRED' }], ['run.state', { to: 'PARTIAL', late: home }]),
+  ]) {
+    expect([late.done, late.late, whereNow(late)]).toEqual([true, home, 'Its dollar came home all the same, 1 h after it left.'])
+    expect(plan('R01', late).stop).toBe(4)
+  }
+  // It turned out that it had never left, so there is no trade home to show.
+  const stayed = told(out('EXPIRED'), end, ['lap.home', { hash: null, received: null, seconds: 0 }])
+  expect([stayed.late, whereNow(stayed)]).toEqual([null, 'It never left, so nothing was spent.'])
+})
+it('names the place that stopped the public dollar only when somebody can tell', () => {
+  const stop = { step: 'home', venueName: 'Pool C', reason: 'the prices disagree' }
+  const says = (found?: object) => {
+    const data = { dollar: 'stopped', lastLap: { report: { stoppedAt: { ...stop, found } } } } as unknown as Status
+    return words({ data, error: null, lost: false, again: () => {} }, 0).text
+  }
+  expect(says()).toBe('Stopped at Pool C') // an older receipt
+  expect(says({ place: 'Price 1', says: 'Price 1 is wrong.' })).toBe('Stopped at Price 1')
+  expect(says({ place: null, says: 'We cannot tell what it is.' })).toBe('Stopped')
 })
 
 const candidate = (c: Partial<CapacityCandidate>) =>

@@ -18,7 +18,26 @@ export type RunState =
   | 'RECOVERY_REQUIRED'
 export const FINISHED: readonly RunState[] = ['COMPLETED', 'PARTIAL', 'BLOCKED', 'FAILED', 'RECOVERY_REQUIRED']
 
-export type Stop = { step: string; venue: string; venueName: string; fault: 'route' | 'ours'; code: number | null; reason: string }
+export type Stop = {
+  step: string
+  venue: string
+  venueName: string
+  fault: 'route' | 'ours'
+  code: number | null
+  reason: string
+  /** The place that broke, and how. `place` is null when Halley could not tell. Older receipts do not have this. */
+  found?: { place: string | null; fault: string | null; short?: number; says: string }
+}
+/**
+ * Where the dollar stopped and why, as exactly as we know it. `place` is null when Halley looked and could not tell which place broke.
+ * Then `why` only says where the dollar was.
+ */
+export function whereAndWhy({ step, venueName, reason, found }: Stop): { place: string | null; why: string } {
+  if (!found) return { place: venueName, why: reason }
+  if (found.place) return { place: found.place, why: found.says }
+  const was = step === 'refusal' ? `It was home already, and its last check was at ${venueName}` : `It was on its way through ${venueName}`
+  return { place: null, why: `${was}: ${reason}. ${found.says}` }
+}
 export type Leg = { name: string; hash: string; ledger: number; paid: string; received: string; floor: string; networkFee: string }
 export type Report = {
   runId: string
@@ -28,6 +47,8 @@ export type Report = {
   /** `words`: what our guard answered, as Stellar's ledger took a fingerprint of it. With them, the code can be checked for good. */
   refusal: { hash: string; ledger: number; code: number; amount: string; networkFee: string; words?: string } | null
   stoppedAt: Stop | null
+  /** Only when Halley itself stopped during the lap, and the dollar got home all the same: how long after it left. */
+  homeAfter?: { seconds: number }
   accounting: { deployed: string; returned: string; principalDelta: string; returnBps: string; leftOver: string; networkFees: string }
 }
 export type Run = {
@@ -859,9 +880,9 @@ export class Halley {
     }
   }
 
-  /** Every event of a lap, in order, until it finishes. Reconnects where it left off. */
+  /** Every event of a lap, in order, until it finishes. Reconnects where it left off. What came after its end is told too. */
   async *watch(id: string, after = -1): AsyncGenerator<RunEvent> {
-    for (let failures = 0; ; ) {
+    for (let [failures, over] = [0, false]; !over; ) {
       try {
         const answer = await fetch(`${this.base}/v1/runs/${id}/events`, { headers: { 'last-event-id': String(after) } })
         if (!answer.ok || !answer.body) throw await problem(answer)
@@ -878,14 +899,16 @@ export class Halley {
             failures = 0
             after = event.seq
             yield event
-            if (event.kind === 'run.state' && FINISHED.includes(event.body.to as RunState)) return
+            // Halley closes the stream once it has told everything.
+            over ||= event.kind === 'run.state' && FINISHED.includes(event.body.to as RunState)
           }
         }
       } catch (error) {
+        if (over) return
         if (error instanceof ApiError && error.status < 500) throw error
         if (++failures > 15) throw error
       }
-      await new Promise(done => setTimeout(done, Math.min(5_000, 500 * 2 ** failures)))
+      if (!over) await new Promise(done => setTimeout(done, Math.min(5_000, 500 * 2 ** failures)))
     }
   }
 

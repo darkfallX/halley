@@ -1,5 +1,6 @@
 import type { PGlite, Transaction } from '@electric-sql/pglite'
 import { RUN_NEXT, canonical } from '@orbit/domain'
+import { AWAY } from './away.ts'
 import { FACTS } from './facts.ts'
 import { type Kept, type Step, pack, unpack } from './packed.ts'
 
@@ -53,6 +54,7 @@ async function packRun(db: PGlite, before: Date): Promise<boolean> {
         `select id, report, bundle from runs r where bundle is not null and created_at < $1 and state = any($2)
            and not exists (select from attempts where run_id = r.id and outcome = 'pending')
            and not exists (select from crossings where run_id = r.id and state <> 'arrived')
+           and not ${AWAY}
            and not exists (select from outbox where run_id = r.id)
            and not exists (select from alerts where detail->>'run' = r.id)
          order by created_at limit 1 for update`,
