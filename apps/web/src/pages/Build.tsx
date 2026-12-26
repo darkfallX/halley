@@ -71,8 +71,8 @@ export default function Build() {
         <section className="sheet" id="contract">
           <h2>From a contract</h2>
           <p>
-            This is the heart of what our own treasury does. It also refuses to trade more than the last lap carried. When we made the
-            dollar get stuck on purpose, it stopped trading by itself, and withdrawals kept working.
+            On our test network, a contract asks one thing before it trades: did the dollar come home? This is what our own treasury does.
+            When the dollar was stuck, it stopped opening trades by itself, and withdrawals kept working.
           </p>
           <Code text={CONTRACT} name="Rust" />
           {lab.error && <Trouble again={lab.again}>{lab.error}</Trouble>}
