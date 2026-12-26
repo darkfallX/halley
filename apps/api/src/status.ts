@@ -1,6 +1,6 @@
 import type { RunRow, Store } from '@orbit/db'
 import { formatUnits } from '@orbit/domain'
-import { confirm } from '@orbit/mirror'
+import { confirm, couldTell } from '@orbit/mirror'
 import { FINISHED, type Mirror, type Observation, type Run, type Status } from '@orbit/sdk'
 import { PUBLIC_ORBIT, RECENT, newsOf, slotAt } from './long-way.ts'
 
@@ -71,7 +71,9 @@ export async function mirrorOf(o: Settings): Promise<Mirror> {
   const seen = await store.observations<Observation>('mainnet', 10)
   const { looks, since, events, gaps } = await store.watchSummary('mainnet')
   const newest = seen[0]
-  const current = !!newest && !!o.watchSeconds && Date.now() - newest.observed_at.getTime() < Math.max(3 * o.watchSeconds, 60) * 1_000
+  const fresh = !!newest && !!o.watchSeconds && Date.now() - newest.observed_at.getTime() < Math.max(3 * o.watchSeconds, 60) * 1_000
+  // A look that told us nothing is as good as none. After three of those we are blind, however new they are.
+  const current = fresh && seen.slice(0, 3).some(s => couldTell(s.body))
   const key = (l: { route: string; amount: string }) => `${l.route}/${l.amount}`
   // A look that saw nothing has no laps, so the list of routes comes from the last look that did.
   const known = seen.find(s => s.body.laps.length)?.body.laps ?? []
@@ -79,6 +81,7 @@ export async function mirrorOf(o: Settings): Promise<Mirror> {
     latest: newest?.body ?? null,
     digest: newest?.digest ?? null,
     current,
+    lastSight: seen.find(s => couldTell(s.body))?.observed_at.toISOString() ?? null,
     routes: known.map(lap => {
       const states = seen.toReversed().map(s => s.body.laps.find(l => key(l) === key(lap))?.state ?? 'unknown')
       return {

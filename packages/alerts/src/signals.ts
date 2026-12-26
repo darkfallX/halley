@@ -56,7 +56,7 @@ export function signals(status: Status, mirror: Mirror, o: { upSeconds: number; 
       severity: 'lost sight',
       good: mirror.current ? true : o.upSeconds > Math.max(3 * o.watchSeconds, 60) ? false : null,
       title: mirror.current ? 'We can see the real network' : 'We have lost sight of the real network. This says nothing about it',
-      detail: { lastLook: mirror.latest?.at ?? null },
+      detail: { lastLook: mirror.latest?.at ?? null, lastSight: mirror.lastSight, why: mirror.latest?.problems[0] ?? null },
     })
     for (const r of mirror.routes) {
       const lap = mirror.latest?.laps.find(l => l.route === r.route && l.amount === r.amount)

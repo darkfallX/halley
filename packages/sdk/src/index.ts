@@ -436,8 +436,10 @@ export type RouteWatch = {
 export type Mirror = {
   latest: Observation | null
   digest: string | null
-  /** False when the last look is too old to rely on. */
+  /** False when our newest looks are too old, or told us nothing. Then no way is called good or bad. */
   current: boolean
+  /** When a look last told us anything. Null if none of the newest ten did. */
+  lastSight: string | null
   routes: RouteWatch[]
   looks: number
   since: string | null
