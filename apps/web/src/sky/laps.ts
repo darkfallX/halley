@@ -28,6 +28,12 @@ export function breakAt({ stops }: Route, here: number, at: number | 'sky' | nul
   const ring = at ?? gates.findIndex(g => g.bad)
   return gates[ring] ? { stop, by: gates[ring].by, ring } : null
 }
+/** Only the ring at the break turns red: when the dollar stops and is close, or when it does not fit through. */
+export const isRed = (
+  ring: { stop: number; nth: number },
+  broken: Break | null,
+  is: { stopped: boolean; close: boolean; blocked: boolean },
+) => ring.stop === broken?.stop && ring.nth === broken.ring && ((is.stopped && is.close) || is.blocked)
 
 /**
  * Flies one round after the other through the rings of a stop, for as long as the page wants. `by` is how far from the stop the

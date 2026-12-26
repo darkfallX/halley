@@ -14,7 +14,7 @@ import {
 } from 'three'
 import { breath, makeCoin } from './coin.ts'
 import { type Controls, clamp, ease, mix, still } from './controls.ts'
-import { type Break, ROUND, SHORT_OF, breakAt, makeLaps } from './laps.ts'
+import { type Break, ROUND, SHORT_OF, breakAt, isRed, makeLaps } from './laps.ts'
 import { type Picture, type Pictures, fetchPicture, wantsSharp } from './pictures.ts'
 import { ORBIT, TAU, leaves, onRing, returns, road } from './road.ts'
 import { type Gate, ROUTES, type Route, type RouteName, type Stop } from './routes.ts'
@@ -401,7 +401,7 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
       // Where the coin is measured against the ring, the ring stays in view behind it.
       const shown = route.facesRoad ? 1 : clamp(1.35 - Math.abs(u - r.stop) * 1.9)
       // It turns red as the dollar comes near it, and never while the dollar still flies through.
-      const bad = r.stop === broken?.stop && r.nth === broken.ring && ((controls.stopped && close) || blocked > 0.5)
+      const bad = isRed(r, broken, { stopped: controls.stopped, close, blocked: blocked > 0.5 })
       r.mesh.visible = shown > 0.01
       r.mesh.material.opacity = shown * (bad ? 1 : 0.85)
       r.mesh.material.color.set(bad ? RED : ink)

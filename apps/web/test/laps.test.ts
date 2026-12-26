@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ROUND, SHORT_OF, breakAt, makeLaps } from '../src/sky/laps.ts'
+import { ROUND, SHORT_OF, breakAt, isRed, makeLaps } from '../src/sky/laps.ts'
 import { returns } from '../src/sky/road.ts'
 import { ROUTES, type Route } from '../src/sky/routes.ts'
 
@@ -85,6 +85,16 @@ describe('where the road breaks', () => {
     expect(breakAt(ROUTES.story, 0, null)).toEqual({ stop: 6, by: c, ring: 1 })
     expect(breakAt(ROUTES.size, 1, null)).toMatchObject({ stop: 0, ring: 0 })
     expect(breakAt(ROUTES.lap, 1, null)).toBeNull()
+  })
+  it('turns only that ring red, and none for a stop in open sky', () => {
+    const red = (at: number | 'sky' | null, is = { stopped: true, close: true, blocked: false }) =>
+      [0, 1].filter(nth => isRed({ stop: 0, nth }, breakAt(route, 0, at), is))
+    expect([red(0), red(1), red('sky'), red(null)]).toEqual([[0], [1], [], [1]])
+    expect(isRed({ stop: 1, nth: 0 }, breakAt(route, 0, 0), { stopped: true, close: true, blocked: false })).toBe(false)
+    // While the dollar is still flying, and before it is near, every ring is white.
+    expect(red(0, { stopped: true, close: false, blocked: false })).toEqual([])
+    expect(red(0, { stopped: false, close: true, blocked: false })).toEqual([])
+    expect(red(null, { stopped: false, close: true, blocked: true })).toEqual([1])
   })
   it('leaves everything whole when there is no such ring', () => {
     expect(breakAt(route, 0, 5)).toBeNull()
