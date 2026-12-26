@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest'
 import { startAt } from '../src/lib/arrive.ts'
 
-it('starts another page at its top', () => {
+it('starts another page at its top, or at the part that the link names', () => {
   expect(startAt('fly', '', 700, 'navigate')).toBe('top')
-  expect(startAt('fly', '#break', 700, 'navigate')).toBeNull()
+  expect(startAt('fly', '#break', 700, 'navigate')).toBe('scene')
 })
 it('never moves somebody who is already reading the first page', () => {
   expect(startAt(null, '', 700, 'navigate')).toBeNull()

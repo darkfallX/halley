@@ -2,12 +2,11 @@ import { type ReactNode, Suspense, lazy, useEffect } from 'react'
 import { Route, Routes, useLocation } from 'react-router'
 import { StatusContext, halley, useLoad } from './lib/api.ts'
 import { startAt } from './lib/arrive.ts'
-import { Story } from './pages/Story.tsx'
-import { STORY } from './pages/story.ts'
+import { Home } from './pages/Home.tsx'
 import { Bar } from './parts/Bar.tsx'
 import { Foot } from './parts/Foot.tsx'
 import { Waiting } from './parts/States.tsx'
-import { Sky } from './sky/Sky.tsx'
+import { PITCH } from './words.ts'
 
 const Fly = lazy(() => import('./pages/Fly.tsx'))
 const Size = lazy(() => import('./pages/Size.tsx'))
@@ -20,21 +19,21 @@ const Build = lazy(() => import('./pages/Build.tsx'))
 const Lost = lazy(() => import('./pages/Lost.tsx'))
 
 /** What the browser calls the front page. */
-export const TITLE = `Halley: ${STORY[0]!.title.replace(/\.$/, '')}`
+export const TITLE = `Halley: ${PITCH.replace(/\.$/, '')}`
 
 let lastPlace: string | null = null
 
 /** Starts each page at the top, and tells the browser what it is called. */
 function Page({ name, children }: { name: string | null; children: ReactNode }) {
-  const { pathname } = useLocation()
+  const { pathname, hash } = useLocation()
   useEffect(() => {
     const [arrival] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]
-    const start = startAt(lastPlace, location.hash, scrollY, arrival?.type)
+    const start = startAt(lastPlace, hash, scrollY, arrival?.type)
     if (start === 'top') scrollTo({ top: 0, behavior: 'instant' })
     // The browser may be gliding there already. An instant jump would add to that, and this one takes its place.
-    if (start === 'scene') document.getElementById(location.hash.slice(1))?.scrollIntoView()
+    if (start === 'scene') document.getElementById(hash.slice(1))?.scrollIntoView()
     document.title = name ? `${name} · Halley` : TITLE
-  }, [pathname, name])
+  }, [pathname, hash, name])
   // Another kind of page is a new place: a screen reader hears its heading, and the keyboard starts there.
   useEffect(() => {
     const place = pathname.split('/')[1]!
@@ -69,7 +68,6 @@ export function App() {
       <a className="skip" href="#content">
         Skip to the words
       </a>
-      <Sky />
       <Bar />
       <div id="content">
         <Suspense fallback={<Waiting>Opening the page</Waiting>}>
@@ -78,7 +76,7 @@ export function App() {
               path="/"
               element={
                 <Page name={null}>
-                  <Story />
+                  <Home />
                 </Page>
               }
             />
@@ -93,7 +91,7 @@ export function App() {
             <Route
               path="/size"
               element={
-                <Page name="How much can go?">
+                <Page name="Can I send this now?">
                   <Size />
                 </Page>
               }
@@ -141,7 +139,7 @@ export function App() {
             <Route
               path="/build"
               element={
-                <Page name="Build with it">
+                <Page name="For builders and judges">
                   <Build />
                 </Page>
               }

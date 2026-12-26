@@ -41,15 +41,6 @@ export function standing(
   return said.answer === 'go' && !(now < Date.parse(said.validUntil)) ? 'too old' : said.answer
 }
 
-/**
- * Does the coin go through the ring, stop at it, or neither? For real money only an answer to this very question counts. How
- * much could go says nothing about an open problem, or about a dollar that is no dollar.
- */
-export function ringOf(real: boolean, may: ReturnType<typeof standing>, seen: Fit | null): 'through' | 'stopped' | 'neither' {
-  if (real) return may === 'go' ? 'through' : may === 'wait' ? 'stopped' : 'neither'
-  return seen?.answer === 'fits' || seen?.answer === 'between' ? 'through' : seen?.answer === 'does not fit' ? 'stopped' : 'neither'
-}
-
 /** The most that a place takes, in base units. "Nothing" is only for a place that said no, not for one that we could not read. */
 export const mostOf = ({ largestPassing, certainty }: Pick<CapacityCandidate, 'largestPassing' | 'certainty'>) =>
   largestPassing ?? (certainty === 'incomplete' ? 'cannot tell' : 'nothing')
@@ -60,11 +51,4 @@ export function roomiest(report: CapacityReport): CapacityCandidate | null {
     (best, c) => (c.largestPassing && (!best || BigInt(c.largestPassing) > BigInt(best.largestPassing!)) ? c : best),
     null,
   )
-}
-
-/** How big to draw the coin: it just touches the ring at the limit, and grows slowly, as an amount spans six zeros. */
-export function coinSize(atoms: bigint, limit: bigint | null): number {
-  const amount = Math.max(1, Number(atoms))
-  const share = limit ? amount / Number(limit) : amount / 1e13
-  return share <= 1 ? Math.max(0.35, 1.62 * share ** 0.17) : Math.min(2.4, 1.95 + 0.25 * Math.log10(share))
 }

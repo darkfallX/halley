@@ -1,7 +1,8 @@
 import { CARDS, CHEAT } from '@orbit/blind'
 import type { Mark, Round } from '@orbit/sdk'
 import { expect, it } from 'vitest'
-import { KINDS, WHICH, deed, verdict } from '../src/lib/play.ts'
+import { partOf } from '../src/lib/ring.ts'
+import { BREAKS, cheats, deed, headline, ringOf, verdict } from '../src/lib/play.ts'
 
 const round = (mark: Mark | null, card = 'pool-c-pays-less', short: number | null = 1_100, says = 'Pool C pays less.') =>
   ({
@@ -12,7 +13,7 @@ const round = (mark: Mark | null, card = 'pool-c-pays-less', short: number | nul
   }) as unknown as Round
 
 it('offers every break that the server prepares, and no other', () => {
-  const shown = KINDS.flatMap(([kind]) => WHICH[kind].map(([card]) => card))
+  const shown = BREAKS.flatMap(({ ways }) => ways.map(([card]) => card))
   expect([...shown].sort()).toEqual(CARDS.map(c => c.id).sort())
   for (const card of shown) expect(deed(card, 500)).toMatch(/^[a-z][^_]+$/)
   // The slider starts where the server's own cheats do.
@@ -23,9 +24,9 @@ it('names what the visitor did before Stellar has confirmed it, and does not cal
   expect(verdict(round(null), mine)).toEqual({
     title: 'Pool C pays less.',
     fact: 'You made Pool C pay 11.00% less.',
-    more: 'Checking it on Stellar.',
+    more: '',
   })
-  expect(verdict(round('found'), mine).fact).toBe('You made Pool C pay 11.00% less. Right. 10 seconds after the change.')
+  expect(verdict(round('found'), mine).fact).toBe('You made Pool C pay 11.00% less. Halley got it right, 10 seconds after the change.')
   expect(verdict(round('found'), null).fact).toContain('Somebody made Pool C pay')
 })
 it('puts a wrong answer first, and never hides it', () => {
@@ -47,4 +48,41 @@ it('says that a tiny cheat got past us, as we said beforehand', () => {
 it('claims nothing for a round that does not count', () => {
   expect(verdict(round('set aside'), null).fact).toBe('This round does not count.')
   expect(verdict({ ...round(null), answer: null, mark: 'not played' }, null).title).toBe('Nobody broke it.')
+})
+it('asks how much only for a pool that pays less', () => {
+  expect(CARDS.map(c => c.id).filter(cheats)).toEqual(CARDS.filter(c => c.fault === 'pays less').map(c => c.id))
+})
+it('shows each break on its own part of the ring', () => {
+  for (const [nth, { ways }] of BREAKS.entries()) for (const [card] of ways) expect(partOf(card)).toBe(nth < 5 ? nth : null)
+})
+it('makes one large sentence of an answer, and keeps the rest', () => {
+  expect(headline('Price 1 is wrong. It says 1.05, while Price 2 and the pools say 1.00.')).toEqual([
+    'Price 1 is wrong.',
+    'It says 1.05, while Price 2 and the pools say 1.00.',
+  ])
+  expect(headline('Pool A pays 41.67% less than it says. It promised 0.993 euro.')[0]).toBe('Pool A pays 41.67% less than it says.')
+  expect(headline('We cannot tell what it is.')).toEqual(['We cannot tell what it is.', ''])
+})
+it('breaks the ring where Halley says, and where it really broke once Halley was wrong', () => {
+  const said = (place: string | null, verdict: string, mark: Mark | null = null, card = 'pool-c-empty') =>
+    ringOf({
+      ...round(mark, card),
+      state: mark ? 'over' : 'answered',
+      answer: { answer: { place, verdict } },
+    } as unknown as Round)
+  expect(said('Price 2', 'stopped')).toEqual({ at: 0, broken: 0 })
+  expect(said('Pool C', 'stopped', 'found')).toEqual({ at: 0, broken: 3 })
+  expect(said('Pool A', 'stopped', 'wrong')).toEqual({ at: 0, broken: 3 })
+  expect(said(null, 'fine', 'missed')).toEqual({ at: 0, broken: 3 })
+  expect(said(null, 'fine', 'left alone', 'nothing')).toEqual({ at: 5, broken: null })
+  expect(said('Pool A', 'stopped', 'false alarm', 'nothing').broken).toBeNull()
+  // Nobody is blamed when Halley could not tell.
+  expect(said(null, 'unsure')).toEqual({ at: 'lost', broken: null })
+})
+it('lets the dollar fly from the change until it is refused', () => {
+  const now = (more: object) =>
+    ringOf({ state: 'looking', mark: null, answer: null, played: null, changedAt: null, refusedAt: null, ...more } as unknown as Round)
+  expect(now({}).at).toBe(0)
+  expect(now({ changedAt: 'x' }).at).toBe('round')
+  expect(now({ changedAt: 'x', refusedAt: 'y' }).at).toBe('lost')
 })

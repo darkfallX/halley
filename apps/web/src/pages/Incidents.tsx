@@ -1,12 +1,11 @@
 import type { Incident, Loss, Replay, RuleReplay } from '@orbit/sdk'
-import { memo, useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { halley, plainly, sentence, useLoad, useNow } from '../lib/api.ts'
 import { ago, clock, coins, howLong } from '../lib/format.ts'
 import { homeAs, lostBy, sayingAt } from '../lib/playback.ts'
 import { reasonOf, watched } from '../lib/watching.ts'
 import { Trouble, Tx, Waiting } from '../parts/States.tsx'
-import { useSky } from '../sky/Sky.tsx'
 import { goneBy } from '../lib/pools.ts'
 import { Pools } from '../parts/Pools.tsx'
 
@@ -51,13 +50,11 @@ export default function Incidents() {
   const [at, setAt] = useState<number | null>(null)
   const [playing, setPlaying] = useState(false)
   const [speed, setSpeed] = useState<number>(past.speed)
-  const lead = useRef<HTMLDivElement>(null)
   const replay = data?.replay
   // Starts a little before the trouble, so that there is something to see at once.
   const time = at ?? (replay ? Math.max(replay.from, (firstStop(replay) ?? replay.from) - Math.min(600, past.speed * 5)) : 0)
   const lap = replay?.rules.find(r => r.id === 'lap')
   const says = lap && sayingAt(lap, time)
-  useSky({ route: 'night', stopped: says?.state === 'alarm', words: () => lead.current })
 
   useEffect(() => {
     if (!playing || !replay) return
@@ -90,7 +87,7 @@ export default function Incidents() {
   return (
     <main className="page">
       <section className="lead">
-        <div ref={lead}>
+        <div>
           <div className="switch" role="group" aria-label="Which incident">
             {PAST.map(p => (
               <button key={p.name} aria-pressed={p === past} onClick={() => change(p.name)}>

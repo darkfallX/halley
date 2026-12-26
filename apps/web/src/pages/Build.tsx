@@ -1,9 +1,32 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import type { Addresses } from '@orbit/sdk'
 import { halley, useLoad } from '../lib/api.ts'
+import { Link } from 'react-router'
 import { explorer, short } from '../lib/format.ts'
+import { ORBIT } from '../words.ts'
 import { Trouble, Tx, Waiting } from '../parts/States.tsx'
-import { useSky } from '../sky/Sky.tsx'
+
+const TRY: [what: string, about: string, to: string, say: string][] = [
+  [
+    'Break it in secret',
+    'Your browser makes the key and signs the change. Halley has to say what you broke, and where.',
+    '/break',
+    'Break it',
+  ],
+  [
+    'The Full Orbit',
+    "One dollar through Stellar's exchange, Soroswap, Blend and Circle's bridge to Arc, and home. Eight more trials fly beside it.",
+    '/fly',
+    'Follow it',
+  ],
+  [
+    'Check a receipt',
+    'Your browser checks every signature, file and transaction. Change one digit, and it notices.',
+    `/receipt/${ORBIT}`,
+    'Check it',
+  ],
+  ['Three real incidents', "February, August and December of 2026, played back from Stellar's own records.", '/incidents', 'Play them'],
+]
 
 const CONTRACT = `let lap = RegistryClient::new(&env, &registry)
     .latest(&symbol_short!("OUT"))
@@ -53,14 +76,12 @@ const spec = async () => {
 }
 
 export default function Build() {
-  const lead = useRef<HTMLDivElement>(null)
-  useSky({ route: 'calm', words: () => lead.current })
   const { data, error, again } = useLoad(spec)
   const lab = useLoad(halley.addresses)
   return (
     <main className="page">
       <section className="lead">
-        <div ref={lead}>
+        <div>
           <h1>Let your app ask first.</h1>
           <p>Before it moves money, it asks one question: can this go now?</p>
           <div className="go">
@@ -74,9 +95,29 @@ export default function Build() {
               Ask from an app
             </a>
           </div>
+          <a className="tx" href="#judges">
+            Judging? Start here
+          </a>
         </div>
       </section>
       <div className="sheets">
+        <section className="sheet" id="judges">
+          <h2>If you are judging</h2>
+          <p>Four things to try. No wallet, no account and no key.</p>
+          <ul className="rows">
+            {TRY.map(([what, about, to, say]) => (
+              <li key={to}>
+                <div>
+                  <h3>{what}</h3>
+                  <p>{about}</p>
+                </div>
+                <Link className="b two" to={to}>
+                  {say}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
         <section className="sheet" id="link">
           <h2>With a link</h2>
           <p>May 1,000 USDC go out as EURC, on the real Stellar network, right now? Change the coins and the amount to yours.</p>

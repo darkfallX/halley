@@ -1,12 +1,13 @@
 import type { Arm, Experiment, ExperimentReport, ScenarioInfo } from '@orbit/sdk'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { halley, plainly, sentence, useLoad, useNow } from '../lib/api.ts'
 import { howLong } from '../lib/format.ts'
+import { Ring } from '../parts/Ring.tsx'
+import { Start, Wait } from '../parts/Start.tsx'
 import { NotHere, SettingUp, Trouble, Waiting } from '../parts/States.tsx'
 import { Timeline } from '../parts/Timeline.tsx'
-import { useSky } from '../sky/Sky.tsx'
-import { Score, Start } from './Round.tsx'
+import { Score } from './Round.tsx'
 
 export default function Break() {
   const { id } = useParams()
@@ -19,9 +20,6 @@ function All() {
   const recorded = useLoad(halley.recorded)
   const go = useNavigate()
   const [state, setState] = useState<{ busy: string | null; error: string | null }>({ busy: null, error: null })
-  const lead = useRef<HTMLDivElement>(null)
-  const [aimed, setAimed] = useState(false)
-  useSky({ route: 'break', names: [['', aimed ? 'This one' : '']], blocked: aimed, words: () => lead.current })
   const start = async (scenario: string) => {
     setState({ busy: scenario, error: null })
     try {
@@ -33,16 +31,14 @@ function All() {
   }
   return (
     <main className="page">
-      <section className="lead">
-        <div ref={lead}>
+      <section className="top">
+        <Ring>
           <h1>Break it in secret.</h1>
-          <p>
-            Take a private copy of the route, with pools, coins and prices of its own. Break one thing, and tell nobody. One test dollar
-            finds out what and where.
-          </p>
-          <Start rounds={rounds.data} onAim={setAimed} />
-          <SettingUp />
-        </div>
+          <p>Take a private copy. Break one thing, and tell nobody. One test dollar finds out what and where.</p>
+          <Start>Take a copy</Start>
+        </Ring>
+        <Wait rounds={rounds.data} />
+        <SettingUp />
       </section>
       <div className="sheets">
         {rounds.data && <Score rounds={rounds.data} />}
@@ -121,15 +117,13 @@ function One({ id }: { id: string }) {
   const scenarios = useLoad(halley.scenarios)
   const info = scenarios.data?.find(s => s.id === e?.scenario)
   const now = useNow(!finished)
-  const lead = useRef<HTMLDivElement>(null)
   const last = e?.timeline.findLast(m => m.what === 'fault' || m.what === 'restore')
   const broken = !finished && last?.what === 'fault'
-  useSky({ route: 'break', names: [['', broken ? 'Broken on purpose' : '']], stopped: broken, words: () => lead.current })
   const newest = e?.timeline.at(-1)
   return (
     <main className="page">
       <section className="lead">
-        <div ref={lead}>
+        <div>
           {error && !e ? (
             <NotHere of={load} what="experiment">
               <Link className="b" to="/break">
