@@ -195,6 +195,23 @@ export class Look {
     return scValToNative(xdr.ScVal.fromXDR(value, 'base64'))
   }
 
+  /** Which of the contracts we watch run other code than the code we looked at, and which we found no code for. */
+  codes(): Promise<{ changed: string[]; missing: string[] }> {
+    return this.#once('code', async () => {
+      const contracts = Object.entries(this.network.watch.contracts)
+      const found = await this.code(contracts.map(([, c]) => c.id))
+      const names = (which: (now: string | null | undefined, then: string) => boolean) =>
+        contracts.filter(([, c]) => which(found[c.id], c.code)).map(([name]) => name)
+      return { changed: names((now, then) => !!now && now !== then), missing: names(now => !now) }
+    })
+  }
+
+  /** New code could answer anything, so we do not go by it. A check that failed is our own trouble, and is told as that. */
+  async trust(...names: string[]) {
+    const { changed } = await this.codes().catch(() => ({ changed: [] as string[] }))
+    if (names.some(n => changed.includes(n))) throw new NoAnswer('its code has changed, and we have not checked the new code')
+  }
+
   /** The fingerprint of the code each contract runs now. */
   async code(contracts: string[]): Promise<Record<string, string | null>> {
     const keys = contracts.map(c => new Contract(c).getFootprint().toXDR('base64'))

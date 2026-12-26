@@ -23,11 +23,13 @@ export const soroswap = (look: Look, from: Coin, to: Coin): StopPlan => {
     to,
     basis: 'quoted',
     async quote(amount) {
+      await look.trust('soroswapRouter', 'soroswapPool')
       const amounts = (await look.read(router, 'router_get_amounts_out', i128(amount), path)) as bigint[]
       if (amounts.length !== 2 || amounts[0] !== amount) throw new NoAnswer('the quote was for something else')
       return { received: amounts[1]!, via: [] }
     },
     async need(wanted) {
+      await look.trust('soroswapRouter', 'soroswapPool')
       const amounts = (await look.read(router, 'router_get_amounts_in', i128(wanted), path)) as bigint[]
       if (amounts.length !== 2 || amounts[1] !== wanted) throw new NoAnswer('the quote was for something else')
       return amounts[0]!
@@ -116,6 +118,7 @@ export const blend = (look: Look, coin: Coin): StopPlan => ({
   to: coin,
   basis: 'calculated',
   async quote(amount) {
+    await look.trust('blendPool')
     const { assets, contracts } = look.network.watch
     const [pool, token] = [contracts.blendPool.id, assets[coin].contract]
     const [config, reserve, cash] = (await Promise.all([

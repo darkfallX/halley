@@ -65,7 +65,7 @@ export async function observe(
   const contracts = Object.entries(watch.contracts)
   const issued = COINS.flatMap(coin => (watch.assets[coin].issuer ? [{ coin, issuer: watch.assets[coin].issuer }] : []))
   const [code, horizon, issuers, ...found] = await Promise.all([
-    noted('contract code', look.code(contracts.map(([, c]) => c.id)), {} as Record<string, string | null>),
+    noted('contract code', look.codes(), { changed: [], missing: [] }),
     noted(
       'Horizon',
       look.get(`${watch.horizon}/`).then(r => r.json as { network_passphrase: string; history_latest_ledger: number }),
@@ -91,6 +91,7 @@ export async function observe(
     if (horizon.network_passphrase !== watch.passphrase) return unseen('Horizon is on a different network')
     look.ledgers.push(horizon.history_latest_ledger)
   }
+  if (code.missing.length) problems.push(`contract code: none found for ${code.missing.join(', ')}`)
   const rules = judge(prices, watch.limits)
   const wanted = lapCandidates(look, laps)
     .filter(r => routes.includes(r.id))
@@ -119,7 +120,7 @@ export async function observe(
     prices: Object.fromEntries(COINS.map(c => [c, plain(prices[c])])),
     issuers: Object.fromEntries(issuers),
     laps: trips,
-    changedCode: contracts.filter(([, c]) => c.id in code && code[c.id] !== c.code).map(([name]) => name),
+    changedCode: code.changed,
     archived: [...contracts.map(([name, c]) => [name, c.id]), ...COINS.map(c => [c, watch.assets[c].contract])]
       .filter(([, id]) => look.archived.has(id!))
       .map(([name]) => name!),
