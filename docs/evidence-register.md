@@ -542,6 +542,20 @@ The first day showed us what a small server that never stops needs. We fixed all
 - The warnings about Stellar standing still and about USDC leaving its dollar were tried with made-up answers. We have not seen either happen.
 - The one-day rule and the 1% line for USDC are our own choice.
 
+### The new website, 26 Dec 2026
+
+The website was made again from nothing: one ring in place of the sky, the Earth and the coin. The rows of 24 December about visits and about words over the sky are about the old one.
+
+| Check | Found | How |
+|---|---|---|
+| Old and new front page in turn, four times each, on this computer alone, with a phone's processor and a slow line imitated | It fetches 139 KB, before 402. The first words came after 1.9 to 3.6 s, before 3.4 to 3.9 | By hand, Chrome slowed down four times |
+| Every page, light and dark, phone and desktop, by the keyboard and by a rule checker | 3,324 checks, no problem left. Lowest contrast of words over something drawn is 6.3 to 1 | `pnpm check:access` |
+| Ten looks at the public front page, over the network | All ten came to life. At most 149 KB. The first words came after 3.6 to 9.1 s, on a very slow line | `pnpm check:visits --look` |
+| A tap on the button before the page's program has arrived | It is kept: the visitor gets a copy | By hand, on the public copy |
+
+**Limits**
+- We stopped a run of 20 whole visits after five, because our line had become too slow: Google itself took 2 to 5 seconds. Two of the five dollars were not home after five minutes. `docs/visits.json` still holds the old website's run.
+
 ### Broken in secret, 26 Dec 2026
 
 Somebody takes a private copy of the route and breaks one of 12 things in it, or nothing, with a key that only they have. Their change goes straight to Stellar. Our server is not told what it was. Halley must name the place and the fault, sign that, and write its fingerprint on Stellar before it reads the change.
