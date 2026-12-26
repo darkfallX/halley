@@ -16,6 +16,7 @@ A command that needs a running server asks the one on this computer. Add `--serv
 | `pnpm check:access [--only /fly] [--sabotage]` | Every page, also those of a finished trip, trial, secret round and plan, both colours, phone and desktop, in a real browser: accessibility rules, the Tab key, 320 wide. `--sabotage` puts faults in, to show that it finds them. Needs a running server and Chrome or Edge |
 | `pnpm check:visits [--visits 20] [--look] [--out file.json]` | Strangers with an empty browser, from the first look to the receipt of a dollar of their own, timed. Fails if the front page does not come to life in every visit, or if it fetches more than 200 KB. `--look` leaves after that and sends nothing. Needs a running server and Chrome or Edge |
 | `pnpm check:secrets` | Looks for keys and passwords in every version of every file ever committed |
+| `pnpm check:mistakes [--only contracts,canary] [--part 2/8] [--show 123] [--out file.md]` | Would our tests notice a mistake? Plants one small mistake at a time in a throw-away copy of our code and says which test catches it. With `--part` it tries only some of them, and the table says so. `--join folder` puts the `.json` files of several runs into one table. Needs no key and no internet, but Rust for the contracts. All of it takes the better part of an hour. The result is in [planted-mistakes.md](planted-mistakes.md) |
 | `pnpm test` | Money, records and receipt tests |
 | `pnpm typecheck` | Strict type check |
 | `pnpm build` | Builds the website only. A running server shows it at once |

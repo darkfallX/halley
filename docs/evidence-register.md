@@ -416,6 +416,7 @@ All of this ran on one laptop, against the test network. The drills had a copy o
 - Kills are followed by "could not finish" for the dollars on their way. They are looked up and never sent again, but they do not fly on.
 - The loads came from the same computer as the server, so they say nothing about a real internet line.
 - All three reporters are ours. A lost key cannot be replaced in the same registry: that takes a new one.
+- The lap record keeps a first signature for only 720 ledgers, about an hour, although a report may be valid for up to 17,280. If the second reporter signs later than that, the first has to sign once more. Ours sign one right after the other. Only a new contract can change this.
 - The visits used Chrome in phone and desktop sizes, not real phones. Slow lines were imitated.
 - A rule checker finds only part of what can trouble people who use a screen reader. No such person has tried it yet.
 - Nobody outside has checked our contracts.
@@ -490,6 +491,7 @@ The first day showed us what a small server that never stops needs. We fixed all
 | Our receipts in January, when Stellar's servers have forgotten the reasons | All 34 receipts in this repository hold, and nothing is called wrong. With the code of that morning, the first check in our README failed there, because it called a refusal missing | The real public record, with only those answers taken away |
 | A server that takes a payment and never passes it on | The old code gave it to the same server 27 times and gave up after 223 seconds. The new code also gives it to Stellar's other public server: landed after 15 seconds | Stellar's test network, behind a server of ours that loses payments. No transaction was kept, so our word only |
 | Would our tests notice a mistake? | 78 faults planted one at a time in the clean-up, the statistics, the signing, who gets the blame, and asking again. Twelve got through at first. After new tests and one needless line less, none did | Each rule taken out or changed |
+| Would our tests notice a mistake in the contracts and the money code? | 1,624 small mistakes planted one at a time. 46 cannot matter, each with its reason. Of the other 1,578, 1,576 were noticed. The two that were not are written down. Many of the tests were written after the first runs had shown what was missing. Laps, database, website and server are not covered | `pnpm check:mistakes`. The table is in [planted-mistakes.md](planted-mistakes.md) |
 
 **Bugs found by running it**
 - The disk would have been full within days. Every run left about 25 kB for good, a Full Orbit leaves thirteen of them, and the copies of the database took as much again.

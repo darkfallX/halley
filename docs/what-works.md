@@ -68,6 +68,7 @@ Every row says how far it was tested, where the code is, and how to see it yours
 |---|---|---|---|---|
 | Your computer, with the test network | test network | `apps/api` | `pnpm demo` | `docs/visits.json` |
 | Without internet | this computer | `apps/cli/src/offline.ts` | `pnpm demo:offline` | `docs/checks.md` |
+| Mistakes planted in our own code, to test our tests | this computer | `apps/cli/src/mistakes.ts` | `pnpm check:mistakes` | `docs/planted-mistakes.md` |
 | A real dollar's lap, up to the signature | real network, worked out | `packages/canary` | `pnpm orbit mainnet rehearse --no-broadcast` | `evidence/real-money/2026-12-24-rehearsal.json` |
 | The same code, flown with test money | test network | `packages/canary` | `pnpm orbit mainnet rehearse --testnet` | `evidence/real-money/2026-12-24-testnet.json` |
 | A real dollar, sent. This version cannot, on purpose | not done | `config/mainnet/real-money.json` | `pnpm orbit mainnet status` | `docs/real-money.md` |

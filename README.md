@@ -111,6 +111,7 @@ The first start takes a minute or two longer. Our keys are not in the code, so y
 
 ```sh
 pnpm check                                    # every test, every claim, every receipt. --quick leaves out the internet
+pnpm check:mistakes                           # plants small mistakes in a copy of our code: do our tests notice?
 pnpm demo:offline                             # what can be shown without internet
 pnpm orbit replay --dataset february          # the February incident, second by second
 pnpm orbit mirror                             # what would happen to a real dollar right now. Sends nothing
