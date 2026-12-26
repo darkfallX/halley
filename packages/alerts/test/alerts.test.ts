@@ -2,7 +2,7 @@ import { generateKeyPairSync } from 'node:crypto'
 import { createServer } from 'node:http'
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest'
 import { type Store, openStore } from '@orbit/db'
-import { type Mirror, type RouteWatch, type Status, readAlert } from '@orbit/sdk'
+import { type Mirror, type RouteWatch, type Status, type Watched, readAlert } from '@orbit/sdk'
 import { RETRY_AFTER, checkAddress, isPublic, post, sendDue, signals, signedHeaders } from '../src/index.ts'
 
 let store: Store
@@ -139,21 +139,40 @@ const status = (o: Partial<Status>) =>
     readyAccounts: 0,
     ...o,
   }) as unknown as Status
+const fine: Watched = { now: 'healthy', confirmed: 'good', bad: null }
+const unseen: Watched = { now: 'stale', confirmed: 'unknown', bad: null }
 const mirror = (o: Partial<Mirror>) =>
-  ({ latest: null, digest: null, current: true, routes: [], looks: 0, since: null, events: {}, ...o }) as unknown as Mirror
+  ({
+    latest: null,
+    digest: null,
+    current: true,
+    routes: [],
+    dollar: fine,
+    stellar: fine,
+    looks: 0,
+    since: null,
+    events: {},
+    ...o,
+  }) as unknown as Mirror
 const way = (o: Partial<RouteWatch>): RouteWatch => ({
   route: 'R02',
   name: 'x',
   amount: '10000000',
-  now: 'healthy',
-  confirmed: 'good',
-  bad: null,
+  ...fine,
+  limit: false,
   ...o,
 })
 const good = (s: Status, m: Mirror, upSeconds = 10_000) =>
   Object.fromEntries(signals(s, m, { upSeconds, watchSeconds: 60 }).map(x => [x.key, x.good]))
 it('tells a route that stopped apart from us losing sight', () => {
-  expect(good(status({}), mirror({}))).toEqual({ 'halley/hold': true, 'testnet/R01': true, 'halley/laps': true, 'halley/watcher': true })
+  expect(good(status({}), mirror({}))).toEqual({
+    'halley/hold': true,
+    'testnet/R01': true,
+    'halley/laps': true,
+    'halley/watcher': true,
+    'mainnet/ledgers': true,
+    'mainnet/USDC': true,
+  })
   expect(good(status({ onHold: { run: 'r', why: 'one unit is missing', since: '' } }), mirror({}))).toMatchObject({
     'halley/hold': false,
     'testnet/R01': true,
@@ -161,13 +180,15 @@ it('tells a route that stopped apart from us losing sight', () => {
   expect(good(status({ dollar: 'stopped' }), mirror({}))).toMatchObject({ 'testnet/R01': false, 'halley/laps': true })
   const blind = [
     status({ dollar: 'unknown', lastLap: null }),
-    mirror({ current: false, routes: [way({ now: 'stale', confirmed: 'unknown' })] }),
+    mirror({ current: false, dollar: unseen, stellar: unseen, routes: [way(unseen)] }),
   ] as const
   expect(good(...blind)).toEqual({
     'halley/hold': true,
     'testnet/R01': null,
     'halley/laps': false,
     'halley/watcher': false,
+    'mainnet/ledgers': null,
+    'mainnet/USDC': null,
     'mainnet/R02/10000000': null,
   })
   // Just after starting we have not had the time to see anything yet.

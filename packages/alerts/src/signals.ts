@@ -1,6 +1,18 @@
-import type { Mirror, Signal, Status } from '@orbit/sdk'
+import type { Mirror, Signal, Status, Watched } from '@orbit/sdk'
 
 const dollars = (atoms: string) => `$${(Number(atoms) / 1e7).toLocaleString('en', { maximumFractionDigits: 2 })}`
+
+/** One thing on the real network. The newest look may be a good one already, so the reason comes from the one that said no. */
+const told = (key: string, place: string, severity: Signal['severity'], w: Watched, title: { good: string; bad: string }): Signal => ({
+  key,
+  network: 'mainnet',
+  place,
+  size: null,
+  severity,
+  good: w.confirmed === 'unknown' ? null : w.confirmed === 'good',
+  title: w.confirmed === 'bad' ? title.bad : title.good,
+  detail: { now: w.now, ...w.bad?.last, first: w.bad?.first ?? null },
+})
 
 /**
  * What is good and bad right now. `good: null` means that we cannot tell. That never opens an alert about a route, and
@@ -58,22 +70,28 @@ export function signals(status: Status, mirror: Mirror, o: { upSeconds: number; 
       title: mirror.current ? 'We can see the real network' : 'We have lost sight of the real network. This says nothing about it',
       detail: { lastLook: mirror.latest?.at ?? null, lastSight: mirror.lastSight, why: mirror.latest?.problems[0] ?? null },
     })
+    found.push(
+      told('mainnet/ledgers', 'Stellar itself', 'stopped', mirror.stellar, {
+        bad: 'Stellar itself has stopped. Nothing can move there until it goes on',
+        good: 'Stellar goes on',
+      }),
+      told('mainnet/USDC', 'USDC', 'warning', mirror.dollar, {
+        bad: 'USDC is away from one dollar',
+        good: 'USDC is worth one dollar',
+      }),
+    )
     for (const r of mirror.routes) {
-      // The newest look may be a good one already. What was wrong is in the one that said no.
-      const last = r.bad?.last
-      found.push({
-        key: `mainnet/${r.route}/${r.amount}`,
-        network: 'mainnet',
-        place: r.name,
-        size: r.amount,
-        severity: 'would stop',
-        good: r.confirmed === 'unknown' ? null : r.confirmed === 'good',
-        title:
-          r.confirmed === 'bad'
-            ? `${dollars(r.amount)} would not get home by "${r.name}"${last?.stoppedAt ? `. It would stop at ${last.stoppedAt}` : ''}`
-            : `${dollars(r.amount)} would get home by "${r.name}"`,
-        detail: { route: r.route, now: r.now, ...last, first: r.bad?.first ?? null },
+      const [much, last] = [dollars(r.amount), r.bad?.last]
+      const odd = last?.reason === 'too_good'
+      const signal = told(`mainnet/${r.route}/${r.amount}`, r.name, odd ? 'warning' : 'would stop', r, {
+        bad: odd
+          ? `We would not trust ${much} to "${r.name}". ${last.stoppedAt ?? 'The whole trip'} offers too much`
+          : `${much} would not get home by "${r.name}"${last?.stoppedAt ? `. It would stop at ${last.stoppedAt}` : ''}`,
+        good: `${much} would get home by "${r.name}"`,
       })
+      const detail = { route: r.route, ...signal.detail }
+      const limit = r.limit && { good: true, title: `"${r.name}" is too small for ${much}`, closing: { limit: true } }
+      found.push({ ...signal, size: r.amount, detail, ...limit })
     }
   }
   return found

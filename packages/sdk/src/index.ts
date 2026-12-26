@@ -435,15 +435,20 @@ export type Observation = {
 }
 /** `whole` is false once its details were let go, a day later. The digest is that of the whole look. */
 export type SavedLook = { digest: string; whole: boolean; look: Observation }
-export type RouteWatch = {
-  route: string
-  name: string
-  amount: string
+/** The steady answer about one thing we watch. */
+export type Watched = {
   now: PaperState
   /** Changes only after 2 bad looks in a row, or 3 good ones. */
   confirmed: 'good' | 'bad' | 'unknown'
   /** While it is bad: the look that began it, and the newest one that said no. A good look since then wipes out neither. */
   bad: { first: BadLook; last: BadLook } | null
+}
+export type RouteWatch = Watched & {
+  route: string
+  name: string
+  amount: string
+  /** Less gets home this way, and this much has not for a whole day. So the way is too small for it, which is not news. */
+  limit: boolean
 }
 /** One "no": when, where and why. `observation` is the digest of the look that saw it. */
 export type BadLook = { at: string; observation: string } & Omit<Verdict, 'state'>
@@ -455,6 +460,10 @@ export type Mirror = {
   /** When a look last told us anything. Null if none of the newest ten did. */
   lastSight: string | null
   routes: RouteWatch[]
+  /** Is USDC still worth about one dollar? */
+  dollar: Watched
+  /** Does Stellar itself still close ledgers? */
+  stellar: Watched
   looks: number
   since: string | null
   events: { saved: number; lastLedger: number | null; gaps: { from: number; to: number }[] }

@@ -27,18 +27,14 @@ const LOW_DISK = 60 * 1024 * 1024
 export function operationsRoutes(app: FastifyInstance, o: Tools) {
   const { store, everyMinutes } = o
   const began = Date.now()
+  const watch = { ...o, watchSeconds: o.watchSeconds ?? null }
 
   // For an outside watchdog. If this whole program dies, nothing in here can say so, but the watchdog gets no answer.
   app.get(
     '/v1/ready',
     { schema: { summary: 'Is this copy doing its work? Answers 200, or 503 with the reasons. Made for an outside watchdog.' } },
     async (_request, reply) => {
-      const [status, mirror, waiting, disk] = [
-        await statusOf(o),
-        await mirrorOf({ ...o, watchSeconds: o.watchSeconds ?? null }),
-        await store.longestWait(),
-        await store.disk(),
-      ]
+      const [status, mirror, waiting, disk] = [await statusOf(o), await mirrorOf(watch), await store.longestWait(), await store.disk()]
       const up = (Date.now() - began) / 1_000
       const since = (at: string | undefined) => (at ? (Date.now() - Date.parse(at)) / 1_000 : Infinity)
       const problems: string[] = []

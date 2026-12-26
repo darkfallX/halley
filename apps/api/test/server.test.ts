@@ -403,6 +403,7 @@ it('shows what the watcher saw, and stops vouching for it once it is old', async
     return store.saveObservation('mainnet', at, {
       at,
       laps: states.map((state, i) => ({ route: `R0${i + 2}`, name: 'x', amount: '10000000', state })),
+      prices: {},
     })
   }
   for (const [ago, state] of [

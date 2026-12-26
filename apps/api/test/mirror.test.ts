@@ -31,7 +31,7 @@ const lap = (state: PaperState, more: Partial<PaperLap> = {}) => ({
 /** One look, saved as if it was made that long ago. */
 const look = async (secondsAgo: number, laps: object[], more: object = {}) => {
   const at = new Date(Date.now() - secondsAgo * 1_000).toISOString()
-  return { at, digest: await store.saveObservation('mainnet', at, { at, laps, problems: [], ...more }) }
+  return { at, digest: await store.saveObservation('mainnet', at, { at, laps, prices: {}, problems: [], ...more }) }
 }
 
 it('is blind when its newest looks told it nothing, however new they are', async () => {
@@ -128,4 +128,93 @@ it('keeps the look that began an incident, however long it goes on, and says whe
   }
   const unsure = { ...open, detail: { ...open.detail, now: 'unknown' } }
   expect((await incidents()).map(shownAlert).filter(i => i.network === 'mainnet')).toMatchObject([unsure])
+})
+
+it('does not add up looks with a long gap between them', async () => {
+  const no = lap('unavailable', GONE)
+  await look(4 * 3_600, [no])
+  await look(0, [no])
+  expect((await watching()).routes).toMatchObject([{ now: 'unavailable', confirmed: 'unknown', bad: null }])
+  later(60)
+  const began = { at: new Date(Date.now() - 60_000).toISOString() }
+  await look(0, [no])
+  const [way] = (await watching()).routes
+  expect(way).toMatchObject({ confirmed: 'bad' })
+  expect(Math.abs(Date.parse(way!.bad!.first.at) - Date.parse(began.at))).toBeLessThan(5_000) // not four hours ago
+})
+
+/** One way at three sizes, smallest first. */
+const sizes = (...states: PaperState[]) =>
+  states.map((state, i) => lap(state, { amount: `${10 ** i}0000000`, ...(state === 'healthy' ? {} : FELL) }))
+const [FITS, FULL] = [sizes('healthy', 'healthy', 'unsafe_under_policy'), sizes('healthy', 'unsafe_under_policy', 'unsafe_under_policy')]
+const limits = async () => (await watching()).routes.map(r => r.limit)
+
+it('calls it a limit when a way was always too small for that much, and an incident when it used to be big enough', async () => {
+  const halley = alerter()
+  for (const ago of [180, 120, 60]) await look(ago, FITS)
+  await halley.look()
+  expect([await limits(), await incidents()]).toEqual([[false, false, true], []])
+  // Ten dollars got home until now, so this is news.
+  await look(1, FULL)
+  await look(0, FULL)
+  await halley.look()
+  expect(await limits()).toEqual([false, false, true])
+  expect(await incidents()).toMatchObject([{ size: '100000000', severity: 'would stop' }])
+  // The smallest amount stops as well: now the whole way is broken, at every size.
+  later(60)
+  for (const ago of [1, 0]) await look(ago, sizes('unavailable', 'unavailable', 'unavailable'))
+  await halley.look()
+  expect([await limits(), (await incidents()).length]).toEqual([[false, false, false], 3])
+})
+
+it('closes an incident as a limit after a day in which that much never got home', async () => {
+  const halley = alerter()
+  for (const ago of [240, 180, 120]) await look(ago, sizes('healthy', 'healthy'))
+  const full = sizes('healthy', 'unsafe_under_policy')
+  for (const ago of [60, 0]) await look(ago, full)
+  await halley.look()
+  expect(await incidents()).toHaveLength(1)
+  later(86_400)
+  for (const ago of [120, 60, 0]) await look(ago, full)
+  await halley.look()
+  expect(await incidents()).toEqual([])
+  expect(await incidents(false)).toMatchObject([{ size: '100000000', detail: { limit: true, ...FELL } }])
+})
+
+it('says "we would not trust it" about an offer that is too good', async () => {
+  const halley = alerter()
+  const rich = { stoppedAt: 'Soroswap', reason: 'too_good', why: 'it offers 40.00% more than is fair, which is suspicious' } as const
+  for (const ago of [60, 0]) await look(ago, [lap('unsafe_under_policy', rich)])
+  await halley.look()
+  expect(await incidents()).toMatchObject([
+    { severity: 'warning', title: 'We would not trust $1 to "Three currencies". Soroswap offers too much', detail: { why: rich.why } },
+  ])
+})
+
+it('opens an incident when Stellar itself stops, and when USDC slips, and still sees', async () => {
+  const halley = alerter()
+  const priced = (usd: string) => ({ prices: { USDC: { usd, used: [], rejected: [] } }, ledgers: { from: 1, to: 1 } })
+  for (const ago of [240, 180, 120]) await look(ago, [lap('healthy')], priced('100000000000000'))
+  await halley.look()
+  expect(await incidents()).toEqual([])
+  for (const ago of [60, 0]) await look(ago, [lap('healthy')], priced('90000000000000'))
+  await halley.look()
+  expect(await incidents()).toMatchObject([
+    {
+      key: 'mainnet/USDC',
+      severity: 'warning',
+      detail: { why: 'one USDC was worth $0.9000', first: { why: 'one USDC was worth $0.9000' } },
+    },
+  ])
+  later(300)
+  const why = 'Stellar has closed no ledger since 13:20:05 UTC'
+  const stopped = { stopped: { ledger: 1, closedAt: '2026-12-25T13:20:05Z' }, problems: [why] }
+  for (const ago of [120, 60, 0]) await look(ago, [lap('unknown')], stopped)
+  await halley.look()
+  expect(await watching()).toMatchObject({ current: true, stellar: { confirmed: 'bad' }, dollar: { confirmed: 'unknown' } })
+  // Not "lost sight": we see very well. About USDC we cannot tell for now, so that one stays open.
+  expect((await incidents()).map(i => [i.key, i.severity, i.detail.why, i.detail.now]).sort()).toEqual([
+    ['mainnet/USDC', 'warning', 'one USDC was worth $0.9000', 'unknown'],
+    ['mainnet/ledgers', 'stopped', why, 'unavailable'],
+  ])
 })

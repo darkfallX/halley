@@ -1,7 +1,17 @@
 import type { RunRow, Store } from '@orbit/db'
 import { formatUnits } from '@orbit/domain'
-import { confirm, couldTell, meaning } from '@orbit/mirror'
-import { type BadLook, FINISHED, type Mirror, type Observation, type RouteWatch, type Run, type Status } from '@orbit/sdk'
+import { confirm, couldTell, ledgersOf, meaning, pegOf } from '@orbit/mirror'
+import {
+  type BadLook,
+  FINISHED,
+  type Mirror,
+  type Observation,
+  type Run,
+  type Status,
+  type StopReason,
+  type Verdict,
+  type Watched,
+} from '@orbit/sdk'
 import { PUBLIC_ORBIT, RECENT, newsOf, slotAt } from './long-way.ts'
 
 export const PUBLIC_LAP = 'public-lap'
@@ -64,51 +74,78 @@ export async function statusOf(o: Settings): Promise<Status> {
   }
 }
 
+const DAY = 86_400_000
 const key = (l: { route: string; amount: string }) => `${l.route}/${l.amount}`
+/** Newest first. A stretch without looks is `null`, three times: it is like three looks that told us nothing. */
+type Seen = ({ digest: string; body: Observation } | null)[]
 
-/** The newest "no" about one way, and the one that began it. Newest look first. */
-function noes(way: string, seen: { digest: string; body: Observation }[]): RouteWatch['bad'] {
+/** The steady answer about one thing. While it is bad: the newest look that said no, and the one that began it. */
+function steady(seen: Seen, of: (look: Observation) => Verdict | undefined): Watched {
+  const states = seen.map(s => (s && of(s.body))?.state ?? 'unknown')
+  const confirmed = confirm(states.toReversed())
   let [first, last]: [BadLook | null, BadLook | null] = [null, null]
-  for (const { digest, body } of seen) {
-    const lap = body.laps.find(l => key(l) === way)
-    const means = lap ? meaning(lap.state) : 'unknown'
-    if (last && means === 'good') break
-    if (!lap || means !== 'bad') continue
-    first = { at: body.at, observation: digest, stoppedAt: lap.stoppedAt, reason: lap.reason, why: lap.why }
+  for (const [i, s] of confirmed === 'bad' ? seen.entries() : []) {
+    if (last && (!s || meaning(states[i]!) === 'good')) break
+    if (!s || meaning(states[i]!) !== 'bad') continue
+    const { stoppedAt, reason, why } = of(s.body)!
+    first = { at: s.body.at, observation: s.digest, stoppedAt, reason, why }
     last ??= first
   }
-  return first && last && { first, last }
+  return { now: states[0]!, confirmed, bad: first && last && { first, last } }
 }
+
+/** When each amount last got home each way. A day of looks is much to read, so it is read once and then kept up. */
+const homes = new WeakMap<Settings, Map<string, number>>()
+async function lastHome(o: Settings, seen: Seen) {
+  if (!homes.has(o))
+    homes.set(o, new Map((await o.store.lastHome('mainnet', new Date(Date.now() - DAY))).map(h => [key(h), h.at.getTime()])))
+  const known = homes.get(o)!
+  for (const s of seen)
+    for (const lap of s?.body.laps ?? [])
+      if (meaning(lap.state) === 'good') known.set(key(lap), Math.max(known.get(key(lap)) ?? 0, Date.parse(s!.body.at)))
+  return known
+}
+const ABOUT_SIZE: (StopReason | null)[] = ['below_floor', 'no_depth', 'too_large', 'whole_trip']
 
 /** What would happen to a real dollar right now, by what the watcher last saw. */
 export async function mirrorOf(o: Settings): Promise<Mirror> {
   const { store } = o
   // Enough looks to see a change through. Older ones cannot affect the answer.
-  const seen = await store.observations<Observation>('mainnet', 10)
+  const newest = await store.observations<Observation>('mainnet', 10)
   const { looks, since, events, gaps } = await store.watchSummary('mainnet')
-  const newest = seen[0]
-  const fresh = !!newest && !!o.watchSeconds && Date.now() - newest.observed_at.getTime() < Math.max(3 * o.watchSeconds, 60) * 1_000
+  const latest = newest[0]
+  const late = Math.max(3 * (o.watchSeconds ?? 0), 60) * 1_000
+  const fresh = !!latest && !!o.watchSeconds && Date.now() - latest.observed_at.getTime() < late
   // A look that told us nothing is as good as none. After three of those we are blind, however new they are.
-  const current = fresh && seen.slice(0, 3).some(s => couldTell(s.body))
+  const current = fresh && newest.slice(0, 3).some(s => couldTell(s.body))
+  const seen: Seen = newest.flatMap((s, i) => {
+    const before = newest[i + 1]
+    return before && s.observed_at.getTime() - before.observed_at.getTime() > late ? [s, null, null, null] : [s]
+  })
+  const about = (of: Parameters<typeof steady>[1]): Watched =>
+    current ? steady(seen, of) : { now: 'stale', confirmed: 'unknown', bad: null }
+  const home = await lastHome(o, seen)
   // A look that saw nothing has no laps, so the list of routes comes from the last look that did.
-  const known = seen.find(s => s.body.laps.length)?.body.laps ?? []
+  const ways = (newest.find(s => s.body.laps.length)?.body.laps ?? []).map(lap => ({
+    route: lap.route,
+    name: lap.name,
+    amount: lap.amount,
+    ...about(look => look.laps.find(l => key(l) === key(lap))),
+  }))
   return {
-    latest: newest?.body ?? null,
-    digest: newest?.digest ?? null,
+    latest: latest?.body ?? null,
+    digest: latest?.digest ?? null,
     current,
-    lastSight: seen.find(s => couldTell(s.body))?.observed_at.toISOString() ?? null,
-    routes: known.map(lap => {
-      const states = seen.toReversed().map(s => s.body.laps.find(l => key(l) === key(lap))?.state ?? 'unknown')
-      const confirmed = current ? confirm(states) : 'unknown'
-      return {
-        route: lap.route,
-        name: lap.name,
-        amount: lap.amount,
-        now: current ? states.at(-1)! : 'stale',
-        confirmed,
-        bad: confirmed === 'bad' ? noes(key(lap), seen) : null,
-      }
+    lastSight: newest.find(s => couldTell(s.body))?.observed_at.toISOString() ?? null,
+    routes: ways.map(way => {
+      const smaller = ways.filter(w => w.route === way.route && BigInt(w.amount) < BigInt(way.amount))
+      // It has not taken this much for a day, and nothing is wrong with less. That is its size. When it used to, it is news.
+      const never = (home.get(key(way)) ?? 0) < Date.now() - DAY
+      const limit = !!way.bad && ABOUT_SIZE.includes(way.bad.last.reason) && never && smaller.some(w => w.confirmed !== 'bad')
+      return { ...way, limit }
     }),
+    dollar: about(pegOf),
+    stellar: about(ledgersOf),
     looks,
     since: since?.toISOString() ?? null,
     events: { saved: events, lastLedger: await store.nextLedger('mainnet'), gaps },
