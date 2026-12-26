@@ -176,6 +176,13 @@ describe('6 December, from the original ledgers', async () => {
     ])
     for (const r of rules) expect(r.firstAlarm, r.id).toMatchObject({ at: time('12:42:25'), beforeFirstLoss: -5 })
   })
+  it('news that comes too late does not count as a warning', async () => {
+    const { rules } = await replay(december, { delay: 300 })
+    const kind = rules.find(r => r.id === 'kind')!
+    expect(kind.firstAlarm!.at).toBe(time('12:47:20'))
+    // Only the last two were emptied after that. Without the delay this said five.
+    expect(kind.atLosses).toEqual({ refused: 2, allowed: 4, unsure: 0 })
+  })
   it('without a second price, a pool that still pays is never called fine', async () => {
     const [lap] = rulesFor(data)
     for (const s of await judgeAll(data, lap!, 0)) expect(s.state).toBe(s.from < time('12:42:20') ? 'cannot tell' : 'alarm')

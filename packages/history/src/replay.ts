@@ -126,9 +126,10 @@ export async function replay({ data, digest: record }: Sealed, o: { delay?: numb
       const stretches = await judgeAll(data, rule, delay)
       const alarms = stretches.filter(s => s.state === 'alarm')
       const first = alarms[0] ?? null
-      // A contract decides using what was true before its own ledger, with no news to wait for.
+      // A contract decides using what was true before its own ledger, with no news to wait for. Where a watch had to warn
+      // the owner of many pools, the news comes late here too.
       const said: Verdict['state'][] = []
-      const player = new Playback(data)
+      const player = new Playback(data, data.losses[0]?.emptied ? delay : 0)
       for (const l of data.losses) {
         const world = player.seek(l.at - 1)
         said.push((await rule.judge(l.before ? { ...world, pool: l.before } : world, l.emptied?.pool)).state)
