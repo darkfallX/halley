@@ -1,25 +1,14 @@
 import type { PaperLap } from '@orbit/sdk'
 import { halley, sentence, useLoad, useNow } from '../lib/api.ts'
-import { ago, coins, percent } from '../lib/format.ts'
+import { coins, percent } from '../lib/format.ts'
+import { notes, sight, tone, verdict } from '../lib/watching.ts'
 import { Trouble, Waiting } from '../parts/States.tsx'
-
-const WORDS: Record<PaperLap['state'], string> = {
-  healthy: 'Would come home',
-  degraded: 'Would come home',
-  unsafe_under_policy: 'Would lose too much',
-  unavailable: 'Would be refused',
-  stale: 'Cannot tell',
-  unknown: 'Cannot tell',
-}
-const tone = (s: PaperLap['state']) => (s === 'healthy' || s === 'degraded' ? 'yes' : s === 'stale' || s === 'unknown' ? 'unsure' : 'no')
 
 /** What it would cost, or why it would stop and where. When we cannot tell, the reason is mostly the same for all, so it is said once. */
 function detail({ state, lossBps, why, stoppedAt }: PaperLap) {
   if (lossBps !== null) return lossBps > 0 ? `loses ${percent(lossBps)}` : 'loses nothing'
   return tone(state) === 'no' ? [why, stoppedAt && `at ${stoppedAt}`].filter(Boolean).join(', ') : ''
 }
-const below = (laps: PaperLap[]) =>
-  laps.filter(l => l.why && (l.lossBps !== null || tone(l.state) !== 'no')).map(l => `${l.stoppedAt ?? l.name}: ${l.why}`)
 
 /** What would happen to a real dollar right now. We only ever look. */
 export function Mirror() {
@@ -32,8 +21,7 @@ export function Mirror() {
     <section className="sheet" id="real">
       <h2>What would happen to real dollars</h2>
       <p>
-        Every few minutes we follow a dollar through the real network on paper, and four bigger amounts too. We only look. No real money
-        moves.
+        Every minute we follow a dollar through the real network on paper, and four bigger amounts too. We only look. No real money moves.
       </p>
       {error && (
         <Trouble again={again}>
@@ -45,10 +33,7 @@ export function Mirror() {
       {data && !look && <p>No look at the real network yet. The first one takes about a minute.</p>}
       {look && (
         <>
-          <p className={data.current ? 'fact' : 'fact alarm'}>
-            Looked {ago(look.at, now)}
-            {data.current ? '' : ', which is too old to rely on'}
-          </p>
+          <p className="fact">{sight(data, now)}</p>
           <div className="scrolls">
             <table className="ways">
               <thead>
@@ -74,7 +59,7 @@ export function Mirror() {
                         <td key={a} data-of={`$${coins(a)}`}>
                           {lap && (
                             <span className={`mark ${tone(lap.state)}`}>
-                              {WORDS[lap.state]}
+                              {verdict(lap, data?.routes.find(r => r.route === route && r.amount === a)?.limit)}
                               <small>{detail(lap)}</small>
                             </span>
                           )}
@@ -87,7 +72,7 @@ export function Mirror() {
             </table>
           </div>
           <ul className="notes">
-            {[...new Set(below(look.laps))].map(w => (
+            {notes(look).map(w => (
               <li key={w}>{sentence(w)}</li>
             ))}
           </ul>

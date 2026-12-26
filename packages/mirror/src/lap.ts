@@ -23,11 +23,13 @@ export const soroswap = (look: Look, from: Coin, to: Coin): StopPlan => {
     to,
     basis: 'quoted',
     async quote(amount) {
+      await look.trust('soroswapRouter', 'soroswapPool')
       const amounts = (await look.read(router, 'router_get_amounts_out', i128(amount), path)) as bigint[]
       if (amounts.length !== 2 || amounts[0] !== amount) throw new NoAnswer('the quote was for something else')
       return { received: amounts[1]!, via: [] }
     },
     async need(wanted) {
+      await look.trust('soroswapRouter', 'soroswapPool')
       const amounts = (await look.read(router, 'router_get_amounts_in', i128(wanted), path)) as bigint[]
       if (amounts.length !== 2 || amounts[1] !== wanted) throw new NoAnswer('the quote was for something else')
       return amounts[0]!
@@ -50,24 +52,19 @@ export const stellarDex = (look: Look, from: Coin, to: Coin, direct = false): St
       ? { [`${side}_asset_type`]: 'credit_alphanum4', [`${side}_asset_code`]: code, [`${side}_asset_issuer`]: issuer }
       : { [`${side}_asset_type`]: 'native' }
 
-  async function paths(kind: 'strict-send' | 'strict-receive', query: Record<string, string>) {
+  async function paths(kind: 'strict-send' | 'strict-receive', amount: bigint, query: Record<string, string>) {
     const { json } = await look.get(`${horizon}/paths/${kind}?${new URLSearchParams(query)}`)
     const records = (json as { _embedded?: { records?: PathRecord[] } })._embedded?.records
     if (!records) throw new NoAnswer('Horizon sent no list of paths')
     const is = (r: PathRecord, side: 'source' | 'destination', code: Coin, issuer: string | null) =>
       r[`${side}_asset_code`] === (issuer ? code : undefined) && r[`${side}_asset_issuer`] === (issuer ?? undefined)
-    // Only the answer's far side is checked: that is the part Horizon chooses from a list.
-    return records
-      .filter(r => (kind === 'strict-send' ? is(r, 'destination', to, target) : is(r, 'source', from, source)))
-      .map(r => {
-        const coins = [nameOf(from, source), ...r.path.map(p => nameOf(p.asset_code ?? 'XLM', p.asset_issuer ?? null)), nameOf(to, target)]
-        return {
-          sent: parseUnits(r.source_amount, 7),
-          received: parseUnits(r.destination_amount, 7),
-          via: r.path.map(p => p.asset_code ?? 'XLM'),
-          markets: coins.slice(1).map((c, i) => `${coins[i]} > ${c}`),
-        }
-      })
+    return records.map(r => {
+      const coins = [nameOf(from, source), ...r.path.map(p => nameOf(p.asset_code ?? 'XLM', p.asset_issuer ?? null)), nameOf(to, target)]
+      const [sent, received] = [parseUnits(r.source_amount, 7), parseUnits(r.destination_amount, 7)]
+      if (!is(r, 'source', from, source) || !is(r, 'destination', to, target) || (kind === 'strict-send' ? sent : received) !== amount)
+        throw new NoAnswer('Horizon answered about something else')
+      return { sent, received, via: r.path.map(p => p.asset_code ?? 'XLM'), markets: coins.slice(1).map((c, i) => `${coins[i]} > ${c}`) }
+    })
   }
   return {
     venue: 'Stellar DEX',
@@ -75,23 +72,33 @@ export const stellarDex = (look: Look, from: Coin, to: Coin, direct = false): St
     to,
     basis: 'quoted',
     async quote(amount, used) {
-      const all = (
-        await paths('strict-send', {
-          ...exact('source', from, source),
-          source_amount: formatUnits(amount, 7),
-          destination_assets: list(to, target),
-        })
-      ).filter(o => !direct || !o.via.length)
-      // A second trade in the same direction would get a worse price than this quote says. Coming back the
-      // other way is fine: it meets different orders, and in a pool the first trade moved the price our way.
-      const best = all.filter(o => !o.markets.some(m => used.has(m))).sort((a, b) => (a.received > b.received ? -1 : 1))[0]
-      if (!best)
-        throw new SaidNo(all.length ? 'every path repeats a trade this lap already made' : 'nobody is offering this trade', 'no_depth')
+      const offers = async (sent: bigint) =>
+        (
+          await paths('strict-send', sent, {
+            ...exact('source', from, source),
+            source_amount: formatUnits(sent, 7),
+            destination_assets: list(to, target),
+          })
+        )
+          .filter(o => !direct || !o.via.length)
+          .sort((a, b) => (a.received > b.received ? -1 : 1))
+      const all = await offers(amount)
+      const top = all[0]
+      if (!top) throw new SaidNo('nobody is offering this trade', 'no_depth')
+      // Coming back the other way is fine: it meets different orders, and in a pool the first trade moved the price our way.
+      let best = all.find(o => !o.markets.some(m => used.has(m)))
+      if (!best || top.received > best.received) {
+        // The same trade again meets only what the first one left: what twice the amount brings, less what the first half brings.
+        const twice = (await offers(amount * 2n)).find(o => o.markets.join() === top.markets.join())
+        const second = twice ? twice.received - top.received : 0n
+        if (second > (best?.received ?? 0n)) best = { ...top, received: second }
+      }
+      if (!best) throw new NoAnswer('every way repeats a trade this lap already made, and nobody quotes a second one')
       best.markets.forEach(m => used.add(m))
       return { received: best.received, via: best.via }
     },
     async need(wanted) {
-      const all = await paths('strict-receive', {
+      const all = await paths('strict-receive', wanted, {
         source_assets: list(from, source),
         ...exact('destination', to, target),
         destination_amount: formatUnits(wanted, 7),
@@ -111,6 +118,7 @@ export const blend = (look: Look, coin: Coin): StopPlan => ({
   to: coin,
   basis: 'calculated',
   async quote(amount) {
+    await look.trust('blendPool')
     const { assets, contracts } = look.network.watch
     const [pool, token] = [contracts.blendPool.id, assets[coin].contract]
     const [config, reserve, cash] = (await Promise.all([

@@ -10,6 +10,7 @@ const isCoin = (text: string): text is Coin => (COINS as string[]).includes(text
 
 /** Soroswap's formula, from its own source, using what the pool holds right now. One question gives every amount. */
 async function soroswapFormula(look: Look, from: Coin, to: Coin): Promise<StopPlan> {
+  await look.trust('soroswapRouter', 'soroswapPool')
   const { contracts, assets } = look.network.watch
   const pool = contracts.soroswapPool.id
   const [held, first] = (await Promise.all([look.read(pool, 'get_reserves'), look.read(pool, 'token_0')])) as [[bigint, bigint], string]

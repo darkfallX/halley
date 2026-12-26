@@ -364,6 +364,7 @@ it('publishes its own description and hides nothing behind it', async () => {
     '/v1/incidents',
     '/v1/journeys',
     '/v1/mirror',
+    '/v1/mirror/looks/{digest}',
     '/v1/operations',
     '/v1/paid',
     '/v1/paid/looks',
@@ -402,6 +403,7 @@ it('shows what the watcher saw, and stops vouching for it once it is old', async
     return store.saveObservation('mainnet', at, {
       at,
       laps: states.map((state, i) => ({ route: `R0${i + 2}`, name: 'x', amount: '10000000', state })),
+      prices: {},
     })
   }
   for (const [ago, state] of [
@@ -417,6 +419,16 @@ it('shows what the watcher saw, and stops vouching for it once it is old', async
   ])
   await look(1, ['unavailable', 'healthy'])
   expect((await mirror()).routes[0]).toMatchObject({ now: 'unavailable', confirmed: 'bad' })
+  // The look that began it can be opened by its digest, to see for oneself.
+  const { observation, at } = (await mirror()).routes[0].bad.first
+  const open = async (digest: string) => app.inject(`/v1/mirror/looks/${digest}`)
+  expect((await open(observation)).json()).toMatchObject({
+    digest: observation,
+    whole: true,
+    look: { at, laps: [{ state: 'unavailable' }, {}] },
+  })
+  expect([(await open('0'.repeat(64))).statusCode, (await open('../../etc')).statusCode]).toEqual([404, 404])
+  expect((await open('nonsense')).statusCode).toBe(400)
   await look(0, []) // one look saw nothing at all
   expect((await mirror()).routes[1]).toMatchObject({ now: 'unknown', confirmed: 'good' })
   await store.db.exec(`update observations set observed_at = observed_at - interval '10 minutes'`)

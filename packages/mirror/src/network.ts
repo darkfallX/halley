@@ -21,7 +21,7 @@ export type Provider = { url: string; ledger: number; ledgerAge: number; oldest:
 type Rpc = Record<Question, unknown> & {
   getHealth: { latestLedger: number; oldestLedger: number; latestLedgerCloseTime: string }
   getNetwork: { passphrase: string }
-  getLedgerEntries: { entries: { key: string; xdr: string }[] }
+  getLedgerEntries: { entries: { key: string; xdr: string }[]; latestLedger: number }
   simulateTransaction: { latestLedger: number; error?: string; results?: { xdr: string }[]; restorePreamble?: unknown }
   getEvents: { events: ChainEvent[]; cursor: string; latestLedger: number; oldestLedger: number }
 }
@@ -68,6 +68,28 @@ export class ReadOnlyNetwork {
       }
     }
     throw new NoAnswer(`no provider is usable (${skipped.join('; ')})`)
+  }
+
+  /**
+   * Has Stellar itself stopped? Only when Horizon's newest ledger is old by Horizon's own clock, a provider ends at that same
+   * ledger, and nobody knows a newer one. So neither our clock nor somebody who fell behind can look like it.
+   */
+  async stopped(): Promise<{ ledger: number; closedAt: string } | null> {
+    const { json, at } = await this.get(`${this.watch.horizon}/`)
+    const said = json as { network_passphrase: string; history_latest_ledger: number; history_latest_ledger_closed_at: string }
+    const [ledger, closedAt] = [said.history_latest_ledger, said.history_latest_ledger_closed_at]
+    const age = (at - Date.parse(closedAt)) / 1_000
+    if (said.network_passphrase !== this.watch.passphrase || !(age > this.watch.limits.ledgerAgeSeconds)) return null
+    const keys = [new Contract(this.watch.assets.USDC.contract).getFootprint().toXDR('base64')]
+    const newest = await Promise.all(
+      this.watch.rpc.map(url =>
+        this.ask(url, 'getLedgerEntries', { keys }).then(
+          a => a.latestLedger,
+          () => 0,
+        ),
+      ),
+    )
+    return Math.max(...newest) === ledger ? { ledger, closedAt } : null
   }
 
   async ask<Q extends Question>(url: string, question: Q, params?: object, inputs?: Input[]): Promise<Rpc[Q]> {
@@ -149,6 +171,8 @@ export class Look {
   /** Every ledger an answer came from. */
   readonly ledgers: number[]
   readonly inputs: Input[] = []
+  /** Contracts with something in Stellar's archive. The next transaction brings it back by itself and pays a little for it. */
+  readonly archived = new Set<string>()
   readonly #answers = new Map<string, Promise<unknown>>()
   constructor(network: ReadOnlyNetwork, provider: Provider) {
     this.network = network
@@ -182,12 +206,32 @@ export class Look {
       .setTimeout(60)
       .build()
     const answer = await this.network.ask(this.provider.url, 'simulateTransaction', { transaction: tx.toXDR() }, this.inputs)
+    // Only the contract can say no. Any other error, such as the provider's own, tells us nothing about it.
+    const no = /^HostError: (Error\(Contract, #\d+\))/.exec(answer.error ?? '')?.[1]
+    if (answer.error && !no) throw new NoAnswer(`no usable answer to ${method}: ${answer.error.split('\n')[0]!.slice(0, 120)}`)
     this.ledgers.push(answer.latestLedger)
-    if (answer.error) throw new SaidNo(/Error\([^)]*\)/.exec(answer.error)?.[0] ?? answer.error.slice(0, 120))
-    if (answer.restorePreamble) throw new SaidNo('its data is archived')
+    if (no) throw new SaidNo(no)
+    if (answer.restorePreamble) this.archived.add(contract)
     const value = answer.results?.[0]?.xdr
     if (!value) throw new NoAnswer(`${method} gave no result`)
     return scValToNative(xdr.ScVal.fromXDR(value, 'base64'))
+  }
+
+  /** Which of the contracts we watch run other code than the code we looked at, and which we found no code for. */
+  codes(): Promise<{ changed: string[]; missing: string[] }> {
+    return this.#once('code', async () => {
+      const contracts = Object.entries(this.network.watch.contracts)
+      const found = await this.code(contracts.map(([, c]) => c.id))
+      const names = (which: (now: string | null | undefined, then: string) => boolean) =>
+        contracts.filter(([, c]) => which(found[c.id], c.code)).map(([name]) => name)
+      return { changed: names((now, then) => !!now && now !== then), missing: names(now => !now) }
+    })
+  }
+
+  /** New code could answer anything, so we do not go by it. A check that failed is our own trouble, and is told as that. */
+  async trust(...names: string[]) {
+    const { changed } = await this.codes().catch(() => ({ changed: [] as string[] }))
+    if (names.some(n => changed.includes(n))) throw new NoAnswer('its code has changed, and we have not checked the new code')
   }
 
   /** The fingerprint of the code each contract runs now. */

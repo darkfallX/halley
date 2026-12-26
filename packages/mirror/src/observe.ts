@@ -1,5 +1,5 @@
 import { parseUnits } from '@orbit/domain'
-import type { Observation, PaperState, Price } from '@orbit/sdk'
+import type { Observation, PaperLap, PaperState, Price } from '@orbit/sdk'
 import { NoAnswer, trip } from '@orbit/market'
 import { LAPS, type Prices, judge, lapCandidates } from './lap.ts'
 import type { Look, ReadOnlyNetwork } from './network.ts'
@@ -30,13 +30,36 @@ export async function observe(
     problems: [],
     inputs: [],
   }
+  // When we see nothing, every way is still named, as one that we cannot tell.
+  const unseen = (why: string): Observation => ({
+    ...blank,
+    laps: laps
+      .filter(r => routes.includes(r.id))
+      .flatMap(({ id, name }) =>
+        watch.amounts.map(amount => ({
+          route: id,
+          name,
+          amount: parseUnits(amount, 7).toString(),
+          state: 'unknown' as const,
+          returned: null,
+          lossBps: null,
+          stoppedAt: null,
+          reason: 'no_answer' as const,
+          why,
+          stops: [],
+        })),
+      ),
+    problems: [why],
+  })
   let look: Look
   try {
     const { provider, skipped } = await network.provider(now)
     look = network.look(provider)
     Object.assign(blank, { provider: new URL(provider.url).host, skippedProviders: skipped })
   } catch (error) {
-    return { ...blank, problems: [(error as Error).message] }
+    const stopped = await network.stopped().catch(() => null)
+    if (!stopped) return unseen((error as Error).message)
+    return { ...unseen(`Stellar has closed no ledger since ${new Date(stopped.closedAt).toISOString().slice(11, 19)} UTC`), stopped }
   }
   const problems: string[] = []
   const noted = async <T>(what: string, work: Promise<T>, otherwise: T) =>
@@ -44,7 +67,7 @@ export async function observe(
   const contracts = Object.entries(watch.contracts)
   const issued = COINS.flatMap(coin => (watch.assets[coin].issuer ? [{ coin, issuer: watch.assets[coin].issuer }] : []))
   const [code, horizon, issuers, ...found] = await Promise.all([
-    noted('contract code', look.code(contracts.map(([, c]) => c.id)), {} as Record<string, string | null>),
+    noted('contract code', look.codes(), { changed: [], missing: [] }),
     noted(
       'Horizon',
       look.get(`${watch.horizon}/`).then(r => r.json as { network_passphrase: string; history_latest_ledger: number }),
@@ -67,15 +90,16 @@ export async function observe(
   ])
   const prices = Object.fromEntries(COINS.map((c, i) => [c, found[i]!])) as Prices
   if (horizon) {
-    if (horizon.network_passphrase !== watch.passphrase) return { ...blank, problems: ['Horizon is on a different network'] }
+    if (horizon.network_passphrase !== watch.passphrase) return unseen('Horizon is on a different network')
     look.ledgers.push(horizon.history_latest_ledger)
   }
+  if (code.missing.length) problems.push(`contract code: none found for ${code.missing.join(', ')}`)
   const rules = judge(prices, watch.limits)
   const wanted = lapCandidates(look, laps)
     .filter(r => routes.includes(r.id))
     .flatMap(lap => watch.amounts.map(amount => ({ lap, amount: parseUnits(amount, 7) })))
-  let trips = await Promise.all(
-    wanted.map(async w => ({ route: w.lap.id, name: w.lap.name, ...(await trip(w.lap.stops, w.amount, rules)) })),
+  let trips: PaperLap[] = believable(
+    await Promise.all(wanted.map(async w => ({ route: w.lap.id, name: w.lap.name, ...(await trip(w.lap.stops, w.amount, rules)) }))),
   )
 
   const ledgers = { from: Math.min(...look.ledgers), to: Math.max(...look.ledgers) }
@@ -98,11 +122,40 @@ export async function observe(
     prices: Object.fromEntries(COINS.map(c => [c, plain(prices[c])])),
     issuers: Object.fromEntries(issuers),
     laps: trips,
-    changedCode: contracts.filter(([, c]) => c.id in code && code[c.id] !== c.code).map(([name]) => name),
+    changedCode: code.changed,
+    archived: [...contracts.map(([name, c]) => [name, c.id]), ...COINS.map(c => [c, watch.assets[c].contract])]
+      .filter(([, id]) => look.archived.has(id!))
+      .map(([name]) => name!),
     problems,
     inputs: look.inputs,
   }
 }
+
+export const meaning = (state: PaperState): 'good' | 'bad' | 'unknown' =>
+  state === 'healthy' || state === 'degraded' ? 'good' : state === 'unknown' || state === 'stale' ? 'unknown' : 'bad'
+
+/** A look can go wrong and tell us nothing about any way. Then we are blind, however new it is. Seeing that Stellar stopped is no blindness. */
+export const couldTell = (look: Observation) => !!look.stopped || look.laps.some(l => meaning(l.state) !== 'unknown')
+
+/**
+ * Nobody can lose more on the first ten dollars than on a hundred. So a "no" for ten, while a hundred get home in the
+ * same look, is about the way we tried and not about the market. An offer that is too good can be real at any size.
+ */
+const believable = (trips: PaperLap[]): PaperLap[] =>
+  trips.map(t =>
+    meaning(t.state) === 'bad' &&
+    t.reason !== 'too_good' &&
+    trips.some(o => o.route === t.route && BigInt(o.amount) > BigInt(t.amount) && meaning(o.state) === 'good')
+      ? {
+          ...t,
+          state: 'unknown',
+          returned: null,
+          lossBps: null,
+          reason: 'no_answer',
+          why: `${t.why}, but a larger amount gets home, so we cannot tell`,
+        }
+      : t,
+  )
 
 function powers(account: unknown) {
   const flags = (account as { flags?: Record<string, unknown> }).flags
@@ -126,7 +179,7 @@ export function confirm(states: PaperState[]): 'good' | 'bad' | 'unknown' {
   let answer: 'good' | 'bad' | 'unknown' = 'unknown'
   let [kind, streak]: [string, number] = ['', 0]
   for (const state of states) {
-    const now = state === 'healthy' || state === 'degraded' ? 'good' : state === 'unknown' || state === 'stale' ? 'unknown' : 'bad'
+    const now = meaning(state)
     streak = now === kind ? streak + 1 : 1
     kind = now
     if (streak >= (now === 'bad' ? 2 : 3)) answer = now

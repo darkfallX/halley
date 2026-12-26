@@ -2,7 +2,7 @@ import { xdr, Address } from '@stellar/stellar-sdk'
 import { BPS, parseUnits } from '@orbit/domain'
 import { NoAnswer, SaidNo } from '@orbit/market'
 import type { Look } from './network.ts'
-import type { Coin } from './watch.ts'
+import type { Coin, Watch } from './watch.ts'
 
 /** Prices are US dollars with 14 decimals, as whole numbers. */
 export const PRICE_DECIMALS = 14
@@ -14,7 +14,14 @@ export type Reading = { source: string; usd: bigint; at: number }
 export type Rejected = { source: string; why: string }
 export type FairPrice = { usd: bigint | null; used: Reading[]; rejected: Rejected[] }
 
-type Source = { source: string; maxAge: number; coins: Coin[]; read: (look: Look, coin: Coin) => Promise<{ usd: bigint; at: number }> }
+type Source = {
+  source: string
+  maxAge: number
+  coins: Coin[]
+  /** The contracts it is read from, if any. */
+  code?: (keyof Watch['contracts'])[]
+  read: (look: Look, coin: Coin) => Promise<{ usd: bigint; at: number }>
+}
 
 const MINUTE = 60
 const symbol = (s: string) => xdr.ScVal.scvSymbol(s)
@@ -50,12 +57,14 @@ export const SOURCES: Source[] = [
     source: 'Reflector',
     maxAge: 15 * MINUTE,
     coins: ['USDC', 'EURC', 'XLM'],
+    code: ['reflector'],
     read: (l, c) => lastPrice(l, l.network.watch.contracts.reflector.id, sep40('Other', symbol(c)), 14),
   },
   {
     source: 'RedStone',
     maxAge: 60 * MINUTE,
     coins: ['USDC', 'EURC', 'XLM'],
+    code: ['redstone', 'redstoneAdapter'],
     read: (l, c) =>
       lastPrice(l, l.network.watch.contracts.redstone.id, sep40('Stellar', new Address(l.network.watch.assets[c].contract).toScVal()), 8),
   },
@@ -63,6 +72,7 @@ export const SOURCES: Source[] = [
     source: 'Chainlink',
     maxAge: 60 * MINUTE,
     coins: ['USDC', 'EURC', 'XLM'],
+    code: ['chainlink'],
     async read(look, coin) {
       const { contracts, chainlinkFeeds } = look.network.watch
       const round = (await look.read(
@@ -115,6 +125,7 @@ export async function fairPrice(look: Look, coin: Coin, now: number, sources = S
       .filter(s => s.coins.includes(coin))
       .map(async s => {
         try {
+          await look.trust(...(s.code ?? []))
           const { usd, at } = await s.read(look, coin)
           const age = now - at
           if (usd <= 0n) return { source: s.source, why: 'the price is not above zero' }

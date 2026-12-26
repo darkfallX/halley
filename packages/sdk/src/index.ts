@@ -185,13 +185,15 @@ export type Signal = {
   network: 'testnet' | 'mainnet' | 'halley'
   place: string
   size: string | null
-  severity: 'stopped' | 'would stop' | 'lost sight'
+  severity: 'stopped' | 'would stop' | 'warning' | 'lost sight'
   good: boolean | null
   title: string
   detail: Record<string, unknown>
+  /** What to add to the detail when this ends an incident. */
+  closing?: Record<string, unknown>
 }
 /** `halley` incidents are about us, not about Stellar or any app on it. */
-export type Incident = Omit<Signal, 'good'> & { id: string; started: string; lastSeen: string; ended: string | null }
+export type Incident = Omit<Signal, 'good' | 'closing'> & { id: string; started: string; lastSeen: string; ended: string | null }
 export type AlertMessage =
   { type: 'alert'; what: 'started' | 'still going' | 'over'; incident: Incident } | { type: 'hello'; challenge: string }
 export type Subscription = {
@@ -400,6 +402,8 @@ export type PaperStop = {
   reason: StopReason | null
   why: string | null
 }
+/** What one look says about one thing, and why. */
+export type Verdict = Pick<Trip, 'state' | 'stoppedAt' | 'reason' | 'why'>
 /** One amount, followed from the first stop to the last, or to where it stops. */
 export type Trip = {
   amount: string
@@ -421,29 +425,53 @@ export type Observation = {
   provider: string | null
   skippedProviders: string[]
   ledgers: { from: number; to: number } | null
+  /** Set when Stellar itself closed no ledger for a while, by the word of Horizon and of a provider. */
+  stopped?: { ledger: number; closedAt: string }
   prices: Record<string, Price>
   /** What the company behind each coin can do to someone who holds it. Null if we could not find out. */
   issuers: Record<string, { mustApproveHolders: boolean; canFreeze: boolean; canTakeBack: boolean } | null>
   laps: PaperLap[]
   /** Contracts whose code is no longer the code we looked at. */
   changedCode: string[]
+  /** Contracts with something in Stellar's archive. The next trade brings it back, and pays a little for it. */
+  archived?: string[]
   problems: string[]
   inputs: { from: string; sha256: string }[]
 }
-export type RouteWatch = {
-  route: string
-  name: string
-  amount: string
+/** `whole` is false once its details were let go, a day later. The digest is that of the whole look. */
+export type SavedLook = { digest: string; whole: boolean; look: Observation }
+/** The steady answer about one thing we watch. */
+export type Watched = {
   now: PaperState
   /** Changes only after 2 bad looks in a row, or 3 good ones. */
   confirmed: 'good' | 'bad' | 'unknown'
+  /** While it is bad: the look that began it, and the newest one that said no. A good look since then wipes out neither. */
+  bad: { first: BadLook; last: BadLook } | null
 }
+export type RouteWatch = Watched & {
+  route: string
+  name: string
+  amount: string
+  /**
+   * Less gets home this way, and this much has not for a whole day. So the way is too small for it, which is not news.
+   * Null means that it would stop, and that we cannot say yet if that is new.
+   */
+  limit: boolean | null
+}
+/** One "no": when, where and why. `observation` is the digest of the look that saw it. */
+export type BadLook = { at: string; observation: string } & Omit<Verdict, 'state'>
 export type Mirror = {
   latest: Observation | null
   digest: string | null
-  /** False when the last look is too old to rely on. */
+  /** False when our newest looks are too old, or told us nothing. Then no way is called good or bad. */
   current: boolean
+  /** When a look last told us anything. Null if none of the newest ten did. */
+  lastSight: string | null
   routes: RouteWatch[]
+  /** Is USDC still worth about one dollar? */
+  dollar: Watched
+  /** Does Stellar itself still close ledgers? */
+  stellar: Watched
   looks: number
   since: string | null
   events: { saved: number; lastLedger: number | null; gaps: { from: number; to: number }[] }
@@ -720,6 +748,8 @@ export class Halley {
   addresses = () => this.#get<Addresses>('/v1/addresses')
   /** The latest read-only look at the real network. */
   mirror = () => this.#get<Mirror>('/v1/mirror')
+  /** One look at the real network, by the digest that an incident points to. */
+  look = (digest: string) => this.#get<SavedLook>(`/v1/mirror/looks/${digest}`)
   /** How much can safely go this way right now? Amounts are plain numbers as text, such as "2500.5". */
   capacity = (question: CapacityQuestion) => this.#send<SavedCapacity>('/v1/capacity', question)
   savedCapacity = (id: string) => this.#get<SavedCapacity>(`/v1/capacity/${id}`)
@@ -777,6 +807,11 @@ export class Halley {
         `/v1/incidents?${new URLSearchParams(Object.fromEntries(Object.entries(o).map(([k, v]) => [k, String(v)])))}`,
       )
     ).incidents
+  /** All that are still open, however long ago they began, and after them the newest that are over. */
+  async openFirst(): Promise<Incident[]> {
+    const [open, newest] = await Promise.all([this.incidents({ open: true }), this.incidents()])
+    return [...new Map([...open, ...newest].map(i => [i.id, i])).values()]
+  }
   /** Your address must answer our first message by repeating its word. Check every message with `readAlert`. */
   async subscribe(url: string, network?: Signal['network']): Promise<{ id: string; token: string }> {
     return this.#send('/v1/subscriptions', { url, ...(network ? { network } : {}) }, { authorization: `Bearer ${await this.#pass()}` })

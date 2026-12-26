@@ -705,6 +705,25 @@ export class Store {
     }
   }
 
+  /** One look. After a day its details are let go, and then it is no longer `whole`: the digest is that of all of it. */
+  async observation<T>(network: string, hash: string) {
+    const { rows } = await this.db.query<{ body: T }>('select body from observations where network = $1 and digest = $2 limit 1', [
+      network,
+      hash,
+    ])
+    return rows[0] ? { body: rows[0].body, whole: digest('observation', rows[0].body) === hash } : null
+  }
+  /** By the looks since then: when each amount last got home each way, and in which hours it was stopped for one of these reasons. */
+  async lately(network: string, since: Date, reasons: string[]) {
+    return (
+      await this.db.query<{ route: string; amount: string; home: Date | null; hours: number[] }>(
+        `select l->>'route' route, l->>'amount' amount, max(observed_at) filter (where l->>'state' in ('healthy', 'degraded')) home,
+           coalesce(array_agg(distinct floor(extract(epoch from observed_at) / 3600)::int) filter (where l->>'reason' = any($3)), '{}') hours
+         from observations, jsonb_array_elements(body->'laps') l where network = $1 and observed_at >= $2 group by 1, 2`,
+        [network, since, reasons],
+      )
+    ).rows
+  }
   async watchSummary(network: string) {
     const [looks, events, gaps] = await Promise.all([
       this.db.query<{ n: number; since: Date | null }>(
