@@ -762,6 +762,19 @@ it("takes our watch's prices while they are fresh, and asks for new ones when th
   for (const look of [recent(91), recent(-1), recent(30, null)]) expect(await asked(look)).toBeGreaterThan(15)
 })
 
+it("works out how much can go with the watch's fresh prices too, and still names their sources", async () => {
+  world.priceAge = 2 * 3600
+  world.kraken = {}
+  world.bitstamp = {}
+  const ask = async (known: News['look']) => (await capacity(network(), 'USDC', 'EURC', { amount: 10n ** 9n }, 50, NOW, known)) as any
+  expect((await ask(null)).candidates[0]).toMatchObject({ largestPassing: null, certainty: 'incomplete' })
+  expect((await ask(recent(91))).candidates[0].largestPassing).toBeNull()
+  const known = recent()!
+  known.prices.EURC!.used = [{ source: 'Reflector', usd: '107000000000000', at: 5 }]
+  const report = await ask(known)
+  expect([report.prices, report.candidates.find((c: any) => c.id === 'dex').asked.verdict]).toEqual([known.prices, 'pass'])
+})
+
 it('never says go without an agreed price, without sight, or with an answer that came too late', async () => {
   world.priceAge = 2 * 3600
   world.kraken.EURC = null

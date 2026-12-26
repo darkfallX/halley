@@ -1,18 +1,17 @@
 import { BPS, formatUnits, mulDivCeil } from '@orbit/domain'
 import { type Asset, type StopPlan, trip } from '@orbit/market'
-import type { MaySend, Observation, SendPlace } from '@orbit/sdk'
-import { isCoin } from './capacity.ts'
+import type { MaySend, SendPlace } from '@orbit/sdk'
+import { type Known, isCoin, pricesOf } from './capacity.ts'
 import { type Prices, judge, placesFor } from './lap.ts'
 import type { Look, ReadOnlyNetwork } from './network.ts'
 import { plain } from './observe.ts'
-import { fairPrice } from './prices.ts'
 import { pegOf } from './signs.ts'
 import type { Coin } from './watch.ts'
 
 /** What our watch knows already. Nothing in here is needed for an answer, but it can turn a "go" into a "wait". */
 export type News = {
   /** The newest look. Its prices are used while they are fresh, which saves most of the questions. */
-  look: Pick<Observation, 'at' | 'prices'> | null
+  look: Known | null
   /** Open problems that concern every payment, in words, such as that Stellar stands still. */
   everywhere: string[]
   /** Open problems at one place. `size` is the smallest amount in dollars that they are about, with 7 decimals. */
@@ -21,8 +20,6 @@ export type News = {
 export const NO_NEWS: News = { look: null, everywhere: [], at: [] }
 
 const VALID_MS = 60_000
-/** One look a minute, and the time it takes. An older one is not used for prices. */
-const PRICES_MS = 90_000
 const ONE = 10_000_000n
 export const USUAL_LOSS_BPS = 50
 
@@ -35,14 +32,6 @@ const short = (atoms: bigint) => {
   return `${BigInt(whole!).toLocaleString('en-US')}${rest ? `.${rest}` : ''}`
 }
 const percent = (bps: number) => `${Number((bps / 100).toFixed(2))}%`
-
-/** Fair prices for these coins, from the newest look if it has them all, or else asked for now. */
-async function pricesOf(look: Look, coins: Coin[], known: News['look'], now: number): Promise<Prices> {
-  const age = known ? now - Date.parse(known.at) : Infinity
-  if (known && age >= 0 && age <= PRICES_MS && coins.every(c => known.prices[c]?.usd))
-    return Object.fromEntries(coins.map(c => [c, { usd: BigInt(known.prices[c]!.usd!), used: [], rejected: [] }])) as unknown as Prices
-  return Object.fromEntries(await Promise.all(coins.map(async c => [c, await fairPrice(look, c, Math.floor(now / 1_000))]))) as Prices
-}
 
 type Offer = SendPlace & { got: bigint; floor: bigint | null; bps: number | null; tooGood: boolean }
 

@@ -1,12 +1,29 @@
 import { type Candidate, NoAnswer, type Question, type StopPlan, measure, rank } from '@orbit/market'
-import type { CapacityReport } from '@orbit/sdk'
+import type { CapacityReport, Observation, Price } from '@orbit/sdk'
 import { aquarius, aquariusPool, aquariusSides, judge, lapCandidates, placesFor, soroswap, type Prices } from './lap.ts'
 import type { Look, ReadOnlyNetwork } from './network.ts'
 import { COINS, plain } from './observe.ts'
-import { fairPrice } from './prices.ts'
+import { type FairPrice, fairPrice } from './prices.ts'
 import type { Coin } from './watch.ts'
 
 export const isCoin = (text: string): text is Coin => (COINS as string[]).includes(text)
+
+/** What our watch found out about prices in its newest look. */
+export type Known = Pick<Observation, 'at' | 'prices'>
+/** One look a minute, and the time it takes. An older one is not used for prices. */
+const PRICES_MS = 90_000
+const unplain = ({ usd, used, rejected }: Price): FairPrice => ({
+  usd: usd === null ? null : BigInt(usd),
+  used: used.map(u => ({ ...u, usd: BigInt(u.usd) })),
+  rejected,
+})
+/** Fair prices for these coins, from the newest look if it has them all, or else asked for now. */
+export async function pricesOf(look: Look, coins: Coin[], known: Known | null, now: number): Promise<Prices> {
+  const age = known ? now - Date.parse(known.at) : Infinity
+  if (known && age >= 0 && age <= PRICES_MS && coins.every(c => known.prices[c]?.usd))
+    return Object.fromEntries(coins.map(c => [c, unplain(known.prices[c]!)])) as Prices
+  return Object.fromEntries(await Promise.all(coins.map(async c => [c, await fairPrice(look, c, Math.floor(now / 1_000))]))) as Prices
+}
 
 /** Soroswap's formula, from its own source, using what the pool holds right now. One question gives every amount. */
 async function soroswapFormula(look: Look, from: Coin, to: Coin): Promise<StopPlan> {
@@ -48,15 +65,14 @@ export async function capacity(
   question: Question = {},
   maxLossBps?: number,
   now = Date.now(),
+  known: Known | null = null,
 ): Promise<CapacityReport> {
   if (!isCoin(from) || !isCoin(to) || (from === to && from !== 'USDC')) throw new RangeError(`cannot go from ${from} to ${to}`)
   const { watch } = network
   const { provider, skipped } = await network.provider(now)
   const look = network.look(provider)
   const problems = [...skipped]
-  const prices = Object.fromEntries(
-    await Promise.all(COINS.map(async c => [c, await fairPrice(look, c, Math.floor(now / 1000))])),
-  ) as Prices
+  const prices = await pricesOf(look, COINS, known, now)
   // A visitor can ask for a tighter limit, never a looser one.
   const stopLossBps = Math.min(maxLossBps ?? watch.limits.stopLossBps, watch.limits.stopLossBps)
   const rules = judge(prices, { stopLossBps, lapLossBps: watch.limits.lapLossBps })
