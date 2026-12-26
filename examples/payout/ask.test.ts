@@ -14,6 +14,7 @@ const go = {
   why: 'Stellar DEX offers 936.18 EURC.',
   question: { from: 'USDC', to: 'EURC', amount: '1000.0000000', maxLoss: 0.5 },
   place: 'Stellar DEX',
+  contract: null,
   path,
   arrives: '936.1800000',
   atLeast: '930.0500000',
@@ -25,11 +26,17 @@ it('says yes to a "go", with everything a payment needs', async () => {
   expect(await mayPay(saying({}), payout, now)).toEqual({
     pay: true,
     place: 'Stellar DEX',
+    contract: null,
     path,
     arrives: '936.1800000',
     atLeast: '930.0500000',
     why: 'Stellar DEX offers 936.18 EURC.',
   })
+  // Without a limit of our own, the usual one counts.
+  expect(await mayPay(saying({}), { from: 'USDC', to: 'EURC', amount: '1000' }, now)).toMatchObject({ pay: true })
+})
+it('names the contract when the best place is not the exchange that a path payment uses', async () => {
+  expect(await mayPay(saying({ place: 'A pool', contract: 'CPOOL' }), payout, now)).toMatchObject({ pay: true, contract: 'CPOOL' })
 })
 it('never takes "wait" or "cannot tell" for a yes, and passes on why', async () => {
   for (const answer of ['wait', 'cannot tell'])
@@ -53,11 +60,21 @@ it('never takes an answer that makes no sense for a yes', async () => {
     { question: { ...go.question, amount: '100.0000000' } },
     { question: { ...go.question, to: 'XLM' } },
     { place: null },
+    { contract: undefined },
     { path: [] },
+    { path: 'USDC > EURC' },
+    { path: ['USDC', 'EURC'] },
+    { path: [null, null] },
+    { path: [path[0], { code: 'DOGE', issuer: 'GC' }] },
+    { path: [{ code: 'DOGE', issuer: 'GC' }, path[1]] },
+    { path: [path[0], { code: 'EURC', issuer: null }] },
+    { question: { ...go.question, maxLoss: 3 } },
+    { atLeast: '936.1800001' },
     { atLeast: null },
     { atLeast: '0.0000000' },
     { arrives: null },
     { validUntil: 'soon' },
+    { validUntil: '2126-12-26T12:01:00.000Z' },
   ])
     expect(await mayPay(saying(more), payout, now), JSON.stringify(more)).toMatchObject({ pay: false })
 })
