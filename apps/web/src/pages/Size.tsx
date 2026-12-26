@@ -3,7 +3,7 @@ import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { halley, plainly, sentence, useNow, useStatus } from '../lib/api.ts'
 import { ago, brief, coins, percent } from '../lib/format.ts'
-import { coinSize, fit, lossOf, roomiest, standing } from '../lib/limits.ts'
+import { coinSize, fit, lossOf, mostOf, ringOf, roomiest, standing } from '../lib/limits.ts'
 import { SettingUp, Trouble, Waiting } from '../parts/States.tsx'
 import { useSky } from '../sky/Sky.tsx'
 import { Mirror } from './Mirror.tsx'
@@ -57,12 +57,12 @@ export default function Size() {
   const atoms = good ? atomsOf(amount) : 0n
   const seen = report && good ? fit(report, atoms) : null
   const most = report ? roomiest(report) : null
-  const fits = may ? may === 'go' : seen?.answer === 'fits' || seen?.answer === 'between'
+  const ring = ringOf(real, may, seen)
   useSky({
     route: 'size',
-    aim: () => (fits ? 1 : 0),
+    aim: () => (ring === 'through' ? 1 : 0),
     names: [most ? [`${coins(most.largestPassing!, 0)} at most`] : undefined],
-    blocked: may ? may === 'wait' : seen?.answer === 'does not fit',
+    blocked: ring === 'stopped',
     coin: coinSize(atoms, most ? BigInt(most.largestPassing!) : null),
     words: () => lead.current,
   })
@@ -83,10 +83,10 @@ export default function Size() {
               <h1>How much can go?</h1>
               <SettingUp />
             </>
-          ) : real && (may || send.asking) ? (
-            <Now said={send.answer} may={may} now={now} />
+          ) : real ? (
+            <Now said={send.answer} may={may} now={now} atoms={atoms} asking={send.asking} error={send.error} />
           ) : (
-            <Answer report={report} seen={seen} atoms={atoms} asking={sizes.asking} error={(real && send.error) || sizes.error} />
+            <Answer report={report} seen={seen} atoms={atoms} asking={sizes.asking} error={sizes.error} />
           )}
           <form className="ask" onSubmit={submit}>
             <label>
@@ -177,13 +177,35 @@ function useAnswer<Question, T>(get: (question: Question) => Promise<T>) {
   return { ...state, ask }
 }
 
-/** The one question before a payment, answered for the real network. */
-function Now({ said, may, now }: { said: MaySend | null; may: ReturnType<typeof standing>; now: number }) {
+/** The one question before a payment, answered for the real network. It never guesses about an amount that nobody asked about. */
+function Now({
+  said,
+  may,
+  now,
+  atoms,
+  asking,
+  error,
+}: {
+  said: MaySend | null
+  may: ReturnType<typeof standing>
+  now: number
+  atoms: bigint
+  asking: boolean
+  error: string | null
+}) {
   if (!said || !may)
     return (
       <>
-        <h1>Can it go now?</h1>
-        <Waiting>Asking every place for exactly this amount</Waiting>
+        <h1>{said && !asking && atoms ? 'Ask again.' : 'Can it go now?'}</h1>
+        {asking ? (
+          <Waiting>Asking every place for exactly this amount</Waiting>
+        ) : error ? (
+          <Trouble>{error}</Trouble>
+        ) : !atoms ? (
+          <p>Type an amount.</p>
+        ) : (
+          <p className="fact">We have not asked about {coins(atoms)} yet.</p>
+        )}
       </>
     )
   const asked = ago(said.at, now)
@@ -215,6 +237,7 @@ function Now({ said, may, now }: { said: MaySend | null; may: ReturnType<typeof 
           </p>
         </>
       )}
+      {error && <Trouble>{error}</Trouble>}
     </div>
   )
 }
@@ -287,6 +310,10 @@ function Answer({
   )
 }
 
+function most(c: CapacityReport['candidates'][number]) {
+  const atoms = mostOf(c)
+  return atoms === 'nothing' ? 'Nothing' : atoms === 'cannot tell' ? 'Cannot tell' : coins(atoms, 2)
+}
 const SURE = { exact: 'to the last digit', sampled: 'we tried amounts on both sides', incomplete: 'some answers were missing' }
 function Places({
   report,
@@ -340,7 +367,7 @@ function Places({
               <tr key={c.id}>
                 <th scope="row">{c.name}</th>
                 <td data-of="The most it takes">
-                  <b>{c.largestPassing ? coins(c.largestPassing, 2) : 'Nothing'}</b>
+                  <b>{most(c)}</b>
                 </td>
                 <td data-of="Above that">
                   {c.firstFailing

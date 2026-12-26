@@ -6,7 +6,7 @@ import { expect, it, vi } from 'vitest'
 import { HALLEY, canonical, checkFiles, claims, lookUp } from '../src/lib/check.ts'
 import { plan } from '../src/lib/flightplan.ts'
 import { ago, coins, howLong, tally } from '../src/lib/format.ts'
-import { coinSize, fit, lossOf, roomiest, standing } from '../src/lib/limits.ts'
+import { coinSize, fit, lossOf, mostOf, ringOf, roomiest, standing } from '../src/lib/limits.ts'
 import { lostBy, sayingAt } from '../src/lib/playback.ts'
 import { fresh, learn } from '../src/lib/progress.ts'
 import { crc32, zip } from '../src/lib/zip.ts'
@@ -210,6 +210,26 @@ it('lets an answer stand only for its own question, and a "go" only while it hol
   for (const other of [{ amount: '1001' }, { from: 'XLM' }, { to: 'XLM' }, { maxLoss: 1 }])
     expect(standing(said('go'), { ...question, ...other }, until - 1), JSON.stringify(other)).toBeNull()
   expect(standing(null, question, until - 1)).toBeNull()
+})
+
+it('never shows real money going through on what could go at most', () => {
+  const fits = { answer: 'fits', through: null } as const
+  expect(ringOf(true, null, fits)).toBe('neither') // the amount was changed, and nobody asked about the new one
+  expect((['go', 'wait', 'too old', 'cannot tell'] as const).map(may => ringOf(true, may, fits))).toEqual([
+    'through',
+    'stopped',
+    'neither',
+    'neither',
+  ])
+  expect(ringOf(false, null, fits)).toBe('through')
+  expect(ringOf(false, null, { ...fits, answer: 'does not fit' })).toBe('stopped')
+  expect(ringOf(false, null, null)).toBe('neither')
+})
+
+it('says "nothing" only of a place that said no', () => {
+  expect(mostOf({ largestPassing: null, certainty: 'incomplete' })).toBe('cannot tell')
+  expect(mostOf({ largestPassing: null, certainty: 'sampled' })).toBe('nothing')
+  expect(mostOf({ largestPassing: '50', certainty: 'incomplete' })).toBe('50')
 })
 
 it('takes the limit out of a link only when it is one', () => {
