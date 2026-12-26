@@ -78,7 +78,9 @@ Half a gigabyte of disk really holds about 434 MB. In [our test](commands.md), a
 3. Stop the server and run `pnpm orbit reconcile`. It looks up anything unfinished and starts nothing new.
 4. When you know why, `pnpm orbit resume`. Do not make a trade by hand to even things out: that hides the cause.
 
-**The program or the computer died.** Start it again. It looks up every payment by its hash before doing anything else, so nothing is paid twice. A dollar that was away is then traded home, and its receipt says that it came late, and why. If it cannot come home yet, the log says why, and Halley tries again every hour and at every start, for a day. This works for laps that left with this version or a newer one.
+**The program or the computer died.** Start it again. It looks up every payment by its hash before doing anything else, so nothing is paid twice. A dollar that was away is then traded home, and its receipt says that it came late, and why. If it cannot come home yet, the log says why, and Halley tries again every hour and at every start. It gives up a day after the last thing it learned about that dollar, but never while a payment may still land. This works for laps that left with this version or a newer one.
+
+**Halley lost sight of a dollar and went on.** That happens when Stellar's servers do not answer right after a trade was sent. The lap is closed as our own fault. Within the hour, Halley asks Stellar what became of that trade and brings home what is still away. The page of that lap then says so. Its signed receipt stays as it was.
 
 **The program hangs.** If laps are due and none has ended for 20 minutes, Halley writes one line to its log that begins with `watchdog:`, and ends itself with a failure, so that its host starts it again. It does this even when the program itself is stuck. It never does it while laps are on hold or switched off, or during a normal stop. With `pnpm start` on your own computer nobody starts it again, so look at the terminal.
 

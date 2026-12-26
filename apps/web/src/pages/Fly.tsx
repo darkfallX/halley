@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { halley, isLost, plainly, sentence, useLoad, useNow, useStatus } from '../lib/api.ts'
 import { plan } from '../lib/flightplan.ts'
 import { ago, coins, explorer, howLong, tally } from '../lib/format.ts'
-import { type Progress, type StepNow, fresh, isOver, learn } from '../lib/progress.ts'
+import { type Progress, type StepNow, fresh, isOver, learn, whereNow } from '../lib/progress.ts'
 import { NotHere, SettingUp, Trouble, Tx, Waiting } from '../parts/States.tsx'
 import { useSky } from '../sky/Sky.tsx'
 
@@ -53,7 +53,7 @@ export default function Fly() {
   const lead = useRef<HTMLDivElement>(null)
   const { progress, run } = live
   const sky = plan(run?.route ?? 'R01', progress, trip)
-  const stopped = progress.done && progress.state !== 'COMPLETED' && !run?.cancelled
+  const stopped = progress.done && progress.state !== 'COMPLETED' && !progress.late && !run?.cancelled
   useSky({ route: sky.route, aim: () => sky.stop, names: sky.names, stopped, words: () => lead.current })
 
   return (
@@ -311,14 +311,22 @@ function Ended({ run, p, seconds }: { run: Run; p: Progress; seconds: number }) 
   const leg = orbit?.legs.find(l => l.result === 'stopped' && !isOurs(l.why))
   const said = stop && whereAndWhy(stop)
   const where = stop?.fault === 'route' ? said!.place : failed?.app
-  if (!where && !leg) return <Dropped run={run} p={p} />
+  // We looked, and cannot tell which place it was.
+  const unclear = stop?.fault === 'route' && !where
+  if (!where && !leg && !unclear) return <Dropped run={run} p={p} />
   return (
     <>
-      <h1 className="alarm">{where ? `Stopped at ${where}.` : 'One part stopped.'}</h1>
+      <h1 className="alarm">{where ? `Stopped at ${where}.` : unclear ? 'It stopped.' : 'One part stopped.'}</h1>
       <p className="fact">{leg ? `${leg.name}: ${leg.why}.` : sentence(said?.why ?? failed?.why ?? 'it did not go through')}</p>
-      {report && (
+      {report && !p.late && (
         <p>
           {coins(report.accounting.returned)} came home, and {coins(report.accounting.leftOver)} is still in the other coin.
+        </p>
+      )}
+      {report && p.late && (
+        <p>
+          That left {coins(report.accounting.leftOver)} in the other coin. Halley traded it home later: {coins(p.late.received)} came home,{' '}
+          {howLong(p.late.seconds)} after the dollar left. <Tx href={link(p.late.hash)}>See it on the public record</Tx>
         </p>
       )}
     </>
@@ -329,14 +337,14 @@ function Ended({ run, p, seconds }: { run: Run; p: Progress; seconds: number }) 
 function Dropped({ run: { report, journey, orbit, route }, p }: { run: Run; p: Progress }) {
   const why = (report?.stoppedAt?.reason ?? journey?.problem ?? orbit?.legs.find(l => l.why)?.why ?? p.reason)?.replace(OUR_SIDE, '')
   const passed = p.steps.filter(isOver).length
-  const now = report?.homeAfter ? 'Nothing was lost.' : 'What it was carrying is still in our own test account.'
+  const now = route === 'R01' ? whereNow(p) : passed ? '' : 'It never left, so nothing was spent.'
   return (
     <>
       <h1>We dropped this one.</h1>
       <p className="fact">{why ? sentence(why) : 'It ended before anything could stop it.'}</p>
       <p>
         That is our own fault, and says nothing about the {route === 'R01' ? 'pools' : 'apps'}.{' '}
-        {!passed ? 'It never left, so nothing was spent.' : route === 'R01' ? now : ''}
+        {report?.homeAfter ? 'Nothing was lost.' : now} {p.late && <Tx href={link(p.late.hash)}>See it on the public record</Tx>}
       </p>
     </>
   )

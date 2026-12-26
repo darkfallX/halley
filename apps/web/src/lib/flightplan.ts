@@ -12,7 +12,7 @@ const ORBIT_NAMES = [undefined, ["Stellar's exchange"], ['Soroswap'], ['Blend'],
 export function plan(route: string, p: Progress, trip?: JourneyInfo): Plan {
   if (route === 'R01') {
     const names = [undefined, ['Pool A'], ['Pool C'], ['Our guard']]
-    if (p.state === 'COMPLETED') return { route: 'lap', stop: 4, names }
+    if (p.state === 'COMPLETED' || p.late) return { route: 'lap', stop: 4, names }
     const step = p.steps[p.now]
     // Out: through Pool A once it is sent. Home: wait before Pool C, and go through when it is settled.
     const stop = p.now < 0 ? 0 : p.now === 0 ? (isSent(step) ? 1 : 0.35) : p.now === 1 ? (isOver(step) ? 2.55 : 2) : 3
