@@ -19,6 +19,7 @@ import {
   type Plan,
   type Rail,
   Signer,
+  type Ask,
   campaignDigest,
   deny,
   floorOf,
@@ -816,4 +817,289 @@ it('stops everything when a single unit is unexplained, until a person lifts it'
   await recover(f)
   books.release(now, 'owner')
   expect((await fly(flight(rules({ id: 'next' })))).state).toBe('reconciled')
+})
+
+// --- Every limit on its last allowed value, and on the next one ---
+
+const DAY = 86_400_000
+/** One lap that every rule says yes to, and what the rules say after a change. */
+type Change = Omit<Partial<Ask>, 'plan' | 'evidence' | 'holdings'> & {
+  plan?: Partial<Plan>
+  evidence?: Partial<Evidence>
+  holdings?: Partial<Holdings> | null
+}
+function asks({ campaign = rules(), plan: p, evidence: e, holdings: h, ...more }: Change = {}) {
+  const evidence = saw(e)
+  const plan = planFor(campaign, evidence, p)
+  const holdings = {
+    at: now,
+    theirClock: now,
+    account: account.publicKey(),
+    usdc: '50000000',
+    spendableXlm: '200000000',
+    sequence: '100',
+    frozen: false,
+    othersCanSign: false,
+    ...h,
+  }
+  const grants = [yes('campaign', campaignDigest(campaign), approver), yes('lap', planDigest(plan), operator)]
+  return { campaign, trust, grants, manifest, plan, evidence, holdings: h === null ? null : holdings, books: books.read(), now, ...more }
+}
+const whys = (change?: Change) => deny(asks(change)).map(r => r.why)
+/** Writes a lap into the books as if it had been flown at that time. */
+function flown(
+  at: number,
+  plan: Partial<Plan>,
+  to: 'open' | 'reconciled' | 'failed' | 'expired' = 'reconciled',
+  kind: Campaign['kind'] = 'one lap',
+) {
+  const whole = planFor(rules({ id: 'an-older-one' }), saw(), plan)
+  const lap = planDigest(whole)
+  books.write(at, () => ({ type: 'lap', lap, plan: whole, kind }))
+  if (to === 'open') return
+  if (to === 'expired') return books.move(at, lap, 'expired')
+  books.move(at, lap, 'signed', { hash: 'ab', bytes: 'cd' })
+  books.move(at, lap, 'submitted')
+  if (to === 'failed') return books.move(at, lap, 'failed', { ledger: 1, feePaid: '100' })
+  books.move(at, lap, 'confirmed', { ledger: 1, feePaid: '100', returned: '9960000' })
+  books.move(at, lap, 'reconciled')
+}
+
+it('says yes on the last allowed value and no on the next one', () => {
+  const iso = (ms: number) => new Date(ms).toISOString()
+  const at = (tighter: Partial<Limits>) => rules({}, tighter)
+  const edges: [string, Change, Change, string][] = [
+    ['start', { campaign: rules({ startsAt: iso(START) }) }, { campaign: rules({ startsAt: iso(START + 1) }) }, 'has not started'],
+    [
+      'end',
+      { campaign: rules({ expiresAt: iso(START + 60_000) }) },
+      { campaign: rules({ expiresAt: iso(START + 59_999) }) },
+      'stay good for too long',
+    ],
+    ['amount', {}, { campaign: at({ principal: '9999999' }) }, 'the amount would be 10000000, over the limit of 9999999'],
+    ['exposure', {}, { campaign: at({ openExposure: '9999999' }) }, 'the money out at once would be'],
+    [
+      'turnover',
+      { campaign: at({ dailyTurnover: '10000000' }) },
+      { campaign: at({ dailyTurnover: '9999999' }) },
+      'the money moved in 24 hours',
+    ],
+    ['loss of a day', { campaign: at({ dailyLoss: '300000' }) }, { campaign: at({ dailyLoss: '299999' }) }, 'the worst loss in 24 hours'],
+    ['loss for good', { campaign: at({ totalLoss: '300000' }) }, { campaign: at({ totalLoss: '299999' }) }, 'the worst loss altogether'],
+    ['fee', {}, { campaign: at({ feePerLap: '999' }) }, 'the fee would be 1000'],
+    ['fees of a day', { campaign: at({ dailyFees: '1000' }) }, { campaign: at({ dailyFees: '999' }) }, 'the fees in 24 hours'],
+    [
+      'floor',
+      { plan: { floor: '10000000' }, evidence: { returned: '10000000' } },
+      { plan: { floor: '10000001' }, evidence: { returned: '10000001' } },
+      'a bigger loss than the rules do',
+    ],
+    [
+      'smallest loss limit',
+      { campaign: at({ lapLossBps: 1 }), plan: { floor: '9999000' }, evidence: { returned: '9999000' } },
+      { campaign: at({ lapLossBps: 0 }), plan: { floor: '10000000' }, evidence: { returned: '10000000' } },
+      'a bigger loss than the rules do',
+    ],
+    [
+      'largest loss limit',
+      { campaign: at({ lapLossBps: 9_999 }) },
+      { campaign: at({ lapLossBps: 10_000 }) },
+      'a bigger loss than the rules do',
+    ],
+    ['deadline', { plan: { notAfter: START / 1_000 + 1 } }, { plan: { notAfter: START / 1_000 } }, 'the payment is out of date'],
+    [
+      'longest deadline',
+      { campaign: at({ secondsToLand: 999 }), plan: { notAfter: START / 1_000 + 120 } },
+      { campaign: at({ secondsToLand: 999 }), plan: { notAfter: START / 1_000 + 121 } },
+      'stay good for too long',
+    ],
+    ['age of the look', { evidence: { at: START - 30_000 } }, { evidence: { at: START - 30_001 } }, 'the look at the market is too old'],
+    [
+      'oldest look ever',
+      { campaign: at({ evidenceAgeSeconds: 999 }), evidence: { at: START - 120_000 } },
+      { campaign: at({ evidenceAgeSeconds: 999 }), evidence: { at: START - 120_001 } },
+      'the look at the market is too old',
+    ],
+    ['a look from now', { evidence: { at: START } }, { evidence: { at: START + 1 } }, 'the look at the market is too old'],
+    [
+      'shortest age',
+      { campaign: at({ evidenceAgeSeconds: 1 }) },
+      { campaign: at({ evidenceAgeSeconds: 0 }) },
+      'the look at the market is too old',
+    ],
+    ['what would come home', { evidence: { returned: '9700000' } }, { evidence: { returned: '9699999' } }, 'would pay back less'],
+    [
+      'age of the account',
+      { holdings: { at: START - 60_000, theirClock: START - 60_000 } },
+      { holdings: { at: START - 60_001, theirClock: START - 60_001 } },
+      'the look at the account is out of date',
+    ],
+    ['an account from now', {}, { holdings: { at: START + 1, theirClock: START + 1 } }, 'the look at the account is out of date'],
+    [
+      'clock ahead',
+      { holdings: { theirClock: START + 30_000 } },
+      { holdings: { theirClock: START + 30_001 } },
+      "this computer's clock is wrong",
+    ],
+    [
+      'clock behind',
+      { holdings: { theirClock: START - 30_000 } },
+      { holdings: { theirClock: START - 30_001 } },
+      "this computer's clock is wrong",
+    ],
+    ['dollars', { holdings: { usdc: '10000000' } }, { holdings: { usdc: '9999999' } }, 'does not hold enough'],
+    ['lumens', { holdings: { spendableXlm: '1000' } }, { holdings: { spendableXlm: '999' } }, 'does not hold enough'],
+    ['open laps', {}, { campaign: at({ lapsAtOnce: 0 }) }, 'the limit for laps at once is zero'],
+  ]
+  for (const [name, last, next, why] of edges) {
+    expect(whys(last), `${name}, the last that is allowed`).toEqual([])
+    expect(whys(next), `${name}, one more`).toEqual([expect.stringContaining(why)])
+  }
+})
+
+it('counts every single thing it does not know as a no', () => {
+  const missing: [Change, string][] = [
+    [{ campaign: rules({ id: null }) }, 'the campaign has no name'],
+    [{ campaign: rules({ startsAt: null }) }, 'the campaign has no start'],
+    [{ campaign: rules({ manifest: null }) }, 'nobody has approved the list of coins'],
+    [{ campaign: rules({ manifest: 'bb'.repeat(32) }) }, 'the list of coins has changed since it was approved'],
+    [{ campaign: rules({ destination: null }) }, 'no receiver has been chosen'],
+    [{ plan: { destination: thief.publicKey() } }, 'the plan pays somebody else'],
+    [{ campaign: rules({ startsFrom: { books: null, sequence: '100' } }) }, 'nobody has looked at the books'],
+    [{ campaign: rules({ startsFrom: { books: 'new', sequence: null } }) }, "the account's number was not written down"],
+    [{ holdings: null }, 'the account has not been looked at'],
+    [{ evidence: { returned: null } }, 'would pay back less'],
+    [{ evidence: { problems: ['no answer'] } }, 'we could not see everything: no answer'],
+    [{ evidence: { changed: ['a', 'b'] } }, 'the code changed in a, b'],
+    [{ evidence: { route: 'C02' } }, 'the look at the market was for something else'],
+    [{ evidence: { amount: '9999999' } }, 'the look at the market was for something else'],
+    [{ plan: { evidence: 'ee'.repeat(32) } }, 'the look at the market was for something else'],
+    [{ evidence: { safe: false } }, 'the market does not look safe now'],
+    [
+      { campaign: rules({ routes: ['C01', 'C09'] }), plan: { route: 'C09' }, evidence: { route: 'C09' } },
+      'route C09 has not been approved',
+    ],
+    [{ holdings: { sequence: '99' }, plan: { sequence: '100' } }, 'the account has sent something that is not in the books'],
+  ]
+  for (const [change, why] of missing) expect(whys(change), why).toEqual([expect.stringContaining(why)])
+  expect(whys({ campaign: rules({ account: null }) })).toEqual(['no account has been chosen'])
+  expect(whys({ trust: { approver: null, operator: operator.publicKey() } })).toEqual([
+    'nobody has been named to approve this',
+    'the approver has not signed these rules',
+  ])
+  expect(whys({ trust: { approver: approver.publicKey(), operator: null } })).toEqual([
+    'nobody has been named to approve this',
+    'the operator has not signed this exact lap',
+  ])
+})
+
+it('takes an approval only for exactly this, from exactly this person, and only until it ends', () => {
+  const f = asks()
+  const campaign = campaignDigest(f.campaign)
+  const [rulesYes, lapYes] = f.grants as [Grant, Grant]
+  const other = asks({ campaign: rules({ id: 'another' }) })
+  const cases: [Grant[], string[]][] = [
+    [[rulesYes, lapYes], []],
+    // Real signatures by the right people, but for other rules and for another lap.
+    [[other.grants[0]!, lapYes], ['the approver has not signed these rules']],
+    [[rulesYes, other.grants[1]!], ['the operator has not signed this exact lap']],
+    // A yes to the rules is not a yes to a lap, even with the same fingerprint.
+    [[{ ...rulesYes, to: 'lap' }, lapYes], ['the approver has not signed these rules']],
+    [[yes('lap', campaign, approver), lapYes], ['the approver has not signed these rules']],
+    [[{ ...rulesYes, signature: lapYes.signature }, lapYes], ['the approver has not signed these rules']],
+    [[{ ...rulesYes, signature: 'not a signature' }, lapYes], ['the approver has not signed these rules']],
+    [[yes('campaign', campaign, approver, new Date(START).toISOString()), lapYes], ['the approver has not signed these rules']],
+    [[yes('campaign', campaign, approver, new Date(START + 1).toISOString()), lapYes], []],
+    [[yes('campaign', campaign, approver, '2027'), lapYes], ['the approver has not signed these rules']],
+  ]
+  for (const [grants, why] of cases) expect(deny({ ...f, grants }).map(r => r.why)).toEqual(why)
+  expect(
+    deny({ ...f, trust: { approver: 'not a key', operator: operator.publicKey() }, grants: [{ ...rulesYes, by: 'not a key' }, lapYes] }),
+  ).toHaveLength(1)
+})
+
+it('counts a day to the last millisecond, and a loss for good', () => {
+  flown(START, {})
+  const day = (at: number) => totals(books.read().laps, 'testnet', at)
+  expect(day(START + DAY - 1)).toEqual({ open: 0, exposure: 0n, dayTurnover: DOLLAR, dayLoss: 40_000n, totalLoss: 40_000n, dayFees: 100n })
+  expect(day(START + DAY)).toEqual({ open: 0, exposure: 0n, dayTurnover: 0n, dayLoss: 0n, totalLoss: 40_000n, dayFees: 0n })
+  expect(totals(books.read().laps, 'mainnet', START)).toMatchObject({ dayTurnover: 0n, totalLoss: 0n })
+  // Until an open lap is settled, the worst that was allowed counts, however long ago it was.
+  flown(START + 1, { sequence: '102' }, 'open')
+  expect(day(START + 9 * DAY)).toEqual({
+    open: 1,
+    exposure: DOLLAR,
+    dayTurnover: DOLLAR,
+    dayLoss: 300_000n,
+    totalLoss: 340_000n,
+    dayFees: 1_000n,
+  })
+})
+
+it('lets a campaign repeat only after a first lap that was just like it', () => {
+  const later = START + 700_000
+  const why = 'a single approved lap must come home on this route first'
+  const says = (sequence: string) => {
+    now = later
+    const campaign = rules({ id: 'test-many', kind: 'repeating', startsFrom: { books: 'new', sequence } })
+    return whys({ campaign, holdings: { sequence }, plan: { sequence: String(BigInt(sequence) + 1n) } })
+  }
+  const first: [Partial<Plan>, Parameters<typeof flown>[2], Campaign['kind'], string[]][] = [
+    [{}, 'reconciled', 'one lap', []],
+    [{}, 'reconciled', 'repeating', [why]],
+    [{}, 'failed', 'one lap', [why]],
+    [{}, 'expired', 'one lap', [why]],
+    [{ route: 'C02' }, 'reconciled', 'one lap', [why]],
+    [{ account: thief.publicKey() }, 'reconciled', 'one lap', [why]],
+    [{ network: 'mainnet' }, 'reconciled', 'one lap', [why]],
+  ]
+  for (const [plan, to, kind, expected] of first) {
+    books = emptyBooks()
+    now = START
+    flown(START, plan, to, kind)
+    expect(says('101'), JSON.stringify([plan, to, kind])).toEqual(expected)
+  }
+})
+
+it('waits the whole time between two laps, and counts only laps that happened', () => {
+  flown(START, {})
+  const many = (tighter: Partial<Limits> = {}) => repeatingFrom('101', tighter)
+  const repeatingFrom = (sequence: string, tighter: Partial<Limits>) =>
+    whys({
+      campaign: rules({ id: 'test-many', kind: 'repeating', startsFrom: { books: 'new', sequence } }, tighter),
+      holdings: { sequence },
+      plan: { sequence: String(BigInt(sequence) + 1n) },
+    })
+  now = START + 599_999
+  expect(many()).toEqual(['it is too soon after the last lap'])
+  now++
+  expect(many()).toEqual([])
+  expect(many({ minutesApart: 0 })).toEqual(['it is too soon after the last lap'])
+  expect(many({ laps: 0 })).toEqual(['this campaign has used all of its laps'])
+})
+
+it('leaves an open lap ten minutes, and then asks for help before anything new', () => {
+  flown(START, {}, 'open')
+  const next = rules({ id: 'next' }, { lapsAtOnce: 2, openExposure: '20000000' })
+  now = START + 600_000
+  expect(whys({ campaign: next })).toEqual([])
+  now++
+  expect(whys({ campaign: next })).toEqual(['an older lap was never settled'])
+  expect(whys({ campaign: rules({ id: 'next' }, { openExposure: '20000000' }) })).toContain('another lap is still open')
+})
+
+it('knows the number that the account should have from the laps that reached Stellar', () => {
+  const after = (laps: () => void, sequence: string) => {
+    books = emptyBooks()
+    laps()
+    return whys({ holdings: { sequence }, plan: { sequence: String(BigInt(sequence) + 1n) } })
+  }
+  const foreign = 'the account has sent something that is not in the books'
+  expect(after(() => flown(START, { sequence: '105' }, 'failed'), '105')).toEqual([])
+  expect(after(() => flown(START, { sequence: '105' }, 'expired'), '105')).toEqual([foreign])
+  expect(after(() => flown(START, { sequence: '105', account: thief.publicKey() }), '105')).toEqual([foreign])
+  expect(after(() => flown(START, { sequence: '105', network: 'mainnet' }), '105')).toEqual([foreign])
+  // The highest one counts, in whatever order they were written down.
+  expect(after(() => (flown(START, { sequence: '105' }, 'failed'), flown(START, { sequence: '103' }, 'failed')), '105')).toEqual([])
+  expect(after(() => flown(START, { sequence: '99' }, 'failed'), '100')).toEqual([])
 })
