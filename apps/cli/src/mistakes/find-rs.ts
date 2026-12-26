@@ -7,9 +7,12 @@ import { change, EDGE, EQUAL, type Found, kindOf, LOGIC, SUM } from './plant.ts'
 const OPEN = '([{'
 const CLOSE = ')]}'
 
-/** The same text with comments and words in quotes blanked out, so that nothing in them is taken for code. */
+/** The same text with comments, words in quotes and types like `::<_, u32>` blanked out, so that nothing in them is taken for code. */
 const codeOnly = (text: string) =>
-  text.replace(/\/\/[^\n]*/g, m => ' '.repeat(m.length)).replace(/"(?:[^"\\]|\\.)*"/g, m => `"${'_'.repeat(m.length - 2)}"`)
+  text
+    .replace(/\/\/[^\n]*/g, m => ' '.repeat(m.length))
+    .replace(/"(?:[^"\\]|\\.)*"/g, m => `"${'_'.repeat(m.length - 2)}"`)
+    .replace(/::<[^<>()]*>/g, m => `::${'_'.repeat(m.length - 2)}`)
 
 /** The first place from `from` on, outside any brackets, where `stop` says yes. */
 function outside(text: string, from: number, stop: (at: number) => boolean): number {
@@ -31,8 +34,8 @@ function bodies(text: string) {
   })
 }
 
-const BEFORE = [' = ', ' += ', ' -= ', 'return ', 'if ', 'match ', '=> ', '| ']
-const AFTER = [' {', ' => ', '?;']
+const BEFORE = [' = ', ' += ', ' -= ', ': ', 'return ', 'if ', 'match ', '=> ', '| ']
+const AFTER = [' {', ' => ']
 /** From an operator outwards to both ends of the expression it stands in. */
 function around(text: string, at: number, length: number, logic: boolean): [number, number] {
   const before = logic ? BEFORE : [...BEFORE, '&& ', '|| ']
@@ -50,11 +53,12 @@ function around(text: string, at: number, length: number, logic: boolean): [numb
       break
   }
   const right = at + length
-  const end = outside(
-    text,
-    right,
-    i => ',;'.includes(text[i]!) || (!!text.slice(right, i).trim() && after.some(w => text.startsWith(w, i))),
-  )
+  const end = outside(text, right, i => {
+    const side = text.slice(right, i)
+    // In `a + if b { 1 } else { 0 }` the expression goes on after the bracket.
+    const goesOn = text.startsWith(' {', i) && /\bif /.test(side)
+    return ',;'.includes(text[i]!) || (!!side.trim() && !goesOn && after.some(w => text.startsWith(w, i)))
+  })
   const whole = text.slice(start, end)
   return [start + whole.length - whole.trimStart().length, end - whole.length + whole.trimEnd().length]
 }
@@ -77,7 +81,7 @@ export function findInRust(code: string): Found[] {
       if (left.trim() && right.trim()) value(kindOf(op), start, end, left + other + right, change(left + op + right, other))
     })
     each(/(?<=\bif )(?!let\b)/g, at => {
-      const end = outside(text, at, i => text[i] === '{')
+      const end = outside(text, at, i => text[i] === '{' || text.startsWith(' => ', i))
       value('check dropped', at, at + text.slice(at, end).trimEnd().length, 'false')
     })
     each(/\b(Reason|No)::\w+(?!\w*\s*=>)/g, (at, reason) => {
