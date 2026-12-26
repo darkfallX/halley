@@ -12,6 +12,7 @@ import {
   R01_STEPS,
   abandon,
   beginRecovery,
+  lapAccount,
   openAccount,
   payRent,
   publishLap,
@@ -20,6 +21,7 @@ import {
   sealLap,
 } from '@orbit/routes'
 import { type Chain, NoAnswer } from '@orbit/stellar'
+import { bringAllHome } from './homecoming.ts'
 import { scheduleOrbit } from './long-way.ts'
 import { conduct, dollarFor } from './orbits.ts'
 import { PUBLIC_LAP } from './server.ts'
@@ -55,16 +57,21 @@ type Options = {
   kit: Kit
 }
 
+/** An account that can carry a dollar. `label` is what its key was made from. */
+type Ready = { label: string; account: Keypair; held: bigint }
+
 /** Runs waiting laps, starts the public one on a schedule, and keeps the lab in working order. */
 export class Engine {
   readonly #o: Options
   readonly #feeds: FeedKeeper
-  readonly #ready: { account: Keypair; held: bigint }[] = []
+  readonly #ready: Ready[] = []
   readonly #laps = new Set<Promise<void>>()
   readonly #plans = new Set<Promise<void>>()
   #filling: Promise<void> | null = null
   #breaking: Promise<void> | null = null
   #orbiting: Promise<void> | null = null
+  #fetching: Promise<void> | null = null
+  #lapsOver = 0
   readonly #away = new Map<string, Promise<void>>()
   #timers: NodeJS.Timeout[] = []
   #stopping = false
@@ -81,6 +88,11 @@ export class Engine {
 
   get readyAccounts() {
     return this.#ready.length
+  }
+
+  /** How many laps have ended since the start, however they ended. The watchdog looks at this. */
+  get lapsOver() {
+    return this.#lapsOver
   }
 
   /** The guard only answers while the lab's price feeds are fresh. */
@@ -107,6 +119,8 @@ export class Engine {
             .finally(() => this.#away.delete('bridge')),
         )
         this.#recovered = true
+        this.#timers.push(setInterval(this.#fetch, 3_600_000))
+        this.#fetch()
         this.wake()
       })
       .catch(complain('recovery'))
@@ -136,7 +150,7 @@ export class Engine {
   async stop() {
     this.#stopping = true
     this.#timers.forEach(clearInterval)
-    await Promise.allSettled([...this.#laps, ...this.#away.values(), this.#filling, this.#orbiting])
+    await Promise.allSettled([...this.#laps, ...this.#away.values(), this.#filling, this.#orbiting, this.#fetching])
   }
 
   wake = () => {
@@ -192,23 +206,29 @@ export class Engine {
     const publicLap = run.actor === PUBLIC_LAP
     try {
       if (publicLap) await rebalance(chain, manifest, keys.admin)
-      const { account, held } = this.#ready.pop() ?? {
-        account: await openAccount(chain, manifest, keys.admin, ACCOUNT_FLOAT),
-        held: ACCOUNT_FLOAT,
-      }
+      const { label, account, held } = this.#ready.pop() ?? (await this.#open())
       this.#fill()
-      const report = await runLap({ chain, store, manifest, feeds: this.#feeds, account, id: run.id, atoms: BigInt(run.params.atoms!) })
+      const report = await runLap({
+        chain,
+        store,
+        manifest,
+        feeds: this.#feeds,
+        account,
+        label,
+        id: run.id,
+        atoms: BigInt(run.params.atoms!),
+      })
       const bundle = sealLap(manifest, report, await store.events(run.id), keys.evidence)
       await store.saveResult(run.id, report, bundle)
       const left = held + BigInt(report.accounting.principalDelta)
-      if (report.state === 'COMPLETED' && left >= ACCOUNT_NEEDS) this.#ready.unshift({ account, held: left })
-      // Only the public lap speaks for the route, and a fault of ours is not news about the route.
-      if (publicLap && report.stoppedAt?.fault !== 'ours')
-        await publishLap(chain, manifest, report, bundle, [keys.reporter1, keys.reporter2, keys.reporter3])
+      if (report.state === 'COMPLETED' && left >= ACCOUNT_NEEDS) this.#ready.unshift({ label, account, held: left })
+      // Only the public lap speaks for the route.
+      if (publicLap) await publishLap(chain, manifest, report, bundle, [keys.reporter1, keys.reporter2, keys.reporter3])
     } catch (error) {
       complain(`lap ${run.id}`)(error)
       await abandon(store, run.id, ourFault(error))
     }
+    this.#lapsOver++
   }
 
   async #journey(run: RunRow) {
@@ -311,11 +331,26 @@ export class Engine {
     }
   }
 
+  /** At the start, and once an hour, because a lap can also break off while we go on. */
+  #fetch = () => {
+    if (this.#stopping) return
+    const { store, chain, manifest, keys } = this.#o
+    this.#fetching ??= bringAllHome({ store, chain, manifest, feeds: this.#feeds, keys, stopping: () => this.#stopping })
+      .catch(complain('homecoming'))
+      .finally(() => (this.#fetching = null))
+  }
+
+  async #open(): Promise<Ready> {
+    const { chain, manifest, keys } = this.#o
+    const label = randomUUID()
+    const account = await openAccount(chain, manifest, keys.admin, ACCOUNT_FLOAT, lapAccount(keys.admin, label))
+    return { label, account, held: ACCOUNT_FLOAT }
+  }
+
   #fill() {
     if (this.#filling || this.#stopping || this.#ready.length >= this.#o.readyTarget) return
-    const { chain, manifest, keys } = this.#o
-    this.#filling = openAccount(chain, manifest, keys.admin, ACCOUNT_FLOAT)
-      .then(account => void this.#ready.push({ account, held: ACCOUNT_FLOAT }), complain('new account'))
+    this.#filling = this.#open()
+      .then(ready => void this.#ready.push(ready), complain('new account'))
       .finally(() => (this.#filling = null))
   }
 }

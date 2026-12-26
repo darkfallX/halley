@@ -1,12 +1,12 @@
-import { type JourneyInfo, type LegInfo, OUR_SIDE, type OrbitLeg, type OrbitNews, type Run, isOurs } from '@orbit/sdk'
-import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react'
+import { type JourneyInfo, type LegInfo, OUR_SIDE, type OrbitLeg, type OrbitNews, type Run, isOurs, whereAndWhy } from '@orbit/sdk'
+import { type FormEvent, type ReactNode, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { halley, isLost, plainly, sentence, useLoad, useNow, useStatus } from '../lib/api.ts'
-import { plan } from '../lib/flightplan.ts'
 import { ago, coins, explorer, howLong, tally } from '../lib/format.ts'
-import { type Progress, type StepNow, fresh, isOver, learn } from '../lib/progress.ts'
+import { type Progress, type StepNow, fresh, isOver, learn, whereNow } from '../lib/progress.ts'
+import { way, wayEnded } from '../lib/way.ts'
+import { Ring } from '../parts/Ring.tsx'
 import { NotHere, SettingUp, Trouble, Tx, Waiting } from '../parts/States.tsx'
-import { useSky } from '../sky/Sky.tsx'
 
 type Live = { progress: Progress; run: Run | null; error: string | null; lost: boolean; again: () => void }
 
@@ -50,16 +50,22 @@ export default function Fly() {
   const live = useRun(id)
   const trips = useLoad(halley.journeys)
   const trip = trips.data?.find(t => t.id === live.run?.route)
-  const lead = useRef<HTMLDivElement>(null)
   const { progress, run } = live
-  const sky = plan(run?.route ?? 'R01', progress, trip)
-  const stopped = progress.done && progress.state !== 'COMPLETED' && !run?.cancelled
-  useSky({ route: sky.route, aim: () => sky.stop, names: sky.names, stopped, words: () => lead.current })
+  const { data: news } = useStatus()
+  // Without a dollar of their own, visitors see how the public one is doing.
+  const ring = !id
+    ? { at: news?.dollar === 'stopped' || news?.onHold ? ('lost' as const) : 0 }
+    : progress.done && run
+      ? wayEnded(run, progress, trip)
+      : way(run?.route ?? 'R01', progress, trip)
 
   return (
     <main className="page">
-      <section className="lead">
-        <div ref={lead}>{id ? <Following live={live} trip={trip} /> : <Send />}</div>
+      <section className="top">
+        <Ring key={id} {...ring}>
+          {id ? <Following live={live} trip={trip} /> : <Send />}
+        </Ring>
+        {id ? <Under live={live} /> : <SettingUp />}
       </section>
       <div className="sheets">
         {run?.route === 'R10' && <Legs run={run} progress={progress} />}
@@ -104,10 +110,10 @@ function Send() {
   return (
     <>
       <h1>Send your own dollar.</h1>
-      <p>It goes out through one pool and home through another, for real, on Stellar's test network. No wallet and no account.</p>
+      <p>Out through one pool and home through another, on Stellar's test network. No wallet.</p>
       <form className="ask" onSubmit={send}>
         <label>
-          <span>Test dollars</span>
+          <span className="unseen">Test dollars</span>
           <input
             inputMode="decimal"
             autoComplete="off"
@@ -129,13 +135,12 @@ function Send() {
             : 'Under a minute, there and back.'}
       </p>
       {error && <Trouble>{error}</Trouble>}
-      <SettingUp />
     </>
   )
 }
 
 function Following({ live, trip }: { live: Live; trip: JourneyInfo | undefined }) {
-  const { progress: p, run, error, again } = live
+  const { progress: p, run, error } = live
   const now = useNow(!p.done, 500)
   if (error && !run)
     return (
@@ -154,22 +159,31 @@ function Following({ live, trip }: { live: Live; trip: JourneyInfo | undefined }
     )
   const seconds = p.startedAt ? (Date.parse(p.done && p.at ? p.at : new Date(now).toISOString()) - Date.parse(p.startedAt)) / 1000 : 0
   return (
-    <>
-      <div aria-live="polite">
-        {p.done ? (
-          <Ended run={run} p={p} seconds={seconds} />
-        ) : run.route === 'R01' ? (
-          <LapNow p={p} />
-        ) : run.route === 'R10' ? (
-          <OrbitNow p={p} />
-        ) : (
-          <TripNow p={p} trip={trip} />
-        )}
-      </div>
+    <div aria-live="polite">
+      {p.done ? (
+        <Ended run={run} p={p} seconds={seconds} />
+      ) : run.route === 'R01' ? (
+        <LapNow p={p} />
+      ) : run.route === 'R10' ? (
+        <OrbitNow p={p} />
+      ) : (
+        <TripNow p={p} trip={trip} />
+      )}
+    </div>
+  )
+}
+
+/** What belongs to the ring but would crowd it. */
+function Under({ live }: { live: Live }) {
+  const { progress: p, run, error, again } = live
+  const now = useNow(!p.done, 500)
+  if (!run) return null
+  return (
+    <div className="under">
       {run.route === 'R01' && <Marks steps={p.steps} names={['Pool A', 'Pool C', 'The guard']} />}
       {error && <Trouble again={again}>We lost touch with it. {error}</Trouble>}
       {!p.done && <SettingUp />}
-      {!p.done && <p className="hint">{howLong(seconds)} so far</p>}
+      {!p.done && p.startedAt && <p className="hint">{howLong((now - Date.parse(p.startedAt)) / 1000)} so far</p>}
       {p.done && (
         <div className="go">
           <Link className="b" to="/fly">
@@ -182,7 +196,7 @@ function Following({ live, trip }: { live: Live; trip: JourneyInfo | undefined }
           )}
         </div>
       )}
-    </>
+    </div>
   )
 }
 
@@ -309,15 +323,24 @@ function Ended({ run, p, seconds }: { run: Run; p: Progress; seconds: number }) 
   const stop = report?.stoppedAt
   const failed = isOurs(journey?.problem) ? undefined : journey?.steps.find(s => s.result === 'failed')
   const leg = orbit?.legs.find(l => l.result === 'stopped' && !isOurs(l.why))
-  const where = stop?.fault === 'route' ? stop.venueName : failed?.app
-  if (!where && !leg) return <Dropped run={run} p={p} />
+  const said = stop && whereAndWhy(stop)
+  const where = stop?.fault === 'route' ? said!.place : failed?.app
+  // We looked, and cannot tell which place it was.
+  const unclear = stop?.fault === 'route' && !where
+  if (!where && !leg && !unclear) return <Dropped run={run} p={p} />
   return (
     <>
-      <h1 className="alarm">{where ? `Stopped at ${where}.` : 'One part stopped.'}</h1>
-      <p className="fact">{leg ? `${leg.name}: ${leg.why}.` : sentence(stop?.reason ?? failed?.why ?? 'it did not go through')}</p>
-      {report && (
+      <h1>{where ? `Stopped at ${where}.` : unclear ? 'Stopped.' : 'One part stopped.'}</h1>
+      <p className="fact">{leg ? `${leg.name}: ${leg.why}.` : sentence(said?.why ?? failed?.why ?? 'it did not go through')}</p>
+      {report && !p.late && (
         <p>
           {coins(report.accounting.returned)} came home, and {coins(report.accounting.leftOver)} is still in the other coin.
+        </p>
+      )}
+      {report && p.late && (
+        <p>
+          That left {coins(report.accounting.leftOver)} in the other coin. Halley traded it home later: {coins(p.late.received)} came home,{' '}
+          {howLong(p.late.seconds)} after the dollar left. <Tx href={link(p.late.hash)}>See it on the public record</Tx>
         </p>
       )}
     </>
@@ -328,13 +351,14 @@ function Ended({ run, p, seconds }: { run: Run; p: Progress; seconds: number }) 
 function Dropped({ run: { report, journey, orbit, route }, p }: { run: Run; p: Progress }) {
   const why = (report?.stoppedAt?.reason ?? journey?.problem ?? orbit?.legs.find(l => l.why)?.why ?? p.reason)?.replace(OUR_SIDE, '')
   const passed = p.steps.filter(isOver).length
+  const now = route === 'R01' ? whereNow(p) : passed ? '' : 'It never left, so nothing was spent.'
   return (
     <>
       <h1>We dropped this one.</h1>
       <p className="fact">{why ? sentence(why) : 'It ended before anything could stop it.'}</p>
       <p>
         That is our own fault, and says nothing about the {route === 'R01' ? 'pools' : 'apps'}.{' '}
-        {!passed ? 'It never left, so nothing was spent.' : route === 'R01' ? 'What it was carrying is still in our own test account.' : ''}
+        {report?.homeAfter ? 'Nothing was lost.' : now} {p.late && <Tx href={link(p.late.hash)}>See it on the public record</Tx>}
       </p>
     </>
   )

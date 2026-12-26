@@ -208,6 +208,22 @@ describe('markets that do not behave simply', () => {
       stoppedAt: null,
     })
   })
+
+  it('says "too good" about a trip whose small gains add up, not that it loses money', async () => {
+    const judge: Judge = { fair: (_f, _t, a) => a, stopLossBps: 300, tripLossBps: 500 }
+    const rich = (from: string, to: string) => ({
+      venue: `${from}${to}`,
+      from,
+      to,
+      basis: 'quoted' as const,
+      quote: (a: bigint) => ({ received: (a * 1025n) / 1000n, via: [] }),
+    })
+    expect(await trip([rich('a', 'b'), rich('b', 'c'), rich('c', 'a')], UNIT, judge)).toMatchObject({
+      state: 'unsafe_under_policy',
+      reason: 'too_good',
+      lossBps: -768,
+    })
+  })
 })
 
 it('says that a trip loses money when it loses the smallest part we count', async () => {

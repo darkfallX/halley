@@ -1,5 +1,6 @@
 {
   "name": "@orbit/private",
+  "description": "Transfers with a hidden amount",
   "version": "0.1.0",
   "private": true,
   "type": "module",

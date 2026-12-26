@@ -1,5 +1,6 @@
 {
   "name": "@orbit/canary",
+  "description": "The lap with real money. Switched off, and cannot be sent from this version",
   "version": "0.1.0",
   "private": true,
   "type": "module",

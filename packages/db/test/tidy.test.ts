@@ -64,6 +64,27 @@ it('lets go of old details, and changes no count, no receipt and no statistic', 
   await store.close()
 }, 60_000)
 
+it('keeps the looks that an incident points to, whole, as proof', async () => {
+  const store = await openStore()
+  const seen = (days: number, problem: string) =>
+    store.saveObservation('mainnet', new Date(Date.now() - days * DAY).toISOString(), look([problem]))
+  const [began, last, other] = [await seen(3, 'began'), await seen(2, 'last'), await seen(2, 'other')]
+  await store.db.query(
+    `insert into alerts (id, key, network, place, severity, title, detail) values ($1, 'k', 'mainnet', 'p', 'would stop', 't', $2)`,
+    [randomUUID(), JSON.stringify({ observation: last, first: { observation: began } })],
+  )
+  await store.tidy()
+  const kept = async (digest: string) => {
+    const found = (await store.observation<ReturnType<typeof look>>('mainnet', digest))!
+    return [found.whole, found.body.problems, found.body.laps.length]
+  }
+  expect(await kept(began)).toEqual([true, ['began'], 1])
+  expect(await kept(last)).toEqual([true, ['last'], 1])
+  expect(await kept(other)).toEqual([false, ['other'], 0]) // it says that it is not all there any more
+  expect(await store.observation('mainnet', 'ab'.repeat(32))).toBeNull()
+  await store.close()
+}, 60_000)
+
 /** A receipt that was really saved. */
 const receiptIn = (folder: string): Record<string, string> =>
   Object.fromEntries(readdirSync(folder).map(name => [name, readFileSync(join(folder, name), 'utf8')]))

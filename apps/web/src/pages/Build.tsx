@@ -1,9 +1,32 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import type { Addresses } from '@orbit/sdk'
 import { halley, useLoad } from '../lib/api.ts'
+import { Link } from 'react-router'
 import { explorer, short } from '../lib/format.ts'
+import { ORBIT } from '../words.ts'
 import { Trouble, Tx, Waiting } from '../parts/States.tsx'
-import { useSky } from '../sky/Sky.tsx'
+
+const TRY: [what: string, about: string, to: string, say: string][] = [
+  [
+    'Break it in secret',
+    'Your browser makes the key and signs the change. Halley has to say what you broke, and where.',
+    '/break',
+    'Break it',
+  ],
+  [
+    'The Full Orbit',
+    "One dollar through Stellar's exchange, Soroswap, Blend and Circle's bridge to Arc, and home. Eight more trials fly beside it.",
+    '/fly',
+    'Follow it',
+  ],
+  [
+    'Check a receipt',
+    'Your browser checks every signature, file and transaction. Change one digit, and it notices.',
+    `/receipt/${ORBIT}`,
+    'Check it',
+  ],
+  ['Three real incidents', "February, August and December of 2026, played back from Stellar's own records.", '/incidents', 'Play them'],
+]
 
 const CONTRACT = `let lap = RegistryClient::new(&env, &registry)
     .latest(&symbol_short!("OUT"))
@@ -15,6 +38,12 @@ if env.ledger().sequence() > lap.expires_ledger {
 if lap.health != Health::Returned {
     return Err(Reason::RouteUnhealthy); // the dollar did not come home
 }`
+const SEND = `${location.origin}/v1/send?from=USDC&to=EURC&amount=1000`
+const ANSWERS = [
+  ['go', 'With the place, the path and the least to accept. It holds for one minute, and it is a quote, not a promise.'],
+  ['wait', 'Not this much, or not now. It says why.'],
+  ['cannot tell', 'We could not find out. Never take it for a yes.'],
+]
 const CURL = `curl ${location.origin}/v1/status`
 const CLIENT = `import { Halley } from '@orbit/sdk'
 
@@ -22,7 +51,7 @@ const halley = new Halley('${location.origin}')
 const { dollar, lastLap } = await halley.status()
 
 if (dollar === 'stopped') {
-  console.log(lastLap.report.stoppedAt.venueName)
+  console.log(lastLap?.report?.stoppedAt?.venueName)
 }`
 const ALERT = `await halley.subscribe('https://your.app/halley', 'mainnet')
 
@@ -47,32 +76,75 @@ const spec = async () => {
 }
 
 export default function Build() {
-  const lead = useRef<HTMLDivElement>(null)
-  useSky({ route: 'calm', words: () => lead.current })
   const { data, error, again } = useLoad(spec)
   const lab = useLoad(halley.addresses)
   return (
     <main className="page">
       <section className="lead">
-        <div ref={lead}>
+        <div>
           <h1>Let your app ask first.</h1>
-          <p>Before it moves money, your contract asks one question on Stellar: did the dollar come home?</p>
+          <p>Before it moves money, it asks one question: can this go now?</p>
           <div className="go">
-            <a className="b" href="#contract">
+            <a className="b" href="#link">
+              Ask with a link
+            </a>
+            <a className="b two" href="#contract">
               Ask from a contract
             </a>
             <a className="b two" href="#app">
               Ask from an app
             </a>
           </div>
+          <a className="tx" href="#judges">
+            Judging? Start here
+          </a>
         </div>
       </section>
       <div className="sheets">
+        <section className="sheet" id="judges">
+          <h2>If you are judging</h2>
+          <p>Four things to try. No wallet, no account and no key.</p>
+          <ul className="rows">
+            {TRY.map(([what, about, to, say]) => (
+              <li key={to}>
+                <div>
+                  <h3>{what}</h3>
+                  <p>{about}</p>
+                </div>
+                <Link className="b two" to={to}>
+                  {say}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section className="sheet" id="link">
+          <h2>With a link</h2>
+          <p>May 1,000 USDC go out as EURC, on the real Stellar network, right now? Change the coins and the amount to yours.</p>
+          <Code text={SEND} name="Link" />
+          <dl className="calls">
+            {ANSWERS.map(([answer, means]) => (
+              <div key={answer}>
+                <dt>{answer}</dt>
+                <dd>{means}</dd>
+              </div>
+            ))}
+          </dl>
+          <p>
+            You lose 0.5% of a fair price at most, or what you say with <code>&maxLoss=0.2</code>. No key and no account. We only look, and
+            nothing is sent.
+          </p>
+          <div className="go">
+            <a className="b two" href={SEND} target="_blank" rel="noreferrer">
+              Open it
+            </a>
+          </div>
+        </section>
         <section className="sheet" id="contract">
           <h2>From a contract</h2>
           <p>
-            This is what our own treasury does. When the dollar was stuck, it stopped opening trades by itself, and withdrawals kept
-            working.
+            On our test network, a contract asks one thing before it trades: did the dollar come home? This is what our own treasury does.
+            When the dollar was stuck, it stopped opening trades by itself, and withdrawals kept working.
           </p>
           <Code text={CONTRACT} name="Rust" />
           {lab.error && <Trouble again={lab.again}>{lab.error}</Trouble>}
@@ -92,7 +164,9 @@ export default function Build() {
           <h2>From an app</h2>
           <p>No key and no account. Reading is free, also for a page on another website.</p>
           <Code text={CURL} name="Terminal" />
-          <p>In TypeScript, our library does it for you. It is one file that needs nothing else: packages/sdk in our repository.</p>
+          <p>
+            In TypeScript, our own small library does it for you and needs no other. It is in our source code, in the folder packages/sdk.
+          </p>
           <Code text={CLIENT} name="TypeScript" />
           <h3>Hear about it</h3>
           <p>Give us an address, and we send it a word to repeat. After that it hears when something stops, and when it is over.</p>

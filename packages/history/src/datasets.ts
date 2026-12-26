@@ -2,8 +2,8 @@ import { readFile } from 'node:fs/promises'
 import { digest, parseUnits } from '@orbit/domain'
 import type { Asset } from '@stellar/stellar-sdk'
 import { ARCHIVE, type Closed, download, openLedger, openMany } from './archive.ts'
-import type { Dataset, Fact, Sealed } from './facts.ts'
-import { August, BLND, February, MARKS, type Reading, USDC, USTRY } from './read.ts'
+import type { Dataset, Fact, Sealed, Stable } from './facts.ts'
+import { August, BLND, December, February, MARKS, type Reading, USDC, USTRY } from './read.ts'
 
 const HORIZON = 'https://horizon.stellar.org'
 const REFLECTOR_POSTS_FROM = 'GC2M2UTZ57GSENZBTPMLPB6QSAL2USIPHMXSUCT2I3V24GYWF3EI6RFA'
@@ -24,6 +24,8 @@ type Spec = {
   notes: string[]
   /** Ledgers that are always checked. */
   anchors: number[]
+  /** A transaction that matters to this record always contains one of these. */
+  marks: Uint8Array[]
   reader: (start: number) => { read: (c: Closed) => Reading }
 }
 const COMMON = [
@@ -40,6 +42,7 @@ export const SPECS = {
       'Only direct offers between USTRY and USDC are followed, not routes through other coins.',
     ],
     anchors: [61_340_261, 61_340_263, 61_340_274, 61_340_315, 61_340_367, 61_340_371, 61_340_384, 61_340_408],
+    marks: MARKS.february,
     reader: start => new February(start),
   },
   'february-ordinary': {
@@ -52,6 +55,7 @@ export const SPECS = {
     trades: { asset: USTRY, from: 61_324_000, to: 61_356_000 },
     notes: ['Holds feed prices and trades only. There is no order book here, so the dollar lap cannot be judged.'],
     anchors: [61_340_315],
+    marks: MARKS.february,
     reader: start => new February(start),
   },
   august: {
@@ -67,6 +71,7 @@ export const SPECS = {
       'After 04:44 we hold only the ledgers with a loss or a transaction from the same accounts. Between them we cannot see the pool, so the rules say "cannot tell". Open-market trades there come from Stellar\'s own API.',
     ],
     anchors: [64_112_340, 64_112_425, 64_112_521],
+    marks: MARKS.august,
     reader: () => new August(),
   },
   'august-ordinary': {
@@ -76,7 +81,27 @@ export const SPECS = {
       'About 40 minutes, in which the pool changed once, by a small deposit. It says nothing about how often the pool rules raise a false alarm.',
     ],
     anchors: [],
+    marks: MARKS.august,
     reader: () => new August(),
+  },
+  december: {
+    title: 'Six pools emptied one after another, 6 December 2026',
+    every: [{ from: 65_854_809, to: 65_855_529 }],
+    notes: [
+      "The network's fingerprint covers every amount a pool announced, so what moved is proven. What a pool held before its first change that hour, its fee and its switch are not covered, so there we rely on the archive.",
+      'We chose the six pools knowing what happened to them. The others are here to see whether a rule raises a false alarm. All of them run the same code.',
+      'Of the 45 others, 7 had none or almost none of some coin before the record begins, and we did not count them. A watch that had been running longer could have raised a false alarm for 2 of them.',
+      'Halley already asked whether a dollar would come home, but not of these pools. We put the question to them only afterwards.',
+      'What a swap would have brought is worked out with the published formula. It gives the same number, to the last digit, as every ordinary swap in the record.',
+      'The record has no second price for most of these coins, so Halley could not have said "fine", only "cannot tell" or "stop".',
+      'Pools of this kind that nobody touched in this hour leave no trace in it, so we cannot count them.',
+      'The time of the first public warning is not in the ledgers, so nothing is compared with it.',
+    ],
+    anchors: [
+      65_854_957, 65_855_014, 65_855_016, 65_855_017, 65_855_018, 65_855_020, 65_855_432, 65_855_433, 65_855_434, 65_855_435, 65_855_436,
+    ],
+    marks: MARKS.december,
+    reader: start => new December(start),
   },
 } satisfies Record<string, Spec>
 export type Name = keyof typeof SPECS
@@ -151,7 +176,7 @@ export async function build(name: Name, folder: string, log: (text: string) => v
     ledgers: [],
   }
   let before: Closed | null = null
-  for await (const closed of openMany(wanted, folder, name.startsWith('february') ? MARKS.february : MARKS.august)) {
+  for await (const closed of openMany(wanted, folder, spec.marks)) {
     if (before && closed.ledger === before.ledger + 1 && closed.previous !== before.hash)
       throw new Error(`ledger ${closed.ledger} does not follow the one before it`)
     const found = reader.read(closed)
@@ -234,8 +259,22 @@ export async function verify(name: Name, o: { sample?: number; folder?: string }
       ok: added.length + lost.length === 0,
       detail: `${theirsNow.length} found`,
     })
+    const pools = again.opening.filter(f => f.kind === 'stable')
+    if (pools.length)
+      checks.push({
+        what: `Ledger ${ledger}: before it, these pools were as our record says`,
+        ok: pools.every(p => sameAsKnown(data, p)),
+        detail: `${pools.length} pools`,
+      })
   }
   return checks
+}
+
+/** A ledger also shows how a pool was before it. Our record must say the same. The pool may have been touched since, in a way we do not follow. */
+export function sameAsKnown({ opening, facts }: Dataset, seen: Stable) {
+  const known = [...opening, ...facts].findLast(f => f.kind === 'stable' && f.pool === seen.pool && f.ledger <= seen.ledger)
+  const plain = (f: Fact) => ({ ...f, at: 0, ledger: 0, tx: '' })
+  return known !== undefined && agrees(plain(known), plain(seen))
 }
 
 /** One ledger on its own may not mention everything the pool holds. Whatever it does mention must be the same in our record. */

@@ -1,7 +1,9 @@
 import { digest } from '@orbit/domain'
+import type { KindReplay } from '@orbit/sdk'
 import { seal } from './datasets.ts'
 import type { Dataset, Fact, Sealed } from './facts.ts'
-import { FEED_AGE, type Rule, TRADE_AGE, type Verdict, type World, bookTrade, emptyWorld, learn, rulesFor } from './rules.ts'
+import { kindOf } from './kind.ts'
+import { FEED_AGE, type Rule, TRADE_AGE, type Verdict, type World, bookTrade, emptyWorld, forget, learn, rulesFor } from './rules.ts'
 
 /**
  * Plays a record back on its own clock. A fact is only learned once its ledger had closed and the news had had
@@ -32,7 +34,7 @@ export class Playback {
     if (time < this.world.now) this.world = this.#fresh()
     for (let e; (e = this.#events[this.#next]) && e.at + this.#delay <= time; this.#next++) {
       if (e.fact) learn(this.world, e.fact)
-      else this.world.pool = null
+      else forget(this.world)
     }
     this.world.now = time
     return this.world
@@ -53,7 +55,7 @@ export class Playback {
 /** The facts in order, and the moments after which we do not hold the next ledger, so a pool may have changed unseen. */
 function eventsOf({ facts, ledgers }: Dataset): { at: number; fact: Fact | null }[] {
   const known = facts.map(fact => ({ at: fact.at, fact }))
-  if (!facts.some(f => f.kind === 'pool')) return known
+  if (!facts.some(f => f.kind === 'pool' || f.kind === 'stable')) return known
   const lost = ledgers.flatMap(([n, closed], i) => (ledgers[i + 1] && ledgers[i + 1]![0] !== n + 1 ? [{ at: closed + 1, fact: null }] : []))
   return [...known, ...lost].sort((a, b) => a.at - b.at)
 }
@@ -109,6 +111,8 @@ export type Replay = {
   losses: number
   firstLoss: number | null
   rules: RuleResult[]
+  /** Only when a whole kind of pools was hit. */
+  kind?: KindReplay
   digest: string
 }
 
@@ -122,12 +126,13 @@ export async function replay({ data, digest: record }: Sealed, o: { delay?: numb
       const stretches = await judgeAll(data, rule, delay)
       const alarms = stretches.filter(s => s.state === 'alarm')
       const first = alarms[0] ?? null
-      // A contract decides using what was true before its own ledger, with no news to wait for.
+      // A contract decides using what was true before its own ledger, with no news to wait for. Where a watch had to warn
+      // the owner of many pools, the news comes late here too.
       const said: Verdict['state'][] = []
-      const player = new Playback(data)
+      const player = new Playback(data, data.losses[0]?.emptied ? delay : 0)
       for (const l of data.losses) {
         const world = player.seek(l.at - 1)
-        said.push((await rule.judge(l.before ? { ...world, pool: l.before } : world)).state)
+        said.push((await rule.judge(l.before ? { ...world, pool: l.before } : world, l.emptied?.pool)).state)
       }
       const sum = (key: 'usdc' | 'xlm', from: number) =>
         data.losses.reduce((n, l) => (l.at >= from ? n + BigInt(l[key]) : n), 0n).toString()
@@ -152,7 +157,18 @@ export async function replay({ data, digest: record }: Sealed, o: { delay?: numb
       }
     }),
   )
-  const result = { dataset: data.name, record, from: startOf(data), to: endOf(data), delay, losses: data.losses.length, firstLoss, rules }
+  const kind = await kindOf(data, delay)
+  const result = {
+    dataset: data.name,
+    record,
+    from: startOf(data),
+    to: endOf(data),
+    delay,
+    losses: data.losses.length,
+    firstLoss,
+    rules,
+    ...(kind && { kind }),
+  }
   return { ...result, digest: digest('replay', result) }
 }
 

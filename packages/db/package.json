@@ -1,5 +1,6 @@
 {
   "name": "@orbit/db",
+  "description": "Remembers every run and payment, so that nothing is lost or paid twice after a crash",
   "version": "0.1.0",
   "private": true,
   "type": "module",

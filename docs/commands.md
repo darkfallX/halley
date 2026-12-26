@@ -13,8 +13,8 @@ A command that needs a running server asks the one on this computer. Add `--serv
 | `pnpm lint`, `pnpm lint:contracts`, `pnpm format` | Style and common mistakes, for the program and for the contracts. `format` fixes the style |
 | `node apps/cli/src/fresh.ts` | Tries a copy that was never started: its first start, two visitors, a receipt, a broken pool, a real app and every page |
 | `pnpm check [--out docs/checks.md] [--quick]` | Everything we claim, checked by one command: types, tests, contract tests, secrets, library flaws and every receipt. Needs no server or key. Without Rust the contract tests are left out, and it says so |
-| `pnpm check:access [--only /fly] [--sabotage]` | Every page, both colours, phone and desktop, in a real browser: accessibility rules, the Tab key, contrast over the sky, 320 wide. `--sabotage` puts faults in, to show that it finds them. Needs a running server and Chrome or Edge |
-| `pnpm check:visits [--visits 20] [--out file.json]` | Strangers with an empty browser, from the first look to the receipt of a dollar of their own, timed. Needs a running server and Chrome or Edge |
+| `pnpm check:access [--only /fly] [--sabotage]` | Every page, also those of a finished trip, trial, secret round and plan, both colours, phone and desktop, in a real browser: accessibility rules, the Tab key, 320 wide. `--sabotage` puts faults in, to show that it finds them. Needs a running server and Chrome or Edge |
+| `pnpm check:visits [--visits 20] [--look] [--out file.json]` | Strangers with an empty browser, from the first look to the receipt of a dollar of their own, timed. Fails if the front page does not come to life in every visit, or if it fetches more than 200 KB. `--look` leaves after that and sends nothing. Needs a running server and Chrome or Edge |
 | `pnpm check:secrets` | Looks for keys and passwords in every version of every file ever committed |
 | `pnpm test` | Money, records and receipt tests |
 | `pnpm typecheck` | Strict type check |
@@ -28,6 +28,7 @@ A command that needs a running server asks the one on this computer. Add `--serv
 | `pnpm orbit verify --bundle evidence/<run>` | Checks a receipt against Horizon |
 | `pnpm orbit mirror [--route R02] [--json]` | One look at the real network. Needs no server or key, and sends nothing |
 | `pnpm orbit capacity --from USDC --to EURC [--amount 2500] [--receive 1000]` | How much can safely go on the real network. Sends nothing. `--lab` asks our test pools, `--scenario depth-v1` needs no network |
+| `node examples/payout/pay.ts --amount 1000 [--from USDC --to EURC] [--maxLoss 0.5] [--server URL]` | May this much go now, on the real network? Sends nothing. Exit code 0 is yes, 2 is no |
 | `node apps/cli/src/depth-drill.ts` | Proves our fixed test numbers with test trades on fresh pools. Stop the server first |
 | `pnpm orbit mainnet rehearse --no-broadcast [--route C01] [--account G...] [--out file.json]` | One real dollar's lap at real prices, up to the moment of signing. Writes a report for whoever has to approve it. Sends nothing, and needs no key |
 | `pnpm orbit mainnet rehearse --testnet [--out file.json]` | The same code flies for real with test money, and is attacked on the way. Makes its own throwaway accounts |
@@ -49,6 +50,7 @@ A command that needs a running server asks the one on this computer. Add `--serv
 | `pnpm orbit listen [testnet]` | Hears signed alerts on this computer. Start the server with `LOCAL_ALERTS=1` |
 | `pnpm orbit routes` | How every route has done lately |
 | `pnpm orbit crossings` | Every dollar that crossed to Arc, and whether it arrived |
+| `pnpm orbit laps [--own] [--json] [--out file.json]` | Counts our public dollars again from Stellar's own record: how many left, how many came home, and every one that did not, with its transaction and account. Needs no server or key, and does not ask ours. Reaches back about 7 days, and takes a minute or two. `--own` counts the contracts of this copy |
 | `pnpm orbit operations [--hours 24] [--since <time>] [--out file.md]` | How the laps have been running: due, home, failed and why, times, costs, alerts. Up to 60 days back. Failures are never left out. Needs a running server |
 | `pnpm orbit backup` | Copies the database. The server does this by itself every 6 hours, into `.data/backups`. Stop the server first |
 | `pnpm orbit restore [--file .data/backups/<name>]` | Goes back to a copy. What was there is kept, and dollars that left for another network since then are put back in. Stop the server first, and run `reconcile` after |
@@ -72,6 +74,8 @@ If you look for something under its usual name:
 
 For an outside watchdog, `GET /v1/ready` answers 200, or 503 with the reasons.
 
+`GET /v1/mirror/looks/{digest}` gives one look at the real network. It is whole for a day, and for good when an incident points to it. `whole: false` means that its details were let go.
+
 Needs Node 22.18 or newer and pnpm 10. Changing the contracts also needs Rust 1.99.1 and Stellar CLI 30 or newer: the SDK refuses to build without it. No database or Docker is needed: the database is inside the program, and updates itself when it starts.
 
 ## Layout
@@ -91,12 +95,13 @@ Needs Node 22.18 or newer and pnpm 10. Changing the contracts also needs Rust 1.
 | `config/mainnet/watch.json` | What is watched, code fingerprints and limits |
 | `packages/market` | Follows an amount through a trip and searches for where it stops being safe. No network, no keys |
 | `packages/history` | Reads old ledgers, replays them on their own clock and judges the rules. No keys |
-| `datasets` | The four records it plays: two incidents and two ordinary periods |
+| `datasets` | The five records it plays: three incidents and two ordinary periods |
 | `packages/routes` | The lap itself, and the limits of our test pools |
 | `packages/journeys` | The trips through real apps, the shop that programs pay, and the checker for both |
 | `packages/private` | OpenZeppelin's private token, kept apart |
 | `packages/metered` | Stellar's MPP payment library, kept apart |
 | `examples/payout` | How another program asks Halley before it pays |
+| `examples/alerts` | A small program that hears our alerts and checks who signed them. Run: `KEY=<evidenceKey from /v1/addresses> node examples/alerts/listen.ts` |
 | `contracts/soroswap-venue` | Lets the guard trade on Soroswap, and nowhere else |
 | `contracts/agent-limit` | A spending rule for a smart account: one shop, so much at once, so much in all |
 | `config/mainnet/coins.json` | The real coins and funds we look at, and how we know who issued them |
@@ -107,8 +112,8 @@ Needs Node 22.18 or newer and pnpm 10. Changing the contracts also needs Rust 1.
 | `packages/sdk` | Client for the API |
 | `packages/keys` | Makes and loads the test keys |
 | `packages/setup` | Makes the lab on the test network, and tells a copy's own addresses and receipts from ours |
-| `apps/web` | The website: Vite, React and three.js, built to plain files that `apps/api` serves |
-| `apps/web/src/sky` | The flight: the Earth, the Moon, the coin and the camera |
+| `apps/web` | The website: Vite and React, built to plain files that `apps/api` serves |
+| `apps/web/src/parts/Ring.tsx` | The ring that shows where the dollar is, or where it stopped |
 | `apps/api` | The web API and the worker, in one process |
 | `apps/cli` | The commands above |
 | `apps/web/check` | The checks that use a real browser |

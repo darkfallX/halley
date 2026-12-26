@@ -14,6 +14,7 @@ it('needs no settings, and the example file holds exactly the defaults', async (
     watchSeconds: 60,
     backUpHours: 6,
     readyAccounts: 3,
+    readyCopies: 2,
     trustProxy: false,
     visitorHeader: null,
     localAlerts: false,
@@ -23,12 +24,19 @@ it('needs no settings, and the example file holds exactly the defaults', async (
 })
 it('turns parts off with a zero', () => {
   expect(
-    readSettings({ LAP_EVERY_MINUTES: '0', ORBIT_EVERY_MINUTES: '0', WATCH_EVERY_SECONDS: '0', BACKUP_EVERY_HOURS: '0' }),
+    readSettings({
+      LAP_EVERY_MINUTES: '0',
+      ORBIT_EVERY_MINUTES: '0',
+      WATCH_EVERY_SECONDS: '0',
+      BACKUP_EVERY_HOURS: '0',
+      READY_COPIES: '0',
+    }),
   ).toMatchObject({
     everyMinutes: null,
     orbitMinutes: null,
     watchSeconds: null,
     backUpHours: null,
+    readyCopies: 0,
   })
 })
 it('will not start on a setting that is wrong or unsafe', () => {

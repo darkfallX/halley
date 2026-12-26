@@ -1,12 +1,12 @@
 import type { Evidence } from '@orbit/sdk'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { halley, useLoad } from '../lib/api.ts'
 import { type Claim, type Files, HALLEY, type Looked, type Signed, checkFiles, claims, inTurn, lookUp } from '../lib/check.ts'
 import { explorer, short } from '../lib/format.ts'
 import { zip } from '../lib/zip.ts'
 import { NotHere, Tx, Waiting } from '../parts/States.tsx'
-import { useSky } from '../sky/Sky.tsx'
+import { Ring } from '../parts/Ring.tsx'
 
 type Checked = { signed: Signed[] | null; claims: Claim[]; looked: Map<string, Looked>; problem: string | null }
 const THIS_SITE = 'this site'
@@ -60,8 +60,6 @@ export default function Receipt() {
   const [forged, setForged] = useState<Files | null>(null)
   const files = forged ?? real.data
   const checks = useChecks(files)
-  const lead = useRef<HTMLDivElement>(null)
-  useSky({ route: 'calm', words: () => lead.current })
 
   const parts = checks.signed ?? []
   const all = parts.flatMap(p => Object.values(p.files))
@@ -69,9 +67,18 @@ export default function Receipt() {
   const goodSignatures = parts.filter(p => p.signature).length
   const results = [...checks.looked.values()]
   const agree = results.filter(r => r === 'agrees').length
-  const wrong = parts.some(p => !p.signature) || all.some(v => v !== 'good') || results.some(r => r === 'differs' || r === 'not found')
   const silent = results.filter(r => r === 'no answer').length
   const done = checks.signed !== null && results.length === checks.claims.length
+  // The three parts of this ring: the signatures, the files and the transactions.
+  const broken = parts.some(p => !p.signature)
+    ? 0
+    : all.some(v => v !== 'good')
+      ? 1
+      : results.some(r => r === 'differs' || r === 'not found')
+        ? 2
+        : null
+  const wrong = broken !== null
+  const at = done && !silent ? 3 : checks.signed ? 2 : 0
   const command = files?.['verify.md']?.match(/`(.+)`/)?.[1]
 
   /** Changes one digit, to show that the check is real. Nothing is sent anywhere. */
@@ -86,8 +93,8 @@ export default function Receipt() {
   }
   return (
     <main className="page">
-      <section className="lead">
-        <div ref={lead}>
+      <section className="top">
+        <Ring parts={3} at={at} broken={broken}>
           {real.error ? (
             <NotHere of={real} what="receipt">
               <Link className="b" to="/fly">
@@ -102,7 +109,7 @@ export default function Receipt() {
           ) : (
             <>
               <div aria-live="polite">
-                <h1 className={wrong ? 'alarm' : ''}>
+                <h1>
                   {checks.problem
                     ? 'We cannot check it here.'
                     : wrong
@@ -120,38 +127,40 @@ export default function Receipt() {
                       : 'Your own browser is doing this. It asks the public record, not us.')}
                 </p>
               </div>
-              <ul className="tally">
-                <li>
-                  <b>
-                    {goodSignatures}/{parts.length || '…'}
-                  </b>
-                  signatures
-                </li>
-                <li>
-                  <b>
-                    {goodFiles}/{all.length || '…'}
-                  </b>
-                  files unchanged
-                </li>
-                <li>
-                  <b>
-                    {agree}/{checks.claims.length}
-                  </b>
-                  transactions found
-                </li>
-              </ul>
-              {silent > 0 && <p className="hint">{silent} could not be looked up just now, which says nothing about them.</p>}
-              <div className="go">
-                <button className="b" onClick={save}>
-                  Download it
-                </button>
-                <button className="b two" onClick={() => (forged ? setForged(null) : forge())}>
-                  {forged ? 'Put it back' : 'Try to cheat'}
-                </button>
-              </div>
+              <button className="b" onClick={() => (forged ? setForged(null) : forge())}>
+                {forged ? 'Put it back' : 'Try to cheat'}
+              </button>
             </>
           )}
-        </div>
+        </Ring>
+        {files && (
+          <div className="under">
+            <ul className="tally">
+              <li>
+                <b>
+                  {goodSignatures}/{parts.length || '…'}
+                </b>
+                signatures
+              </li>
+              <li>
+                <b>
+                  {goodFiles}/{all.length || '…'}
+                </b>
+                files unchanged
+              </li>
+              <li>
+                <b>
+                  {agree}/{checks.claims.length}
+                </b>
+                transactions found
+              </li>
+            </ul>
+            {silent > 0 && <p className="hint">{silent} could not be looked up just now, which says nothing about them.</p>}
+            <button className="b two" onClick={save}>
+              Download it
+            </button>
+          </div>
+        )}
       </section>
       {files && (
         <div className="sheets">

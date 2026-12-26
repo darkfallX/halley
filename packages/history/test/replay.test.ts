@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   type Fact,
+  NAMES,
   Playback,
+  SPECS,
   carelessDollar,
   endOf,
   judgeAll,
@@ -127,7 +129,11 @@ describe('nothing is known early', () => {
                   ? { ...f, price: '1' }
                   : f.kind === 'pool'
                     ? { ...f, usdc: '1' }
-                    : { ...f, amount: '0' },
+                    : f.kind === 'stable'
+                      ? { ...f, books: f.books.map(() => '1') }
+                      : f.kind === 'swap'
+                        ? { ...f, got: '1' }
+                        : { ...f, amount: '0' },
         )
         const [real, lied] = [new Playback(data).seek(cut), new Playback({ ...data, facts }).seek(cut)]
         expect(lied, String(cut)).toEqual(real)
@@ -176,6 +182,17 @@ it('on ordinary days our two-source rule is almost always quiet for USTRY', asyn
     .stretches.filter(s => s.state === 'alarm' && (s.to < incident[0]! || s.from > incident[1]!))
   expect(alarms.map(a => a.to - a.from)).toEqual([12]) // one real 6% wobble that lasted 12 seconds
   expect(calmAugust.data.losses).toEqual([])
+})
+
+it('a record is judged only by rules that were made for it', () => {
+  expect(rulesFor(calmAugust.data).map(r => r.id)).toEqual(['trust', 'sources', 'lap', 'shares'])
+  expect(rulesFor(calmFebruary.data).map(r => r.id)).toEqual(['trust', 'twice', 'sources'])
+  for (const name of ['march', 'constructor']) expect(() => rulesFor({ name, facts: [] })).toThrow(`no rules for "${name}"`)
+})
+
+it('a record is read only through marks that were made for it', () => {
+  const all = NAMES.map(name => ({ month: name.split('-')[0], marks: SPECS[name].marks }))
+  for (const a of all) for (const b of all) expect(a.marks === b.marks, `${a.month} and ${b.month}`).toBe(a.month === b.month)
 })
 
 it('a changed record is refused', async () => {

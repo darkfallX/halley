@@ -18,7 +18,26 @@ export type RunState =
   | 'RECOVERY_REQUIRED'
 export const FINISHED: readonly RunState[] = ['COMPLETED', 'PARTIAL', 'BLOCKED', 'FAILED', 'RECOVERY_REQUIRED']
 
-export type Stop = { step: string; venue: string; venueName: string; fault: 'route' | 'ours'; code: number | null; reason: string }
+export type Stop = {
+  step: string
+  venue: string
+  venueName: string
+  fault: 'route' | 'ours'
+  code: number | null
+  reason: string
+  /** The place that broke, and how. `place` is null when Halley could not tell. Older receipts do not have this. */
+  found?: { place: string | null; fault: string | null; short?: number; says: string }
+}
+/**
+ * Where the dollar stopped and why, as exactly as we know it. `place` is null when Halley looked and could not tell which place broke.
+ * Then `why` only says where the dollar was.
+ */
+export function whereAndWhy({ step, venueName, reason, found }: Stop): { place: string | null; why: string } {
+  if (!found) return { place: venueName, why: reason }
+  if (found.place) return { place: found.place, why: found.says }
+  const was = step === 'refusal' ? `It was home already, and its last check was at ${venueName}` : `It was on its way through ${venueName}`
+  return { place: null, why: `${was}: ${reason}. ${found.says}` }
+}
 export type Leg = { name: string; hash: string; ledger: number; paid: string; received: string; floor: string; networkFee: string }
 export type Report = {
   runId: string
@@ -28,6 +47,8 @@ export type Report = {
   /** `words`: what our guard answered, as Stellar's ledger took a fingerprint of it. With them, the code can be checked for good. */
   refusal: { hash: string; ledger: number; code: number; amount: string; networkFee: string; words?: string } | null
   stoppedAt: Stop | null
+  /** Only when Halley itself stopped during the lap, and the dollar got home all the same: how long after it left. */
+  homeAfter?: { seconds: number }
   accounting: { deployed: string; returned: string; principalDelta: string; returnBps: string; leftOver: string; networkFees: string }
 }
 export type Run = {
@@ -185,13 +206,15 @@ export type Signal = {
   network: 'testnet' | 'mainnet' | 'halley'
   place: string
   size: string | null
-  severity: 'stopped' | 'would stop' | 'lost sight'
+  severity: 'stopped' | 'would stop' | 'warning' | 'lost sight'
   good: boolean | null
   title: string
   detail: Record<string, unknown>
+  /** What to add to the detail when this ends an incident. */
+  closing?: Record<string, unknown>
 }
 /** `halley` incidents are about us, not about Stellar or any app on it. */
-export type Incident = Omit<Signal, 'good'> & { id: string; started: string; lastSeen: string; ended: string | null }
+export type Incident = Omit<Signal, 'good' | 'closing'> & { id: string; started: string; lastSeen: string; ended: string | null }
 export type AlertMessage =
   { type: 'alert'; what: 'started' | 'still going' | 'over'; incident: Incident } | { type: 'hello'; challenge: string }
 export type Subscription = {
@@ -400,6 +423,8 @@ export type PaperStop = {
   reason: StopReason | null
   why: string | null
 }
+/** What one look says about one thing, and why. */
+export type Verdict = Pick<Trip, 'state' | 'stoppedAt' | 'reason' | 'why'>
 /** One amount, followed from the first stop to the last, or to where it stops. */
 export type Trip = {
   amount: string
@@ -421,29 +446,53 @@ export type Observation = {
   provider: string | null
   skippedProviders: string[]
   ledgers: { from: number; to: number } | null
+  /** Set when Stellar itself closed no ledger for a while, by the word of Horizon and of a provider. */
+  stopped?: { ledger: number; closedAt: string }
   prices: Record<string, Price>
   /** What the company behind each coin can do to someone who holds it. Null if we could not find out. */
   issuers: Record<string, { mustApproveHolders: boolean; canFreeze: boolean; canTakeBack: boolean } | null>
   laps: PaperLap[]
   /** Contracts whose code is no longer the code we looked at. */
   changedCode: string[]
+  /** Contracts with something in Stellar's archive. The next trade brings it back, and pays a little for it. */
+  archived?: string[]
   problems: string[]
   inputs: { from: string; sha256: string }[]
 }
-export type RouteWatch = {
-  route: string
-  name: string
-  amount: string
+/** `whole` is false once its details were let go, a day later. The digest is that of the whole look. */
+export type SavedLook = { digest: string; whole: boolean; look: Observation }
+/** The steady answer about one thing we watch. */
+export type Watched = {
   now: PaperState
   /** Changes only after 2 bad looks in a row, or 3 good ones. */
   confirmed: 'good' | 'bad' | 'unknown'
+  /** While it is bad: the look that began it, and the newest one that said no. A good look since then wipes out neither. */
+  bad: { first: BadLook; last: BadLook } | null
 }
+export type RouteWatch = Watched & {
+  route: string
+  name: string
+  amount: string
+  /**
+   * Less gets home this way, and this much has not for a whole day. So the way is too small for it, which is not news.
+   * Null means that it would stop, and that we cannot say yet if that is new.
+   */
+  limit: boolean | null
+}
+/** One "no": when, where and why. `observation` is the digest of the look that saw it. */
+export type BadLook = { at: string; observation: string } & Omit<Verdict, 'state'>
 export type Mirror = {
   latest: Observation | null
   digest: string | null
-  /** False when the last look is too old to rely on. */
+  /** False when our newest looks are too old, or told us nothing. Then no way is called good or bad. */
   current: boolean
+  /** When a look last told us anything. Null if none of the newest ten did. */
+  lastSight: string | null
   routes: RouteWatch[]
+  /** Is USDC still worth about one dollar? */
+  dollar: Watched
+  /** Does Stellar itself still close ledgers? */
+  stellar: Watched
   looks: number
   since: string | null
   events: { saved: number; lastLedger: number | null; gaps: { from: number; to: number }[] }
@@ -503,6 +552,49 @@ export type CapacityReport = {
   candidates: CapacityCandidate[]
   best: string | null
   problems: string[]
+}
+
+/** `amount` is a plain number as text, such as "1000". `maxLoss` is in percent of a fair price, such as "0.5", and at most 3. */
+export type SendQuestion = { from: string; to: string; amount: string; maxLoss?: string }
+/** What one place offers for exactly that amount. All amounts here are plain numbers as text, with 7 decimals. */
+export type SendPlace = {
+  id: string
+  name: string
+  answer: 'yes' | 'no' | 'cannot tell'
+  why: string | null
+  arrives: string | null
+  /** Percent below a fair price. Below zero, it is better than fair. */
+  loss: number | null
+  /** Every coin on the way, first and last included. `issuer` is null for XLM. */
+  path: { code: string; issuer: string | null }[]
+  /** The contract to trade with. Null on Stellar's own exchange, where a path payment does it. */
+  contract: string | null
+}
+/**
+ * May this much go this way now? Only `go` is a yes, only until `validUntil`, and it is a quote, not a promise. Put
+ * `atLeast` into the payment itself, and the network enforces it. The place and its terms are null unless the answer is `go`.
+ */
+export type MaySend = {
+  network: 'mainnet'
+  question: { from: string; to: string; amount: string; maxLoss: number }
+  answer: 'go' | 'wait' | 'cannot tell'
+  /** One plain sentence. */
+  why: string
+  place: string | null
+  contract: string | null
+  path: SendPlace['path'] | null
+  arrives: string | null
+  /** The least to accept. Less than this would lose more than `maxLoss`. */
+  atLeast: string | null
+  loss: number | null
+  at: string
+  validUntil: string
+  /** The oldest ledger that this answer rests on. Null when we saw none. */
+  ledger: number | null
+  /** What every place offered, best first. */
+  places: SendPlace[]
+  /** Set when this much is too much but less would go: the page that says how much can. */
+  smaller: string | null
 }
 
 /**
@@ -654,7 +746,36 @@ export type Replay = {
   losses: number
   firstLoss: number | null
   rules: RuleReplay[]
+  /** Only when a whole kind of pools was hit. */
+  kind?: KindReplay
   digest: string
+}
+/** One pool that was emptied. Amounts are in base units of `coin`. */
+export type EmptiedPool = {
+  pool: string
+  name: string
+  coin: string
+  decimals: number
+  at: number
+  /** What it held a second before, and what left it. */
+  held: string
+  left: string
+  /** What a swap of about a dollar would have brought back, a second before and right after. In hundredths of a percent of what went in. */
+  back: { before: number; after: number }
+}
+/** What happened when a whole kind of pools was hit, one after another. Times are in seconds. */
+export type KindReplay = {
+  emptied: EmptiedPool[]
+  /** When it was known that the first pool pays nothing: by a watch that never looks away, and the latest start of the second bad look of one like ours. */
+  known: { at: number; byOurs: number; beforeSecond: number; byOursBeforeSecond: number }
+  /**
+   * The pools that were not emptied: how many ran dry all the same before the switch, and how many had none of some coin
+   * since before we looked. `quietByStart` of those still held another coin, so a watch that had once seen them pay
+   * would have raised a false alarm.
+   */
+  others: { pools: number; falseAlarms: number; emptyAllAlong: number; quietByStart: number }
+  /** When swaps were switched off, and on how many pools. */
+  off: { from: number; to: number; pools: number }
 }
 /** A moment that can be traded through on test pools. */
 export type ReplayMoment = { id: string; title: string; at: number; basis: string; changed: string | null }
@@ -691,8 +812,12 @@ export class Halley {
   addresses = () => this.#get<Addresses>('/v1/addresses')
   /** The latest read-only look at the real network. */
   mirror = () => this.#get<Mirror>('/v1/mirror')
+  /** One look at the real network, by the digest that an incident points to. */
+  look = (digest: string) => this.#get<SavedLook>(`/v1/mirror/looks/${digest}`)
   /** How much can safely go this way right now? Amounts are plain numbers as text, such as "2500.5". */
   capacity = (question: CapacityQuestion) => this.#send<SavedCapacity>('/v1/capacity', question)
+  /** May this much go this way now? It sends nothing. Only `answer: 'go'` is a yes, and only until `validUntil`. */
+  maySend = (question: SendQuestion) => this.#get<MaySend>(`/v1/send?${new URLSearchParams(question)}`)
   savedCapacity = (id: string) => this.#get<SavedCapacity>(`/v1/capacity/${id}`)
   run = (id: string) => this.#get<Run>(`/v1/runs/${id}`)
   scenarios = async () => (await this.#get<{ scenarios: ScenarioInfo[] }>('/v1/scenarios')).scenarios
@@ -748,6 +873,11 @@ export class Halley {
         `/v1/incidents?${new URLSearchParams(Object.fromEntries(Object.entries(o).map(([k, v]) => [k, String(v)])))}`,
       )
     ).incidents
+  /** All that are still open, however long ago they began, and after them the newest that are over. */
+  async openFirst(): Promise<Incident[]> {
+    const [open, newest] = await Promise.all([this.incidents({ open: true }), this.incidents()])
+    return [...new Map([...open, ...newest].map(i => [i.id, i])).values()]
+  }
   /** Your address must answer our first message by repeating its word. Check every message with `readAlert`. */
   async subscribe(url: string, network?: Signal['network']): Promise<{ id: string; token: string }> {
     return this.#send('/v1/subscriptions', { url, ...(network ? { network } : {}) }, { authorization: `Bearer ${await this.#pass()}` })
@@ -795,9 +925,9 @@ export class Halley {
     }
   }
 
-  /** Every event of a lap, in order, until it finishes. Reconnects where it left off. */
+  /** Every event of a lap, in order, until it finishes. Reconnects where it left off. What came after its end is told too. */
   async *watch(id: string, after = -1): AsyncGenerator<RunEvent> {
-    for (let failures = 0; ; ) {
+    for (let [failures, over] = [0, false]; !over; ) {
       try {
         const answer = await fetch(`${this.base}/v1/runs/${id}/events`, { headers: { 'last-event-id': String(after) } })
         if (!answer.ok || !answer.body) throw await problem(answer)
@@ -814,14 +944,16 @@ export class Halley {
             failures = 0
             after = event.seq
             yield event
-            if (event.kind === 'run.state' && FINISHED.includes(event.body.to as RunState)) return
+            // Halley closes the stream once it has told everything.
+            over ||= event.kind === 'run.state' && FINISHED.includes(event.body.to as RunState)
           }
         }
       } catch (error) {
+        if (over) return
         if (error instanceof ApiError && error.status < 500) throw error
         if (++failures > 15) throw error
       }
-      await new Promise(done => setTimeout(done, Math.min(5_000, 500 * 2 ** failures)))
+      if (!over) await new Promise(done => setTimeout(done, Math.min(5_000, 500 * 2 ** failures)))
     }
   }
 

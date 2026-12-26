@@ -1,5 +1,6 @@
 {
   "name": "@orbit/blind",
+  "description": "Private copies of the route that a stranger breaks in secret, and the answer Halley has to give",
   "version": "0.1.0",
   "private": true,
   "type": "module",

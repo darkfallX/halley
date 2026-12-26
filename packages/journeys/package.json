@@ -1,5 +1,6 @@
 {
   "name": "@orbit/journeys",
+  "description": "The eight trips through real apps",
   "version": "0.1.0",
   "private": true,
   "type": "module",

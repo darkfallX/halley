@@ -6,7 +6,7 @@ For whoever is on call when a company sends USDC over Stellar and turns it into 
 
 **[Open it](https://orbitapi-production-374bf4ee.up.railway.app)** (no wallet, no account, test money only) · **[Break it in secret](https://orbitapi-production-374bf4ee.up.railway.app/break)** · **[Run the exam](#check-us-in-60-seconds)**
 
-![The dollar's path around the Earth, with its last lap home](docs/pictures/home.png)
+![Two rings. The whole one: one dollar, in permanent orbit around Stellar. The broken one, with its gold dot stopped at a red gap: Pool C pays 10% less than it says](docs/pictures/ring.png)
 
 ## Check us in 60 seconds
 One file, no installation, only Node 22 or newer. It does not use our code, and it asks Stellar, not us, whether we were right.
@@ -14,7 +14,7 @@ One file, no installation, only Node 22 or newer. It does not use our code, and 
 ```sh
 curl -O https://orbitapi-production-374bf4ee.up.railway.app/exam.mjs     # or use the one in this repository
 
-node exam.mjs            # takes a private copy of the route, breaks one of 13 things in it, tells nobody, and marks our answer
+node exam.mjs            # takes a private copy of the route, breaks one of 12 things in it, or nothing, tells nobody, and marks our answer
 node exam.mjs --laps     # counts every lap of the last 24 hours from Stellar's own records
 ```
 
@@ -27,9 +27,9 @@ One break we announce we will miss: a pool that pays 0.3% less. People accept ha
 ## Four questions
 | | Answer | See for yourself |
 |---|---|---|
-| **Does it work?** | A dollar leaves every 5 minutes, by itself, and has to come home. Once an hour another goes the long way: Stellar's exchange, Soroswap, Blend, then over Circle's bridge to Arc and back | `node exam.mjs --laps` |
+| **Does it work?** | A dollar leaves every 5 minutes, by itself, and has to come home. Once an hour another goes the long way: Stellar's exchange, Soroswap, Blend, then over Circle's bridge to Arc and back. In [its first full day that nobody touched](docs/first-public-day.md), 288 of 288 laps and 23 of 23 long trips came home | `node exam.mjs --laps` |
 | **Is it new?** | A status page asks if a server is up. A price feed says what a dollar should be worth. Neither knows if you can get it back. Halley sends one, and writes the answer on Stellar, where other contracts read it | [Our treasury refuses to trade while the dollar is stuck](https://stellar.expert/explorer/testnet/tx/e55ffda3733df92462fa033d94abdd0495dcb80eed9c6a27e11259a6d5f1053b) |
-| **Who would use it?** | Anyone who pays out through a pool they do not control. No outside team has tried it yet | [A payout program that asks first](examples/payout/ask.ts), or [ask about your own amount](https://orbitapi-production-374bf4ee.up.railway.app/size) |
+| **Who would use it?** | Anyone who pays out through a pool they do not control. No outside team has tried it yet | [May 1,000 USDC go out as EURC now?](https://orbitapi-production-374bf4ee.up.railway.app/v1/send?from=USDC&to=EURC&amount=1000) Or [ask about your own amount](https://orbitapi-production-374bf4ee.up.railway.app/size) |
 | **Can you build on it?** | One call from a contract, one request from a program. Every claim has a test | [What was checked, claim by claim](docs/checks.md) |
 
 ## Why a price is not enough
@@ -41,9 +41,14 @@ It does not help everywhere:
 |---|---|---|
 | 22 February 2026, a false price | "Stop" before all three loans | Prevented, if the lender had asked |
 | August 2026, a pool emptied | Nothing before the first loss | Not helped |
-| 6 December 2026, [six pools emptied one after another](docs/evidence-register.md#replaying-6-december-2026-26-dec-2026) | Too late for the first. Then 2 min 41 s of warning before the second, for a watch that looks once a minute | Smaller, if the owner had listened |
+| 6 December 2026, [six pools emptied one after another](docs/evidence-register.md#replaying-6-december-2026-26-dec-2026) | Too late for the first. A watch that looks once a minute would have started its second bad look 2 min 41 s before the second pool was emptied. Stopping the other pools too is a rule we made afterwards | Smaller, if the pools' owner had listened. Halley did not watch these pools |
 
 Each one can be played back from Stellar's own ledgers: `pnpm orbit replay --dataset december`.
+
+## What a program gets
+Before it pays, it asks one link: [`/v1/send?from=USDC&to=EURC&amount=1000`](https://orbitapi-production-374bf4ee.up.railway.app/v1/send?from=USDC&to=EURC&amount=1000). The answer is about the real network: `go`, `wait` or `cannot tell`, with the place, the path and the least to accept. A go holds for one minute. It is a quote, not a promise, and nothing is sent.
+
+Silence, an old answer or one that makes no sense is a no. [This is a small payout program that does it](examples/payout/ask.ts), and [another that hears our alerts](examples/alerts/listen.ts) and checks who signed them.
 
 ## What a contract gets
 ```rust
@@ -119,10 +124,10 @@ To change the contracts you need Rust 1.99.1 and Stellar CLI 30: `pnpm test:cont
 - **Ours:** in the laps and the secret breaks, the dollar, the euro, the pools and the prices are test contracts of ours, so that they can be broken. The three reporters are ours too, so together they are one party.
 - **Real:** in the longer trips, the test-network contracts of Soroswap, Blend, Circle, x402, OpenZeppelin and Stellar's exchange. [All eight trips](docs/what-works.md#the-trips).
 - **You cannot prove that we never peeked** at a secret break, since a ledger is public. You can see the order of events, and you can try the 0.3% that a peeking program would not miss.
-- **When Halley is down, it says nothing**, and "nothing" must not be read as "fine". The contract's answer carries the ledger it was measured in, so an old one shows. A watchdog restarts the server when laps stop.
-- **We lost one visitor's test dollar**, on 25 December, when our own update cut its lap short: [`7de8…99ba`](https://stellar.expert/explorer/testnet/tx/7de80d01c8e6371eab81ea39b346d50013c503ac5222fa8fc8b55f964e6999ba). Laps can now be brought home after a restart.
+- **When Halley is down, it says nothing**, and "nothing" must not be read as "fine". The contract's answer carries the ledger it was measured in, so an old one shows. A server whose laps stop ends itself, so that its host starts it again.
+- **We lost one visitor's test dollar**, on 25 December, when our own update cut its lap short: [`7de8…99ba`](https://stellar.expert/explorer/testnet/tx/7de80d01c8e6371eab81ea39b346d50013c503ac5222fa8fc8b55f964e6999ba). It stays lost. Since then a dollar that is away when Halley stops is fetched home at the next start. Count them without asking us: `pnpm orbit laps` found 535 that left and 534 that came home.
 - **Missing:** outside users, an audit, a long record, and a second party among the reporters.
 
 [What works, piece by piece](docs/what-works.md) · [What was proven, and its limits](docs/evidence-register.md) · [The demo, in three minutes](docs/demo.md) · [Running Halley for others](docs/running-halley.md) · [This release](docs/release.md)
 
-[MIT licence](LICENSE). Pictures of the Earth, the Moon and the stars: NASA. Clouds: Solar System Scope, CC BY 4.0.
+[MIT licence](LICENSE).

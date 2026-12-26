@@ -55,3 +55,20 @@ it('finds every saved answer unchanged, and one word that somebody changed', asy
   expect(bad.status).toBe(1)
   await rm(folder, { recursive: true })
 })
+it('counts a round that did not end, and refuses a list it does not understand', async () => {
+  const folder = await mkdtemp(join(tmpdir(), 'halley-exam-'))
+  const { rounds } = JSON.parse(await readFile(SAVED, 'utf8')) as { rounds: unknown[] }
+  await writeFile(join(folder, 'broken-off.json'), JSON.stringify({ rounds: [rounds[0], { id: null, unfinished: 'no answer' }] }))
+  const cut = run('--offline', join(folder, 'broken-off.json'))
+  expect(cut.stdout).toContain('1 right, 0 wrong, 1 not finished')
+  expect(cut.status).toBe(2)
+
+  // The first has no size, the second cannot have one, the third does not exist, and the last is more than anybody may choose.
+  for (const line of ['pool-c-pays-less', 'price-1-lies 10', 'pool-b-empty', 'pool-a-pays-less 80']) {
+    await writeFile(join(folder, 'list.txt'), `nothing\n${line}\n`)
+    const bad = run('--list', join(folder, 'list.txt'), '--server', 'http://127.0.0.1:1')
+    expect(bad.stderr).toContain(`do not understand: ${line}`)
+    expect(bad.status).toBe(2)
+  }
+  await rm(folder, { recursive: true })
+})

@@ -1,5 +1,6 @@
 {
   "name": "@orbit/metered",
+  "description": "Reports that a program pays for, over x402 and MPP",
   "version": "0.1.0",
   "private": true,
   "type": "module",

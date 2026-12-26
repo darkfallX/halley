@@ -1,9 +1,15 @@
+import { Link } from 'react-router'
+
 export const Foot = () => (
   <footer>
+    <nav aria-label="More">
+      <Link to="/fly">Follow the dollar</Link>
+      <Link to="/incidents">What went wrong before</Link>
+      <Link to="/build">For builders and judges</Link>
+    </nav>
     <p>
-      Test networks and test money. Nothing here has real value. The apps are real. The pools you can break are ours. Test prices often gave
-      back more than one dollar, so the extra was set aside.
+      Test money only. Halley never sends a real dollar. The apps are their makers' own test versions, and the pools you can break are ours.
+      When a test app gave back more than one dollar, only one flew on.
     </p>
-    <p>Pictures: Solar System Scope (clouds, CC BY 4.0), and NASA (the Earth, its city lights and the Moon).</p>
   </footer>
 )

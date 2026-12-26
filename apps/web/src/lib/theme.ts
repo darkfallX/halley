@@ -1,17 +1,17 @@
 import { useEffect, useState } from 'react'
-import { type Theme, controls } from '../sky/controls.ts'
 
+export type Theme = 'light' | 'dark'
 const KEY = 'halley-theme'
 const saved = (): Theme => {
   try {
-    return localStorage.getItem(KEY) === 'light' ? 'light' : 'dark'
+    return localStorage.getItem(KEY) === 'dark' ? 'dark' : 'light'
   } catch {
-    return 'dark' // private windows may not let us remember
+    return 'light' // private windows may not let us remember
   }
 }
 const apply = (theme: Theme) => {
-  controls.theme = document.documentElement.dataset.theme = theme as Theme
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', theme === 'dark' ? '#04050a' : '#ffffff')
+  document.documentElement.dataset.theme = theme
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', theme === 'dark' ? '#08090c' : '#ffffff')
 }
 apply(saved())
 

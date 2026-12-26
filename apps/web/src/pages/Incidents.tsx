@@ -1,16 +1,18 @@
 import type { Incident, Loss, Replay, RuleReplay } from '@orbit/sdk'
-import { memo, useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { halley, plainly, sentence, useLoad, useNow } from '../lib/api.ts'
 import { ago, clock, coins, howLong } from '../lib/format.ts'
 import { homeAs, lostBy, sayingAt } from '../lib/playback.ts'
-import { Trouble, Waiting } from '../parts/States.tsx'
-import { useSky } from '../sky/Sky.tsx'
+import { reasonOf, watched } from '../lib/watching.ts'
+import { Trouble, Tx, Waiting } from '../parts/States.tsx'
+import { goneBy } from '../lib/pools.ts'
+import { Pools } from '../parts/Pools.tsx'
 
 const PAST = [
   {
     name: 'february',
-    tab: 'February 2026',
+    tab: 'February',
     day: '22 February 2026',
     speed: 30,
     about:
@@ -18,10 +20,18 @@ const PAST = [
   },
   {
     name: 'august',
-    tab: 'August 2026',
+    tab: 'August',
     day: '25 August 2026',
     speed: 1200,
     about: 'The Comet pool of BLND and USDC was drained in hundreds of small steps, over about 13 hours.',
+  },
+  {
+    name: 'december',
+    tab: 'December',
+    day: '6 December 2026',
+    speed: 60,
+    about:
+      'Six pools of the same kind were emptied, one after another, in about five minutes. When the first was empty, the other five were still full.',
   },
 ] as const
 const SPEEDS = [10, 30, 60, 300, 1200, 3600]
@@ -40,13 +50,11 @@ export default function Incidents() {
   const [at, setAt] = useState<number | null>(null)
   const [playing, setPlaying] = useState(false)
   const [speed, setSpeed] = useState<number>(past.speed)
-  const lead = useRef<HTMLDivElement>(null)
   const replay = data?.replay
   // Starts a little before the trouble, so that there is something to see at once.
   const time = at ?? (replay ? Math.max(replay.from, (firstStop(replay) ?? replay.from) - Math.min(600, past.speed * 5)) : 0)
   const lap = replay?.rules.find(r => r.id === 'lap')
   const says = lap && sayingAt(lap, time)
-  useSky({ route: 'night', stopped: says?.state === 'alarm', words: () => lead.current })
 
   useEffect(() => {
     if (!playing || !replay) return
@@ -79,7 +87,7 @@ export default function Incidents() {
   return (
     <main className="page">
       <section className="lead">
-        <div ref={lead}>
+        <div>
           <div className="switch" role="group" aria-label="Which incident">
             {PAST.map(p => (
               <button key={p.name} aria-pressed={p === past} onClick={() => change(p.name)}>
@@ -103,7 +111,7 @@ export default function Incidents() {
               <p className="fact clock">
                 {clock(time * 1000)} UTC, {past.day}
               </p>
-              <Lost losses={data.losses} at={time} />
+              {replay.kind ? <p>{goneBy(replay.kind, time)}</p> : <Lost losses={data.losses} at={time} />}
               <Player replay={replay} losses={data.losses} time={time} seek={t => (setPlaying(false), setAt(t))} lap={lap} />
               <div className="go">
                 <button className="b" onClick={play}>
@@ -138,8 +146,9 @@ export default function Incidents() {
       <div className="sheets">
         {data && replay && (
           <>
+            {replay.kind && <Pools kind={replay.kind} />}
             <section className="sheet">
-              <h2>Who would have stopped it</h2>
+              <h2>{replay.kind ? 'Who would have said stop' : 'Who would have stopped it'}</h2>
               <p>{past.about} Halley did not exist then. This is a replay, and nothing is sent.</p>
               <ul className="rules">
                 {replay.rules.map(r => (
@@ -161,7 +170,7 @@ export default function Incidents() {
                 </span>
               </p>
             </section>
-            <Moments name={past.name} moments={data.scenarios} />
+            {data.scenarios.length > 0 && <Moments name={past.name} moments={data.scenarios} />}
           </>
         )}
         <Now />
@@ -311,9 +320,20 @@ function Moments({ name, moments }: { name: string; moments: { id: string; title
 
 /** It was bad when we last could tell. Since then we have not been able to find out. */
 const unsure = (i: Incident) => i.detail.now === 'unknown' || i.detail.now === 'stale'
+function Reason({ of }: { of: Incident }) {
+  const reason = reasonOf(of)
+  if (!reason) return null
+  return (
+    <p>
+      {sentence(reason.text)} {reason.look && <Tx href={`/v1/mirror/looks/${reason.look}`}>See the look that shows it</Tx>}
+    </p>
+  )
+}
 const WHERE = { mainnet: 'real network', testnet: 'test network', halley: 'our own fault' }
 function Now() {
-  const { data, error, again } = useLoad(() => halley.incidents(), 20_000)
+  const { data, error, again } = useLoad(() => halley.openFirst(), 20_000)
+  const { data: mirror, error: blind } = useLoad(halley.mirror, 30_000)
+  const open = data?.filter(i => !i.ended && i.network === 'mainnet').length ?? 0
   const now = useNow(true, 10_000)
   const [most, setMost] = useState(6)
   return (
@@ -322,20 +342,29 @@ function Now() {
       <p>What has stopped, what would stop, and when we lost sight ourselves.</p>
       {error && <Trouble again={again}>{error}</Trouble>}
       {!data && !error && <Waiting>Getting the list</Waiting>}
-      {data?.length === 0 && <p className="fact">Nothing. Every way we watch is fine.</p>}
+      {blind && <Trouble>We could not find out how old our last look at the real network is.</Trouble>}
+      {data && mirror && !error && !blind && <p className="fact">{watched(mirror, open, now)}</p>}
       {data && data.length > 0 && (
         <ul className="rows">
           {data.slice(0, most).map(i => (
             <li key={i.id}>
               <div>
                 <h3>{i.title}</h3>
+                <Reason of={i} />
                 <small>
                   {WHERE[i.network]}. Began {ago(i.started, now)}
-                  {i.ended ? `, over ${ago(i.ended, now)}` : ''}
+                  {i.ended ? `, ${i.detail.limit ? 'closed' : 'over'} ${ago(i.ended, now)}` : ''}
+                  {typeof i.detail.outcome === 'string' && `. ${sentence(i.detail.outcome)}`}
                 </small>
               </div>
               <b className={i.ended || i.severity === 'lost sight' || unsure(i) ? '' : 'alarm'}>
-                {i.ended ? 'Over' : unsure(i) ? 'Cannot tell now' : sentence(i.severity).slice(0, -1)}
+                {i.ended
+                  ? i.detail.limit
+                    ? 'Did not get better'
+                    : 'Over'
+                  : unsure(i)
+                    ? 'Cannot tell now'
+                    : sentence(i.severity).slice(0, -1)}
               </b>
             </li>
           ))}

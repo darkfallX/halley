@@ -1,39 +1,33 @@
 import { type Key, type Round, newKey, sendCard, signCard } from '@orbit/sdk'
 import { useEffect, useState } from 'react'
 import { halley, isLost, plainly } from './api.ts'
+import { PARTS, partOf } from './ring.ts'
 
-export type Kind = 'cheat' | 'empty' | 'freeze' | 'price' | 'nothing'
-export const KINDS: [Kind, string][] = [
-  ['cheat', 'Make a pool cheat'],
-  ['empty', 'Empty a pool'],
-  ['freeze', 'Freeze something'],
-  ['price', 'Spoil a price'],
-  ['nothing', 'Break nothing'],
+/** What can be broken: the parts of the ring in their order, then nothing at all. Each way is one prepared change. */
+export const BREAKS: { part: string; ways: [card: string, name: string][] }[] = [
+  {
+    part: PARTS[0],
+    ways: [
+      ['price-1-lies', 'Price 1 lies'],
+      ['price-2-lies', 'Price 2 lies'],
+      ['price-1-silent', 'Price 1 goes silent'],
+      ['price-2-silent', 'Price 2 goes silent'],
+    ],
+  },
+  { part: PARTS[1], ways: pool('a') },
+  { part: PARTS[2], ways: [['euro-frozen', 'Freeze it']] },
+  { part: PARTS[3], ways: pool('c') },
+  { part: PARTS[4], ways: [['dollar-frozen', 'Freeze it']] },
+  { part: 'Nothing', ways: [['nothing', 'Break nothing']] },
 ]
-/** Which one, for each kind. */
-export const WHICH: Record<Kind, [card: string, name: string][]> = {
-  cheat: [
-    ['pool-a-pays-less', 'Pool A'],
-    ['pool-c-pays-less', 'Pool C'],
-  ],
-  empty: [
-    ['pool-a-empty', 'Pool A'],
-    ['pool-c-empty', 'Pool C'],
-  ],
-  freeze: [
-    ['pool-a-frozen', 'Pool A'],
-    ['pool-c-frozen', 'Pool C'],
-    ['dollar-frozen', 'The dollar'],
-    ['euro-frozen', 'The euro'],
-  ],
-  price: [
-    ['price-1-lies', 'Price 1 lies'],
-    ['price-2-lies', 'Price 2 lies'],
-    ['price-1-silent', 'Price 1 goes silent'],
-    ['price-2-silent', 'Price 2 goes silent'],
-  ],
-  nothing: [['nothing', 'Nothing']],
+function pool(letter: 'a' | 'c'): [string, string][] {
+  return [
+    [`pool-${letter}-pays-less`, 'Let it pay less'],
+    [`pool-${letter}-empty`, 'Empty it'],
+    [`pool-${letter}-frozen`, 'Freeze it'],
+  ]
 }
+export const cheats = (card: string) => card.endsWith('pays-less')
 
 /** What a visitor did to a copy. Only this browser knows it until Halley has answered. */
 export type Choice = { card: string; cheat: number | null }
@@ -146,7 +140,7 @@ export function verdict(r: Round, mine: Mine | null): { title: string; fact: str
   if (r.mark === 'set aside' || r.mark === 'not taken')
     return { title: answer.says, fact: 'This round does not count.', more: 'Stellar shows something else than one prepared change.' }
   const seconds = r.played && Math.max(0, (Date.parse(answer.at) - Date.parse(r.played.at)) / 1_000)
-  const time = seconds === null ? '' : seconds < 2 ? ' Within two seconds.' : ` ${Math.round(seconds)} seconds after the change.`
+  const time = seconds === null ? '' : seconds < 2 ? ', within two seconds' : `, ${Math.round(seconds)} seconds after the change`
   if (r.mark && !GOOD.includes(r.mark)) {
     const small = r.mark === 'missed' && short !== null && short <= 50
     return {
@@ -157,5 +151,25 @@ export function verdict(r: Round, mine: Mine | null): { title: string; fact: str
         : `Halley said: "${answer.says}" That is wrong, and it counts as wrong.`,
     }
   }
-  return { title: answer.says, fact: r.mark ? `${did} Right.${time}` : did, more: r.mark ? '' : 'Checking it on Stellar.' }
+  return { title: answer.says, fact: r.mark ? `${did} Halley got it right${time}.` : did, more: '' }
+}
+
+/** "Pool C is frozen. The issuer of the dollar no longer lets it take or pay any." is one large sentence, and the reason below it. */
+export function headline(says: string): [string, string] {
+  const end = says.search(/[.!?] (?=[A-Z0-9])/)
+  return end < 0 ? [says, ''] : [says.slice(0, end + 1), says.slice(end + 2)]
+}
+
+/**
+ * How the ring stands in a round. It breaks where Halley says, and once Stellar shows that Halley was wrong, where it really broke.
+ */
+export function ringOf(r: Round): { at: number | 'round' | 'lost'; broken: number | null } {
+  const wrong = r.mark && r.played && !GOOD.includes(r.mark)
+  const answer = r.answer?.answer
+  if (answer || r.state === 'over') {
+    const broken = partOf(wrong ? r.played!.card : answer?.place)
+    if (broken !== null) return { at: 0, broken }
+    return { at: answer && answer.verdict !== 'unsure' ? PARTS.length : r.mark === 'not played' ? 0 : 'lost', broken }
+  }
+  return { at: r.refusedAt ? 'lost' : r.changedAt ? 'round' : 0, broken: null }
 }

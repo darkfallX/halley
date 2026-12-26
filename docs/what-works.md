@@ -14,15 +14,24 @@ Every row says how far it was tested, where the code is, and how to see it yours
 | Part | How far | Code | See it | Record |
 |---|---|---|---|---|
 | The live dollar: laps by themselves, and yours | test network | `apps/api/src/engine.ts` | `pnpm orbit run` | `evidence/d67c879c-2e86-4de1-b15b-bd35b0b40532` |
+| Every dollar counted again from Stellar alone, the lost one included | test network | `packages/routes/src/recount.ts` | `pnpm orbit laps` | `evidence/recount/2026-12-26.json` |
+| A dollar that was away when the server died is fetched home | test network | `packages/routes/src/late.ts` | `pnpm test packages/routes/test/late.test.ts` | `docs/evidence-register.md` |
+| A server that hangs ends itself, so that its host starts it again. Not yet seen in a container | this computer | `apps/api/src/watchdog.ts` | `pnpm test apps/api/test/watchdog.test.ts` | `docs/running-halley.md` |
 | The real network beside it | real network, watched | `packages/mirror` | `pnpm orbit mirror` | `evidence/mainnet/2026-12-23-first-look.json` |
+| Incidents on the real network, each with its place, its reason and the look that shows it | real network, watched | `packages/alerts` | `pnpm orbit incidents` | `apps/api/test/mirror.test.ts` |
+| Warnings when Stellar closes no ledgers, when USDC is more than 1% away from a dollar, and when a contract we watch runs new code. Tried with made-up answers only | real network, watched | `packages/mirror/src/signs.ts` | `pnpm orbit mirror` | `packages/mirror/test/mirror.test.ts` |
 | How much can go, on our pools | test network | `packages/market` | `pnpm orbit capacity --lab` | `evidence/capacity/depth-v1.json` |
 | How much can go, for real dollars | real network, worked out | `packages/market` | `pnpm orbit capacity --from USDC --to EURC` | `evidence/mainnet/2026-12-23-limits.json` |
 | Replay of February and August 2026 | this computer | `packages/history` | `pnpm orbit replay --dataset february` | `datasets/february.json` |
+| Replay of 6 December 2026, six pools emptied | this computer | `packages/history` | `pnpm orbit replay --dataset december` | `datasets/december.json` |
 | The moments of both incidents, in front of our contracts | test network | `apps/cli/src/incident-drill.ts` | `pnpm orbit replay --dataset august` | `evidence/incidents/testnet.json` |
 | Break a private copy in secret, thirteen ways | test network | `packages/blind` | `node exam.mjs` | `evidence/exam/every-break.json` |
 | The Failure Lab, twelve faults | test network | `packages/lab` | `pnpm orbit experiment --scenario poor-execution` | `evidence/experiments/poor-execution` |
 | The guard, the rules and the treasury that asks first | test network | `contracts/orbit-guard` | `pnpm test:contracts` | `config/testnet/manifest.json` |
+| May this much go now? Go, wait or cannot tell | real network, worked out | `packages/mirror/src/send.ts` | `GET /v1/send?from=USDC&to=EURC&amount=1000` | `evidence/mainnet/2026-12-26-send-go.json` |
+| Aquarius, as a place and as a watched way. One pool for each pair | real network, watched | `packages/mirror/src/lap.ts` | `pnpm orbit mirror --route R11` | `config/mainnet/watch.json` |
 | A payout program that asks first | real network, worked out | `examples/payout` | `pnpm test examples` | `examples/payout/ask.test.ts` |
+| A small program that hears our alerts | this computer | `examples/alerts` | `pnpm test examples` | `examples/alerts/listen.test.ts` |
 
 ## The trips
 | Trip | How far | Code | See it | Record |
@@ -63,4 +72,5 @@ Every row says how far it was tested, where the code is, and how to see it yours
 | The same code, flown with test money | test network | `packages/canary` | `pnpm orbit mainnet rehearse --testnet` | `evidence/real-money/2026-12-24-testnet.json` |
 | A real dollar, sent. This version cannot, on purpose | not done | `config/mainnet/real-money.json` | `pnpm orbit mainnet status` | `docs/real-money.md` |
 | A public server, [open to anyone](https://orbitapi-production-374bf4ee.up.railway.app) | test network | `Dockerfile` | `pnpm orbit operations --server https://orbitapi-production-374bf4ee.up.railway.app` | `config/testnet/public.json` |
+| The same server for a full day, untouched | test network | `apps/api/src/operations.ts` | `node exam.mjs --laps` | `docs/first-public-day.md` |
 | On a small disk: old details are let go, old receipts are packed | this computer | `packages/db/src/tidy.ts` | `node apps/cli/src/month-drill.ts` | `docs/evidence-register.md` |

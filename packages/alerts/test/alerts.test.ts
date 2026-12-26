@@ -2,7 +2,7 @@ import { generateKeyPairSync } from 'node:crypto'
 import { createServer } from 'node:http'
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest'
 import { type Store, openStore } from '@orbit/db'
-import { type Mirror, type Status, readAlert } from '@orbit/sdk'
+import { type Mirror, type RouteWatch, type Status, type Watched, readAlert } from '@orbit/sdk'
 import { RETRY_AFTER, checkAddress, isPublic, post, sendDue, signals, signedHeaders } from '../src/index.ts'
 
 let store: Store
@@ -81,6 +81,21 @@ it('signs so that nothing can be changed or sent again later', async () => {
   await expect(readAlert({}, body, key)).rejects.toThrow('too old')
 })
 
+it('says which place broke when it knows, and blames nobody when it cannot tell', () => {
+  const stop = { step: 'home', venue: 'C', venueName: 'Pool C', fault: 'route', code: 13, reason: 'the prices disagree' }
+  const says = (found?: object, step = 'home') => {
+    const status = { everyMinutes: 5, dollar: 'stopped', onHold: null, lastLap: { report: { stoppedAt: { ...stop, step, found } } } }
+    return signals(status as unknown as Status, {} as Mirror, { upSeconds: 0, watchSeconds: null })[0]!.title
+  }
+  expect(says()).toBe('The dollar stopped at Pool C: the prices disagree')
+  expect(says({ place: 'Price 1', fault: 'lies', says: 'Price 1 is wrong.' })).toBe('The dollar stopped. Price 1 is wrong.')
+  const unclear = { place: null, fault: null, says: 'We cannot tell what it is.' }
+  expect(says(unclear)).toBe('The dollar stopped. It was on its way through Pool C: the prices disagree. We cannot tell what it is.')
+  expect(says(unclear, 'refusal')).toBe(
+    'The dollar stopped. It was home already, and its last check was at Pool C: the prices disagree. We cannot tell what it is.',
+  )
+})
+
 const problem = (good: boolean | null) => [
   { key: 'k', network: 'testnet', place: 'p', size: null, severity: 'stopped', good, title: 't', detail: {} },
 ]
@@ -106,6 +121,13 @@ it('opens one alert per problem, reminds each hour until told "seen", and keeps 
   expect(await store.alerts.apply(problem(true))).toEqual({ opened: [], closed: ['k'] })
   expect(await kinds()).toEqual(['over', 'started', 'still going'])
   expect(await store.alerts.deliveries(b)).toEqual([]) // it asked about another network
+})
+
+it('changes how serious an open alert is, when that changes', async () => {
+  const [p] = problem(false)
+  await store.alerts.apply([{ ...p!, severity: 'warning' }])
+  await store.alerts.apply([p!])
+  expect(await store.alerts.list({ open: true, limit: 10 })).toMatchObject([{ key: 'k', severity: 'stopped' }])
 })
 
 it('tries again with longer waits, puts a message aside in the end, and stops after three of those', async () => {
@@ -139,12 +161,40 @@ const status = (o: Partial<Status>) =>
     readyAccounts: 0,
     ...o,
   }) as unknown as Status
+const fine: Watched = { now: 'healthy', confirmed: 'good', bad: null }
+const unseen: Watched = { now: 'stale', confirmed: 'unknown', bad: null }
 const mirror = (o: Partial<Mirror>) =>
-  ({ latest: null, digest: null, current: true, routes: [], looks: 0, since: null, events: {}, ...o }) as unknown as Mirror
+  ({
+    latest: null,
+    digest: null,
+    current: true,
+    routes: [],
+    dollar: fine,
+    stellar: fine,
+    looks: 0,
+    since: null,
+    events: {},
+    ...o,
+  }) as unknown as Mirror
+const way = (o: Partial<RouteWatch>): RouteWatch => ({
+  route: 'R02',
+  name: 'x',
+  amount: '10000000',
+  ...fine,
+  limit: false,
+  ...o,
+})
 const good = (s: Status, m: Mirror, upSeconds = 10_000) =>
   Object.fromEntries(signals(s, m, { upSeconds, watchSeconds: 60 }).map(x => [x.key, x.good]))
 it('tells a route that stopped apart from us losing sight', () => {
-  expect(good(status({}), mirror({}))).toEqual({ 'halley/hold': true, 'testnet/R01': true, 'halley/laps': true, 'halley/watcher': true })
+  expect(good(status({}), mirror({}))).toEqual({
+    'halley/hold': true,
+    'testnet/R01': true,
+    'halley/laps': true,
+    'halley/watcher': true,
+    'mainnet/ledgers': true,
+    'mainnet/USDC': true,
+  })
   expect(good(status({ onHold: { run: 'r', why: 'one unit is missing', since: '' } }), mirror({}))).toMatchObject({
     'halley/hold': false,
     'testnet/R01': true,
@@ -152,18 +202,20 @@ it('tells a route that stopped apart from us losing sight', () => {
   expect(good(status({ dollar: 'stopped' }), mirror({}))).toMatchObject({ 'testnet/R01': false, 'halley/laps': true })
   const blind = [
     status({ dollar: 'unknown', lastLap: null }),
-    mirror({ current: false, routes: [{ route: 'R02', name: 'x', amount: '10000000', now: 'stale', confirmed: 'unknown' }] }),
+    mirror({ current: false, dollar: unseen, stellar: unseen, routes: [way(unseen)] }),
   ] as const
   expect(good(...blind)).toEqual({
     'halley/hold': true,
     'testnet/R01': null,
     'halley/laps': false,
     'halley/watcher': false,
+    'mainnet/ledgers': null,
+    'mainnet/USDC': null,
     'mainnet/R02/10000000': null,
   })
   // Just after starting we have not had the time to see anything yet.
   expect(good(...blind, 5)).toMatchObject({ 'halley/laps': null, 'halley/watcher': null })
-  expect(
-    good(status({}), mirror({ routes: [{ route: 'R02', name: 'x', amount: '10000000', now: 'unavailable', confirmed: 'bad' }] })),
-  ).toMatchObject({ 'mainnet/R02/10000000': false })
+  expect(good(status({}), mirror({ routes: [way({ now: 'unavailable', confirmed: 'bad' })] }))).toMatchObject({
+    'mainnet/R02/10000000': false,
+  })
 })

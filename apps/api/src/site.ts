@@ -8,7 +8,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 const POLICY = [
   "default-src 'self'",
   "connect-src 'self' https://horizon-testnet.stellar.org https://soroban-testnet.stellar.org https://soroban-rpc.testnet.stellar.gateway.fm https://rpc.testnet.arc.io",
-  "style-src 'self' 'unsafe-inline'", // the sky moves things by setting their style
+  "style-src 'self' 'unsafe-inline'", // the page brings its look along, so that it is there with the first words
   "img-src 'self' data: blob:",
   "object-src 'none'",
   "base-uri 'none'",
@@ -22,6 +22,8 @@ export const isPage = (url: string) => PAGES.test(url.split('?')[0]!)
 
 /** A preview of a link needs the whole address of its picture, so it is filled in as the visitor wrote it. */
 const PICTURE = 'content="/card.jpg"'
+/** The front page's own words, which the build writes into the file. On any other page they would show for a moment, and be wrong. */
+const FIRST = /<!--first-->.*<!--\/first-->/s
 function addressOf({ headers }: FastifyRequest) {
   const host = headers.host ?? ''
   if (!/^[a-z0-9.-]+(:\d+)?$/i.test(host)) return ''
@@ -38,7 +40,8 @@ export async function siteRoutes(app: FastifyInstance, folder: string) {
     return null
   }
   const page = async (request: FastifyRequest, reply: FastifyReply, status = 200) => {
-    const html = await readFile(join(root, 'index.html'), 'utf8')
+    const built = await readFile(join(root, 'index.html'), 'utf8')
+    const html = request.url.split('?')[0] === '/' ? built : built.replace(FIRST, '')
     return reply
       .code(status)
       .type('text/html; charset=utf-8')
@@ -55,6 +58,8 @@ export async function siteRoutes(app: FastifyInstance, folder: string) {
     index: false,
     cacheControl: false,
     preCompressed: true,
+    // That file is every page and no page, so it has no address of its own.
+    allowedPath: path => path !== '/index.html',
     setHeaders(reply, path) {
       const named = path.replaceAll('\\', '/').replace(/\.(br|gz)$/, '')
       // Built files carry a fingerprint in their name, so they never change.

@@ -1,5 +1,6 @@
 {
   "name": "@orbit/full-orbit",
+  "description": "One dollar through four real apps, with eight trials beside it",
   "version": "0.1.0",
   "private": true,
   "type": "module",

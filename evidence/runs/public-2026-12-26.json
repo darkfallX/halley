@@ -1,0 +1,131 @@
+{
+  "from": "2026-12-25T15:55:00.000Z",
+  "to": "2026-12-26T15:55:25.961Z",
+  "hours": 24.007211388888887,
+  "laps": {
+    "everyMinutes": 5,
+    "due": 288,
+    "dueAndHome": 288,
+    "started": 289,
+    "home": 289,
+    "stopped": 0,
+    "ourFault": 0,
+    "travelling": 0,
+    "skipped": [],
+    "failures": [],
+    "seconds": {
+      "n": 289,
+      "p50": 19.41,
+      "p95": 21.551,
+      "worst": 145.194
+    }
+  },
+  "settling": {
+    "n": 2303,
+    "p50": 4.146,
+    "p95": 5.25,
+    "worst": 20.479
+  },
+  "cost": {
+    "laps": 289,
+    "feesTotal": "113273308",
+    "feesPerLap": "391949",
+    "lostTotal": "38082217",
+    "lostPerLap": "131772"
+  },
+  "transactions": {
+    "sent": 2231,
+    "landed": 2135,
+    "refused": 96,
+    "failed": 0,
+    "expired": 0,
+    "waiting": 0,
+    "oldestWaitingSeconds": null
+  },
+  "recovered": [],
+  "crossings": {
+    "began": 48,
+    "arrived": 48,
+    "onTheWay": 0,
+    "oldestOnTheWaySeconds": null
+  },
+  "watcher": {
+    "looks": 1441,
+    "withProblems": 1,
+    "longestGapSeconds": 60.101
+  },
+  "alerts": [],
+  "orbits": {
+    "everyMinutes": 60,
+    "due": 23,
+    "dueAndHome": 23,
+    "started": 24,
+    "home": 24,
+    "stopped": 0,
+    "ourFault": 0,
+    "notSent": 0,
+    "travelling": 0,
+    "failures": [],
+    "seconds": {
+      "n": 24,
+      "p50": 204.931,
+      "p95": 226.039,
+      "worst": 244.51
+    },
+    "apps": [
+      {
+        "place": "Stellar's own exchange",
+        "worked": 24,
+        "stopped": 0,
+        "dropped": 0
+      },
+      {
+        "place": "Soroswap and Stellar's exchange",
+        "worked": 24,
+        "stopped": 0,
+        "dropped": 0
+      },
+      {
+        "place": "Blend",
+        "worked": 24,
+        "stopped": 0,
+        "dropped": 0
+      },
+      {
+        "place": "Circle's bridge to Arc",
+        "worked": 24,
+        "stopped": 0,
+        "dropped": 0
+      },
+      {
+        "place": "x402 and MPP",
+        "worked": 24,
+        "stopped": 0,
+        "dropped": 0
+      },
+      {
+        "place": "OpenZeppelin's private token",
+        "worked": 24,
+        "stopped": 0,
+        "dropped": 0
+      },
+      {
+        "place": "OpenZeppelin's smart accounts",
+        "worked": 24,
+        "stopped": 0,
+        "dropped": 0
+      },
+      {
+        "place": "Stellar's asset controls",
+        "worked": 24,
+        "stopped": 0,
+        "dropped": 0
+      }
+    ]
+  },
+  "readyAccounts": 5,
+  "funds": {
+    "account": "GBV667F4FV6QIHDBYSF45ZB7OHV4S537D24K2NCVBSWYUAESNRMXM5RK",
+    "xlm": "99955202324"
+  }
+}

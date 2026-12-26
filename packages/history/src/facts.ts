@@ -7,7 +7,24 @@ export type Feed = Seen & { kind: 'feed'; round: number; price: string }
 /** Null means nobody saw it: it was not in this transaction, and we do not hold every ledger since it last was. */
 export type Holds = { usdc: string | null; coin: string | null; shares: string | null }
 export type Pool = Seen & Holds & { kind: 'pool' }
-export type Fact = Trade | Offer | Feed | Pool
+/** A pool for coins that are meant to be worth the same, and everything that decides what it pays. */
+export type Stable = Seen & {
+  kind: 'stable'
+  pool: string
+  coins: string[]
+  decimals: number[]
+  /** What its own books say it holds of each coin, in that coin's base units. */
+  books: string[]
+  /** In hundredths of a percent of what goes in. */
+  fee: number
+  /** The setting that the published formula calls A. */
+  a: string
+  /** Its swaps are switched off. */
+  off: boolean
+}
+/** One swap in such a pool, from one of its coins to another. No rule needs it: it shows that our formula is the pool's own. */
+export type Swap = Seen & { kind: 'swap'; pool: string; from: number; to: number; paid: string; got: string }
+export type Fact = Trade | Offer | Feed | Pool | Stable | Swap
 
 /** What went wrong and when. Kept apart from the facts, so that no rule can ever see it. */
 export type Loss = Seen & {
@@ -16,6 +33,8 @@ export type Loss = Seen & {
   xlm: string
   /** What the pool held the moment before, from the same transaction. */
   before?: Holds
+  /** When one of many pools was emptied: which one, and what left it, in that coin's base units. */
+  emptied?: { pool: string; name: string; coin: string; decimals: number; amount: string }
 }
 
 export type Dataset = {

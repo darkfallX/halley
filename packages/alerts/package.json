@@ -1,5 +1,6 @@
 {
   "name": "@orbit/alerts",
+  "description": "Tells people when something stops, only at addresses whose owner said yes",
   "version": "0.1.0",
   "private": true,
   "type": "module",

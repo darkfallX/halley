@@ -28,9 +28,10 @@ import { isPage, siteRoutes } from './site.ts'
 import { planRoutes } from './plans.ts'
 import { PUBLIC_ORBIT } from './long-way.ts'
 import { operationsRoutes } from './operations.ts'
+import { SEND_LIMITS, sendRoutes } from './send.ts'
 import { mirrorOf, statusOf, view } from './status.ts'
 import { alertRoutes } from './alerts.ts'
-import { roundRoutes } from './rounds.ts'
+import { type Turns, roundRoutes } from './rounds.ts'
 import type { Shelf } from './shelf.ts'
 import { type Manifest, R01_STEPS } from '@orbit/routes'
 import { NAMES, type Name, type Replay, type Sealed, load, replay, scenarios } from '@orbit/history'
@@ -42,8 +43,10 @@ import {
   type CapacityReport,
   type Experiment,
   FINISHED,
+  type Observation,
   type RouteHistory,
   type RunEvent,
+  type SavedLook,
   type Status,
 } from '@orbit/sdk'
 
@@ -65,6 +68,8 @@ export type ServerOptions = {
   funds?: () => Promise<{ account: string; xlm: string }>
   /** Works out how much can go one way. Reads only. */
   measure?: (network: 'mainnet' | 'testnet', from: string, to: string, question: Question, maxLossBps?: number) => Promise<CapacityReport>
+  /** Answers whether one amount may go one way now. Reads only. */
+  send?: Parameters<typeof sendRoutes>[1]['send']
   /** What we sell to programs, for test money. */
   shop?: { looks: Looks; reports: PaidReports }
   /** Private copies that visitors may break in secret. Null while a new copy of Halley is still setting up. */
@@ -105,6 +110,7 @@ const LIMITS = {
   questionsPerHour: 60,
   purchasesPerHour: 300,
   freshAnswersPerHour: 40,
+  ...SEND_LIMITS,
   answerSeconds: 60,
   streams: 500,
   streamsPerVisitor: 50,
@@ -227,6 +233,20 @@ export async function buildServer(o: ServerOptions) {
     '/v1/mirror',
     { schema: { summary: 'What would happen to a real dollar right now? Read-only: nothing is ever sent.' } },
     shared(limits.mirrorMs, () => mirrorOf(o)),
+  )
+  app.get<{ Params: { digest: string } }>(
+    '/v1/mirror/looks/:digest',
+    {
+      schema: {
+        summary: 'One look at the real network, by its digest. Whole for a day, and for good when an incident points to it.',
+        params: { type: 'object', required: ['digest'], properties: { digest: { type: 'string', pattern: '^[0-9a-f]{64}$' } } },
+      },
+    },
+    async ({ params: { digest } }, reply) => {
+      const found = await store.observation<Observation>('mainnet', digest)
+      if (!found) return refuse(reply, 404, 'NO_SUCH_LOOK', 'there is no such look')
+      return { digest, whole: found.whole, look: found.body } satisfies SavedLook
+    },
   )
 
   app.post<{ Body: CapacityQuestion }>(
@@ -662,15 +682,17 @@ export async function buildServer(o: ServerOptions) {
   )
 
   if (o.alerts) alertRoutes(app, { ...o.alerts, store, limits, refuse, sessionOf, visitor })
+  sendRoutes(app, { store, send: o.send, limits, refuse, visitor })
   operationsRoutes(app, o)
   evidenceRoutes(app, store, refuse, o.evidence ? new Recorded(o.evidence) : undefined)
   planRoutes(app, { store, limits, refuse, sessionOf, record, wake: o.wake })
-  const tooOften = (request: FastifyRequest) => {
-    const rounds = (played.get(visitor(request)) ?? 0) + 1
-    played.set(visitor(request), rounds)
-    return rounds > limits.roundsPerHour
+  const count = (request: FastifyRequest, by: number) => played.set(visitor(request), Math.max(0, (played.get(visitor(request)) ?? 0) + by))
+  const turns: Turns = {
+    left: request => limits.roundsPerHour - (played.get(visitor(request)) ?? 0),
+    use: request => count(request, 1),
+    giveBack: request => count(request, -1),
   }
-  roundRoutes(app, { store, shelf: o.shelf ?? (() => null), limits, refuse, tooOften })
+  roundRoutes(app, { store, shelf: o.shelf ?? (() => null), limits, refuse, turns })
 
   app.get<{ Params: { id: string } }>(
     '/v1/runs/:id',

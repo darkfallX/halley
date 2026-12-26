@@ -89,7 +89,7 @@ it('gives the page to anyone who follows a link, and tells the rest that there i
       expect(page.statusCode, url).toBe(200)
       expect(page.headers['content-type']).toContain('text/html')
       expect(page.headers['content-security-policy']).toContain("default-src 'self'")
-      expect(page.body).toContain('If it stops, you know exactly where')
+      expect(page.body).toContain('<div id="root"></div>')
     }
   expect((await get('/receipt/x', {}, 'HEAD')).statusCode).toBe(200)
   const lost = await get('/nowhere', browser)
@@ -164,6 +164,16 @@ it('streams live events in order, and continues after a reconnect without gaps o
   for await (const event of halley.watch(id, 4)) rest.push(event.seq)
   expect(rest).toEqual([5, 6])
   await expect(halley.watch('00000000-0000-4000-8000-000000000000').next()).rejects.toMatchObject({ status: 404 })
+})
+
+it('also tells what happened after a lap had ended', async () => {
+  const halley = new Halley(await app.listen({ port: 0, host: '127.0.0.1' }))
+  const { id } = await halley.startLap()
+  await finish(id, 'PARTIAL', null)
+  await store.note(id, 'lap.home', { hash: 'a late trade' })
+  const seen: string[] = []
+  for await (const event of halley.watch(id)) seen.push(event.kind)
+  expect(seen.at(-1)).toBe('lap.home')
 })
 
 it('shows every time that a lap asked for its price, live and in a receipt that holds after it is packed away', async () => {
@@ -364,6 +374,7 @@ it('publishes its own description and hides nothing behind it', async () => {
     '/v1/incidents',
     '/v1/journeys',
     '/v1/mirror',
+    '/v1/mirror/looks/{digest}',
     '/v1/operations',
     '/v1/paid',
     '/v1/paid/looks',
@@ -377,6 +388,8 @@ it('publishes its own description and hides nothing behind it', async () => {
     '/v1/ready',
     '/v1/replays',
     '/v1/replays/{name}/fork',
+    '/v1/rounds',
+    '/v1/rounds/{id}',
     '/v1/routes',
     '/v1/runs',
     '/v1/runs/{id}',
@@ -384,6 +397,7 @@ it('publishes its own description and hides nothing behind it', async () => {
     '/v1/runs/{id}/events',
     '/v1/runs/{id}/receipt',
     '/v1/scenarios',
+    '/v1/send',
     '/v1/sessions',
     '/v1/status',
     '/v1/subscriptions',
@@ -402,6 +416,7 @@ it('shows what the watcher saw, and stops vouching for it once it is old', async
     return store.saveObservation('mainnet', at, {
       at,
       laps: states.map((state, i) => ({ route: `R0${i + 2}`, name: 'x', amount: '10000000', state })),
+      prices: {},
     })
   }
   for (const [ago, state] of [
@@ -417,6 +432,16 @@ it('shows what the watcher saw, and stops vouching for it once it is old', async
   ])
   await look(1, ['unavailable', 'healthy'])
   expect((await mirror()).routes[0]).toMatchObject({ now: 'unavailable', confirmed: 'bad' })
+  // The look that began it can be opened by its digest, to see for oneself.
+  const { observation, at } = (await mirror()).routes[0].bad.first
+  const open = async (digest: string) => app.inject(`/v1/mirror/looks/${digest}`)
+  expect((await open(observation)).json()).toMatchObject({
+    digest: observation,
+    whole: true,
+    look: { at, laps: [{ state: 'unavailable' }, {}] },
+  })
+  expect([(await open('0'.repeat(64))).statusCode, (await open('../../etc')).statusCode]).toEqual([404, 404])
+  expect((await open('nonsense')).statusCode).toBe(400)
   await look(0, []) // one look saw nothing at all
   expect((await mirror()).routes[1]).toMatchObject({ now: 'unknown', confirmed: 'good' })
   await store.db.exec(`update observations set observed_at = observed_at - interval '10 minutes'`)
@@ -471,7 +496,7 @@ it('says it cannot tell when the network is out of reach, and does not flood it'
 
 it('replays an incident, and always gives the same answer', async () => {
   const list = (await app.inject('/v1/datasets')).json().datasets
-  expect(list.map((d: { name: string }) => d.name)).toEqual(['february', 'february-ordinary', 'august', 'august-ordinary'])
+  expect(list.map((d: { name: string }) => d.name)).toEqual(['february', 'february-ordinary', 'august', 'august-ordinary', 'december'])
   const ask = (body: object) => app.inject({ method: 'POST', url: '/v1/replays', payload: body })
   const [a, b] = await Promise.all([ask({ dataset: 'february' }), ask({ dataset: 'february' })])
   expect(a.json()).toEqual(b.json())
@@ -481,6 +506,19 @@ it('replays an incident, and always gives the same answer', async () => {
   for (const bad of [{}, { dataset: 'march' }, { dataset: 'february', delay: 7 }, { dataset: '../../.data/keys' }])
     expect((await ask(bad)).statusCode).toBe(400)
   expect((await app.inject('/v1/datasets/march')).statusCode).toBe(400)
+})
+
+it('replays 6 December, and offers no moment of it to trade through', async () => {
+  const { replay, scenarios } = (await app.inject({ method: 'POST', url: '/v1/replays', payload: { dataset: 'december' } })).json()
+  expect(replay).toMatchObject({ losses: 6, kind: { others: { pools: 45, quietByStart: 2 }, off: { pools: 51 } } })
+  expect(scenarios).toEqual([])
+  const plan = await app.inject({
+    method: 'POST',
+    url: '/v1/plans',
+    headers: { authorization: `Bearer ${await session()}`, 'idempotency-key': 'december-1' },
+    payload: { dataset: 'december', moment: 'any' },
+  })
+  expect([plan.statusCode, plan.json().code]).toEqual([400, 'CANNOT_PLAN'])
 })
 
 it('starts an experiment once per key, and only from the list', async () => {

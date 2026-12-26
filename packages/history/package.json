@@ -1,5 +1,6 @@
 {
   "name": "@orbit/history",
+  "description": "Plays back real incidents from Stellar's original ledgers",
   "version": "0.1.0",
   "private": true,
   "type": "module",

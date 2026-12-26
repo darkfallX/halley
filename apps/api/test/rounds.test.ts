@@ -55,6 +55,14 @@ it('hands out a copy to whoever sends a public key, and remembers which rounds a
   ])
 })
 
+it('does not count the times when there was no copy to give', async () => {
+  shelf!.copies = 0
+  for (let i = 0; i < 5; i++) expect((await take()).json()).toMatchObject({ code: 'NONE_READY' })
+  shelf!.copies = 99
+  for (let i = 0; i < 3; i++) expect((await take()).statusCode).toBe(202)
+  expect((await take()).json()).toMatchObject({ code: 'TOO_MANY_ROUNDS' })
+})
+
 it('takes nothing but a real public key', async () => {
   const wrongEnd = key.slice(0, -1) + (key.endsWith('A') ? 'B' : 'A')
   for (const body of [{}, { key: 'G' }, { key: Keypair.random().secret() }, { key: wrongEnd }, { key, name: 'me' }, { key, ours: 'yes' }])

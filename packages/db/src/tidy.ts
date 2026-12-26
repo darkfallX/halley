@@ -1,5 +1,6 @@
 import type { PGlite, Transaction } from '@electric-sql/pglite'
 import { RUN_NEXT, canonical } from '@orbit/domain'
+import { AWAY } from './away.ts'
 import { FACTS } from './facts.ts'
 import { type Kept, type Step, pack, unpack } from './packed.ts'
 
@@ -18,9 +19,11 @@ export async function tidy(db: PGlite, now = new Date()) {
   await db.transaction(async tx => {
     await tx.query('delete from outbox where delivered_at is not null')
     // Its time and its problems stay, because they are counted. Its digest stays too, and is still that of the whole look.
+    // The looks that began an incident, or last showed it, are its proof. They stay whole.
     await tx.query(
       `update observations set body = body || '{"prices": {}, "issuers": {}, "laps": [], "inputs": []}'
-       where observed_at < $1 and (body->'laps' <> '[]' or body->'inputs' <> '[]')`,
+       where observed_at < $1 and (body->'laps' <> '[]' or body->'inputs' <> '[]') and digest not in (
+         select d from alerts, unnest(array[detail->>'observation', detail->'first'->>'observation']) d where d is not null)`,
       [old],
     )
     await tx.query(
@@ -51,6 +54,7 @@ async function packRun(db: PGlite, before: Date): Promise<boolean> {
         `select id, report, bundle from runs r where bundle is not null and created_at < $1 and state = any($2)
            and not exists (select from attempts where run_id = r.id and outcome = 'pending')
            and not exists (select from crossings where run_id = r.id and state <> 'arrived')
+           and not ${AWAY}
            and not exists (select from outbox where run_id = r.id)
            and not exists (select from alerts where detail->>'run' = r.id)
          order by created_at limit 1 for update`,

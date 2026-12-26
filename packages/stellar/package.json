@@ -1,5 +1,6 @@
 {
   "name": "@orbit/stellar",
+  "description": "Reads and sends on Stellar's test network, and refuses any other",
   "version": "0.1.0",
   "private": true,
   "type": "module",

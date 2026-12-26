@@ -1,42 +1,48 @@
-import { formatUnits } from '@orbit/domain'
-import type { Halley } from '@orbit/sdk'
-
-export type Payout = { from: string; to: string; amount: string }
-export type Answer =
-  | { pay: true; through: string; expect: string; loss: string; note: string }
-  | { pay: false; why: string; next: 'wait' | 'send less' | 'do not send'; most?: string }
-
-/** An answer older than this says nothing about now. */
-const FRESH_MS = 60_000
+import type { Halley, MaySend, SendQuestion } from '@orbit/sdk'
 
 /**
- * The question to ask before a payout: can this much go this way, now? It looks at the real network and sends nothing.
- * "Halley cannot tell" is never a yes. Whoever pays decides what to do about it, and this example waits.
+ * What a payment needs. Put `atLeast` into it, so that the network itself refuses anything worse. A place with a `contract`
+ * is traded with by calling that contract. A path payment does not go there, but through Stellar's own exchange.
  */
-export async function mayPay(halley: Pick<Halley, 'capacity'>, { from, to, amount }: Payout, now = Date.now): Promise<Answer> {
-  const asked = await halley.capacity({ network: 'mainnet', from, to, amount }).catch((error: Error) => error)
-  if (asked instanceof Error) return { pay: false, next: 'wait', why: `Halley did not answer: ${asked.message}` }
-  const { report } = asked
-  if (now() - Date.parse(report.at) > FRESH_MS) return { pay: false, next: 'wait', why: 'the answer is too old' }
+type Terms = { place: string; contract: string | null; path: NonNullable<MaySend['path']>; arrives: string; atLeast: string; why: string }
+export type Answer = ({ pay: true } & Terms) | { pay: false; why: string }
 
-  const units = (atoms: string) => formatUnits(BigInt(atoms), 7)
-  const best = report.candidates.find(c => c.id === report.best)
-  if (best?.asked?.verdict === 'pass' && best.asked.returned)
-    return {
-      pay: true,
-      through: best.name,
-      expect: units(best.asked.returned),
-      loss:
-        best.asked.lossBps === null
-          ? 'not compared with'
-          : `${(Math.abs(best.asked.lossBps) / 100).toFixed(2)}% ${best.asked.lossBps < 0 ? 'above' : 'below'}`,
-      note: 'This was a quote. Put the least you accept inside the payment itself, so that the network enforces it.',
-    }
+const no = (why: string): Answer => ({ pay: false, why })
+/** What Halley uses when nobody names a limit, in percent. */
+const USUAL_LOSS = '0.5'
+/** An answer holds for a minute. The rest is for clocks that do not agree. */
+const LONGEST = 90_000
 
-  // No way passed. One that nobody could check may still be fine, so that is a reason to wait, not to give up.
-  if (!report.candidates.length || report.candidates.some(c => c.asked?.verdict === 'unknown'))
-    return { pay: false, next: 'wait', why: report.problems[0] ?? 'some places could not be checked' }
-  const why = report.candidates.map(c => `${c.name}: ${c.asked?.why ?? 'not possible'}`).join('; ')
-  const most = report.candidates.reduce((top, c) => (BigInt(c.largestPassing ?? 0) > top ? BigInt(c.largestPassing!) : top), 0n)
-  return most ? { pay: false, next: 'send less', why, most: units(most.toString()) } : { pay: false, next: 'do not send', why }
+/** Is this an answer to our very question, and does it fit together? */
+function sound({ question, place, contract, path, arrives, atLeast }: MaySend, { from, to, amount, maxLoss = USUAL_LOSS }: SendQuestion) {
+  const asked = question?.from === from && question.to === to && Number(question.amount) === Number(amount)
+  const way = Array.isArray(path) && path.length > 1 && path.every(c => typeof c?.code === 'string' && (c.issuer || c.code === 'XLM'))
+  return (
+    asked &&
+    question.maxLoss === Number(maxLoss) &&
+    !!place &&
+    (contract === null || typeof contract === 'string') &&
+    way &&
+    path[0]!.code === from &&
+    path.at(-1)!.code === to &&
+    Number(atLeast) > 0 &&
+    Number(atLeast) <= Number(arrives)
+  )
+}
+
+/**
+ * The question to ask before a payout: may this much go this way, now? Only a "go" that still holds is a yes. A "wait", a
+ * "cannot tell", a silent server and an answer that makes no sense all mean: do not pay yet.
+ */
+export async function mayPay(halley: Pick<Halley, 'maySend'>, payout: SendQuestion, now = Date.now, patience = 45_000): Promise<Answer> {
+  const silence = new Promise<never>((_, fail) => setTimeout(() => fail(new Error('it took too long')), patience).unref())
+  const said = await Promise.race([halley.maySend(payout), silence]).catch((error: Error) => error)
+  if (said instanceof Error) return no(`Halley did not answer: ${said.message}`)
+  if (said?.answer !== 'go') return no(typeof said?.why === 'string' ? said.why : 'Halley sent something we do not understand')
+  if (!sound(said, payout)) return no('Halley sent something we do not understand')
+  const left = Date.parse(said.validUntil) - now()
+  if (!(left > 0)) return no('that answer is too old')
+  if (left > LONGEST) return no('that answer claims to hold for too long, or a clock is wrong')
+  const { place, contract, path, arrives, atLeast, why } = said
+  return { pay: true, place: place!, contract, path: path!, arrives: arrives!, atLeast: atLeast!, why }
 }

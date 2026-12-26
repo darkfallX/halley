@@ -1,5 +1,6 @@
 {
   "name": "@orbit/routes",
+  "description": "The lap: a dollar goes out and comes home, or the reason why not",
   "version": "0.1.0",
   "private": true,
   "type": "module",

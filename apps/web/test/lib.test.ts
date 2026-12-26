@@ -1,17 +1,21 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { canonical as serverCanonical } from '@orbit/domain'
-import type { CapacityCandidate, CapacityReport, Loss, RuleReplay, RunEvent } from '@orbit/sdk'
+import type { CapacityCandidate, CapacityReport, JourneyInfo, Loss, MaySend, RuleReplay, Run, RunEvent, Status } from '@orbit/sdk'
 import { expect, it, vi } from 'vitest'
 import { HALLEY, canonical, checkFiles, claims, lookUp } from '../src/lib/check.ts'
-import { plan } from '../src/lib/flightplan.ts'
+import { amountIn, atomsOf } from '../src/lib/ask.ts'
 import { ago, coins, howLong, tally } from '../src/lib/format.ts'
-import { coinSize, fit, roomiest } from '../src/lib/limits.ts'
+import { fit, lossOf, mostOf, roomiest, standing } from '../src/lib/limits.ts'
 import { lostBy, sayingAt } from '../src/lib/playback.ts'
-import { fresh, learn } from '../src/lib/progress.ts'
+import { type Progress, fresh, learn, whereNow } from '../src/lib/progress.ts'
 import { crc32, zip } from '../src/lib/zip.ts'
-import { ORBIT_ID } from '../src/pages/story.ts'
+import { way, wayEnded } from '../src/lib/way.ts'
+import { words } from '../src/parts/Last.tsx'
+import { ORBIT as ORBIT_ID } from '../src/words.ts'
 
+// It changes the page as soon as it is loaded, and there is no page here.
+vi.mock('../src/lib/theme.ts', () => ({}))
 const ORBIT = `evidence/orbits/${ORBIT_ID}`
 function read(folder: string) {
   const files: Record<string, string> = {}
@@ -45,22 +49,76 @@ const events = readFileSync('evidence/13b2e1f8-0bf0-424b-b950-aa9ca491421c/event
   .trim()
   .split('\n')
   .map(l => JSON.parse(l) as RunEvent)
-it('the coin goes through each ring in order, and only when the dollar really has', () => {
+it('the dot passes each part in order, and only when the dollar really has', () => {
   let p = fresh
-  const stops = events.map(e => plan('R01', (p = learn(p, e))).stop)
+  const stops = events.map(e => Number(way('R01', (p = learn(p, e))).at))
   expect(stops).toEqual([...stops].sort((a, b) => a - b))
   expect(stops[0]).toBe(0)
-  expect(stops.at(-1)).toBe(4)
+  expect(stops.at(-1)).toBe(5)
   const sent = events.findIndex(e => e.body.to === 'SUBMITTED')
+  // Before that it is still at the prices. From here on, it is in Pool A.
   expect(stops[sent - 1]).toBeLessThan(1)
-  expect(stops[sent]).toBe(1)
+  expect(stops[sent]).toBe(1.5)
+})
+it('breaks the ring only where something out there stopped the dollar', () => {
+  const lap = (stoppedAt: object | null, more = {}) =>
+    ({ route: 'R01', cancelled: false, report: { stoppedAt }, ...more }) as unknown as Run
+  const over: Progress = { ...fresh, done: true, state: 'PARTIAL', now: 1, steps: [{ to: 'CHECKED' }, { to: 'SUBMITTED' }] }
+  const stop = { fault: 'route', step: 'home', venueName: 'Pool C', reason: 'it paid too little' }
+  expect(wayEnded(lap(stop), over)).toEqual({ parts: 5, at: 3, broken: 3 })
+  expect(wayEnded(lap({ ...stop, found: { place: 'Price 1', says: 'Price 1 is wrong.' } }), over).broken).toBe(0)
+  // We looked, and cannot tell. Or it was our own fault. Then nobody is blamed.
+  for (const nobody of [{ ...stop, found: { place: null, says: 'We cannot tell.' } }, { ...stop, fault: 'ours' }, null])
+    expect(wayEnded(lap(nobody), over)).toEqual({ parts: 5, at: 'lost', broken: null })
+  expect(wayEnded(lap(stop), { ...over, state: 'COMPLETED' })).toEqual({ parts: 5, at: 5, broken: null })
+  expect(wayEnded(lap(null, { cancelled: true }), over).at).toBe(0)
+  const trip = {
+    route: 'R03',
+    cancelled: false,
+    report: null,
+    journey: { steps: [{ result: 'done' }, { result: 'failed' }], problem: null },
+  }
+  const info = { steps: [{}, {}, {}] } as unknown as JourneyInfo
+  expect(wayEnded(trip as unknown as Run, { ...over, now: 1 }, info)).toEqual({ parts: 3, at: 1, broken: 1 })
 })
 it('a dollar that stopped never flies home', () => {
   let p = fresh
   for (const e of events.slice(0, 14)) p = learn(p, e)
   p = learn(p, { seq: 99, kind: 'run.state', at: '2026-01-01T00:00:00Z', body: { to: 'PARTIAL', reason: 'our worker stopped' } })
   expect(p).toMatchObject({ done: true, reason: 'our worker stopped' })
-  expect(plan('R01', p).stop).toBeLessThan(4)
+  expect(way('R01', p).at).toBeLessThan(5)
+})
+it('says where a dollar is that we dropped, and that it came home once it did', () => {
+  const at = '2026-01-01T00:00:00Z'
+  const told = (...all: [string, Record<string, unknown>][]) => all.reduce((p, [kind, body]) => learn(p, { seq: 0, at, kind, body }), fresh)
+  const out = (to: string): [string, Record<string, unknown>] => ['step.state', { step: 0, to }]
+  const end: [string, Record<string, unknown>] = ['run.state', { to: 'PARTIAL' }]
+  const home = { hash: 'abc', received: '9900000', seconds: 3_700 }
+
+  expect(whereNow(told(out('OBSERVED'), end))).toContain('never left')
+  // It landed, although we did not see what it brought.
+  expect(whereNow(told(out('CONFIRMED'), end))).toContain('still in our own test account')
+  expect(whereNow(told(out('UNKNOWN_SUBMISSION'), end))).toContain('do not know')
+  for (const late of [
+    told(out('CONFIRMED'), end, ['lap.home', home]),
+    told(out('CONFIRMED'), ['run.state', { to: 'RECOVERY_REQUIRED' }], ['run.state', { to: 'PARTIAL', late: home }]),
+  ]) {
+    expect([late.done, late.late, whereNow(late)]).toEqual([true, home, 'Its dollar came home all the same, 1 h after it left.'])
+    expect(way('R01', late).at).toBe(5)
+  }
+  // It turned out that it had never left, so there is no trade home to show.
+  const stayed = told(out('EXPIRED'), end, ['lap.home', { hash: null, received: null, seconds: 0 }])
+  expect([stayed.late, whereNow(stayed)]).toEqual([null, 'It never left, so nothing was spent.'])
+})
+it('names the place that stopped the public dollar only when somebody can tell', () => {
+  const stop = { step: 'home', venueName: 'Pool C', reason: 'the prices disagree' }
+  const says = (found?: object) => {
+    const data = { dollar: 'stopped', lastLap: { report: { stoppedAt: { ...stop, found } } } } as unknown as Status
+    return words({ data, error: null, lost: false, again: () => {} }, 0).text
+  }
+  expect(says()).toBe('stopped at Pool C') // an older receipt
+  expect(says({ place: 'Price 1', says: 'Price 1 is wrong.' })).toBe('stopped at Price 1')
+  expect(says({ place: null, says: 'We cannot tell what it is.' })).toBe('stopped')
 })
 
 const candidate = (c: Partial<CapacityCandidate>) =>
@@ -101,14 +159,6 @@ it('never calls something too much when it does not know', () => {
   expect(fit(report(noLimit), 500n).answer).toBe('cannot tell')
   expect(roomiest(report(silent, noLimit))).toBe(noLimit)
 })
-it('draws a bigger amount bigger, and past the limit too big for the ring', () => {
-  const sizes = [1n, 100n, 2_500n, 27_000n, 28_000n, 1_000_000n].map(n => coinSize(n * 10_000_000n, 279_167_771_269n))
-  expect(sizes).toEqual([...sizes].sort((a, b) => a - b))
-  const ring = (1.15 * 0.78) / 0.46
-  expect(sizes[3]).toBeLessThan(ring)
-  expect(sizes[4]).toBeGreaterThan(ring - 0.01)
-})
-
 it('finds what a rule said, second by second', () => {
   const rule = {
     stretches: [
@@ -196,4 +246,35 @@ it('packs files into a zip that can be read back', async () => {
   expect(view.getUint32(end, true)).toBe(0x06054b50)
   expect(view.getUint16(end + 10, true)).toBe(2)
   expect(view.getUint32(view.getUint32(end + 16, true), true)).toBe(0x02014b50)
+})
+
+it('lets an answer stand only for its own question, and a "go" only while it holds', () => {
+  const question = { from: 'USDC', to: 'EURC', amount: '1000', maxLoss: 0.5 }
+  const until = Date.parse('2026-12-26T12:01:00.000Z')
+  const said = (answer: MaySend['answer']) =>
+    ({ answer, question: { ...question, amount: '1000.0000000' }, validUntil: new Date(until).toISOString() }) as MaySend
+  expect(standing(said('go'), question, until - 1)).toBe('go')
+  expect(standing(said('go'), question, until)).toBe('too old')
+  expect(standing({ ...said('go'), validUntil: 'soon' }, question, until - 1)).toBe('too old')
+  expect(standing(said('wait'), question, until)).toBe('wait')
+  for (const other of [{ amount: '1001' }, { from: 'XLM' }, { to: 'XLM' }, { maxLoss: 1 }])
+    expect(standing(said('go'), { ...question, ...other }, until - 1), JSON.stringify(other)).toBeNull()
+  expect(standing(null, question, until - 1)).toBeNull()
+})
+
+it('reads an amount as people type it, and nothing else', () => {
+  expect(['1,000', ' 2500.5 ', '0.0000001'].map(amountIn)).toEqual(['1000', '2500.5', '0.0000001'])
+  for (const none of ['', '0', '0.0', '-5', '1e5', 'ten', '1.23456789', '12345678']) expect(amountIn(none), none).toBeNull()
+  expect(atomsOf('2500.5')).toBe(25_005_000_000n)
+})
+
+it('says "nothing" only of a place that said no', () => {
+  expect(mostOf({ largestPassing: null, certainty: 'incomplete' })).toBe('cannot tell')
+  expect(mostOf({ largestPassing: null, certainty: 'sampled' })).toBe('nothing')
+  expect(mostOf({ largestPassing: '50', certainty: 'incomplete' })).toBe('50')
+})
+
+it('takes the limit out of a link only when it is one', () => {
+  expect(['0.2', '3', '1.25'].map(lossOf)).toEqual([0.2, 3, 1.25])
+  expect([null, '', '0', '0.00', '3.01', '5', '-1', '1e0', 'x', '0.005'].map(lossOf)).toEqual(Array(10).fill(0.5))
 })

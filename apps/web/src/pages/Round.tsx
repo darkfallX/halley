@@ -1,61 +1,28 @@
 import type { Round as Data, Rounds } from '@orbit/sdk'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router'
-import { plainly, useNow } from '../lib/api.ts'
+import { Link, useLocation, useParams } from 'react-router'
+import { useNow } from '../lib/api.ts'
 import { ago, explorer, howLong } from '../lib/format.ts'
 import {
+  BREAKS,
   type Choice,
   GOOD,
-  KINDS,
-  type Kind,
-  WHICH,
   type Mine,
   breakIt,
+  cheats,
   deed,
+  headline,
   holds,
   myChoice,
-  takeCopy,
+  ringOf,
   useRound,
   verdict,
 } from '../lib/play.ts'
+import { Ring } from '../parts/Ring.tsx'
+import { Start } from '../parts/Start.tsx'
 import { NotHere, Trouble, Tx, Waiting } from '../parts/States.tsx'
-import { useSky } from '../sky/Sky.tsx'
 
 const USUAL = 1_000
-
-/** The five ways to start. The first tap takes a copy, and the rest is chosen while it opens. */
-export function Start({ rounds, onAim }: { rounds: Rounds | null; onAim?: (on: boolean) => void }) {
-  const go = useNavigate()
-  const [state, setState] = useState<{ busy: Kind | null; error: string | null }>({ busy: null, error: null })
-  const start = async (kind: Kind) => {
-    setState({ busy: kind, error: null })
-    try {
-      go(`/round/${await takeCopy()}`, { state: { kind } })
-    } catch (error) {
-      setState({ busy: null, error: error instanceof Error && !('status' in error) ? error.message : plainly(error) })
-    }
-  }
-  return (
-    <>
-      <div className="go" onPointerEnter={() => onAim?.(true)} onPointerLeave={() => onAim?.(false)}>
-        {KINDS.map(([kind, name], i) => (
-          <button key={kind} className={i ? 'b two' : 'b'} disabled={state.busy !== null} onClick={() => start(kind)}>
-            {state.busy === kind ? 'Taking a copy' : name}
-          </button>
-        ))}
-      </div>
-      {state.error ? (
-        <Trouble>{state.error}</Trouble>
-      ) : (
-        <p className="hint">
-          {rounds?.readyInSeconds
-            ? `Every copy is taken. The next one is ready in about ${rounds.readyInSeconds} seconds.`
-            : 'Takes about half a minute. Test money only, and nothing to install.'}
-        </p>
-      )}
-    </>
-  )
-}
 
 export default function Round() {
   const { id } = useParams()
@@ -66,11 +33,14 @@ function One({ id }: { id: string }) {
   const load = useRound(id)
   const r = load.data
   const [mine, setMine] = useState<Mine | null>(() => myChoice(id))
-  const lead = useRef<HTMLDivElement>(null)
-  const trip = r?.answer?.answer.trip
-  const stopped = !!r?.refusedAt && !!trip
-  useSky({ route: 'break', names: [['Pool A', 'Pool C']], stopped, words: () => lead.current })
+  const [lit, setLit] = useState<number | null>(null)
   const choosing = !!r && r.state !== 'over' && !r.answer && !mine && !r.changedAt && holds(id)
+  // Between the change and the moment we see it on Stellar, the dollar is flying all the same.
+  const ring = !r
+    ? { at: 0, broken: null }
+    : mine && !r.answer && !r.refusedAt && r.state !== 'over'
+      ? { at: 'round' as const, broken: null }
+      : ringOf(r)
   // Each part of the round is as tall as its own words, so somebody at the top stays at the top. Whoever reads further down is left alone.
   const part = r?.answer ? 'answer' : r?.refusedAt ? 'refused' : mine ? 'done' : choosing ? 'choosing' : 'waiting'
   useEffect(() => {
@@ -78,8 +48,8 @@ function One({ id }: { id: string }) {
   }, [part])
   return (
     <main className="page">
-      <section className={choosing ? 'lead choosing' : 'lead'}>
-        <div ref={lead}>
+      <section className="top">
+        <Ring {...ring} lit={choosing ? lit : null}>
           {load.error ? (
             <NotHere of={load} what="round">
               <Link className="b" to="/break">
@@ -96,15 +66,15 @@ function One({ id }: { id: string }) {
           ) : mine || r.changedAt ? (
             <Looking r={r} mine={mine} />
           ) : holds(id) ? (
-            <Choose r={r} onDone={setMine} />
+            <Choose r={r} onDone={setMine} onLook={setLit} />
           ) : (
             <>
               <h1>Someone else holds this copy.</h1>
-              <p>We are waiting for them to break something. The answer will appear here.</p>
-              <Flying r={r} />
+              <p>The answer will appear here once they have broken something.</p>
             </>
           )}
-        </div>
+        </Ring>
+        {r && <Below r={r} mine={mine} />}
       </section>
       {r && (r.looks || r.payment) && (
         <div className="sheets">
@@ -118,87 +88,88 @@ function One({ id }: { id: string }) {
 }
 
 const POOL = { A: 'Pool A', C: 'Pool C' }
-/** Where the dollar is in this copy. */
-function Flying({ r }: { r: Data }) {
-  return (
-    <p className="hint" aria-hidden="true">
-      {r.now ? `Lap ${r.now.lap}. The dollar is on its way through ${POOL[r.now.leg]}.` : 'The dollar is about to leave.'}
-    </p>
-  )
-}
 
-function Choose({ r, onDone }: { r: Data; onDone: (mine: Mine) => void }) {
-  const first = (useLocation().state as { kind?: Kind } | null)?.kind ?? 'cheat'
-  const [kind, setKind] = useState<Kind>(first)
-  const [card, setCard] = useState(WHICH[first][0]![0])
-  const [cheat, setCheat] = useState(USUAL)
-  const [state, setState] = useState<{ going: boolean; error: string | null }>({ going: false, error: null })
+function Choose({ r, onDone, onLook }: { r: Data; onDone: (mine: Mine) => void; onLook: (part: number | null) => void }) {
+  const [part, setPart] = useState<number | null>(null)
+  const [cheat, setCheat] = useState<{ card: string; by: number } | null>(null)
+  const [choice, setChoice] = useState<Choice | null>(null)
+  const [error, setError] = useState<string | null>(null)
   const yours = !!r.cards
-  const pick = (next: Kind) => {
-    setKind(next)
-    setCard(WHICH[next][0]![0])
-  }
+  const look = (nth: number | null) => onLook(nth !== null && nth < 5 ? nth : null)
   // A tap before the copy is open is remembered, and counts the moment it is.
   useEffect(() => {
-    if (!state.going || !yours) return
-    const choice: Choice = { card, cheat: kind === 'cheat' ? cheat : null }
-    breakIt(r, choice).then(onDone, (error: Error) => setState({ going: false, error: error.message }))
-  }, [state.going, yours])
-  if (state.going)
+    if (!choice || !yours) return
+    breakIt(r, choice).then(onDone, (error: Error) => {
+      setChoice(null)
+      setError(error.message)
+    })
+  }, [choice, yours])
+  const go = (card: string, by: number | null = null) => {
+    setError(null)
+    setChoice({ card, cheat: by })
+  }
+  const pick = (nth: number) => {
+    const { ways } = BREAKS[nth]!
+    if (ways.length === 1) return go(ways[0]![0])
+    setPart(nth)
+    look(nth)
+  }
+  const back = () => {
+    if (cheat) return setCheat(null)
+    setPart(null)
+    look(null)
+  }
+  if (choice)
     return (
       <div role="status">
         <h1>{yours ? 'On its way to Stellar.' : 'The moment it is yours.'}</h1>
         <p>{yours ? 'Straight from this browser. We hear nothing about it.' : 'Your copy is still opening.'}</p>
-        <Flying r={r} />
       </div>
     )
-  const tiny = kind === 'cheat' && cheat <= 50
+  const tiny = !!cheat && cheat.by <= 50
   return (
     <>
-      <h1 className="longer">{kind === 'nothing' ? 'Break nothing.' : 'Which one?'}</h1>
-      <p>{yours ? 'This copy is yours now, not ours.' : 'Your copy is opening. Choose meanwhile.'}</p>
-      <fieldset className="pick">
-        <legend className="unseen">What to do</legend>
-        <div className="switch">
-          {KINDS.map(([k, name]) => (
-            <button key={k} aria-pressed={k === kind} onClick={() => pick(k)}>
-              {name}
-            </button>
-          ))}
-        </div>
-        {kind === 'nothing' ? (
-          <p>You sign a change that changes nothing. From outside it looks like all the others.</p>
-        ) : (
-          <div className="switch which">
-            {WHICH[kind].map(([c, name]) => (
-              <button key={c} aria-pressed={c === card} onClick={() => setCard(c)}>
-                {name}
-              </button>
-            ))}
-          </div>
-        )}
-        {kind === 'cheat' && (
+      <h1>{part === null ? 'Break what?' : `${BREAKS[part]!.part}.`}</h1>
+      {cheat ? (
+        <>
           <label className="size">
-            It pays <b>{(cheat / 100).toFixed(cheat < 100 ? 1 : 0)}%</b> less than it promises
+            Pays <b>{(cheat.by / 100).toFixed(cheat.by < 100 ? 1 : 0)}%</b> less than it says
             <input
               className="slide"
               type="range"
               min={0}
               max={50}
-              value={tiny ? 0 : cheat / 100}
-              aria-valuetext={`${cheat / 100} percent`}
-              onChange={e => setCheat(Number(e.target.value) * 100 || 30)}
+              value={tiny ? 0 : cheat.by / 100}
+              aria-valuetext={`${cheat.by / 100} percent`}
+              onChange={e => setCheat({ ...cheat, by: Number(e.target.value) * 100 || 30 })}
             />
             {tiny && <small>Too small for Halley. It will miss this one.</small>}
           </label>
-        )}
-      </fieldset>
-      <div className="go">
-        <button className="b" onClick={() => setState({ going: true, error: null })}>
-          {kind === 'nothing' ? 'Send nothing' : 'Break it'}
+          <button className="b" onClick={() => go(cheat.card, cheat.by)}>
+            Break it
+          </button>
+        </>
+      ) : (
+        <div className="picks">
+          {part === null
+            ? BREAKS.map(({ part }, nth) => (
+                <button key={part} onClick={() => pick(nth)} onPointerEnter={() => look(nth)} onPointerLeave={() => look(null)}>
+                  {part}
+                </button>
+              ))
+            : BREAKS[part]!.ways.map(([card, name]) => (
+                <button key={card} onClick={() => (cheats(card) ? setCheat({ card, by: USUAL }) : go(card))}>
+                  {name}
+                </button>
+              ))}
+        </div>
+      )}
+      {part !== null && (
+        <button className="back" onClick={back}>
+          Back
         </button>
-      </div>
-      {state.error && <Trouble>{state.error}</Trouble>}
+      )}
+      {error && <Trouble>{error}</Trouble>}
     </>
   )
 }
@@ -207,41 +178,74 @@ function Choose({ r, onDone }: { r: Data; onDone: (mine: Mine) => void }) {
 function Looking({ r, mine }: { r: Data; mine: Mine | null }) {
   const now = useNow(true, 1_000)
   const since = r.changedAt ? Math.max(0, now - Date.parse(r.changedAt)) / 1_000 : 0
+  // One good lap is not proof enough, so it flies more of them before it says that nothing is wrong.
+  const calm = since > 40 && !r.refusedAt
   return (
     <>
       <div role="status">
-        <h1>{r.refusedAt ? <span className="alarm">The dollar did not come home.</span> : 'It is done. We were not told what.'}</h1>
-        <p className="fact">{mine ? `You ${deed(mine.card, mine.cheat)}.` : 'Somebody changed one thing in this copy.'}</p>
+        <h1>{r.refusedAt ? 'It did not come home.' : 'Halley is looking.'}</h1>
+        <p>
+          {r.refusedAt
+            ? 'Finding out where, and why.'
+            : calm
+              ? 'Nothing found yet. It goes round again to be sure.'
+              : mine
+                ? 'Your secret is safe. We were not told.'
+                : 'Somebody changed one thing.'}
+        </p>
       </div>
-      <p className="hint" aria-hidden="true">
-        {r.refusedAt ? 'Finding out where and why.' : <>Halley flies on and finds out by itself. {howLong(since)}.</>}
-      </p>
-      {!r.refusedAt && <Flying r={r} />}
+      {!r.refusedAt && (
+        <p className="hint" aria-hidden="true">
+          {howLong(since)}
+        </p>
+      )}
     </>
   )
 }
 
 function Outcome({ r, mine }: { r: Data; mine: Mine | null }) {
-  const { title, fact, more } = verdict(r, mine)
+  const { title, fact } = verdict(r, mine)
+  const said = r.answer?.answer.says
+  const [first, why] = title === said ? headline(said) : [title, fact]
   return (
-    <div className="beats" role="status">
-      {title === r.answer?.answer.says && <p className="hint">Halley says</p>}
-      <h1 className="longer">{title}</h1>
-      {fact && <p className="fact">{fact}</p>}
-      {more && <p>{more}</p>}
-      {r.state === 'over' ? (
-        <div className="go">
-          <Link className="b" to="/break">
-            Try to fool it again
-          </Link>
-          <Link className="b two" to="/size">
-            Now ask about your own payment
-          </Link>
-        </div>
-      ) : (
-        <Waiting>{r.told ? 'Looking at what the money did' : 'Writing the answer on Stellar, so that we cannot change it'}</Waiting>
-      )}
-    </div>
+    <>
+      <div role="status">
+        <h1 className="longer">{first}</h1>
+        {why && <p>{why}</p>}
+      </div>
+      {r.state === 'over' && <Start>Try to fool it again</Start>}
+    </>
+  )
+}
+
+/** What belongs to the ring but would crowd it. */
+function Below({ r, mine }: { r: Data; mine: Mine | null }) {
+  if (r.answer || r.state === 'over') {
+    const { title, fact, more } = verdict(r, mine)
+    const said = title === r.answer?.answer.says
+    return (
+      <div className="under">
+        {said && fact && <p className="fact">{fact}</p>}
+        {more && <p>{more}</p>}
+        {r.state !== 'over' && (
+          <Waiting>{r.told ? 'Looking at what the money did' : 'Writing the answer on Stellar, so that we cannot change it'}</Waiting>
+        )}
+        {(r.looks || r.payment) && r.state === 'over' && (
+          <a className="tx" href="#money">
+            See what it did to 100 dollars
+          </a>
+        )}
+      </div>
+    )
+  }
+  if (mine) return <p className="under fact">You {deed(mine.card, mine.cheat)}.</p>
+  if (r.changedAt || !holds(r.id)) return null
+  return (
+    <p className="under hint">
+      {r.cards
+        ? 'This private copy is yours now, not ours. Tell nobody what you break.'
+        : 'Your private copy is opening. Choose meanwhile.'}
+    </p>
   )
 }
 
@@ -255,7 +259,7 @@ function Money({ r }: { r: Data }) {
   const lost = p.direct?.got ? (cents(p.arrives) - cents(p.direct.got)) * 100_000n : 0n
   const small = lost * 200n < BigInt(p.arrives)
   return (
-    <section className="sheet">
+    <section className="sheet" id="money">
       <h2>What it did to 100 dollars</h2>
       <p>
         Before anybody could change anything, a payer checked {POOL[p.leg]}, saw that {two(p.arrives)} would arrive, and signed. Then you
@@ -281,7 +285,9 @@ function Money({ r }: { r: Data }) {
             {!p.guarded
               ? 'It was never picked up.'
               : p.guarded.got === null
-                ? 'Undone in the same moment. The payer still has all 100.'
+                ? p.direct?.got && small
+                  ? 'Held back, because one price could not be trusted. This time it would have arrived in full.'
+                  : 'Undone in the same moment. The payer still has all 100.'
                 : `${two(p.guarded.got)} arrived. The payer accepts up to half a percent less.`}
           </p>
           {p.guarded && <Tx href={explorer.testnet(p.guarded.hash)}>See it on Stellar</Tx>}
@@ -360,7 +366,7 @@ function Proof({ r, mine }: { r: Data; mine: Mine | null }) {
           ))}
       </ol>
       <p>Or let a program of yours do it, with random breaks:</p>
-      <pre>
+      <pre className="scrolls" tabIndex={0}>
         <code>{`curl -O ${location.origin}/exam.mjs\nnode exam.mjs`}</code>
       </pre>
     </section>
@@ -392,8 +398,8 @@ export function Score({ rounds }: { rounds: Rounds }) {
             <dt>{who}</dt>
             <dd>
               {sum(marks, RIGHT)} right, {sum(marks, WRONG)} wrong
+              {seconds && <small>Half of the answers came within {howLong(seconds.middle)}</small>}
             </dd>
-            {seconds && <small>Half of the answers came within {howLong(seconds.middle)}</small>}
           </div>
         ))}
       </dl>

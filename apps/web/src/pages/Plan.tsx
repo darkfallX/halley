@@ -1,11 +1,10 @@
 import type { Offer, Plan as PlanData } from '@orbit/sdk'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { halley, plainly, sentence, useLoad, useNow } from '../lib/api.ts'
 import { brief, coins } from '../lib/format.ts'
 import { NotHere, Trouble, Waiting } from '../parts/States.tsx'
 import { Timeline } from '../parts/Timeline.tsx'
-import { useSky } from '../sky/Sky.tsx'
 
 const over = (p: PlanData | null) => !!p && ['as expected', 'not as expected', 'could not finish'].includes(p.state)
 
@@ -24,17 +23,7 @@ export default function Plan() {
   )
   const { data: plan, error, again } = load
   const [doing, setDoing] = useState<{ busy: string | null; error: string | null }>({ busy: null, error: null })
-  const lead = useRef<HTMLDivElement>(null)
   const chosen = plan?.offers.find(o => o.place === (plan.approval?.place ?? plan.report?.plan?.choice?.place))
-  const traded = over(plan) && !!chosen
-  useSky({
-    route: 'size',
-    aim: () => (traded ? 1 : 0),
-    names: [[brief(chosen?.name ?? '')]],
-    coin: 1.2,
-    blocked: false,
-    words: () => lead.current,
-  })
 
   const act = async (what: string, work: () => Promise<unknown>) => {
     setDoing({ busy: what, error: null })
@@ -49,7 +38,7 @@ export default function Plan() {
   return (
     <main className="page">
       <section className="lead">
-        <div ref={lead}>
+        <div>
           {error && !plan ? (
             <NotHere of={load} what="plan">
               <Link className="b" to="/size">

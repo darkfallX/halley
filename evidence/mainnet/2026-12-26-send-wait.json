@@ -1,0 +1,49 @@
+{
+  "about": "Asked of a server on our own computer, which sent nothing and held no key. Fair prices came from the newest look of our public copy, at 2026-12-26T14:36:12.154Z.",
+  "answer": {
+    "network": "mainnet",
+    "question": {
+      "from": "EURC",
+      "to": "XLM",
+      "amount": "500.0000000",
+      "maxLoss": 0.5
+    },
+    "answer": "wait",
+    "why": "No place takes 500 EURC at a loss of 0.5% or less: at Stellar DEX, which offers most, it would lose 0.51%.",
+    "place": null,
+    "contract": null,
+    "path": null,
+    "arrives": null,
+    "atLeast": null,
+    "loss": null,
+    "at": "2026-12-26T14:37:13.028Z",
+    "validUntil": "2026-12-26T14:38:13.028Z",
+    "ledger": 66200873,
+    "places": [
+      {
+        "id": "dex",
+        "name": "Stellar DEX",
+        "answer": "no",
+        "why": "it would lose 0.51%",
+        "arrives": "4599.9555716",
+        "loss": 0.51,
+        "path": [
+          {
+            "code": "EURC",
+            "issuer": "GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2"
+          },
+          {
+            "code": "USDC",
+            "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+          },
+          {
+            "code": "XLM",
+            "issuer": null
+          }
+        ],
+        "contract": null
+      }
+    ],
+    "smaller": null
+  }
+}

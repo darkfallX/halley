@@ -1,6 +1,6 @@
 import { createHash, createPublicKey, generateKeyPairSync } from 'node:crypto'
 import { type Chain, list, symbol, u32 } from '@orbit/stellar'
-import { Keypair, xdr } from '@stellar/stellar-sdk'
+import { Keypair, scValToNative, xdr } from '@stellar/stellar-sdk'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { LapReport } from '../src/lap.ts'
 import type { Manifest } from '../src/manifest.ts'
@@ -11,10 +11,13 @@ const report = { state: 'COMPLETED', startedLedger: 5, legs: [{ ledger: 7 }], ac
 const manifest = { registry: 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC' } as Manifest
 
 /** A registry that needs two votes. `lost` cannot sign at all. `mute` signs, and we never hear that it landed. */
-async function publish({ lost = [], mute = [] }: { lost?: Keypair[]; mute?: Keypair[] }) {
+async function publish({ lost = [], mute = [] }: { lost?: Keypair[]; mute?: Keypair[] }, about = report, told: unknown[] = []) {
   const votes: string[] = []
   const chain = {
-    send: async (who: Keypair) => {
+    send: async (who: Keypair, { body }: xdr.Operation) => {
+      const called = body.type === 'invokeHostFunction' ? body.invokeHostFunctionOp.hostFunction : null
+      if (called?.type !== 'hostFunctionTypeInvokeContract') throw new Error('not a call')
+      told.push((scValToNative(called.invokeContract.args[1]!) as { health: number }).health)
       if (lost.includes(who)) throw new Error('this key is gone')
       if (votes.length === 2) throw new Error('it is already known')
       votes.push(who.publicKey())
@@ -23,7 +26,7 @@ async function publish({ lost = [], mute = [] }: { lost?: Keypair[]; mute?: Keyp
     },
     read: async () => (votes.length === 2 ? { measured_ledger: 7 } : null),
   } as unknown as Chain
-  await publishLap(chain, manifest, report, { 'manifest.json': '{}' }, [a, b, c])
+  await publishLap(chain, manifest, about, { 'manifest.json': '{}' }, [a, b, c])
   return votes
 }
 
@@ -33,6 +36,18 @@ it('publishes a lap with any two reporters, and asks no third when two will do',
   expect(await publish({ lost: [a] })).toEqual(names(b, c))
   expect(await publish({ lost: [b] })).toEqual(names(a, c))
   expect(await publish({ mute: [b] })).toEqual(names(a, b))
+})
+
+it('tells other contracts nothing when the fault was ours', async () => {
+  const about = async (state: LapReport['state'], fault: 'route' | 'ours' | null) => {
+    const told: unknown[] = []
+    await publish({}, { ...report, state, stoppedAt: fault && ({ fault } as LapReport['stoppedAt']) }, told)
+    return told
+  }
+  // 1 is "it came home" and 2 is "it did not".
+  expect(await about('COMPLETED', null)).toEqual([1, 1])
+  expect(await about('PARTIAL', 'route')).toEqual([2, 2])
+  expect(await about('PARTIAL', 'ours')).toEqual([])
 })
 
 it('says so when only one reporter is left', async () => {
