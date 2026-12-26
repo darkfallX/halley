@@ -483,6 +483,19 @@ it('replays an incident, and always gives the same answer', async () => {
   expect((await app.inject('/v1/datasets/march')).statusCode).toBe(400)
 })
 
+it('replays 6 December, and offers no moment of it to trade through', async () => {
+  const { replay, scenarios } = (await app.inject({ method: 'POST', url: '/v1/replays', payload: { dataset: 'december' } })).json()
+  expect(replay).toMatchObject({ losses: 6, kind: { others: { pools: 45, quietByStart: 2 }, off: { pools: 51 } } })
+  expect(scenarios).toEqual([])
+  const plan = await app.inject({
+    method: 'POST',
+    url: '/v1/plans',
+    headers: { authorization: `Bearer ${await session()}`, 'idempotency-key': 'december-1' },
+    payload: { dataset: 'december', moment: 'any' },
+  })
+  expect([plan.statusCode, plan.json().code]).toEqual([400, 'CANNOT_PLAN'])
+})
+
 it('starts an experiment once per key, and only from the list', async () => {
   const token = await session()
   const begin = (pass: string, key: string, scenario = 'poor-execution') =>
