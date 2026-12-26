@@ -16,8 +16,10 @@ One copy of the program per `.data` folder. A second one refuses to start.
 ## In a container
 ```sh
 docker build -t halley .
-docker run -p 8787:8787 -v halley:/app/.data halley
+docker run --restart on-failure -p 8787:8787 -v halley:/app/.data halley
 ```
+`--restart on-failure` matters: Halley [ends itself when it hangs](#when-something-goes-wrong), and counts on being started again. Docker does not do that by itself.
+
 The image has no keys. It makes its own test accounts on the first start, which takes a minute or two.
 
 It used 190 to 400 MB of memory here. Half a gigabyte of memory and of disk are enough to begin with, and [what it keeps](#what-it-keeps) says how that disk lasts.
@@ -36,8 +38,9 @@ It used 190 to 400 MB of memory here. Half a gigabyte of memory and of disk are 
 | `RAILWAY_DEPLOYMENT_DRAINING_SECONDS=90` | Gives dollars on their way time to come home before an update stops the program. Railway's own default is 0, which cuts them off. We have not tried this one yet |
 
 4. Settings, Networking, Generate Domain, with port 8787.
-5. Look at Settings, Build, Watch Paths. Railway fills them in by itself for a repository with several packages. It then skipped an update of ours that changed nothing in `apps/api`, so the new code never arrived. Without watch paths, every push is an update.
-6. The disk now holds the only copy of its keys. Save its addresses in this repository, so that every other copy knows its receipts: `curl <address>/v1/addresses > config/testnet/public.json`. Do the same again if that disk is ever lost.
+5. Look at Settings, Deploy, Restart Policy. It should say "On Failure", which is Railway's own default. On the trial plan it starts a failed program again at most 10 times.
+6. Look at Settings, Build, Watch Paths. Railway fills them in by itself for a repository with several packages. It then skipped an update of ours that changed nothing in `apps/api`, so the new code never arrived. Without watch paths, every push is an update.
+7. The disk now holds the only copy of its keys. Save its addresses in this repository, so that every other copy knows its receipts: `curl <address>/v1/addresses > config/testnet/public.json`. Do the same again if that disk is ever lost.
 
 What to expect, measured there on 25 December 2026:
 - The first dollar left 90 seconds after the first start.
@@ -75,7 +78,9 @@ Half a gigabyte of disk really holds about 434 MB. In [our test](commands.md), a
 3. Stop the server and run `pnpm orbit reconcile`. It looks up anything unfinished and starts nothing new.
 4. When you know why, `pnpm orbit resume`. Do not make a trade by hand to even things out: that hides the cause.
 
-**The program or the computer died.** Start it again. It looks up every payment by its hash before doing anything else, so nothing is paid twice.
+**The program or the computer died.** Start it again. It looks up every payment by its hash before doing anything else, so nothing is paid twice. A dollar that was away is then traded home, and its receipt says that it came late, and why. If it cannot come home yet, the log says why, and Halley tries again every hour and at every start, for a day. This works for laps that left with this version or a newer one.
+
+**The program hangs.** If laps are due and none has ended for 20 minutes, Halley writes one line to its log that begins with `watchdog:`, and ends itself with a failure, so that its host starts it again. It does this even when the program itself is stuck. It never does it while laps are on hold or switched off, or during a normal stop. With `pnpm start` on your own computer nobody starts it again, so look at the terminal.
 
 **The database is damaged.** Stop the server, `pnpm orbit restore`, then `pnpm orbit reconcile`. What was there is kept beside it.
 
