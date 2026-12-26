@@ -198,7 +198,7 @@ async function mirror() {
     console.log(`\n${route}  ${laps[0]!.name}`)
     for (const l of laps)
       console.log(
-        `  $${units(l.amount).padEnd(7)} ${l.state.padEnd(20)} ${l.returned ? `back: ${units(l.returned)}` : `stops at ${l.stoppedAt}`}${l.why ? `  (${l.why})` : ''}`,
+        `  $${units(l.amount).padEnd(7)} ${l.state.padEnd(20)} ${l.returned ? `back: ${units(l.returned)}` : l.stoppedAt ? `stops at ${l.stoppedAt}` : 'cannot tell'}${l.why ? `  (${l.why})` : ''}`,
       )
   }
   for (const text of [

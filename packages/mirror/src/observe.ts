@@ -30,13 +30,34 @@ export async function observe(
     problems: [],
     inputs: [],
   }
+  // When we see nothing, every way is still named, as one that we cannot tell.
+  const unseen = (why: string): Observation => ({
+    ...blank,
+    laps: laps
+      .filter(r => routes.includes(r.id))
+      .flatMap(({ id, name }) =>
+        watch.amounts.map(amount => ({
+          route: id,
+          name,
+          amount: parseUnits(amount, 7).toString(),
+          state: 'unknown' as const,
+          returned: null,
+          lossBps: null,
+          stoppedAt: null,
+          reason: 'no_answer' as const,
+          why,
+          stops: [],
+        })),
+      ),
+    problems: [why],
+  })
   let look: Look
   try {
     const { provider, skipped } = await network.provider(now)
     look = network.look(provider)
     Object.assign(blank, { provider: new URL(provider.url).host, skippedProviders: skipped })
   } catch (error) {
-    return { ...blank, problems: [(error as Error).message] }
+    return unseen((error as Error).message)
   }
   const problems: string[] = []
   const noted = async <T>(what: string, work: Promise<T>, otherwise: T) =>
@@ -67,7 +88,7 @@ export async function observe(
   ])
   const prices = Object.fromEntries(COINS.map((c, i) => [c, found[i]!])) as Prices
   if (horizon) {
-    if (horizon.network_passphrase !== watch.passphrase) return { ...blank, problems: ['Horizon is on a different network'] }
+    if (horizon.network_passphrase !== watch.passphrase) return unseen('Horizon is on a different network')
     look.ledgers.push(horizon.history_latest_ledger)
   }
   const rules = judge(prices, watch.limits)
@@ -106,6 +127,9 @@ export async function observe(
 
 const meaning = (state: PaperState): 'good' | 'bad' | 'unknown' =>
   state === 'healthy' || state === 'degraded' ? 'good' : state === 'unknown' || state === 'stale' ? 'unknown' : 'bad'
+
+/** A look can go wrong and tell us nothing about any way. Then we are blind, however new it is. */
+export const couldTell = (look: Observation) => look.laps.some(l => meaning(l.state) !== 'unknown')
 
 /**
  * Nobody can lose more on the first ten dollars than on a hundred. So a "no" for ten, while a hundred get home in the

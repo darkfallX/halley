@@ -2,7 +2,7 @@ import { readFile, readdir } from 'node:fs/promises'
 import { Keypair, TransactionBuilder, nativeToScVal, scValToNative, xdr, Address } from '@stellar/stellar-sdk'
 import { beforeEach, expect, it } from 'vitest'
 import { NoAnswer } from '@orbit/market'
-import { ReadOnlyNetwork, agree, capacity, confirm, follow, observe, type Reading, type Watch } from '../src/index.ts'
+import { ReadOnlyNetwork, agree, capacity, confirm, couldTell, follow, observe, type Reading, type Watch } from '../src/index.ts'
 
 const watch: Watch = JSON.parse(await readFile('config/mainnet/watch.json', 'utf8'))
 const NOW = Date.UTC(2026, 11, 23, 13)
@@ -388,8 +388,19 @@ it('switches to a backup when a provider is down, behind, or on the wrong networ
   expect(seen.laps.every(l => l.state === 'healthy')).toBe(true)
   c.passphrase = 'Test SDF Network ; September 2015'
   const blind = (await look()).seen
-  expect(blind).toMatchObject({ provider: null, laps: [], ledgers: null })
+  expect(blind).toMatchObject({ provider: null, ledgers: null })
   expect(blind.problems[0]).toContain('different network')
+})
+
+it('names every way it could not judge when it sees nothing at all', async () => {
+  const seeing = (await look()).seen
+  expect(couldTell(seeing)).toBe(true)
+  for (const url of watch.rpc) world.rpc[url]!.up = false
+  const blind = (await look()).seen
+  expect(couldTell(blind)).toBe(false)
+  expect(blind.laps.map(l => [l.route, l.name, l.amount])).toEqual(seeing.laps.map(l => [l.route, l.name, l.amount]))
+  for (const lap of blind.laps) expect(lap).toMatchObject({ state: 'unknown', reason: 'no_answer', returned: null, stops: [] })
+  expect(blind.laps[0]!.why).toBe(blind.problems[0])
 })
 
 it('waits its turn, and tries again when a busy provider turns it away', async () => {
