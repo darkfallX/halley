@@ -525,6 +525,49 @@ export type CapacityReport = {
   problems: string[]
 }
 
+/** `amount` is a plain number as text, such as "1000". `maxLoss` is in percent of a fair price, such as "0.5", and at most 3. */
+export type SendQuestion = { from: string; to: string; amount: string; maxLoss?: string }
+/** What one place offers for exactly that amount. All amounts here are plain numbers as text, with 7 decimals. */
+export type SendPlace = {
+  id: string
+  name: string
+  answer: 'yes' | 'no' | 'cannot tell'
+  why: string | null
+  arrives: string | null
+  /** Percent below a fair price. Below zero, it is better than fair. */
+  loss: number | null
+  /** Every coin on the way, first and last included. `issuer` is null for XLM. */
+  path: { code: string; issuer: string | null }[]
+  /** The contract to trade with. Null on Stellar's own exchange, where a path payment does it. */
+  contract: string | null
+}
+/**
+ * May this much go this way now? Only `go` is a yes, only until `validUntil`, and it is a quote, not a promise. Put
+ * `atLeast` into the payment itself, and the network enforces it. The place and its terms are null unless the answer is `go`.
+ */
+export type MaySend = {
+  network: 'mainnet'
+  question: { from: string; to: string; amount: string; maxLoss: number }
+  answer: 'go' | 'wait' | 'cannot tell'
+  /** One plain sentence. */
+  why: string
+  place: string | null
+  contract: string | null
+  path: SendPlace['path'] | null
+  arrives: string | null
+  /** The least to accept. Less than this would lose more than `maxLoss`. */
+  atLeast: string | null
+  loss: number | null
+  at: string
+  validUntil: string
+  /** The oldest ledger that this answer rests on. Null when we saw none. */
+  ledger: number | null
+  /** What every place offered, best first. */
+  places: SendPlace[]
+  /** Set when this much is too much but less would go: the page that says how much can. */
+  smaller: string | null
+}
+
 /**
  * How we know something:
  * - `settled`: a transaction that went through
@@ -715,6 +758,8 @@ export class Halley {
   look = (digest: string) => this.#get<SavedLook>(`/v1/mirror/looks/${digest}`)
   /** How much can safely go this way right now? Amounts are plain numbers as text, such as "2500.5". */
   capacity = (question: CapacityQuestion) => this.#send<SavedCapacity>('/v1/capacity', question)
+  /** May this much go this way now? It sends nothing. Only `answer: 'go'` is a yes, and only until `validUntil`. */
+  maySend = (question: SendQuestion) => this.#get<MaySend>(`/v1/send?${new URLSearchParams(question)}`)
   savedCapacity = (id: string) => this.#get<SavedCapacity>(`/v1/capacity/${id}`)
   run = (id: string) => this.#get<Run>(`/v1/runs/${id}`)
   scenarios = async () => (await this.#get<{ scenarios: ScenarioInfo[] }>('/v1/scenarios')).scenarios
