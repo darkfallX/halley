@@ -18,9 +18,11 @@ export async function tidy(db: PGlite, now = new Date()) {
   await db.transaction(async tx => {
     await tx.query('delete from outbox where delivered_at is not null')
     // Its time and its problems stay, because they are counted. Its digest stays too, and is still that of the whole look.
+    // The looks that began an incident, or last showed it, are its proof. They stay whole.
     await tx.query(
       `update observations set body = body || '{"prices": {}, "issuers": {}, "laps": [], "inputs": []}'
-       where observed_at < $1 and (body->'laps' <> '[]' or body->'inputs' <> '[]')`,
+       where observed_at < $1 and (body->'laps' <> '[]' or body->'inputs' <> '[]') and digest not in (
+         select d from alerts, unnest(array[detail->>'observation', detail->'first'->>'observation']) d where d is not null)`,
       [old],
     )
     await tx.query(
