@@ -173,6 +173,31 @@ Built from the original ledgers in the public AWS archive. The replay sees only 
 - The normal sellers leaving in February was first published by Script3. The time of the first public statement was not found for either incident.
 - In the test-network version, prices are the recorded ones but the pool's size is our choice.
 
+### Replaying 6 December 2026, 26 Dec 2026
+
+Built from all 721 original ledgers from 12:30:00 to 13:30:00 UTC. Six pools were emptied between 12:42:20 and 12:47:35. Halley did not exist then and did not watch these pools.
+
+| Rule | Where it came from | Just before each of the 6 losses |
+|---|---|---|
+| Would a dollar come home from this pool? | Ours, set before we looked. We put it to these pools only afterwards | Cannot tell, 6 times |
+| One pool of this kind is empty, so stop its whole kind | **Designed afterwards**, so it proves less | Stop 5, fine 1 |
+
+The first pool paid nothing from 12:42:20. With news 5 seconds late, a watch that never looks away would have known at 12:42:25. A watch like ours looks once a minute and says stop after two bad looks in a row. The second look would have started by 12:44:24, 2 min 41 s before the second pool was emptied, and the answer comes when that look is done. Still inside the other five then: 24,546 USDC, 25,917 USDT0, 0.3052 BTC, 246.18 SOL and 10.04 ETH.
+
+| Check | Found | How |
+|---|---|---|
+| Ledgers match Stellar's own | 46 of 46 checks pass | `pnpm orbit history verify --dataset december` |
+| The price formula is the pools' own | 252 of 252 ordinary swaps, to the last digit | `packages/history/test/december.test.ts` |
+| False alarms | None of the 45 other pools ran out of a coin in this hour. 7 had none or almost none of some coin before the record begins, and are not counted | Same test |
+
+**Limits**
+- It would not have saved the first pool. It could have reduced the loss, but only if the pools' owner had listened and acted. Swaps were switched off on 51 pools from 13:21:55 to 13:22:15.
+- With news 5 minutes late, a watch like ours could not have reduced the loss: all six pools were empty by then.
+- A watch that had been running longer could have raised a false alarm for 2 of the 45 other pools. The rule is quiet about them only because it never saw them pay.
+- Stopping the whole kind would also have stopped 45 pools that nobody emptied.
+- We chose the six pools knowing what happened to them, and one hour says little about false alarms.
+- What a pool held before its first change that hour, its fee and its switch are not covered by the network's fingerprint, so there we rely on the archive.
+
 ### Breaking things on purpose, 23 Dec 2026
 
 The Failure Lab breaks one thing at a time, on test contracts made for that experiment alone. **Control** has no fault. **Careless** meets the fault with the protection people normally use. **Halley** meets the same fault with the guard and its own records.
@@ -469,6 +494,27 @@ It showed us what a small server that never stops needs. We fixed all of this on
 **Limits**
 - It is one small server on a trial plan. If it is down, so is the link.
 - An update still cuts off a dollar on its way. Its money is found again, but the lap counts as not finished.
+
+### Counting ourselves, and what went wrong, 26 Dec 2026
+
+| Item | Found | How |
+|---|---|---|
+| Every lap of the public copy, counted from Stellar alone, 26 Dec 06:37 UTC | 414 dollars left, 413 came home, 1 did not. The missing one was a visitor's, on 25 Dec at 03:02:59 UTC. Our own update stopped our server while it was away, and the key of its account was only in memory, so nobody can bring it home | `pnpm orbit laps`, `evidence/recount/2026-12-26.json` |
+| The same accident again, on purpose, with the new version | Server killed dead while the dollar was out. At the next start it was traded home, 20 ledgers after it had left. The receipt says that it came late and why: 9 of 9 confirmed | [Out](https://stellar.expert/explorer/testnet/tx/549d8a44e245227116cebf51371bf7ec3d58ffea100269760f5a22b136a87431), [home](https://stellar.expert/explorer/testnet/tx/7ba6da05b291f3461d7eae7f39e55c237b0606bf0db81aaea6aff66bfaab4532) |
+| Stellar goes silent right after a trade out landed | An earlier version of this repair lost the dollar for good. Now it is fetched home within the hour | `packages/routes/test/late.test.ts`, against a pretend Stellar |
+| A program that hangs or is stuck in a loop | Its watchdog wrote one line and ended it with a failure. Shown on small programs with a short limit, not yet in a container | `apps/api/test/watchdog.test.ts` |
+
+**Our own false alarm, 25 December 2026, 13:26 UTC.** We said that $10 would not get home by three currencies on the Stellar DEX. That was wrong. For small amounts the best way out went through XLM, so the best way on repeated a trade. We threw it away and priced a small pool instead, where $10 loses 3.37%. $1, $100, $1,000 and $10,000 got home in the same minute. We worked this out from the public record of trades, and one price in it is our estimate. Now a repeated trade is priced as a second one, and a "no" for a small amount is not believed while a larger one gets home. That incident was saved without its reason, and the page says so.
+
+**What counts as a limit.** An amount that has not got home for a whole day, while less does, is shown as "Too small for this size" and is not an incident. Until we have watched for most of a day, we say that we cannot tell yet if it is new.
+
+**What counts as a "no".** Only a contract's own error. Every other error in an answer is "cannot tell".
+
+**Limits**
+- A dollar that is still away a day after the last thing we learned about it is not tried again. It stays visible in `pnpm orbit laps` for as long as Stellar's server remembers, about 7 days.
+- The count asks one public server of Stellar's. If that is silent, it says so and counts nothing.
+- The warnings about Stellar standing still and about USDC leaving its dollar were tried with made-up answers. We have not seen either happen.
+- The one-day rule and the 1% line for USDC are our own choice.
 
 ### Broken in secret, 26 Dec 2026
 
