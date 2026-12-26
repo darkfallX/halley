@@ -6,6 +6,7 @@ import { howLong } from '../lib/format.ts'
 import { NotHere, SettingUp, Trouble, Waiting } from '../parts/States.tsx'
 import { Timeline } from '../parts/Timeline.tsx'
 import { useSky } from '../sky/Sky.tsx'
+import { Score, Start } from './Round.tsx'
 
 export default function Break() {
   const { id } = useParams()
@@ -13,6 +14,7 @@ export default function Break() {
 }
 
 function All() {
+  const rounds = useLoad(halley.rounds, 5_000)
   const list = useLoad(halley.scenarios)
   const recorded = useLoad(halley.recorded)
   const go = useNavigate()
@@ -29,41 +31,28 @@ function All() {
       setState({ busy: null, error: plainly(error) })
     }
   }
-  const breakFirst = () => start('poor-execution')
   return (
     <main className="page">
       <section className="lead">
         <div ref={lead}>
-          <h1>Break it.</h1>
+          <h1>Break it in secret.</h1>
           <p>
-            We make new test pools just for you, break one, and send three traders in: one to a healthy copy, one with no protection, and
-            one with Halley.
+            Take a private copy of the route, with pools, coins and prices of its own. Break one thing, and tell nobody. One test dollar
+            finds out what and where.
           </p>
-          <div className="go">
-            <button
-              className="b"
-              disabled={state.busy !== null}
-              onClick={breakFirst}
-              onMouseEnter={() => setAimed(true)}
-              onMouseLeave={() => setAimed(false)}
-              onFocus={() => setAimed(true)}
-              onBlur={() => setAimed(false)}
-            >
-              {state.busy === 'poor-execution' ? 'Starting' : 'Make a pool cheat'}
-            </button>
-            <a className="b two" href="#more">
-              See all twelve
-            </a>
-          </div>
-          <p className="hint">It promises one price and pays 10% less. About three minutes.</p>
-          {state.error && <Trouble>{state.error}</Trouble>}
+          <Start rounds={rounds.data} onAim={setAimed} />
           <SettingUp />
         </div>
       </section>
-      <div className="sheets" id="more">
-        <section className="sheet">
-          <h2>Twelve ways to break it</h2>
-          <p>Only things made for the experiment can break. Real apps and the public dollar are never touched.</p>
+      <div className="sheets">
+        {rounds.data && <Score rounds={rounds.data} />}
+        <section className="sheet" id="more">
+          <h2>Twelve longer trials</h2>
+          <p>
+            Here we break something ourselves and send traders in: one to a healthy copy, one who only sets a limit, and one with Halley.
+            Only things made for the trial can break. Real apps and the public dollar are never touched.
+          </p>
+          {state.error && <Trouble>{state.error}</Trouble>}
           {list.error && <Trouble again={list.again}>{list.error}</Trouble>}
           {!list.data && !list.error && <Waiting>Getting the list</Waiting>}
           <ul className="rows">
@@ -114,7 +103,7 @@ async function find(id: string): Promise<Experiment> {
 
 const ARMS: [Arm, string][] = [
   ['control', 'The healthy copy'],
-  ['careless', 'No protection'],
+  ['careless', 'With a limit only'],
   ['halley', 'With Halley'],
 ]
 function One({ id }: { id: string }) {
