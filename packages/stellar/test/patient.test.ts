@@ -1,5 +1,6 @@
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
+import { rpc } from '@stellar/stellar-sdk'
 import { expect, it } from 'vitest'
 import { ending, patient } from '../src/index.ts'
 
@@ -31,6 +32,24 @@ it('stops waiting when an answer breaks off half way and the time is up', async 
   const half = async () => new Response(new ReadableStream({ start: to => to.enqueue(new TextEncoder().encode('hel')) }))
   for (const ask of [ending(half as typeof fetch), patient(half as typeof fetch, quick)])
     await expect(ask('https://a.example/', { signal: AbortSignal.timeout(50) })).rejects.toMatchObject({ name: 'TimeoutError' })
+})
+// Stellar's library, left alone, takes such an answer for a good one with nothing in it.
+it('makes the Stellar library say what went wrong when a server breaks off in the middle of an answer', async () => {
+  const server = createServer((_, reply) => {
+    reply.writeHead(200, { 'content-type': 'application/json', 'content-length': '500' })
+    reply.write('{"jsonrpc":"2.0","id":1,"result":{', () => reply.destroy())
+  })
+  await new Promise<void>(ready => server.listen(0, '127.0.0.1', ready))
+  const { port } = server.address() as AddressInfo
+  const own = globalThis.fetch
+  globalThis.fetch = ending(own)
+  try {
+    const rpcServer = new rpc.Server(`http://127.0.0.1:${port}/`, { allowHttp: true })
+    await expect(rpcServer.getLatestLedger()).rejects.toThrow(/terminated|other side closed|aborted|network/i)
+  } finally {
+    globalThis.fetch = own
+    await new Promise(closed => server.close(closed))
+  }
 })
 it('passes a whole answer on as it came', async () => {
   const full = async () => Response.json({ much: 7 }, { status: 402, headers: { 'x-price': '1' } })

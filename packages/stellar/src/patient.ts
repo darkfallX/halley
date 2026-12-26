@@ -8,8 +8,9 @@ function neverLeft(why: Failure | undefined): boolean {
 }
 
 /**
- * Node's own `fetch` can wait for ever: when the time limit strikes half way through a compressed answer, nothing more comes, not even
- * an error. So this reads the whole answer first, and stops by itself when the limit strikes.
+ * Before 22.23.4, Node's own `fetch` can wait for ever: when the time limit strikes after a compressed answer has arrived and before it
+ * is unpacked, nothing more comes, not even an error. So this reads the whole answer first, and stops by itself when the limit strikes.
+ * It also gives Stellar's library a whole answer or an error, because that library takes an answer that breaks off for an empty one.
  */
 export function ending(ask: typeof fetch): typeof fetch {
   return async (input, init) => {
