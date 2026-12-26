@@ -21,13 +21,8 @@
     "file": "contracts/orbit-registry/src/lib.rs",
     "source": "env.storage().temporary().extend_ttl(&key, 0, o.expires_ledger - now);",
     "change": "env.storage().temporary().extend_ttl(&key, 0, o.expires_ledger - now);  →  nothing",
-    "why": "Stellar keeps a new vote for 720 ledgers by itself, which is as long as a report may live here. This line never makes it longer."
-  },
-  {
-    "file": "contracts/orbit-registry/src/lib.rs",
-    "source": "env.storage().temporary().extend_ttl(&key, 0, o.expires_ledger - now);",
-    "change": "o.expires_ledger - now  →  +",
-    "why": "Stellar keeps a new vote for 720 ledgers by itself, which is as long as a report may live here. This line never makes it longer."
+    "why": "A known weakness of the contract that is live, not a harmless place. This line never makes a new vote live longer. The test network keeps one for 720 ledgers, and our reports may live for up to 17,280. After that the first reporter has to sign once more.",
+    "matters": true
   },
   {
     "file": "contracts/orbit-types/src/math.rs",
@@ -70,6 +65,13 @@
     "source": "return lap.state === 'reconciled' && lap.returned! < amount ? amount - lap.returned! : 0n",
     "change": "lap.returned! < amount  →  <=",
     "why": "When exactly the whole amount came home, both sides give zero."
+  },
+  {
+    "file": "packages/canary/src/books.ts",
+    "source": "appendFileSync(this.file, `${JSON.stringify(line)}\\n`, { flush: true })",
+    "change": "true  →  false",
+    "why": "Only a power cut would show it, and a test cannot cause one.",
+    "matters": true
   },
   {
     "file": "packages/canary/src/gate.ts",

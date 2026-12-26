@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs'
 import type { Mistake, Result, Verdict } from './plant.ts'
 
-type Reason = { file: string; source: string; change: string; why: string }
-const REASONS: Reason[] = JSON.parse(readFileSync(new URL('cannot-matter.json', import.meta.url), 'utf8'))
-/** Why nobody could ever notice this one. Found again by its text, so it survives when lines move. */
-export const reason = (m: Mistake) => REASONS.find(r => r.file === m.file && r.source === m.source && r.change === m.change)?.why
+/** `matters` is for the few that do matter, although no test can notice them. Those stay in the list of what was missed. */
+type Reason = { file: string; source: string; change: string; why: string; matters?: true }
+const REASONS: Reason[] = JSON.parse(readFileSync(new URL('reasons.json', import.meta.url), 'utf8'))
+/** Why no test notices this one. Found again by its text, so it survives when lines move. */
+export const reason = (m: Mistake) => REASONS.find(r => r.file === m.file && r.source === m.source && r.change === m.change)
 
 /** `places` counts everything that can be planted in each part, so that a run of only some of it cannot look like all of it. */
 export type Report = {
@@ -33,7 +34,7 @@ const row = (cells: (string | number)[]) => `| ${cells.join(' | ')} |`
 const place = (r: Result) => `${r.file}:${r.line}`
 
 export function table({ commit, date, parts, places, notCovered, results }: Report): string {
-  const harmless = (r: Result) => (r.verdict === 'missed' || r.verdict === 'not reached') && !!reason(r)
+  const harmless = (r: Result) => (r.verdict === 'missed' || r.verdict === 'not reached') && !!reason(r) && !reason(r)!.matters
   const count = (list: Result[], verdict: Verdict) => list.filter(r => r.verdict === verdict && !harmless(r)).length
   const line = (name: string, list: Result[]) => {
     const numbers = [
@@ -88,7 +89,7 @@ export function table({ commit, date, parts, places, notCovered, results }: Repo
       'Missed',
       'No test notices these.',
       results.filter(r => r.verdict === 'missed' && !harmless(r)),
-      r => codeCell(r.source),
+      r => [codeCell(r.source), ...(reason(r) ? [cell(reason(r)!.why)] : [])].join(' '),
     ),
     ...section(
       'No test comes there',
@@ -102,7 +103,7 @@ export function table({ commit, date, parts, places, notCovered, results }: Repo
       results.filter(r => r.verdict === 'not certain'),
       r => codeCell(r.source),
     ),
-    ...section('Cannot matter', 'No test noticed these either, for the reason given.', results.filter(harmless), r => cell(reason(r)!)),
+    ...section('Cannot matter', 'No test noticed these either, for the reason given.', results.filter(harmless), r => cell(reason(r)!.why)),
   ]
     .join('\n')
     .trimEnd()}\n`

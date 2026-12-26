@@ -122,6 +122,17 @@ it('counts what was not noticed, and never hides what is not covered', () => {
   expect(page).toContain('| x.ts:1 | `a < 1  →  <=` | `if (a < 1) b()` |')
 })
 
+it('never calls a weakness that we know of harmless', () => {
+  const file = 'contracts/orbit-registry/src/lib.rs'
+  const line = 'env.storage().temporary().extend_ttl(&key, 0, o.expires_ledger - now);'
+  const [dropped] = number('contracts', file, line, [{ kind: '', at: 0, change: `${line}  →  nothing`, edits: [] }], 1)
+  const results: Result[] = [{ ...dropped!, verdict: 'missed' }]
+  const page = table({ commit: 'abc', date: '', parts: ['contracts'], places: { contracts: 1 }, notCovered: [], results })
+  expect(page).toContain('| contracts | 1 | 0 | 0 | 1 | 0 |')
+  expect(page).toMatch(/## Missed[^#]*A known weakness/)
+  expect(page).not.toContain('## Cannot matter')
+})
+
 it('says so when only some of the places were tried', () => {
   const all = number('x', 'x.ts', 'a < 1', findInTypeScript('a < 1'), 1).map(m => ({ ...m, verdict: 'caught' as const }))
   const run = (part: string): Report => ({

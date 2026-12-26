@@ -64,7 +64,9 @@ async function show(number: number) {
   console.log(`${m.file}:${m.line}  (${m.kind})\n  ${m.source}\n  ${m.change}\n`)
   const [result] = await run(new Set([number]))
   const why = reason(m)
-  console.log(`\n${result!.verdict}${result!.by ? ` by: ${result!.by}` : ''}${why ? `\nIt cannot matter: ${why}` : ''}`)
+  console.log(
+    `\n${result!.verdict}${result!.by ? ` by: ${result!.by}` : ''}${why ? `\n${why.matters ? 'It does matter' : 'It cannot matter'}: ${why.why}` : ''}`,
+  )
 }
 
 async function some(): Promise<Report> {
