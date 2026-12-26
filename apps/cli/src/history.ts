@@ -190,14 +190,18 @@ function showPools({ emptied, known, others, off }: KindReplay) {
   const spare = (s: number) => (s > 0 ? `${span(s)} before the second pool` : `${span(-s)} after the second pool`)
   console.log(`The first pool paid nothing from then on. That could be known at ${clock(known.at)}, ${spare(known.beforeSecond)}.`)
   console.log(
-    `A watch like ours, once a minute and twice in a row, would have said stop by ${clock(known.byOurs)}, ${spare(known.byOursBeforeSecond)}.`,
+    `A watch like ours looks once a minute and says stop after two bad looks in a row. The second would have started by ${clock(known.byOurs)}, ${spare(known.byOursBeforeSecond)}. The answer comes when that look is done.`,
   )
   if (still.length) console.log(`Still in the others then, and gone later: ${still.map(e => amount(e, e.held)).join(', ')}.`)
   for (const line of [
-    `The pools' owner switched off swaps on ${off.pools} pools from ${clock(off.from)} to ${clock(off.to)}.`,
-    `${others.pools} of them were not emptied. ${others.falseAlarms} of those ran dry in this hour, so there were ${others.falseAlarms} false alarms.`,
-    `But stopping the whole kind would have stopped them too. ${others.emptyAllAlong} had none of some coin since before we looked, which counts as no alarm.`,
-    'It would not have saved the first pool. It could have reduced the loss, but only if the owner had listened and acted.',
+    `Swaps were switched off on ${off.pools} pools from ${clock(off.from)} to ${clock(off.to)}.`,
+    `${others.pools} of them were not emptied. ${others.falseAlarms || 'None'} of those ran out of a coin in this hour.`,
+    `But ${others.emptyAllAlong} had none or almost none of some coin before our record begins, and we did not count them. A watch that had been running longer could have raised a false alarm for ${others.quietByStart} of them.`,
+    'And stopping the whole kind would have stopped all of them too.',
+    'It would not have saved the first pool.',
+    still.length
+      ? "It could have reduced the loss, but only if the pools' owner had listened and acted."
+      : 'By then all six were empty, so a watch like ours could not have reduced the loss.',
     'Halley did not watch these pools on that day. It did not exist yet.',
   ])
     console.log(line)
