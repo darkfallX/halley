@@ -23,11 +23,18 @@ it('serves the page with a policy that only lets it talk to us and the public re
   const page = await app.inject('/')
   expect(page.statusCode).toBe(200)
   expect(page.headers['content-security-policy']).toContain(
-    "connect-src 'self' https://horizon-testnet.stellar.org https://rpc.testnet.arc.io;",
+    "connect-src 'self' https://horizon-testnet.stellar.org https://soroban-testnet.stellar.org https://soroban-rpc.testnet.stellar.gateway.fm https://rpc.testnet.arc.io;",
   )
   expect(page.headers['cache-control']).toBe('no-cache')
   expect((await app.inject('/assets/app-1.js')).headers['cache-control']).toContain('immutable')
   expect((await app.inject('/../package.json')).statusCode).toBe(404)
+  await app.close()
+})
+it('hands out the exam, also on a host that only gets what the program needs', async () => {
+  const app = Fastify()
+  await siteRoutes(app, folder)
+  expect((await app.inject('/exam.mjs')).body).toBe(await readFile('exam.mjs', 'utf8'))
+  expect((await readFile('.dockerignore', 'utf8')).split(/\r?\n/)).toContain('!exam.mjs')
   await app.close()
 })
 it('sends the small copy of a file to a browser that can read it', async () => {

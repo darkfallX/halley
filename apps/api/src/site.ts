@@ -4,10 +4,10 @@ import { join, resolve } from 'node:path'
 import files from '@fastify/static'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 
-/** The page may only talk to us, and to the public records it checks receipts against. */
+/** The page may only talk to us, to the public records it checks receipts against, and to Stellar, where visitors send their own breaks. */
 const POLICY = [
   "default-src 'self'",
-  "connect-src 'self' https://horizon-testnet.stellar.org https://rpc.testnet.arc.io",
+  "connect-src 'self' https://horizon-testnet.stellar.org https://soroban-testnet.stellar.org https://soroban-rpc.testnet.stellar.gateway.fm https://rpc.testnet.arc.io",
   "style-src 'self' 'unsafe-inline'", // the sky moves things by setting their style
   "img-src 'self' data: blob:",
   "object-src 'none'",
@@ -17,7 +17,7 @@ const POLICY = [
 ].join('; ')
 
 /** The website's pages. The website itself decides what to show on each, so all of them are the same file. */
-const PAGES = /^\/(fly(\/[^/]+)?|size|plan\/[^/]+|break(\/[^/]+)?|receipt\/[^/]+|incidents|build)?\/?$/
+const PAGES = /^\/(fly(\/[^/]+)?|size|plan\/[^/]+|break(\/[^/]+)?|round\/[^/]+|receipt\/[^/]+|incidents|build)?\/?$/
 export const isPage = (url: string) => PAGES.test(url.split('?')[0]!)
 
 /** A preview of a link needs the whole address of its picture, so it is filled in as the visitor wrote it. */
@@ -46,6 +46,10 @@ export async function siteRoutes(app: FastifyInstance, folder: string) {
       .send(html.replace(PICTURE, `content="${addressOf(request)}/card.jpg"`))
   }
   app.get('/', { schema: { hide: true } }, (request, reply) => page(request, reply))
+  // The same file as in the repository, so nobody needs the repository to examine us.
+  app.get('/exam.mjs', { schema: { hide: true } }, async (_request, reply) =>
+    reply.type('text/javascript; charset=utf-8').send(await readFile('exam.mjs', 'utf8')),
+  )
   await app.register(files, {
     root,
     index: false,

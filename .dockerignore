@@ -7,6 +7,7 @@
 !evidence
 !examples
 !package.json
+!exam.mjs
 !pnpm-lock.yaml
 !pnpm-workspace.yaml
 !tsconfig.json
