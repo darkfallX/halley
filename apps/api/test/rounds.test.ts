@@ -63,6 +63,12 @@ it('does not count the times when there was no copy to give', async () => {
   expect((await take()).json()).toMatchObject({ code: 'TOO_MANY_ROUNDS' })
 })
 
+it('never lets our own tests use up the turns of a visitor on the same line', async () => {
+  for (let i = 0; i < 3; i++) expect((await take({ key, ours: true })).statusCode).toBe(202)
+  expect((await take({ key, ours: true })).json()).toMatchObject({ code: 'TOO_MANY_ROUNDS' })
+  expect((await take()).statusCode).toBe(202)
+})
+
 it('takes nothing but a real public key', async () => {
   const wrongEnd = key.slice(0, -1) + (key.endsWith('A') ? 'B' : 'A')
   for (const body of [{}, { key: 'G' }, { key: Keypair.random().secret() }, { key: wrongEnd }, { key, name: 'me' }, { key, ours: 'yes' }])

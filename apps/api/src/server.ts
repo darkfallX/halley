@@ -686,11 +686,12 @@ export async function buildServer(o: ServerOptions) {
   operationsRoutes(app, o)
   evidenceRoutes(app, store, refuse, o.evidence ? new Recorded(o.evidence) : undefined)
   planRoutes(app, { store, limits, refuse, sessionOf, record, wake: o.wake })
-  const count = (request: FastifyRequest, by: number) => played.set(visitor(request), Math.max(0, (played.get(visitor(request)) ?? 0) + by))
+  const player = (request: FastifyRequest, ours: boolean) => `${visitor(request)}${ours ? ' testing' : ''}`
+  const turnsOf = (who: string) => played.get(who) ?? 0
   const turns: Turns = {
-    left: request => limits.roundsPerHour - (played.get(visitor(request)) ?? 0),
-    use: request => count(request, 1),
-    giveBack: request => count(request, -1),
+    left: (...who) => limits.roundsPerHour - turnsOf(player(...who)),
+    use: (...who) => void played.set(player(...who), turnsOf(player(...who)) + 1),
+    giveBack: (...who) => void played.set(player(...who), Math.max(0, turnsOf(player(...who)) - 1)),
   }
   roundRoutes(app, { store, shelf: o.shelf ?? (() => null), limits, refuse, turns })
 

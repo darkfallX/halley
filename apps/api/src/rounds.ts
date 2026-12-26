@@ -5,8 +5,9 @@ import { ID, type Limits } from './server.ts'
 import { shared } from './shared.ts'
 import type { Shelf } from './shelf.ts'
 
-/** How many copies a visitor may still take this hour. */
-export type Turns = { left: (r: FastifyRequest) => number; use: (r: FastifyRequest) => void; giveBack: (r: FastifyRequest) => void }
+/** How many copies a visitor may still take this hour. Our own tests use up their own, never those of a visitor beside us. */
+export type Turns = Record<'left', (r: FastifyRequest, ours: boolean) => number> &
+  Record<'use' | 'giveBack', (r: FastifyRequest, ours: boolean) => void>
 
 type Tools = {
   store: Store
@@ -49,17 +50,17 @@ export function roundRoutes(app: FastifyInstance, { store, shelf, limits, refuse
       if (!open) return closed(reply)
       const { key, ours = false } = request.body
       if (!StrKey.isValidEd25519PublicKey(key)) return refuse(reply, 400, 'BAD_KEY', 'that is not a public key')
-      if (turns.left(request) < 1)
-        return refuse(reply, 429, 'TOO_MANY_ROUNDS', 'that were many rounds for one hour, please come back later')
+      if (turns.left(request, ours) < 1)
+        return refuse(reply, 429, 'TOO_MANY_ROUNDS', 'you have taken many copies this hour, please come back later')
       if (open.open >= limits.roundsOpen || (await store.rounds.takenToday()) >= limits.roundsPerDay)
         return refuse(reply, 503, 'BUSY', 'others are playing right now, please try again in a minute')
       // Whoever gets no copy keeps the turn, so asking again a minute later costs nothing.
-      turns.use(request)
+      turns.use(request, ours)
       const id = await open.take(key, ours).catch(error => {
-        turns.giveBack(request)
+        turns.giveBack(request, ours)
         throw error
       })
-      if (!id) turns.giveBack(request)
+      if (!id) turns.giveBack(request, ours)
       return id
         ? reply.code(202).send({ id })
         : refuse(reply, 503, 'NONE_READY', 'the next copy is being made, please try again in a minute')
