@@ -2,18 +2,18 @@
 
 Do our tests notice when the code is wrong? `pnpm check:mistakes` plants one small mistake at a time in a throw-away copy of our
 own code, for example `<` instead of `<=`, or one line left out. Then it runs the tests that come past that line.
-This page was written by that command on 2026-12-26, from commit 7d2ce8e.
+This page was written by that command on 2026-12-26, from commit 6698e63.
 
-**1620 mistakes planted. 47 of them cannot matter. Of the other 1573, our tests noticed 1572.**
+**1624 mistakes planted. 46 of them cannot matter. Of the other 1578, our tests noticed 1576.**
 
 | Part | Planted | Caught | Never ended | Missed | Cannot matter | No test comes there | Not certain | Rust refused |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | canary | 614 | 608 | 2 | 1 | 3 | 0 | 0 | 0 |
-| contracts | 573 | 563 | 0 | 0 | 10 | 0 | 0 | 37 |
+| contracts | 573 | 564 | 0 | 1 | 8 | 0 | 0 | 37 |
 | domain | 117 | 111 | 0 | 0 | 6 | 0 | 0 | 0 |
+| market | 297 | 266 | 2 | 0 | 29 | 0 | 0 | 0 |
 | evidence | 23 | 23 | 0 | 0 | 0 | 0 | 0 | 0 |
-| market | 293 | 263 | 2 | 0 | 28 | 0 | 0 | 0 |
-| **All** | 1620 | 1568 | 4 | 1 | 47 | 0 | 0 | 37 |
+| **All** | 1624 | 1572 | 4 | 2 | 46 | 0 | 0 | 37 |
 
 - **Never ended**: the mistake made the code run on for ever. A time limit noticed it.
 - **Cannot matter**: no test noticed it, and none could. We looked at each one, and our reasons are below.
@@ -27,7 +27,8 @@ No test notices these.
 
 | Where | What was changed | The line it is in |
 | --- | --- | --- |
-| packages/canary/src/books.ts:155 | `true  →  false` | `` appendFileSync(this.file, `${JSON.stringify(line)}\n`, { flush: true }) `` |
+| contracts/orbit-registry/src/lib.rs:76 | `env.storage().temporary().extend_ttl(&key, 0, o.expires_ledger - now);  →  nothing` | `env.storage().temporary().extend_ttl(&key, 0, o.expires_ledger - now);` A known weakness of the contract that is live, not a harmless place. This line never makes a new vote live longer. The test network keeps one for 720 ledgers, and our reports may live for up to 17,280. After that the first reporter has to sign once more. |
+| packages/canary/src/books.ts:155 | `true  →  false` | `` appendFileSync(this.file, `${JSON.stringify(line)}\n`, { flush: true }) `` Only a power cut would show it, and a test cannot cause one. |
 
 ## Cannot matter
 
@@ -38,8 +39,6 @@ No test noticed these either, for the reason given.
 | contracts/orbit-guard/src/lib.rs:178 | `i.amount_in, price  →  price, i.amount_in` | It is a multiplication, so the order of these two makes no difference. |
 | contracts/orbit-policy/src/lib.rs:95 | `Reason::UnknownRoute  →  Reason::Overflow` | The number of the newest rules and the rules themselves are always saved together, so the line before has already said no. |
 | contracts/orbit-policy/src/lib.rs:123 | `Reason::UnknownRoute  →  Reason::Overflow` | The rules were read a few lines earlier, so the route is known here. |
-| contracts/orbit-registry/src/lib.rs:76 | `env.storage().temporary().extend_ttl(&key, 0, o.expires_ledger - now);  →  nothing` | Stellar keeps a new vote for 720 ledgers by itself, which is as long as a report may live here. This line never makes it longer. |
-| contracts/orbit-registry/src/lib.rs:76 | `o.expires_ledger - now  →  +` | Stellar keeps a new vote for 720 ledgers by itself, which is as long as a report may live here. This line never makes it longer. |
 | contracts/orbit-types/src/math.rs:39 | `amount_in, price  →  price, amount_in` | It is a multiplication, so the order of these two makes no difference. |
 | contracts/orbit-types/src/math.rs:40 | `reference, keep  →  keep, reference` | It is a multiplication, so the order of these two makes no difference. |
 | contracts/orbit-types/src/math.rs:51 | `v > p.price  →  >=` | Two equal prices can stand in either order. |
@@ -78,7 +77,8 @@ No test noticed these either, for the reason given.
 | packages/market/src/search.ts:51 | `a > low.amount  →  >=` | These would only let in amounts that were already asked, and those are dropped before asking. |
 | packages/market/src/search.ts:51 | `a < high.amount  →  <=` | These would only let in amounts that were already asked, and those are dropped before asking. |
 | packages/market/src/search.ts:68 | `p.amount > largestPassing  →  >=` | The amount itself passed, and this list is only searched for amounts that failed or are unknown. |
-| packages/market/src/trip.ts:109 | `lossBps > 0  →  >=` | Exactly nothing lost is never over the limit, so this line is not reached with zero. |
-| packages/market/src/trip.ts:116 | `missing > 0n  →  >=` | With nothing missing, both sides give zero. |
-| packages/market/src/trip.ts:116 | `mulDivCeil(missing, BPS, fair)  →  the first two swapped` | It is a multiplication, so the order of these two makes no difference. |
-| packages/market/src/trip.ts:119 | `bps > 0  →  >=` | These words are only used for a trade over the limit, and zero never is. |
+| packages/market/src/trip.ts:63 | `lossBps > 0  →  >=` | Exactly nothing lost is never over the limit, so this line is not reached with zero. |
+| packages/market/src/trip.ts:111 | `lossBps > 0  →  >=` | Exactly nothing lost is never over the limit, so this line is not reached with zero. |
+| packages/market/src/trip.ts:118 | `missing > 0n  →  >=` | With nothing missing, both sides give zero. |
+| packages/market/src/trip.ts:118 | `mulDivCeil(missing, BPS, fair)  →  the first two swapped` | It is a multiplication, so the order of these two makes no difference. |
+| packages/market/src/trip.ts:121 | `bps > 0  →  >=` | These words are only used for a trade over the limit, and zero never is. |
