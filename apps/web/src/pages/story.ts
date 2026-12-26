@@ -6,6 +6,8 @@ export type Scene = {
   id: string
   /** The name of the ring in the sky. */
   ring?: string[]
+  /** Says what kind of thing this is, where somebody could take it for live. */
+  note?: string
   /** One very large number. */
   big?: string
   title: string
@@ -15,19 +17,21 @@ export type Scene = {
   links?: Link[]
 }
 
+const RECORDED = 'One real trip, on 24 December'
 export const STORY: Scene[] = [
   {
     id: 'top',
     title: 'One dollar, in permanent orbit around Stellar.',
-    text: ['If it stops, you know exactly where.'],
+    text: ['If it stops, you know exactly where. Before you send your own.'],
     links: [
-      { say: 'Follow the dollar', to: '#exchange' },
-      { say: 'Break it', to: '#break', quiet: true },
+      { say: 'Break it in secret', to: '/break' },
+      { say: 'Follow it', to: '#exchange', quiet: true },
     ],
   },
   {
     id: 'exchange',
     ring: ["Stellar's exchange"],
+    note: RECORDED,
     title: 'First, it becomes another coin.',
     text: ["Stellar's own exchange swaps the dollar, then swaps it back."],
     fact: '1 went in. 1 flew on.',
@@ -35,6 +39,7 @@ export const STORY: Scene[] = [
   {
     id: 'soroswap',
     ring: ['Soroswap'],
+    note: RECORDED,
     title: 'Then a guard checks the price.',
     text: ['One price was bad, so our guard refused it and wrote that on Stellar. The dollar took the better way.'],
     fact: '1 went in. 1 flew on.',
@@ -42,6 +47,7 @@ export const STORY: Scene[] = [
   {
     id: 'blend',
     ring: ['Blend'],
+    note: RECORDED,
     title: 'It gets lent out.',
     text: ['Blend lends the money, then pays it back when asked.'],
     fact: '1 went in. 1 flew on.',
@@ -49,6 +55,7 @@ export const STORY: Scene[] = [
   {
     id: 'arc',
     ring: ['Arc'],
+    note: RECORDED,
     title: 'It leaves Stellar altogether.',
     text: ["Circle's bridge carries it to another network, Arc, and brings it home. The delivery fee is the only thing missing."],
     fact: '1 went in. 0.924185 came home.',
@@ -56,6 +63,7 @@ export const STORY: Scene[] = [
   {
     id: 'home',
     ring: ['Home'],
+    note: RECORDED,
     title: 'Home, in four minutes.',
     text: [
       'Eight more trials ran beside it, and all of them finished. Then we looked up 233 things on public records. All 233 agreed.',
@@ -71,7 +79,11 @@ export const STORY: Scene[] = [
     ring: ['Pool A', 'Pool C'],
     title: 'Now break it.',
     text: [
-      'This loop runs through our own test pools, so nobody gets hurt. Make one of them pay 10% less than it promises, and tell nobody.',
+      'Take a private copy of a loop like this one. Break one thing in it, and tell nobody, not even us. Halley has to say where and why.',
+    ],
+    links: [
+      { say: 'Break it in secret', to: '/break' },
+      { say: 'The score', to: '/break#score', quiet: true },
     ],
   },
   {

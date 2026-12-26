@@ -1158,6 +1158,11 @@ footer p {
     clip-path: inset(50%);
   }
 }
+@media (max-width: 820px) and (max-height: 600px) {
+  .story .so-far {
+    display: none;
+  }
+}
 /* The smallest phones: two buttons still fit side by side, and leave the coin in sight. */
 @media (max-width: 350px) {
   .bar {

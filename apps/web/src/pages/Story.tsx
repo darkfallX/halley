@@ -1,12 +1,12 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useRef } from 'react'
 import { Link } from 'react-router'
-import { useStatus } from '../lib/api.ts'
+import { halley, useLoad, useStatus } from '../lib/api.ts'
 import { tally } from '../lib/format.ts'
+import { GOOD, deed } from '../lib/play.ts'
 import { useSky } from '../sky/Sky.tsx'
 import { clamp, ease, still } from '../sky/controls.ts'
 import { STORY, type Scene } from './story.ts'
 
-const BREAK = STORY.findIndex(s => s.id === 'break')
 const middle = (e: HTMLElement) => e.offsetTop + e.offsetHeight / 2
 
 /** Which scene the middle of the screen is in. In between, it glides from one to the next. */
@@ -24,13 +24,11 @@ function sceneAt(parts: HTMLElement[]) {
 export function Story() {
   const main = useRef<HTMLElement>(null)
   const parts = useRef<HTMLElement[]>([])
-  const [broken, setBroken] = useState(false)
 
   useSky({
     route: 'story',
     aim: () => sceneAt(parts.current),
     names: STORY.map(s => s.ring),
-    stopped: broken,
     words: i => parts.current[i]?.firstElementChild ?? null,
   })
 
@@ -51,7 +49,6 @@ export function Story() {
           })
         words.style.pointerEvents = seen < 0.4 ? 'none' : ''
       }
-      if (Math.abs(sceneAt(parts.current) - BREAK) > 0.7) setBroken(false)
     }
     // The words move while the page does, so the browser misses them when the Tab key goes there. We take it to the right place.
     const meet = ({ target }: FocusEvent) => {
@@ -76,13 +73,10 @@ export function Story() {
       {STORY.map((s, i) => (
         <section key={s.id} id={s.id}>
           <div>
-            {s.id === 'break' ? (
-              <Snap scene={s} broken={broken} setBroken={setBroken} />
-            ) : (
-              <Words scene={s} first={i === 0}>
-                {i === 0 && <Tally />}
-              </Words>
-            )}
+            <Words scene={s} first={i === 0}>
+              {i === 0 && <Tally />}
+              {s.id === 'break' && <LastBreak />}
+            </Words>
           </div>
         </section>
       ))}
@@ -103,10 +97,31 @@ function Tally() {
   )
 }
 
+/** The last secret break that anyone made, and whether Halley got it. A miss is told in the same place. */
+function LastBreak() {
+  const last = useLoad(halley.rounds, 30_000).data?.latest.find(
+    r => r.mark && r.played?.card && !r.mark.startsWith('not') && r.mark !== 'set aside',
+  )
+  if (!last) return null
+  const found = GOOD.includes(last.mark!)
+  return (
+    <p className="hint">
+      The last one: somebody {deed(last.played!.card!, last.played!.short)}. Halley{' '}
+      {found
+        ? `was right${last.seconds === null ? '' : `, ${Math.max(1, Math.round(last.seconds))} seconds later`}`
+        : last.mark === 'missed'
+          ? 'missed it'
+          : 'got it wrong'}
+      .
+    </p>
+  )
+}
+
 function Words({ scene: s, first = false, children }: { scene: Scene; first?: boolean; children?: ReactNode }) {
   const Title = first ? 'h1' : 'h2'
   return (
     <>
+      {s.note && <p className="hint">{s.note}</p>}
       {s.big && <div className="big">{s.big}</div>}
       <Title>{s.title}</Title>
       {s.text.map(t => (
@@ -131,52 +146,5 @@ function Words({ scene: s, first = false, children }: { scene: Scene; first?: bo
       )}
       {children}
     </>
-  )
-}
-
-const NAMED_AFTER = 23
-/** Plays back the drill of 24 December, sped up. Real breaking is on its own page. */
-function Snap({ scene, broken, setBroken }: { scene: Scene; broken: boolean; setBroken: (to: boolean) => void }) {
-  const [seconds, setSeconds] = useState(0)
-  useEffect(() => {
-    setSeconds(broken && still() ? NAMED_AFTER : 0)
-    if (!broken || still()) return
-    const timer = setInterval(() => setSeconds(s => Math.min(NAMED_AFTER, s + 1)), 85)
-    return () => clearInterval(timer)
-  }, [broken])
-  if (!broken)
-    return (
-      <Words scene={scene}>
-        <div className="go">
-          <button className="b" onClick={() => setBroken(true)}>
-            Break Pool C
-          </button>
-        </div>
-      </Words>
-    )
-  if (seconds < NAMED_AFTER)
-    return (
-      <>
-        <h2>Looking for it.</h2>
-        <div className="big">{seconds} s</div>
-        <p>A replay of 24 December, sped up.</p>
-      </>
-    )
-  return (
-    <div aria-live="polite">
-      <h2 className="alarm">Stopped at Pool C.</h2>
-      <p className="fact">It paid 10% less than it promised.</p>
-      <p>
-        Halley named it 23 seconds after it broke. The stop was written on Stellar, and our treasury refused to trade until it was mended.
-      </p>
-      <div className="go">
-        <Link className="b" to="/break">
-          Break one for real
-        </Link>
-        <button className="b two" onClick={() => setBroken(false)}>
-          Mend it
-        </button>
-      </div>
-    </div>
   )
 }
