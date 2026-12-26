@@ -27,10 +27,13 @@ const ONE = 10_000_000n
 export const USUAL_LOSS_BPS = 50
 
 const shown = (atoms: bigint | string) => formatUnits(BigInt(atoms), 7)
-const short = (atoms: bigint | string) =>
-  shown(atoms)
-    .replace(/(\.\d\d)\d+$/, '$1')
-    .replace(/\.00$/, '')
+const bare = (atoms: bigint | string) => shown(atoms).replace(/\.?0+$/, '')
+/** Two decimals are plenty in a sentence, but not for less than one coin. */
+const short = (atoms: bigint) => {
+  if (atoms < ONE) return bare(atoms)
+  const [whole, rest] = bare((atoms / 100_000n) * 100_000n).split('.')
+  return `${BigInt(whole!).toLocaleString('en-US')}${rest ? `.${rest}` : ''}`
+}
 const percent = (bps: number) => `${Number((bps / 100).toFixed(2))}%`
 
 /** Fair prices for these coins, from the newest look if it has them all, or else asked for now. */
@@ -182,10 +185,13 @@ export async function maySend(
       `No place we could check is good enough, and we got no answer about ${unsure.map(o => `${o.name} (${o.why})`).join(', ')}.`,
       seen,
     )
-  const why = `No place takes ${short(amount)} ${from} at a loss of ${percent(allowed)} or less: ${offers.map(o => `${o.name}, ${o.why}`).join('; ')}`
+  const most = offers[0]!
+  const reason = most.got ? `at ${most.name}, which offers most, ${most.why}` : offers.map(o => `${o.name}, ${o.why}`).join('; ')
+  const why = `No place takes ${short(amount)} ${from} at a loss of ${percent(allowed)} or less: ${reason}`
   // Only now is a second question worth it: would one coin go? If not, a smaller amount is no help either.
   const one = amount > ONE ? await Promise.all(ways.map(w => offerOf(w, ONE, prices, allowed, look))) : []
   if (!one.some(o => o.answer === 'yes')) return say('wait', `${why}.`, seen)
-  const link = `/size?${new URLSearchParams({ on: 'mainnet', from, to, amount: short(amount) })}`
+  const limit = allowed === USUAL_LOSS_BPS ? {} : { maxLoss: String(allowed / 100) }
+  const link = `/size?${new URLSearchParams({ on: 'mainnet', from, to, amount: bare(amount), ...limit })}`
   return say('wait', `${why}. A smaller amount may fit.`, { ...seen, smaller: link })
 }

@@ -838,8 +838,13 @@ it('says that less may fit only when one coin would really go', async () => {
   const answer = await may()
   expect(answer).toMatchObject({ answer: 'wait', place: null, smaller: '/size?on=mainnet&from=USDC&to=EURC&amount=100' })
   expect(answer.why).toBe(
-    `No place takes 100 USDC at a loss of 0.5% or less: ${aquariusPool}, it would lose 10.26%; ${soroswapPool}, it would lose 14.40%; ${dex}, nobody is offering this trade. A smaller amount may fit.`,
+    `No place takes 100 USDC at a loss of 0.5% or less: at ${aquariusPool}, which offers most, it would lose 10.26%. A smaller amount may fit.`,
   )
+  // The link asks the same question: every digit, and the payer's own limit.
+  const own = await maySend(network(), { from: 'USDC', to: 'EURC', amount: 100_1234567n, maxLossBps: 100 }, NO_NEWS, () => NOW)
+  expect(own.smaller).toBe('/size?on=mainnet&from=USDC&to=EURC&amount=100.1234567&maxLoss=1')
+  expect(own.why).toMatch(/^No place takes 100.12 USDC at a loss of 1% or less/)
+  expect((await may(1_234_567n)).why).toContain('No place takes 1,234,567 USDC')
   const strict = await may(100n, {}, { maxLossBps: 1 })
   expect([strict.answer, strict.smaller]).toEqual(['wait', null])
   expect(strict.why).not.toContain('smaller')
