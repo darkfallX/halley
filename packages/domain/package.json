@@ -1,5 +1,6 @@
 {
   "name": "@orbit/domain",
+  "description": "Exact amounts, fingerprints, and the states a run may go through",
   "version": "0.1.0",
   "private": true,
   "type": "module",

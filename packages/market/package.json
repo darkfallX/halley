@@ -1,5 +1,6 @@
 {
   "name": "@orbit/market",
+  "description": "What a trade pays, and the largest amount that is still safe",
   "version": "0.1.0",
   "private": true,
   "type": "module",

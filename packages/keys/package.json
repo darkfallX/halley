@@ -1,5 +1,6 @@
 {
   "name": "@orbit/keys",
+  "description": "Makes and reads the keys for the test network",
   "version": "0.1.0",
   "private": true,
   "type": "module",

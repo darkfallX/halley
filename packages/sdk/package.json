@@ -1,5 +1,6 @@
 {
   "name": "@orbit/sdk",
+  "description": "The client for Halley's API. No dependencies, runs in browsers and Node",
   "version": "0.1.0",
   "private": true,
   "type": "module",

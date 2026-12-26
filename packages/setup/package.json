@@ -1,5 +1,6 @@
 {
   "name": "@orbit/setup",
+  "description": "Builds everything a new copy needs on the test network",
   "version": "0.1.0",
   "private": true,
   "type": "module",

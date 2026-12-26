@@ -1,5 +1,6 @@
 {
   "name": "@orbit/mirror",
+  "description": "Watches the real network. It has no key and cannot send",
   "version": "0.1.0",
   "private": true,
   "type": "module",
