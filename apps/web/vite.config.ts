@@ -45,7 +45,14 @@ function firstWords(): Plugin {
           if (sheet?.type !== 'asset') throw new Error(`the page asks for ${name}, which was not built`)
           return `<style>${sheet.source}</style>`
         }
-        return module.withFirstWords(html).replace(/<link rel="stylesheet"[^>]* href="\/([^"]+)">/g, look)
+        // The page starts the program only after its first picture. It can be on its way before that.
+        const start = files.find(file => file.type === 'chunk' && file.name === 'start')
+        if (!start) throw new Error('the program was not built as src/start.tsx')
+        const early = `<link rel="modulepreload" crossorigin href="/${start.fileName}">\n    </head>`
+        return module
+          .withFirstWords(html)
+          .replace('</head>', () => early)
+          .replace(/<link rel="stylesheet"[^>]* href="\/([^"]+)">/g, look)
       },
     },
   }
