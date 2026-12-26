@@ -160,14 +160,24 @@ export const stellarDex = (look: Look, from: Coin, to: Coin, direct = false): St
   }
 }
 
-/** Every place we ask about one trade. `contract` is what a payment would call there. Stellar's own exchange needs none. */
-export const placesFor = (look: Look, from: Coin, to: Coin): { id: string; plan: StopPlan; contract: string | null }[] => {
+type Place = { id: string; plan: StopPlan; contract: string | null; code: string[] }
+/** Every place we ask about one trade. `contract` is what a payment would call there, and `code` whose code it rests on. */
+export const placesFor = (look: Look, from: Coin, to: Coin): Place[] => {
   const { contracts } = look.network.watch
   const pool = aquariusPool(from, to)
   return [
-    { id: 'dex', plan: stellarDex(look, from, to), contract: null },
-    ...(from !== 'XLM' && to !== 'XLM' ? [{ id: 'soroswap', plan: soroswap(look, from, to), contract: contracts.soroswapRouter.id }] : []),
-    ...(pool ? [{ id: 'aquarius', plan: aquarius(look, from, to), contract: contracts[pool.name].id }] : []),
+    { id: 'dex', plan: stellarDex(look, from, to), contract: null, code: [] },
+    ...(from !== 'XLM' && to !== 'XLM'
+      ? [
+          {
+            id: 'soroswap',
+            plan: soroswap(look, from, to),
+            contract: contracts.soroswapRouter.id,
+            code: ['soroswapRouter', 'soroswapPool'],
+          },
+        ]
+      : []),
+    ...(pool ? [{ id: 'aquarius', plan: aquarius(look, from, to), contract: contracts[pool.name].id, code: [pool.name] }] : []),
   ]
 }
 

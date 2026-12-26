@@ -234,6 +234,14 @@ export class Look {
     if (names.some(n => changed.includes(n))) throw new NoAnswer('its code has changed, and we have not checked the new code')
   }
 
+  /** For an answer that somebody pays by: here a check that failed, or found nothing, means that we cannot tell. */
+  async checked(...names: string[]) {
+    if (!names.length) return
+    const { missing } = await this.codes().catch(() => ({ missing: names }))
+    if (names.some(n => missing.includes(n))) throw new NoAnswer('we could not check its code')
+    await this.trust(...names)
+  }
+
   /** The fingerprint of the code each contract runs now. */
   async code(contracts: string[]): Promise<Record<string, string | null>> {
     const keys = contracts.map(c => new Contract(c).getFootprint().toXDR('base64'))

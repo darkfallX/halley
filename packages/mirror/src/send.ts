@@ -48,7 +48,7 @@ type Offer = SendPlace & { got: bigint; floor: bigint | null; bps: number | null
 
 /** One quote, for exactly this amount, held against the fair price. */
 async function offerOf(
-  { id, plan, contract }: ReturnType<typeof placesFor>[number],
+  { id, plan, contract, code }: ReturnType<typeof placesFor>[number],
   amount: bigint,
   prices: Prices,
   maxLossBps: number,
@@ -60,6 +60,7 @@ async function offerOf(
   const kept: StopPlan = {
     ...plan,
     async quote(sent, used) {
+      await look.checked(...code)
       const quote = await plan.quote(sent, used)
       path = quote.path ?? path
       return quote

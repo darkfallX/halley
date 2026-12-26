@@ -3,6 +3,7 @@ import { Keypair, TransactionBuilder, nativeToScVal, scValToNative, xdr, Address
 import { beforeEach, expect, it } from 'vitest'
 import { constantProductIn } from '@orbit/domain'
 import { NoAnswer } from '@orbit/market'
+import type { MaySend } from '@orbit/sdk'
 import {
   NO_NEWS,
   type News,
@@ -61,6 +62,8 @@ const fresh = () => ({
   /** What Horizon gets wrong in every offer. */
   muddle: {} as Record<string, string>,
   code: {} as Record<string, string>,
+  /** The one question about code gets no answer, while all the others do. */
+  codeSilent: false,
 })
 const coinOf = (contract: string) => Object.entries(watch.assets).find(([, a]) => a.contract === contract)![0]
 
@@ -129,6 +132,7 @@ const pretend: typeof fetch = async (input, init) => {
 async function answer(question: string, params: any, rpc: Provider) {
   if (question === 'getNetwork') return { passphrase: rpc.passphrase }
   if (question === 'getHealth') return { latestLedger: world.ledger, oldestLedger: 100, latestLedgerCloseTime: String(now - rpc.age) }
+  if (question === 'getLedgerEntries' && world.codeSilent) return null
   if (question === 'getLedgerEntries') {
     return {
       latestLedger: rpc.ledger ?? world.ledger,
@@ -802,6 +806,26 @@ it('waits while Stellar stands still or USDC is away from its dollar', async () 
     why: 'USDC is away from one dollar.',
     place: null,
   })
+})
+
+it('never says go to a pool whose code we could not check', async () => {
+  const [changed, unseen] = ['its code has changed, and we have not checked the new code', 'we could not check its code']
+  const aquarius = (answer: MaySend) => answer.places.find(p => p.id === 'aquarius')
+  world.code[watch.contracts.aquariusEurcPool.id] = 'ab'.repeat(32)
+  expect(aquarius(await may())).toMatchObject({ answer: 'cannot tell', why: changed })
+  world.code[watch.contracts.aquariusEurcPool.id] = 'none'
+  expect(aquarius(await may())).toMatchObject({ answer: 'cannot tell', why: unseen })
+  world.codeSilent = true
+  const answer = await may()
+  // Stellar's own exchange runs no contract, so it can still be a yes.
+  expect(answer).toMatchObject({ answer: 'go', place: dex, contract: null })
+  expect(answer.places.filter(p => p.id !== 'dex').map(p => [p.answer, p.why])).toEqual(Array(2).fill(['cannot tell', unseen]))
+  world.dex['USDC>EURC'] = 0.8
+  expect(await may()).toMatchObject({ answer: 'cannot tell', place: null, why: expect.stringContaining(unseen) })
+  // And the page that says how much can go does not trust it either.
+  const size = await capacity(network(), 'USDC', 'EURC', { amount: 10n ** 9n }, undefined, NOW)
+  expect(size.candidates.filter(c => c.id !== 'dex').map(c => [c.largestPassing, c.asked?.why])).toEqual(Array(2).fill([null, unseen]))
+  expect(size.problems).toEqual([`Soroswap: ${unseen}`, `Aquarius: ${unseen}`])
 })
 
 it('stays away from a place with an open problem, and waits when no other is good enough', async () => {

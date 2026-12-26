@@ -63,13 +63,16 @@ export async function capacity(
 
   const asked = from === to ? [] : placesFor(look, from, to)
   const ways: Candidate[] = from === to ? lapCandidates(look) : []
-  for (const { id, plan } of asked) {
+  for (const { id, plan, code } of asked) {
     const known = FORMULAS[id]
     // A pool that says no, or that we cannot read, still gets its line in the answer.
-    const best = await known?.formula(look, from, to).catch((error: Error) => {
-      if (error instanceof NoAnswer) problems.push(`${known.name}: ${error.message}`)
-      return { ...plan, quote: () => Promise.reject(error) }
-    })
+    const best = await look
+      .checked(...code)
+      .then(() => known?.formula(look, from, to))
+      .catch((error: Error) => {
+        if (error instanceof NoAnswer) problems.push(`${known!.name}: ${error.message}`)
+        return { ...plan, quote: () => Promise.reject(error) }
+      })
     ways.push({ id, name: plan.venue, stops: [best ?? plan], oneFormula: !!known })
   }
   const measured = await Promise.all(ways.map(w => measure(w, rules, question)))
