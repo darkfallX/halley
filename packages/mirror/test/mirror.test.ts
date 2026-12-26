@@ -4,6 +4,8 @@ import { beforeEach, expect, it } from 'vitest'
 import { constantProductIn } from '@orbit/domain'
 import { NoAnswer } from '@orbit/market'
 import {
+  NO_NEWS,
+  type News,
   ReadOnlyNetwork,
   agree,
   capacity,
@@ -11,6 +13,7 @@ import {
   couldTell,
   follow,
   ledgersOf,
+  maySend,
   observe,
   pegOf,
   type Coin,
@@ -681,4 +684,169 @@ it('finds the limit of a round trip', async () => {
   expect(report.candidates.map(c => c.id).sort()).toEqual(['R02', 'R03', 'R04', 'R11'])
   expect(report.candidates.find(c => c.id === 'R04')).toMatchObject({ certainty: 'exact', firstFailing: null })
   expect(report.candidates.find(c => c.id === 'R02')!.limitedBy).toMatchObject({ venue: 'Stellar DEX', reason: 'no_depth' })
+})
+
+// --- May it go now? ---
+
+const [dex, soroswapPool, aquariusPool] = ['Stellar DEX', 'Soroswap USDC/EURC pool', 'Aquarius USDC/EURC pool']
+const may = (amount = 100n, news: Partial<News> = {}, more: { from?: Coin; to?: Coin; maxLossBps?: number } = {}, clock = () => NOW) =>
+  maySend(network(), { from: 'USDC', to: 'EURC', amount: amount * 10_000_000n, ...more }, { ...NO_NEWS, ...news }, clock)
+const recent = (age = 30, eurc: string | null = '107000000000000'): News['look'] => {
+  const price = (usd: string | null) => ({ usd, used: [], rejected: [] })
+  return {
+    at: new Date(NOW - age * 1_000).toISOString(),
+    prices: { USDC: price('100000000000000'), EURC: price(eurc), XLM: price('10000000000000') },
+  }
+}
+
+it('says go with everything a payment needs, and with the least that keeps the loss inside the limit', async () => {
+  const answer = await may()
+  expect(answer).toMatchObject({
+    answer: 'go',
+    question: { from: 'USDC', to: 'EURC', amount: '100.0000000', maxLoss: 0.5 },
+    place: aquariusPool,
+    contract: watch.contracts.aquariusEurcPool.id,
+    arrives: '93.1454361',
+    loss: 0.34,
+    at: '2026-12-23T13:00:00.000Z',
+    validUntil: '2026-12-23T13:01:00.000Z',
+    ledger: 1_000,
+    smaller: null,
+  })
+  expect(answer.why).toBe('Aquarius USDC/EURC pool offers 93.14 EURC, 0.34% worse than a fair price, as a quote and not a promise.')
+  expect(answer.places.map(p => [p.id, p.answer, p.arrives, p.loss])).toEqual([
+    ['aquarius', 'yes', '93.1454361', 0.34],
+    ['dex', 'yes', '93.0000000', 0.49],
+    ['soroswap', 'yes', '93.0000000', 0.49],
+  ])
+  // 99.5% of 100 / 1.07, and never rounded down.
+  expect(answer.atLeast).toBe('92.9906542')
+  expect((await may(100n, {}, { maxLossBps: 40 })).places.map(p => p.answer)).toEqual(['yes', 'no', 'no'])
+  expect((await may(100n, {}, { maxLossBps: 9_000 })).question.maxLoss).toBe(3)
+  expect(requests.every(r => r.question !== 'sendTransaction')).toBe(true)
+})
+
+it('names every coin on the way with its issuer', async () => {
+  world.aquarius.off = true
+  world.books['USDC>EURC'] = n => [[['XLM', 'EURMTL'], n * 0.934]]
+  const { USDC, EURC } = watch.assets
+  expect(await may()).toMatchObject({
+    answer: 'go',
+    place: dex,
+    contract: null,
+    path: [
+      { code: 'USDC', issuer: USDC.issuer },
+      { code: 'XLM', issuer: null },
+      { code: 'EURMTL', issuer: 'GSOMEONE' },
+      { code: 'EURC', issuer: EURC.issuer },
+    ],
+  })
+})
+
+it("takes our watch's prices while they are fresh, and asks for new ones when they are not", async () => {
+  const asked = async (look: News['look']) => {
+    requests = []
+    expect((await may(100n, { look })).answer).toBe('go')
+    return requests.length
+  }
+  expect(await asked(recent())).toBeLessThanOrEqual(9)
+  for (const look of [recent(91), recent(-1), recent(30, null)]) expect(await asked(look)).toBeGreaterThan(15)
+})
+
+it('never says go without an agreed price, without sight, or with an answer that came too late', async () => {
+  world.priceAge = 2 * 3600
+  world.kraken.EURC = null
+  const blank = { place: null, contract: null, path: null, arrives: null, atLeast: null, loss: null }
+  expect(await may()).toMatchObject({
+    ...blank,
+    answer: 'cannot tell',
+    why: 'We found no agreed price for EURC, so we cannot tell what is fair.',
+    places: [{ answer: 'cannot tell' }, { answer: 'cannot tell' }, { answer: 'cannot tell' }],
+  })
+  world = fresh()
+  let calls = 0
+  expect(await may(100n, {}, {}, () => (calls++ ? NOW + 60_000 : NOW))).toMatchObject({ ...blank, answer: 'cannot tell' })
+  world.rpc[watch.rpc[0]!]!.age = 20
+  const behind: typeof fetch = async (url, init) => {
+    const answer = await pretend(url, init)
+    if (new URL(String(url)).host === 'horizon.stellar.org') answer.headers.set('latest-ledger', '990')
+    return answer
+  }
+  const old = await maySend(new ReadOnlyNetwork(watch, behind, 1), { from: 'USDC', to: 'EURC', amount: 10n ** 9n }, NO_NEWS, () => NOW)
+  expect(old).toMatchObject({ ...blank, answer: 'cannot tell', ledger: 990 })
+  expect(old.why).toContain('10 ledgers apart')
+  for (const url of watch.rpc) world.rpc[url]!.up = false
+  expect(await may()).toMatchObject({ ...blank, answer: 'cannot tell', places: [], ledger: null })
+})
+
+it('waits while Stellar stands still or USDC is away from its dollar', async () => {
+  for (const rpc of Object.values(world.rpc)) rpc!.age = 600
+  world.horizon.age = 600
+  expect(await may()).toMatchObject({ answer: 'wait', why: 'Stellar itself has closed no ledger since 12:50:00 UTC.' })
+  world = fresh()
+  const look = recent()!
+  look.prices.USDC!.usd = '97000000000000'
+  world.dex['USDC>EURC'] = 0.97 / 1.07
+  expect(await may(100n, { look })).toMatchObject({
+    answer: 'wait',
+    why: 'USDC is away from its dollar: one USDC was worth $0.9700.',
+    atLeast: null,
+  })
+  expect(await may(100n, { everywhere: ['USDC is away from one dollar'] })).toMatchObject({
+    answer: 'wait',
+    why: 'USDC is away from one dollar.',
+    place: null,
+  })
+})
+
+it('stays away from a place with an open problem, and waits when no other is good enough', async () => {
+  const trouble = (more: Partial<News['at'][number]> = {}): News['at'][number] => ({
+    venue: aquariusPool,
+    coins: ['USDC', 'EURC'],
+    size: 100_0000000n,
+    title: 'It would stop there',
+    ...more,
+  })
+  expect(await may(100n, { at: [trouble()] })).toMatchObject({ answer: 'go', place: expect.not.stringContaining('Aquarius') })
+  world.soroswap = 0.8
+  world.dex['USDC>EURC'] = 0.8
+  expect(await may(100n, { at: [trouble()] })).toMatchObject({
+    answer: 'wait',
+    why: `Only ${aquariusPool} would do, and our watch has an open problem there: It would stop there.`,
+    place: null,
+    atLeast: null,
+  })
+  // It is about this amount when it is about the watched size that covers it. We watch 1 and 100 here.
+  expect((await may(50n, { at: [trouble()] })).answer).toBe('wait')
+  expect((await may(1n, { at: [trouble()] })).answer).toBe('go')
+  expect((await may(500n, { at: [trouble()] })).answer).toBe('wait')
+  // Another market at the same place, or another place, is not this one. If we no longer know which, it counts.
+  expect((await may(100n, { at: [trouble({ coins: ['XLM', 'USDC'] })] })).answer).toBe('go')
+  expect((await may(100n, { at: [trouble({ venue: soroswapPool! })] })).answer).toBe('go')
+  expect((await may(100n, { at: [trouble({ coins: null })] })).answer).toBe('wait')
+})
+
+it('says that less may fit only when one coin would really go', async () => {
+  world.aquarius.held = [900n * 10_000_000n, 841n * 10_000_000n]
+  world.soroswap = 0.8
+  world.dexDepth = 50
+  const answer = await may()
+  expect(answer).toMatchObject({ answer: 'wait', place: null, smaller: '/size?on=mainnet&from=USDC&to=EURC&amount=100' })
+  expect(answer.why).toBe(
+    `No place takes 100 USDC at a loss of 0.5% or less: ${aquariusPool}, it would lose 10.26%; ${soroswapPool}, it would lose 14.40%; ${dex}, nobody is offering this trade. A smaller amount may fit.`,
+  )
+  const strict = await may(100n, {}, { maxLossBps: 1 })
+  expect([strict.answer, strict.smaller]).toEqual(['wait', null])
+  expect(strict.why).not.toContain('smaller')
+})
+
+it('says "cannot tell" when a place that might have done gave no answer', async () => {
+  world.horizon.up = false
+  expect((await may()).answer).toBe('go') // another place is good enough
+  world.aquarius.off = true
+  world.soroswap = 0.8
+  const answer = await may()
+  expect(answer).toMatchObject({ answer: 'cannot tell', place: null })
+  expect(answer.why).toContain(dex)
+  await expect(may(100n, {}, { from: 'EURC', to: 'EURC' })).rejects.toThrow('cannot go')
 })

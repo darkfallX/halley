@@ -5,7 +5,7 @@ const DOLLAR = 10n ** BigInt(PRICE_DECIMALS)
 const ONE_PERCENT = DOLLAR / 100n
 
 /** Is USDC still worth a dollar? A trip from USDC to USDC cannot show it, because it only counts coins. */
-export function pegOf({ prices }: Observation): Verdict {
+export function pegOf({ prices }: Pick<Observation, 'prices'>): Verdict {
   const usd = prices.USDC?.usd
   if (!usd) return { state: 'unknown', stoppedAt: null, reason: 'no_price', why: 'no agreed price for USDC' }
   const off = BigInt(usd) - DOLLAR
