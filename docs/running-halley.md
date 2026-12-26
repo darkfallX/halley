@@ -28,14 +28,15 @@ It used 190 to 400 MB of memory here. Half a gigabyte of memory and of disk are 
 [Our public copy](https://orbitapi-production-374bf4ee.up.railway.app) runs there, on the trial plan: 1 GB of memory and half a gigabyte of disk. Railway builds the image from the repository.
 1. New project, from this GitHub repository. If it offers several services, keep `api` and delete the rest. Leave the root directory, the build command and the start command empty, so that it uses the `Dockerfile`.
 2. Add a volume to that service, mounted at `/app/.data`.
-3. Set four variables:
+3. Set three variables:
 
 | Variable | Why |
 |---|---|
 | `PORT=8787` | The port that the address leads to |
 | `VISITOR_HEADER=x-real-ip` | Limits count each visitor. Railway writes this header itself: we sent 13 made-up ones, and were still stopped after 10 tries |
 | `RAILWAY_RUN_UID=0` | Railway makes the disk for root |
-| `RAILWAY_DEPLOYMENT_DRAINING_SECONDS=90` | Gives dollars on their way time to come home before an update stops the program. Railway's own default is 0, which cuts them off. We have not tried this one yet |
+
+`railway.json` sets one thing more: 90 seconds for dollars on their way to come home, before an update stops the program. Railway's own default is 0, which cuts them off. We have not seen this one at work yet.
 
 4. Settings, Networking, Generate Domain, with port 8787.
 5. Look at Settings, Deploy, Restart Policy. It should say "On Failure", which is Railway's own default. On the trial plan it starts a failed program again at most 10 times.
