@@ -15,7 +15,7 @@ import {
 import { breath, makeCoin } from './coin.ts'
 import { type Controls, clamp, ease, mix, still } from './controls.ts'
 import { type Break, ROUND, SHORT_OF, breakAt, isRed, makeLaps } from './laps.ts'
-import { type Picture, type Pictures, fetchPicture, wantsSharp } from './pictures.ts'
+import { type Picture, type Pictures, fetchPicture, fetchRest, wantsSharp } from './pictures.ts'
 import { ORBIT, TAU, leaves, onRing, returns, road } from './road.ts'
 import { type Gate, ROUTES, type Route, type RouteName, type Stop } from './routes.ts'
 import { makeTrail } from './trail.ts'
@@ -25,6 +25,8 @@ const COIN = 0.46
 const RING = 0.78
 const OUT = new Vector3(0, 0, 1)
 const RED = 0xff5a4d
+/** So many milliseconds until a picture that did not come is asked for again. */
+const PATIENCE = 15_000
 
 class Circle extends Curve<Vector3> {
   override getPoint = (t: number) => onRing(t * TAU, ORBIT)
@@ -196,20 +198,17 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
   const quiet = () => new Promise<void>(done => waiting.push(done))
   /** After take-off: the pictures the first view did not need, and sharper ones where they are worth it. */
   async function fetchMore(names: Picture[], sharp = false) {
-    for (const one of names) have.add(one)
     await add(names, Object.fromEntries(names.map(one => [one, fetchPicture(one, sharp)])), sharp ? quiet : breath)
+    for (const one of names) have.add(one)
     if (sharp && !calm) soft.value = 1
     drawn = ''
     awake()
   }
-  let isSharp = false
-  async function fetchRest() {
-    if (!have.has('moon')) await fetchMore(['moon'])
+  let [isSharp, askAgain] = [false, 0]
+  async function sharper() {
     await quiet()
     const line = (navigator as { connection?: { saveData?: boolean } }).connection
-    if (!wantsSharp(innerWidth, line) || sharp < 1 || noCard) return
-    isSharp = true
-    await fetchMore([...have], true)
+    return (isSharp = wantsSharp(innerWidth, line, sharp === 1 && !noCard))
   }
   const missing = (error: unknown) => console.warn('The sky stays as it is:', error)
 
@@ -279,7 +278,10 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
       if (fade > 0) intro = Math.min(1, intro + Math.min(0.25, took) / 3.2)
     }
     soft.value = calm ? 0 : Math.max(0, soft.value - dt)
-    if (controls.theme === 'dark' && !have.has('lights')) void fetchMore(['lights'], isSharp).catch(missing)
+    if (controls.theme === 'dark' && !have.has('lights') && now > askAgain) {
+      askAgain = now + PATIENCE
+      void fetchMore(['lights'], isSharp).catch(missing)
+    }
     const near = (rate: number) => (calm ? 1 : 1 - Math.exp(-dt * rate))
     const broken = breakAt(route, Math.round(u), controls.at)
     // A dollar that flies rounds gets to the break by itself. Until then nothing stops.
@@ -429,7 +431,7 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
   // For the page checks, which count what a visitor had to wait for.
   performance.mark('take-off')
   running = requestAnimationFrame(frame)
-  void fetchRest().catch(missing)
+  void fetchRest({ have, more: fetchMore, sharper, pause: () => new Promise(done => setTimeout(done, PATIENCE)), missing })
   return () => {
     over = true
     cancelAnimationFrame(running)
