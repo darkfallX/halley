@@ -373,12 +373,18 @@ const sum = (marks: Record<string, number | undefined>, names: readonly string[]
 /** How every round ended. A miss is as easy to see as a find. */
 export function Score({ rounds }: { rounds: Rounds }) {
   const now = useNow(true, 10_000)
+  const here = useRef<HTMLElement>(null)
+  const { hash } = useLocation()
+  // The page was still empty when the browser looked for this place.
+  useEffect(() => {
+    if (hash === '#score') here.current?.scrollIntoView()
+  }, [hash])
   const lines: [string, Rounds['visitors']][] = [
     ['Visitors', rounds.visitors],
     ['Our own tests', rounds.ours],
   ]
   return (
-    <section className="sheet">
+    <section className="sheet" id="score" ref={here}>
       <h2>Has anyone fooled it?</h2>
       <dl className="facts">
         {lines.map(([who, { marks, seconds }]) => (
