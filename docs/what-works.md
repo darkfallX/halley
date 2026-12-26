@@ -69,4 +69,5 @@ Every row says how far it was tested, where the code is, and how to see it yours
 | The same code, flown with test money | test network | `packages/canary` | `pnpm orbit mainnet rehearse --testnet` | `evidence/real-money/2026-12-24-testnet.json` |
 | A real dollar, sent. This version cannot, on purpose | not done | `config/mainnet/real-money.json` | `pnpm orbit mainnet status` | `docs/real-money.md` |
 | A public server, [open to anyone](https://orbitapi-production-374bf4ee.up.railway.app) | test network | `Dockerfile` | `pnpm orbit operations --server https://orbitapi-production-374bf4ee.up.railway.app` | `config/testnet/public.json` |
+| The same server for a full day, untouched | test network | `apps/api/src/operations.ts` | `node exam.mjs --laps` | `docs/first-public-day.md` |
 | On a small disk: old details are let go, old receipts are packed | this computer | `packages/db/src/tidy.ts` | `node apps/cli/src/month-drill.ts` | `docs/evidence-register.md` |

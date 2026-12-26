@@ -27,7 +27,7 @@ One break we announce we will miss: a pool that pays 0.3% less. People accept ha
 ## Four questions
 | | Answer | See for yourself |
 |---|---|---|
-| **Does it work?** | A dollar leaves every 5 minutes, by itself, and has to come home. Once an hour another goes the long way: Stellar's exchange, Soroswap, Blend, then over Circle's bridge to Arc and back | `node exam.mjs --laps` |
+| **Does it work?** | A dollar leaves every 5 minutes, by itself, and has to come home. Once an hour another goes the long way: Stellar's exchange, Soroswap, Blend, then over Circle's bridge to Arc and back. In [its first full day that nobody touched](docs/first-public-day.md), 288 of 288 laps and 23 of 23 long trips came home | `node exam.mjs --laps` |
 | **Is it new?** | A status page asks if a server is up. A price feed says what a dollar should be worth. Neither knows if you can get it back. Halley sends one, and writes the answer on Stellar, where other contracts read it | [Our treasury refuses to trade while the dollar is stuck](https://stellar.expert/explorer/testnet/tx/e55ffda3733df92462fa033d94abdd0495dcb80eed9c6a27e11259a6d5f1053b) |
 | **Who would use it?** | Anyone who pays out through a pool they do not control. No outside team has tried it yet | [A payout program that asks first](examples/payout/ask.ts), or [ask about your own amount](https://orbitapi-production-374bf4ee.up.railway.app/size) |
 | **Can you build on it?** | One call from a contract, one request from a program. Every claim has a test | [What was checked, claim by claim](docs/checks.md) |
@@ -120,7 +120,7 @@ To change the contracts you need Rust 1.99.1 and Stellar CLI 30: `pnpm test:cont
 - **Real:** in the longer trips, the test-network contracts of Soroswap, Blend, Circle, x402, OpenZeppelin and Stellar's exchange. [All eight trips](docs/what-works.md#the-trips).
 - **You cannot prove that we never peeked** at a secret break, since a ledger is public. You can see the order of events, and you can try the 0.3% that a peeking program would not miss.
 - **When Halley is down, it says nothing**, and "nothing" must not be read as "fine". The contract's answer carries the ledger it was measured in, so an old one shows. A server whose laps stop ends itself, so that its host starts it again.
-- **We lost one visitor's test dollar**, on 25 December, when our own update cut its lap short: [`7de8…99ba`](https://stellar.expert/explorer/testnet/tx/7de80d01c8e6371eab81ea39b346d50013c503ac5222fa8fc8b55f964e6999ba). It stays lost. Since then a dollar that is away when Halley stops is fetched home at the next start. Count them without asking us: `pnpm orbit laps` found 414 that left and 413 that came home.
+- **We lost one visitor's test dollar**, on 25 December, when our own update cut its lap short: [`7de8…99ba`](https://stellar.expert/explorer/testnet/tx/7de80d01c8e6371eab81ea39b346d50013c503ac5222fa8fc8b55f964e6999ba). It stays lost. Since then a dollar that is away when Halley stops is fetched home at the next start. Count them without asking us: `pnpm orbit laps` found 535 that left and 534 that came home.
 - **Missing:** outside users, an audit, a long record, and a second party among the reporters.
 
 [What works, piece by piece](docs/what-works.md) · [What was proven, and its limits](docs/evidence-register.md) · [The demo, in three minutes](docs/demo.md) · [Running Halley for others](docs/running-halley.md) · [This release](docs/release.md)

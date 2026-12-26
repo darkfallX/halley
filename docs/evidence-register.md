@@ -452,8 +452,9 @@ Real money is off. This version has no signer for the real network and nothing t
 | Someone who claims to be somebody else each time | 13 tries with made-up addresses. Stopped after 10, as one visitor would be | `VISITOR_HEADER`, tried from outside |
 | Asking for our keys, settings and database | "There is nothing here", or refused | Tried from outside |
 | An update while a dollar is flying | No answer for 45 seconds. Then the same addresses, laps and receipts. That one payment had landed, was looked up and not sent again, and its lap was closed as "could not finish" | One update, watched from outside |
+| A full day, 25 Dec 15:55 to 26 Dec 15:55 UTC, on one version that nobody touched | 288 of 288 laps that were due came home, and 23 of 23 Full Orbits. None failed, for any reason. 2,231 transactions were sent, and none was lost | [The whole record](first-public-day.md), `evidence/runs/public-2026-12-26.json` |
 
-It showed us what a small server that never stops needs. We fixed all of this on a copy on another computer first.
+The first day showed us what a small server that never stops needs. We fixed all of this on a copy on another computer first.
 
 | Check | Found | How |
 |---|---|---|
@@ -499,7 +500,7 @@ It showed us what a small server that never stops needs. We fixed all of this on
 
 | Item | Found | How |
 |---|---|---|
-| Every lap of the public copy, counted from Stellar alone, 26 Dec 06:37 UTC | 414 dollars left, 413 came home, 1 did not. The missing one was a visitor's, on 25 Dec at 03:02:59 UTC. Our own update stopped our server while it was away, and the key of its account was only in memory, so nobody can bring it home | `pnpm orbit laps`, `evidence/recount/2026-12-26.json` |
+| Every lap of the public copy, counted from Stellar alone, 26 Dec 15:57 UTC | 535 dollars left, 534 came home, 1 did not. The missing one was a visitor's, on 25 Dec at 03:02:59 UTC. Our own update stopped our server while it was away, and the key of its account was only in memory, so nobody can bring it home | `pnpm orbit laps`, `evidence/recount/2026-12-26.json` |
 | The same accident again, on purpose, with the new version | Server killed dead while the dollar was out. At the next start it was traded home, 20 ledgers after it had left. The receipt says that it came late and why: 9 of 9 confirmed | [Out](https://stellar.expert/explorer/testnet/tx/549d8a44e245227116cebf51371bf7ec3d58ffea100269760f5a22b136a87431), [home](https://stellar.expert/explorer/testnet/tx/7ba6da05b291f3461d7eae7f39e55c237b0606bf0db81aaea6aff66bfaab4532) |
 | Once more, after joining it with everything else, killed in the second in which the trade out was sent | The next start asked Stellar about that trade first, then brought the dollar home, 110 seconds after it had left | [Out](https://stellar.expert/explorer/testnet/tx/7c23204433a231d55d7c633aeddbe1e15bdf275dc68aca0d7c7f46d05c54d634), [home](https://stellar.expert/explorer/testnet/tx/9147bf26d8b592d2387ca80f4011d4aae9bf90d082611ef6cc584b5b86a2863d) |
 | Stellar goes silent right after a trade out landed | An earlier version of this repair lost the dollar for good. Now it is fetched home within the hour | `packages/routes/test/late.test.ts`, against a pretend Stellar |

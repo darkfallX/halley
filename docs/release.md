@@ -16,7 +16,7 @@ One dollar, in permanent orbit around Stellar. Made for Stellar Hacks: Full Orbi
 Tried on computers that had never seen it, on 24 December 2026: Linux, macOS and Windows. Each started from nothing, made its own accounts in under two minutes, sent dollars home, checked a receipt, broke a pool, went through Soroswap, and passed every page check. 8 of 8 steps on all three. [Their reports](fresh-copies). [The trial](../.github/workflows/fresh-copy.yml) can be run again by hand.
 
 ## What is missing
-- **A long public record.** The public copy began on 25 December 2026, so its history is short. It is one server, on a trial plan.
+- **A long public record.** The public copy began on 25 December 2026. It has [one full day](first-public-day.md) without a failure, which is still short. It is one server, on a trial plan.
 - **A real outage.** We broke things on purpose, also in secret. No real one has been caught on the test network.
 - **Outside voices.** No wallet team or treasury has tried it yet, so whether they want it is our belief, not a finding.
 - **Independent reporters.** We run all three, so together they are one party.
