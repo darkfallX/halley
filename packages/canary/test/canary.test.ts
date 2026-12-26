@@ -960,6 +960,21 @@ it('says yes on the last allowed value and no on the next one', () => {
   }
 })
 
+it('takes a limit of one unit for one unit, and a limit of zero for nothing at all', () => {
+  const fee = (limit: string, maxFee: string) => whys({ campaign: rules({}, { feePerLap: limit }), plan: { maxFee } })
+  expect(fee('1', '1')).toEqual([])
+  expect(fee('1', '2')).toEqual(['the fee would be 2, over the limit of 1'])
+  expect(fee('0', '0')).toEqual(['the limit for the fee is zero'])
+  expect(whys({ plan: { amount: '1', floor: '1' }, evidence: { amount: '1', returned: '1' } })).toEqual([])
+})
+
+it('is over at the very moment the campaign ends, and says so', () => {
+  const ends = (ms: number) => whys({ campaign: rules({ expiresAt: new Date(ms).toISOString() }) })
+  expect(ends(START)).toContain('the campaign has expired')
+  expect(ends(START + 1)).not.toContain('the campaign has expired')
+  expect(whys({ campaign: rules({ expiresAt: null }) })).toContain('the campaign has no end')
+})
+
 it('counts every single thing it does not know as a no', () => {
   const missing: [Change, string][] = [
     [{ campaign: rules({ id: null }) }, 'the campaign has no name'],
@@ -977,7 +992,6 @@ it('counts every single thing it does not know as a no', () => {
     [{ evidence: { route: 'C02' } }, 'the look at the market was for something else'],
     [{ evidence: { amount: '9999999' } }, 'the look at the market was for something else'],
     [{ plan: { evidence: 'ee'.repeat(32) } }, 'the look at the market was for something else'],
-    [{ evidence: { safe: false } }, 'the market does not look safe now'],
     [
       { campaign: rules({ routes: ['C01', 'C09'] }), plan: { route: 'C09' }, evidence: { route: 'C09' } },
       'route C09 has not been approved',
@@ -985,6 +999,8 @@ it('counts every single thing it does not know as a no', () => {
     [{ holdings: { sequence: '99' }, plan: { sequence: '100' } }, 'the account has sent something that is not in the books'],
   ]
   for (const [change, why] of missing) expect(whys(change), why).toEqual([expect.stringContaining(why)])
+  expect(whys({ evidence: { safe: false } })).toEqual(['the market does not look safe now'])
+  expect(whys({ evidence: { safe: false, why: 'it would lose 4%' } })).toEqual(['the market does not look safe now: it would lose 4%'])
   expect(whys({ campaign: rules({ account: null }) })).toEqual(['no account has been chosen'])
   expect(whys({ trust: { approver: null, operator: operator.publicKey() } })).toEqual([
     'nobody has been named to approve this',
@@ -1077,6 +1093,7 @@ it('waits the whole time between two laps, and counts only laps that happened', 
   expect(many()).toEqual(['it is too soon after the last lap'])
   now++
   expect(many()).toEqual([])
+  expect(many({ minutesApart: 1 })).toEqual([])
   expect(many({ minutesApart: 0 })).toEqual(['it is too soon after the last lap'])
   expect(many({ laps: 0 })).toEqual(['this campaign has used all of its laps'])
 })
