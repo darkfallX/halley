@@ -555,5 +555,6 @@ Somebody takes a private copy of the route and breaks one of 12 things in it, or
 
 **Limits**
 - We made these 13 changes ourselves, one of each kind. That is a small sample, on our own computer, and it does not show how often Halley is right.
+- On the public score, round `e53d4b77` of 26 December stands under visitors. It was our own test of the new website. Since then our browsers say that they are ours.
 - The copies are ours, and so are the coins in them. A visitor chooses from our list and cannot invent a fault of their own.
 - A real pool can cheat in ways that are not on the list.

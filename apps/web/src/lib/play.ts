@@ -2,6 +2,7 @@ import { type Key, type Round, newKey, sendCard, signCard } from '@orbit/sdk'
 import { useEffect, useState } from 'react'
 import { halley, isLost, plainly } from './api.ts'
 import { PARTS, partOf } from './ring.ts'
+import { isOurBrowser } from './ours.ts'
 
 /** What can be broken: the parts of the ring in their order, then nothing at all. Each way is one prepared change. */
 export const BREAKS: { part: string; ways: [card: string, name: string][] }[] = [
@@ -50,7 +51,7 @@ export async function takeCopy(): Promise<string> {
   const key = await newKey().catch(() => {
     throw new Error('This browser is too old to make a key. A newer one can, or run the exam from a terminal.')
   })
-  const { id } = await halley.takeCopy(key.account)
+  const { id } = await halley.takeCopy(key.account, isOurBrowser())
   keys.set(id, key)
   return id
 }
