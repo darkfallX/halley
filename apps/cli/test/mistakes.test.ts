@@ -2,16 +2,14 @@ import { expect, it } from 'vitest'
 import { findInRust } from '../src/mistakes/find-rs.ts'
 import { findInTypeScript } from '../src/mistakes/find-ts.ts'
 import { type Found, number, plant, type Result } from '../src/mistakes/plant.ts'
+import { SWITCH } from '../src/mistakes/run-ts.ts'
 import { table } from '../src/mistakes/table.ts'
 
 const says = (found: Found[]) => found.map(f => `${f.kind}: ${f.change}`)
 /** Runs a small program with every mistake in it, and one of them switched on. */
 function answers(code: string, give: string) {
   const found = findInTypeScript(code)
-  const { text } = plant(code, found, 1, {
-    value: (n, to, original) => `(__on(${n}) ? ${to} : ${original})`,
-    statement: (n, original) => `if (!__on(${n})) { ${original} }`,
-  })
+  const { text } = plant(code, found, 1, SWITCH)
   const run = (on: number) => new Function('__on', `${text}\nreturn ${give}`)((n: number) => n === on)
   return [0, ...found.map((_, i) => i + 1)].map(run)
 }
@@ -30,6 +28,12 @@ it('changes one thing at a time, and nothing while no mistake is on', () => {
     'one more: 9  →  (9 + 1)',
   ])
   expect(answers(code, 'a')).toEqual([5, 6, 5, 9, 9, 9, 5, 5, 5, 5])
+})
+
+it('keeps an else with its own if when the line before it is left out', () => {
+  const code = 'let a = false, b = 0; if (a) b = 1; else b = 2'
+  const dropped = says(findInTypeScript(code)).map(s => s.startsWith('line dropped'))
+  expect(answers(code, 'b').filter((_, i) => !i || dropped[i - 1])).toEqual([2, 2, 0])
 })
 
 it('leaves words, types and comments alone', () => {

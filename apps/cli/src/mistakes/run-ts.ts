@@ -2,10 +2,15 @@ import { spawn } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { bareSettings, COPY, HOME, noInternet } from './copy.ts'
 import { findInTypeScript } from './find-ts.ts'
-import { type Mistake, number, plant, type Result } from './plant.ts'
+import { type Mistake, number, plant, type Result, type Switch } from './plant.ts'
 
 /** Tests of another package that also look closely at this one. */
 const ALSO: Record<string, string[]> = { domain: ['market'] }
+/** The outer brackets keep an `else` that comes after it with its own `if`. */
+export const SWITCH: Switch = {
+  value: (n, to, original) => `(__on(${n}) ? ${to} : ${original})`,
+  statement: (n, original) => `{ if (!__on(${n})) { ${original} } }`,
+}
 export type TypeScriptPart = { part: string; mistakes: Mistake[]; texts: Record<string, string> }
 
 export function readTypeScript(part: string, first: number): TypeScriptPart {
@@ -18,10 +23,7 @@ export function readTypeScript(part: string, first: number): TypeScriptPart {
     const found = findInTypeScript(code)
     const from = first + mistakes.length
     mistakes.push(...number(part, file, code, found, from))
-    texts[file] = plant(code, found, from, {
-      value: (n, to, original) => `(__on(${n}) ? ${to} : ${original})`,
-      statement: (n, original) => `if (!__on(${n})) { ${original} }`,
-    }).text
+    texts[file] = plant(code, found, from, SWITCH).text
   }
   return { part, mistakes, texts }
 }

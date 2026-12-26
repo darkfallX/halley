@@ -33,7 +33,10 @@ export function number(part: string, file: string, code: string, found: Found[],
   })
 }
 
-type Switch = { value: (number: number, to: string, original: string) => string; statement: (number: number, original: string) => string }
+export type Switch = {
+  value: (number: number, to: string, original: string) => string
+  statement: (number: number, original: string) => string
+}
 export type Mark = { number: number; start: number; end: number }
 
 /**
