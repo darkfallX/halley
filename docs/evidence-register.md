@@ -475,7 +475,7 @@ Real money is off. This version has no signer for the real network and nothing t
 | Asking for our keys, settings and database | "There is nothing here", or refused | Tried from outside |
 | An update while a dollar is flying | No answer for 45 seconds. Then the same addresses, laps and receipts. That one payment had landed, was looked up and not sent again, and its lap was closed as "could not finish" | One update, watched from outside |
 | A full day, 25 Dec 15:55 to 26 Dec 15:55 UTC, on one version that nobody touched | 288 of 288 laps that were due came home, and 23 of 23 Full Orbits. None failed, for any reason. 2,231 transactions were sent, and none was lost | [The whole record](first-public-day.md), `evidence/runs/public-2026-12-26.json` |
-| The update right after that day, 26 Dec 16:04 UTC | It cut off a Full Orbit while its dollar crossed to Arc. That trip is closed as our fault. The dollar [reached our account on Arc](https://testnet.arcscan.app/tx/0x10cfa20a243cba0cd97900cdd5789445990ac19deecf7cf75ad9ddb477c90a6c) and stayed there. Halley finishes a crossing that was cut off, but does not start the way back again. The next Full Orbit went through | `/v1/crossings` |
+| The update right after that day, 26 Dec 16:04 UTC | It cut off a Full Orbit while its dollar crossed to Arc. That trip is closed as our fault. The dollar [reached our account on Arc](https://testnet.arcscan.app/tx/0x10cfa20a243cba0cd97900cdd5789445990ac19deecf7cf75ad9ddb477c90a6c) and stayed there. Halley finishes a crossing that was cut off, but does not start the way back again. The next Full Orbit went through. An update at 22:04 UTC cut off another one at the same place | `/v1/crossings` |
 
 The first day showed us what a small server that never stops needs. We fixed all of this on a copy on another computer first.
 
@@ -569,6 +569,7 @@ Somebody takes a private copy of the route and breaks one of 12 things in it, or
 | What five ordinary checks saw | Each break was noticed by at least one of them. The two cheating pools were noticed only by the one that counts the coins at the end of a trial run | The page of each round |
 | What it did to a payment that was already signed | With the two cheating pools it arrived and was short: 51.22 and 95.03 instead of about 99. Through the guard it was undone. In the other breaks ordinary protection was enough, or nothing was lost | The same pages |
 | The public dollar, counted without us | 288 laps in 24 hours, 288 home. The longest gap was 7.1 minutes | `node exam.mjs --laps`. It reads the reports of the laps on Stellar, which our own three reporters sign |
+| The same count a day later, 25 Dec 23:35 to 26 Dec 23:30 UTC, while we updated the server six times | 288 laps, 288 home. The longest gap was 5.3 minutes. Of the 24 long trips in that time 22 came home, and our updates cut off the other two | `node exam.mjs --laps`. The long trips: `/v1/operations?from=2026-12-25T23:35:00Z` |
 
 **Limits**
 - We made all these changes ourselves. With 0 wrong of 56, the true share of wrong answers can still be up to about 5%.
