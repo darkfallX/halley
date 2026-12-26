@@ -36,11 +36,11 @@ It used 190 to 400 MB of memory here. Half a gigabyte of memory and of disk are 
 | `VISITOR_HEADER=x-real-ip` | Limits count each visitor. Railway writes this header itself: we sent 13 made-up ones, and were still stopped after 10 tries |
 | `RAILWAY_RUN_UID=0` | Railway makes the disk for root |
 
-`railway.json` sets one thing more: 90 seconds for dollars on their way to come home, before an update stops the program. Railway's own default is 0, which cuts them off. We have not seen this one at work yet.
+`railway.json` also sets 90 seconds for dollars on their way to come home, before an update stops the program. Railway's own default is 0, which cuts them off. We have not seen this one at work yet.
 
 4. Settings, Networking, Generate Domain, with port 8787.
 5. Look at Settings, Deploy, Restart Policy. It should say "On Failure", which is Railway's own default. On the trial plan it starts a failed program again at most 10 times.
-6. Look at Settings, Build, Watch Paths. Railway fills them in by itself for a repository with several packages. It then skipped an update of ours that changed nothing in `apps/api`, so the new code never arrived. Without watch paths, every push is an update.
+6. Nothing to do for Watch Paths: `railway.json` lists everything that goes into the container, so a push that only changes a document does not restart the server. Left alone, Railway watched only `apps/api`, and changes to the website never arrived.
 7. The disk now holds the only copy of its keys. Save its addresses in this repository, so that every other copy knows its receipts: `curl <address>/v1/addresses > config/testnet/public.json`. Do the same again if that disk is ever lost.
 
 What to expect, measured there on 25 December 2026:
