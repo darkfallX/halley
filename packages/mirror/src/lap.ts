@@ -107,7 +107,13 @@ export const stellarDex = (look: Look, from: Coin, to: Coin, direct = false): St
       const [sent, received] = [parseUnits(r.source_amount, 7), parseUnits(r.destination_amount, 7)]
       if (!is(r, 'source', from, source) || !is(r, 'destination', to, target) || (kind === 'strict-send' ? sent : received) !== amount)
         throw new NoAnswer('Horizon answered about something else')
-      return { sent, received, via: r.path.map(p => p.asset_code ?? 'XLM'), markets: coins.slice(1).map((c, i) => `${coins[i]} > ${c}`) }
+      const path = [
+        { code: from, issuer: source },
+        ...r.path.map(p => ({ code: p.asset_code ?? 'XLM', issuer: p.asset_issuer ?? null })),
+        { code: to, issuer: target },
+      ]
+      const markets = coins.slice(1).map((c, i) => `${coins[i]} > ${c}`)
+      return { sent, received, via: r.path.map(p => p.asset_code ?? 'XLM'), path, markets }
     })
   }
   return {
@@ -139,7 +145,7 @@ export const stellarDex = (look: Look, from: Coin, to: Coin, direct = false): St
       }
       if (!best) throw new NoAnswer('every way repeats a trade this lap already made, and nobody quotes a second one')
       best.markets.forEach(m => used.add(m))
-      return { received: best.received, via: best.via }
+      return { received: best.received, via: best.via, path: best.path }
     },
     async need(wanted) {
       const all = await paths('strict-receive', wanted, {
@@ -152,6 +158,17 @@ export const stellarDex = (look: Look, from: Coin, to: Coin, direct = false): St
       return best.sent
     },
   }
+}
+
+/** Every place we ask about one trade. `contract` is what a payment would call there. Stellar's own exchange needs none. */
+export const placesFor = (look: Look, from: Coin, to: Coin): { id: string; plan: StopPlan; contract: string | null }[] => {
+  const { contracts } = look.network.watch
+  const pool = aquariusPool(from, to)
+  return [
+    { id: 'dex', plan: stellarDex(look, from, to), contract: null },
+    ...(from !== 'XLM' && to !== 'XLM' ? [{ id: 'soroswap', plan: soroswap(look, from, to), contract: contracts.soroswapRouter.id }] : []),
+    ...(pool ? [{ id: 'aquarius', plan: aquarius(look, from, to), contract: contracts[pool.name].id }] : []),
+  ]
 }
 
 const RATE = 10n ** 12n

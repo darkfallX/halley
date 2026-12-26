@@ -12,7 +12,9 @@ export class SaidNo extends Error {
 /** We could not get an answer. That says nothing about the place. */
 export class NoAnswer extends Error {}
 
-export type Quote = { received: bigint; via: string[]; warning?: string }
+export type Asset = { code: string; issuer: string | null }
+/** `path`: every coin on the way, first and last included, exactly enough to build a payment from. */
+export type Quote = { received: bigint; via: string[]; path?: Asset[]; warning?: string }
 export type StopPlan = {
   venue: string
   from: string
