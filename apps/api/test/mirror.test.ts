@@ -135,6 +135,16 @@ it('keeps the look that began an incident, however long it goes on, and says whe
   expect(await real()).toMatchObject([unsure])
 })
 
+it('does not reach back past a look in which it got home', async () => {
+  const no = lap('unavailable', GONE)
+  await look(180, [no])
+  await look(120, [lap('healthy')])
+  const began = await look(60, [no])
+  const last = await look(0, [no])
+  const bad = { first: { observation: began.digest }, last: { observation: last.digest } }
+  expect((await watching()).routes).toMatchObject([{ confirmed: 'bad', bad }])
+})
+
 it('does not add up looks with a long gap between them', async () => {
   const no = lap('unavailable', GONE)
   await look(4 * 3_600, [no])
@@ -232,6 +242,14 @@ it('ends nothing while we cannot tell if less still gets home', async () => {
   const now = await incidents()
   expect(now.map(i => i.id).sort()).toEqual(before.map(i => i.id).sort())
   expect(now.map(i => i.detail.now).sort()).toEqual(['unavailable', 'unavailable', 'unknown'])
+})
+
+it('never takes a frozen way for a small one, however long it is frozen', async () => {
+  const halley = alerter()
+  await aDayOf(FROZEN)
+  for (const ago of [60, 0]) await look(ago, FROZEN)
+  await halley.look()
+  expect([await limits(), (await incidents()).length]).toEqual([[false, false, false], 2])
 })
 
 it('closes an incident as a limit after a day in which that much never got home', async () => {
