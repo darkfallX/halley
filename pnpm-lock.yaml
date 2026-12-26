@@ -185,9 +185,6 @@ importers:
 
   examples/payout:
     dependencies:
-      '@orbit/domain':
-        specifier: workspace:*
-        version: link:../../packages/domain
       '@orbit/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk

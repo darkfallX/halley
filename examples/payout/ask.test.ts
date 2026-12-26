@@ -1,60 +1,67 @@
-import type { SavedCapacity } from '@orbit/sdk'
+import type { MaySend } from '@orbit/sdk'
 import { expect, it } from 'vitest'
 import { mayPay } from './ask.ts'
 
-const at = '2026-12-24T12:00:00.000Z'
-const now = () => Date.parse(at) + 5_000
-type Way = { id: string; verdict: 'pass' | 'fail' | 'unknown'; returned?: string; why?: string; most?: string }
-/** Only the parts of an answer that the example reads. */
-const answering = (best: string | null, ways: Way[], when = at) => ({
-  capacity: async () =>
-    ({
-      report: {
-        at: when,
-        best,
-        problems: [],
-        candidates: ways.map(w => ({
-          id: w.id,
-          name: w.id,
-          largestPassing: w.most ?? null,
-          asked: { verdict: w.verdict, returned: w.returned ?? null, lossBps: 40, why: w.why ?? null },
-        })),
-      },
-    }) as unknown as SavedCapacity,
-})
-const payout = { from: 'USDC', to: 'EURC', amount: '2500' }
+const at = Date.parse('2026-12-26T12:00:00.000Z')
+const now = () => at + 5_000
+const payout = { from: 'USDC', to: 'EURC', amount: '1000', maxLoss: '0.5' }
+const path = [
+  { code: 'USDC', issuer: 'GA' },
+  { code: 'EURC', issuer: 'GB' },
+]
+const go = {
+  answer: 'go',
+  why: 'Stellar DEX offers 936.18 EURC.',
+  question: { from: 'USDC', to: 'EURC', amount: '1000.0000000', maxLoss: 0.5 },
+  place: 'Stellar DEX',
+  path,
+  arrives: '936.1800000',
+  atLeast: '930.0500000',
+  validUntil: new Date(at + 60_000).toISOString(),
+}
+const saying = (more: object | null) => ({ maySend: async () => (more && { ...go, ...more }) as unknown as MaySend })
 
-it('says yes only for the amount that was asked, and through the best place', async () => {
-  const halley = answering('dex', [
-    { id: 'dex', verdict: 'pass', returned: '21500000000' },
-    { id: 'pool', verdict: 'fail', why: 'too small' },
-  ])
-  expect(await mayPay(halley, payout, now)).toMatchObject({ pay: true, through: 'dex', expect: '2150.0000000', loss: '0.40% below' })
-})
-it('says how much could go when the amount is too large', async () => {
-  const halley = answering(null, [
-    { id: 'dex', verdict: 'fail', why: 'it would lose 9%', most: '2290000000' },
-    { id: 'pool', verdict: 'fail', most: '10000000' },
-  ])
-  expect(await mayPay(halley, payout, now)).toEqual({
-    pay: false,
-    next: 'send less',
-    most: '229.0000000',
-    why: 'dex: it would lose 9%; pool: not possible',
+it('says yes to a "go", with everything a payment needs', async () => {
+  expect(await mayPay(saying({}), payout, now)).toEqual({
+    pay: true,
+    place: 'Stellar DEX',
+    path,
+    arrives: '936.1800000',
+    atLeast: '930.0500000',
+    why: 'Stellar DEX offers 936.18 EURC.',
   })
 })
-it('never takes silence, an old answer or an unknown for a yes', async () => {
-  const silent = { capacity: () => Promise.reject(new Error('no connection')) }
-  expect(await mayPay(silent, payout, now)).toMatchObject({ pay: false, next: 'wait' })
-  const old = answering('dex', [{ id: 'dex', verdict: 'pass', returned: '1' }], '2026-12-24T11:50:00.000Z')
-  expect(await mayPay(old, payout, now)).toMatchObject({ pay: false, next: 'wait', why: 'the answer is too old' })
-  const unknown = answering(null, [
-    { id: 'dex', verdict: 'unknown' },
-    { id: 'pool', verdict: 'fail' },
-  ])
-  expect(await mayPay(unknown, payout, now)).toMatchObject({ pay: false, next: 'wait' })
-  expect(await mayPay(answering(null, []), payout, now)).toMatchObject({ pay: false, next: 'wait' })
+it('never takes "wait" or "cannot tell" for a yes, and passes on why', async () => {
+  for (const answer of ['wait', 'cannot tell'])
+    expect(await mayPay(saying({ answer, why: 'The pool is switched off.' }), payout, now)).toEqual({
+      pay: false,
+      why: 'The pool is switched off.',
+    })
 })
-it('gives up only when every place said no at any size', async () => {
-  expect(await mayPay(answering(null, [{ id: 'dex', verdict: 'fail' }]), payout, now)).toMatchObject({ pay: false, next: 'do not send' })
+it('never takes silence for a yes', async () => {
+  const broken = { maySend: () => Promise.reject(new Error('no connection')) }
+  expect(await mayPay(broken, payout, now)).toEqual({ pay: false, why: 'Halley did not answer: no connection' })
+  const mute = { maySend: () => new Promise<never>(() => {}) }
+  expect(await mayPay(mute, payout, now, 20)).toEqual({ pay: false, why: 'Halley did not answer: it took too long' })
+})
+it('never takes an answer that makes no sense for a yes', async () => {
+  for (const more of [
+    null,
+    { answer: 'GO' },
+    { answer: undefined, why: undefined },
+    { question: undefined },
+    { question: { ...go.question, amount: '100.0000000' } },
+    { question: { ...go.question, to: 'XLM' } },
+    { place: null },
+    { path: [] },
+    { atLeast: null },
+    { atLeast: '0.0000000' },
+    { arrives: null },
+    { validUntil: 'soon' },
+  ])
+    expect(await mayPay(saying(more), payout, now), JSON.stringify(more)).toMatchObject({ pay: false })
+})
+it('never takes an answer past its time for a yes', async () => {
+  expect(await mayPay(saying({}), payout, () => at + 59_999)).toMatchObject({ pay: true })
+  expect(await mayPay(saying({}), payout, () => at + 60_000)).toEqual({ pay: false, why: 'that answer is too old' })
 })
