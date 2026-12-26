@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStatus } from '../lib/api.ts'
 import { type Controls, calm, controls } from './controls.ts'
+import { type Pictures, fetchFirst } from './pictures.ts'
+
+const fly = () => import('./flight.ts')
 
 /** The sky behind every page. Until it is ready, and wherever it cannot run, there is a still picture of the same view. */
 export function Sky() {
@@ -14,13 +17,21 @@ export function Sky() {
     return () => clearTimeout(timer)
   }, [])
   const go = late || !!data || !!error
+  // What the sky needs sets off at once, though, and arrives meanwhile.
+  const pictures = useRef<Pictures>(null)
+  useEffect(() => {
+    pictures.current ??= fetchFirst(controls.theme)
+    fly().catch(() => {})
+  }, [])
   useEffect(() => {
     if (!go) return
     let [gone, land] = [false, () => {}]
     // Two frames, so that the news is really on the screen.
     new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))
-      .then(() => import('./flight.ts'))
-      .then(({ takeOff }) => (gone ? undefined : takeOff(canvas.current!, labels.current!, controls, () => setState('still'))))
+      .then(fly)
+      .then(({ takeOff }) =>
+        gone ? undefined : takeOff(canvas.current!, labels.current!, controls, pictures.current!, () => setState('still')),
+      )
       .then(stop => {
         if (!stop) return
         if (gone) return stop()

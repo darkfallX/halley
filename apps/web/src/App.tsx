@@ -1,7 +1,9 @@
 import { type ReactNode, Suspense, lazy, useEffect } from 'react'
 import { Route, Routes, useLocation } from 'react-router'
 import { StatusContext, halley, useLoad } from './lib/api.ts'
+import { startAt } from './lib/arrive.ts'
 import { Story } from './pages/Story.tsx'
+import { STORY } from './pages/story.ts'
 import { Bar } from './parts/Bar.tsx'
 import { Foot } from './parts/Foot.tsx'
 import { Waiting } from './parts/States.tsx'
@@ -17,14 +19,21 @@ const Incidents = lazy(() => import('./pages/Incidents.tsx'))
 const Build = lazy(() => import('./pages/Build.tsx'))
 const Lost = lazy(() => import('./pages/Lost.tsx'))
 
+/** What the browser calls the front page. */
+export const TITLE = `Halley: ${STORY[0]!.title.replace(/\.$/, '')}`
+
 let lastPlace: string | null = null
 
 /** Starts each page at the top, and tells the browser what it is called. */
 function Page({ name, children }: { name: string | null; children: ReactNode }) {
   const { pathname } = useLocation()
   useEffect(() => {
-    if (!location.hash) scrollTo({ top: 0, behavior: 'instant' })
-    document.title = name ? `${name} · Halley` : 'Halley: one dollar, in permanent orbit around Stellar'
+    const [arrival] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]
+    const start = startAt(lastPlace, location.hash, scrollY, arrival?.type)
+    if (start === 'top') scrollTo({ top: 0, behavior: 'instant' })
+    // The browser may be gliding there already. An instant jump would add to that, and this one takes its place.
+    if (start === 'scene') document.getElementById(location.hash.slice(1))?.scrollIntoView()
+    document.title = name ? `${name} · Halley` : TITLE
   }, [pathname, name])
   // Another kind of page is a new place: a screen reader hears its heading, and the keyboard starts there.
   useEffect(() => {

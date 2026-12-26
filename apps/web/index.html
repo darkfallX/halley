@@ -3,11 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Halley: one dollar, in permanent orbit around Stellar</title>
-    <meta name="description" content="One dollar, in permanent orbit around Stellar. If it stops, you know exactly where." />
+    <!-- The build fills in the first words of the front page, here and below. Change them in src/pages/story.ts, and nowhere else. -->
+    <title>Halley</title>
+    <meta name="description" content="" />
     <meta name="theme-color" content="#04050a" />
     <meta property="og:title" content="Halley" />
-    <meta property="og:description" content="One dollar, in permanent orbit around Stellar. If it stops, you know exactly where." />
+    <meta property="og:description" content="" />
     <meta property="og:type" content="website" />
     <meta property="og:image" content="/card.jpg" />
     <meta property="og:image:width" content="1200" />
@@ -19,8 +20,13 @@
   <body>
     <div id="root"></div>
     <noscript>
+      <style>
+        .first {
+          display: none;
+        }
+      </style>
       <main class="plain">
-        <h1>One dollar, in permanent orbit around Stellar. If it stops, you know exactly where.</h1>
+        <h1>Halley</h1>
         <p>
           Every five minutes a test dollar sets off, goes through exchanges on Stellar's test network, and has to come home. Each lap
           leaves a signed receipt that anyone can check. We also watch the real network, to see where a real dollar would stop. We never

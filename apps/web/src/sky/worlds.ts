@@ -5,12 +5,12 @@ import {
   BufferGeometry,
   CanvasTexture,
   Color,
+  DataTexture,
   type Curve,
   Group,
   Mesh,
   Points,
   PointsMaterial,
-  ImageBitmapLoader,
   RepeatWrapping,
   SRGBColorSpace,
   ShaderMaterial,
@@ -22,6 +22,7 @@ import {
   Vector2,
   Vector3,
 } from 'three'
+import type { Picture } from './pictures.ts'
 import { EARTH, MOON, MOON_AT } from './road.ts'
 
 export const SUN = new Vector3(0.93, -0.29, 0.02).normalize()
@@ -37,30 +38,40 @@ void main() {
 /** 1 in the light theme, where the whole Earth is lit. 0 in the dark one, with a real day and night. */
 export const day = { value: 0 }
 
-// Unpacks the pictures away from the page's own thread, so that the page stays quick while they load.
-const loader = new ImageBitmapLoader().setOptions({ imageOrientation: 'flipY', premultiplyAlpha: 'none' })
-async function picture(name: string, colour: boolean): Promise<Texture> {
-  const t = new Texture(await loader.loadAsync(`/sky/${name}.jpg`))
+/** How much the sharper pictures are still softened, so that they come in gently. Counted in halvings of their size. */
+export const soft = { value: 0 }
+
+export function paint(name: Picture, bitmap: ImageBitmap): Texture {
+  const t = new Texture(bitmap)
   t.flipY = false
   t.needsUpdate = true
-  if (colour) t.colorSpace = SRGBColorSpace
+  // Clouds are not a colour. They only say how much there is of them.
+  if (name !== 'clouds') t.colorSpace = SRGBColorSpace
   t.anisotropy = 8
   t.wrapS = RepeatWrapping
   return t
 }
+/** Stands in for a picture that is still on its way. */
+function plain(red: number, green: number, blue: number): { value: Texture } {
+  const t = new DataTexture(new Uint8Array([red, green, blue, 255]), 1, 1)
+  t.colorSpace = SRGBColorSpace
+  t.needsUpdate = true
+  return { value: t }
+}
 
-function makeEarth(ground: Texture, lights: Texture, clouds: Texture) {
+function makeEarth() {
   const drift = { value: 0 }
+  const paint = { earth: plain(58, 68, 84), clouds: plain(0, 0, 0), lights: plain(0, 0, 0) }
   const material = new ShaderMaterial({
-    uniforms: { ground: { value: ground }, lights: { value: lights }, clouds: { value: clouds }, sun: { value: SUN }, drift, day },
+    uniforms: { ground: paint.earth, lights: paint.lights, clouds: paint.clouds, sun: { value: SUN }, drift, day, soft },
     vertexShader: WORLD,
-    fragmentShader: `uniform sampler2D ground, lights, clouds; uniform vec3 sun; uniform float drift, day; varying vec3 w, n; varying vec2 v;
+    fragmentShader: `uniform sampler2D ground, lights, clouds; uniform vec3 sun; uniform float drift, day, soft; varying vec3 w, n; varying vec2 v;
 void main() {
   vec3 up = normalize(n), eye = normalize(cameraPosition - w);
   float height = dot(up, sun), lit = mix(smoothstep(-.12, .42, height), .92, day);
   vec2 sky = v + vec2(drift, 0.);
-  float cloud = smoothstep(.12, .85, texture2D(clouds, sky).r), shadow = smoothstep(.12, .85, texture2D(clouds, sky + vec2(.0016, .0011)).r);
-  vec3 land = pow(texture2D(ground, v).rgb, vec3(.86)) * 1.25;
+  float cloud = smoothstep(.12, .85, texture2D(clouds, sky, soft).r), shadow = smoothstep(.12, .85, texture2D(clouds, sky + vec2(.0016, .0011), soft).r);
+  vec3 land = pow(texture2D(ground, v, soft).rgb, vec3(.86)) * 1.25;
   float sea = smoothstep(0., .06, land.b - land.r * 1.25);
   land = mix(land, vec3(.004, .028, .085) + land * .42, sea) * (1. - shadow * .42);
   float glint = pow(max(dot(up, normalize(sun + eye)), 0.), 70.) * sea * (1. - cloud) * lit;
@@ -68,7 +79,7 @@ void main() {
   vec3 dusk = mix(vec3(1., .52, .28), vec3(1.), smoothstep(-.02, .36, mix(height, 1., day)));
   land = mix(land, vec3(.96, .98, 1.), cloud * .9) * dusk;
   vec3 c = land * lit * 1.02 + (land * vec3(.06, .085, .15) + vec3(.003, .006, .014)) * (1. - lit);
-  c += vec3(1., .9, .74) * pow(texture2D(lights, v).r, 2.1) * (1. - smoothstep(-.12, .1, height)) * (1. - cloud * .85) * 2.1 * (1. - day);
+  c += vec3(1., .9, .74) * pow(texture2D(lights, v, soft).r, 2.1) * (1. - smoothstep(-.12, .1, height)) * (1. - cloud * .85) * 2.1 * (1. - day);
   c += vec3(.2, .5, 1.) * pow(1. - max(dot(up, eye), 0.), 3.2) * (.05 + lit) * .5;
   gl_FragColor = vec4(c, 1.);${FINISH}`,
   })
@@ -79,7 +90,7 @@ void main() {
   tilt.add(globe)
   const earth = new Group()
   earth.add(tilt)
-  return { earth, drift }
+  return { earth, drift, paint }
 }
 
 /** The thin edge of air, blue by day and copper where the sun is low. */
@@ -104,11 +115,13 @@ void main() {
 }
 
 /** The picture of the Moon is small, so fine grain is added up close. */
-function makeMoon(ground: Texture) {
+function makeMoon() {
+  // Until its picture is there, the Moon is as grey as it is on average.
+  const ground = plain(191, 186, 183)
   const globe = new Mesh(
     new SphereGeometry(MOON, 128, 96),
     new ShaderMaterial({
-      uniforms: { ground: { value: ground }, sun: { value: new Vector3(0.75, -0.55, 0.3).normalize() }, day },
+      uniforms: { ground, sun: { value: new Vector3(0.75, -0.55, 0.3).normalize() }, day },
       vertexShader: WORLD,
       fragmentShader: `uniform sampler2D ground; uniform vec3 sun; uniform float day; varying vec3 n; varying vec2 v;
 float dice(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
@@ -124,7 +137,7 @@ void main() {
   const moon = new Group()
   moon.position.copy(MOON_AT)
   moon.add(globe)
-  return moon
+  return { moon, paint: ground }
 }
 
 function glow(stops: [number, string][]) {
@@ -221,9 +234,16 @@ void main() {
   return { line, uniforms }
 }
 
-/** Loads the pictures and builds everything that is not the dollar. */
-export async function makeWorlds() {
-  const pictures = await Promise.all([picture('earth', true), picture('lights', true), picture('clouds', false), picture('moon', true)])
-  const [ground, lights, clouds, moonGround] = pictures
-  return { ...makeEarth(ground, lights, clouds), air: makeAir(), moon: makeMoon(moonGround), night: makeNight(), pictures }
+/** Builds everything that is not the dollar. Until a picture is shown, a plain colour stands in for it. */
+export function makeWorlds() {
+  const [{ earth, drift, paint }, { moon, paint: moonPaint }] = [makeEarth(), makeMoon()]
+  const places = { ...paint, moon: moonPaint }
+  return {
+    ...{ earth, drift, air: makeAir(), moon, night: makeNight() },
+    /** A picture in use cannot change its size, so a sharper one takes its place. */
+    show(name: Picture, picture: Texture) {
+      places[name].value.dispose()
+      places[name].value = picture
+    },
+  }
 }

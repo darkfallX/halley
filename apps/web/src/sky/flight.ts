@@ -14,15 +14,19 @@ import {
 } from 'three'
 import { breath, makeCoin } from './coin.ts'
 import { type Controls, clamp, ease, mix, still } from './controls.ts'
+import { type Break, ROUND, SHORT_OF, breakAt, isRed, makeLaps } from './laps.ts'
+import { type Picture, type Pictures, fetchPicture, fetchRest, wantsSharp } from './pictures.ts'
 import { ORBIT, TAU, leaves, onRing, returns, road } from './road.ts'
 import { type Gate, ROUTES, type Route, type RouteName, type Stop } from './routes.ts'
 import { makeTrail } from './trail.ts'
-import { day, makeLine, makeWorlds } from './worlds.ts'
+import { day, makeLine, makeWorlds, paint, soft } from './worlds.ts'
 
 const COIN = 0.46
 const RING = 0.78
 const OUT = new Vector3(0, 0, 1)
 const RED = 0xff5a4d
+/** So many milliseconds until a picture that did not come is asked for again. */
+const PATIENCE = 15_000
 
 class Circle extends Curve<Vector3> {
   override getPoint = (t: number) => onRing(t * TAU, ORBIT)
@@ -31,7 +35,15 @@ class Away extends Curve<Vector3> {
   override getPoint = (t: number) => road(mix(leaves, returns, t), new Vector3())
   override getPointAt = this.getPoint
 }
-type Ring = { gate: Gate; stop: number; far: number; up: Vector3; mesh: Mesh<TorusGeometry, MeshBasicMaterial>; label: HTMLElement }
+type Ring = {
+  gate: Gate
+  stop: number
+  nth: number
+  far: number
+  up: Vector3
+  mesh: Mesh<TorusGeometry, MeshBasicMaterial>
+  label: HTMLElement
+}
 
 /** Without a graphics card, the processor draws every point of the picture itself, and has no time left for the page. */
 function drawnByProcessor(gl: WebGLRenderingContext | WebGL2RenderingContext) {
@@ -44,7 +56,7 @@ function drawnByProcessor(gl: WebGLRenderingContext | WebGL2RenderingContext) {
  * Flies the dollar and the camera. It reads `controls` on every frame and never writes to it.
  * Throws when the browser cannot draw in 3D. Gives back a function that stops everything.
  */
-export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, controls: Controls, onLost: () => void) {
+export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, controls: Controls, pictures: Pictures, onLost: () => void) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
   renderer.toneMapping = ACESFilmicToneMapping
   renderer.autoClear = false
@@ -55,7 +67,8 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
   canvas.addEventListener('webglcontextlost', onLost)
 
   const [scene, camera] = [new Scene(), new PerspectiveCamera(35, 1, 0.05, 2000)]
-  const [{ earth, drift, air, moon, night, pictures }, coin] = await Promise.all([makeWorlds(), makeCoin(renderer)])
+  const coin = await makeCoin(renderer, innerWidth > 820 ? 1024 : 512)
+  const { earth, drift, air, moon, night, show } = makeWorlds()
   const [orbit, away] = [makeLine(new Circle(), 720, true), makeLine(new Away(), 700, false)]
   const trail = makeTrail()
   scene.add(earth, air, moon, night, orbit.line, away.line, trail.tail, trail.dust)
@@ -71,6 +84,7 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
   let name: RouteName = controls.route
   let route: Route = ROUTES[name]
   let rings: Ring[] = []
+  const laps = makeLaps()
   let [stands, looks] = [new CatmullRomCurve3(), new CatmullRomCurve3()]
   let [width, height, wide, sharp] = [1, 1, true, 1]
   const shape = new TorusGeometry(RING, 0.014, 10, 120)
@@ -89,13 +103,14 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
   function setRoute(next: RouteName) {
     name = next
     route = ROUTES[next]
+    laps.reset()
     for (const r of rings) {
       scene.remove(r.mesh)
       r.mesh.material.dispose()
       r.label.remove()
     }
     rings = route.stops.flatMap((stop, i) =>
-      (stop.gates ?? []).map(gate => {
+      (stop.gates ?? []).map((gate, nth) => {
         const mesh = new Mesh(shape, new MeshBasicMaterial({ transparent: true, toneMapped: false }))
         const way = new Vector3()
         road(stop.far + gate.by, mesh.position, way)
@@ -104,7 +119,7 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
         const label = document.createElement('div')
         label.className = 'ring-name'
         labels.append(label)
-        return { gate, stop: i, far: stop.far + gate.by, up: new Vector3(-way.y, way.x, 0), mesh, label }
+        return { gate, stop: i, nth, far: stop.far + gate.by, up: new Vector3(-way.y, way.x, 0), mesh, label }
       }),
     )
     views()
@@ -128,12 +143,25 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
   setRoute(name)
   resize()
 
+  let over = false
+  /** Puts pictures on the graphics card one by one, each when `ready` says so, and then shows them all at once. */
+  async function add(names: Picture[], from: Pictures, ready: () => Promise<unknown>) {
+    const textures = await Promise.all(names.map(async one => paint(one, await from[one]!)))
+    for (const texture of textures) {
+      await ready()
+      if (over) return
+      renderer.initTexture(texture)
+    }
+    await ready()
+    textures.forEach((texture, i) => show(names[i]!, texture))
+  }
+
   // Prepare and draw everything once now, so that nothing has to be prepared in mid-flight.
   await Promise.all([renderer.compileAsync(scene, camera), renderer.compileAsync(studio, eye)])
-  for (const p of pictures) {
-    await breath()
-    renderer.initTexture(p)
-  }
+  // Most visitors never fly on to the Moon, so it comes later. Somebody who starts there waits for it.
+  if (name === 'story' && controls.aim() > 3 && controls.aim() < 5) pictures.moon ??= fetchPicture('moon')
+  const have = new Set(Object.keys(pictures) as Picture[])
+  for (const one of have) await add([one], pictures, breath)
   await breath()
   scene.traverse(thing => ((thing.userData.culled = thing.frustumCulled), (thing.frustumCulled = false)))
   renderer.render(scene, camera)
@@ -142,7 +170,8 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
 
   // ---- Everything that changes from frame to frame.
   // Without motion, the sky jumps to where it should be. For those who ask for that, and for computers that cannot keep up.
-  let calm = still() || drawnByProcessor(renderer.getContext())
+  const noCard = drawnByProcessor(renderer.getContext())
+  let calm = still() || noCard
   const last = () => route.stops.length - 1
   let u = clamp(controls.aim(), 0, last())
   let [push, far, rush, flip, pace, clock, gap, blocked, size] = [0, route.stops[Math.round(u)]!.far, 0, 0, 1, 0, 0, 0, 1]
@@ -164,6 +193,25 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
   ]
   const upFrom = (w: Vector3, into: Vector3) => into.set(-w.y, w.x, 0)
 
+  // Moments in which nothing moves. Putting a large picture on the graphics card then goes unnoticed.
+  let waiting: (() => void)[] = []
+  const quiet = () => new Promise<void>(done => waiting.push(done))
+  /** After take-off: the pictures the first view did not need, and sharper ones where they are worth it. */
+  async function fetchMore(names: Picture[], sharp = false) {
+    await add(names, Object.fromEntries(names.map(one => [one, fetchPicture(one, sharp)])), sharp ? quiet : breath)
+    for (const one of names) have.add(one)
+    if (sharp && !calm) soft.value = 1
+    drawn = ''
+    awake()
+  }
+  let [isSharp, askAgain] = [false, 0]
+  async function sharper() {
+    await quiet()
+    const line = (navigator as { connection?: { saveData?: boolean } }).connection
+    return (isSharp = wantsSharp(innerWidth, line, sharp === 1 && !noCard))
+  }
+  const missing = (error: unknown) => console.warn('The sky stays as it is:', error)
+
   /** Draws less finely on a computer that cannot keep up. If that does not help, it stops moving by itself. */
   function easeOff(took: number) {
     slow += took
@@ -184,8 +232,8 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
   function worthDrawing(now: number, took: number) {
     if (justDrew) rest = took > 0.1 ? Math.min(4_000, took * 3_000) : 0
     justDrew = false
-    const { route, theme, stopped, blocked, coin, names } = controls
-    const view = JSON.stringify([route, controls.aim().toFixed(3), theme, stopped, blocked, coin, names, width, height, scrollY < 140])
+    const { route, theme, stopped, at, blocked, coin, names } = controls
+    const view = JSON.stringify([route, controls.aim().toFixed(3), theme, stopped, at, blocked, coin, names, width, height, scrollY < 140])
     const age = now - drawnAt
     if (age < rest || (view === drawn && age < 4_000)) return false
     ;[drawn, drawnAt, justDrew] = [view, now, true]
@@ -203,6 +251,10 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
     const took = (now - before) / 1000
     const dt = Math.min(0.05, took)
     before = now
+    if (waiting.length && intro === 1 && fade === 1 && Math.abs(push) < 0.01 && (!controls.laps || calm || laps.by > 15)) {
+      waiting.forEach(done => done())
+      waiting = []
+    }
     if (calm ? !worthDrawing(now, took) : easeOff(took)) return
 
     // Changing route: fade out, move, fade in.
@@ -225,10 +277,24 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
       u = clamp(u + push * dt, 0, last())
       if (fade > 0) intro = Math.min(1, intro + Math.min(0.25, took) / 3.2)
     }
+    soft.value = calm ? 0 : Math.max(0, soft.value - dt)
+    if (controls.theme === 'dark' && !have.has('lights') && now > askAgain) {
+      askAgain = now + PATIENCE
+      void fetchMore(['lights'], isSharp).catch(missing)
+    }
     const near = (rate: number) => (calm ? 1 : 1 - Math.exp(-dt * rate))
-    gap += ((controls.stopped ? 1 : 0) - gap) * near(4.3)
+    const broken = breakAt(route, Math.round(u), controls.at)
+    // A dollar that flies rounds gets to the break by itself. Until then nothing stops.
+    const rounds = !!route.round && (controls.laps || controls.at !== null || laps.by !== 0)
+    if (rounds) {
+      const to = controls.stopped && broken ? broken.by - SHORT_OF : controls.laps ? null : 0
+      if (calm) laps.reset(to ?? 0)
+      else laps.step(Math.min(0.25, took), to, Math.abs(stand.z) * Math.tan((camera.fov * Math.PI) / 360) * camera.aspect)
+    }
+    const halted = controls.stopped && (!rounds || calm || (laps.left ?? 9) < 0.3)
+    gap += ((halted ? 1 : 0) - gap) * near(4.3)
     blocked += ((controls.blocked ? 1 : 0) - blocked) * near(8)
-    pace += ((controls.stopped ? 0 : 1) - pace) * near(3)
+    pace += ((halted ? 0 : 1) - pace) * near(3)
     if (!calm) clock += dt * pace
 
     const i = Math.min(Math.max(0, last() - 1), Math.floor(u))
@@ -237,9 +303,7 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
     const between = (of: (s: Stop) => number) => mix(of(stop), of(next), f)
     const base = between(s => s.far)
     let goalFar = base
-    const broken = rings.find(r => r.gate.bad)
-    if (broken)
-      goalFar += (broken.far - 0.72 - route.stops[broken.stop]!.far) * ease(clamp(gap * 1.1)) * clamp(1 - Math.abs(u - broken.stop) * 2.2)
+    if (broken && !rounds) goalFar += (broken.by - SHORT_OF) * ease(clamp(gap * 1.1)) * clamp(1 - Math.abs(u - broken.stop) * 2.2)
     const arrived = 1 - (1 - intro) ** 3
     goalFar -= (1 - arrived) * 7
     rush = calm ? 0 : rush + (clamp(Math.abs(goalFar - far) / Math.max(dt, 0.001) / 22) - rush) * 0.12
@@ -249,7 +313,9 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
     earth.rotation.z = clock * 0.016 + ease(clamp(between(s => (s.spin ? 1 : 0)))) * 2.05
     moon.rotation.z = clock * 0.03
     drift.value = clock * 0.0006
-    road(far, at, way)
+    // The camera lets the dollar fly its rounds and waits for it, so the words over the sky stay easy to read.
+    const flown = far + laps.by
+    road(flown, at, way)
     upFrom(way, up)
 
     // The camera hangs on the road, not on the dollar, so a dollar that stops is left where it stopped.
@@ -298,7 +364,7 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
     eye.projectionMatrix.copy(camera.projectionMatrix)
     eye.projectionMatrixInverse.copy(camera.projectionMatrixInverse)
     trail.draw({
-      far,
+      far: flown,
       eye: camera.position,
       up,
       radius: COIN * Math.min(size, 1.3),
@@ -306,14 +372,14 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
       clock,
     })
 
-    lineUp(now, u)
+    lineUp(now, u, broken, !rounds || calm || (laps.left ?? ROUND) < 12)
     renderer.clear()
     renderer.render(scene, camera)
     renderer.render(studio, eye)
   }
 
   /** Colours, thickness and names of the lines and rings. */
-  function lineUp(now: number, u: number) {
+  function lineUp(now: number, u: number, broken: Break | null, close: boolean) {
     const dark = controls.theme === 'dark'
     const ink = dark ? 0xffffff : 0x223047
     day.value = dark ? 0 : 1
@@ -329,41 +395,45 @@ export async function takeOff(canvas: HTMLCanvasElement, labels: HTMLElement, co
     away.uniforms.strength.value = travelling * 0.7
     away.line.visible = travelling > 0.01
 
-    let cut = 0
-    for (const [k, r] of rings.entries()) {
+    if (broken) {
+      road(route.stops[broken.stop]!.far + broken.by, spot)
+      orbit.uniforms.cut.value.set((Math.atan2(spot.x, spot.y) / TAU + 1) % 1, 0.0125 * gap)
+    } else orbit.uniforms.cut.value.y = 0
+    for (const r of rings) {
       // Where the coin is measured against the ring, the ring stays in view behind it.
       const shown = route.facesRoad ? 1 : clamp(1.35 - Math.abs(u - r.stop) * 1.9)
-      const bad = !!r.gate.bad && (controls.stopped || blocked > 0.5)
-      if (r.gate.bad) {
-        cut = gap
-        orbit.uniforms.cut.value.x = (Math.atan2(r.mesh.position.x, r.mesh.position.y) / TAU + 1) % 1
-      }
+      // It turns red as the dollar comes near it, and never while the dollar still flies through.
+      const bad = isRed(r, broken, { stopped: controls.stopped, close, blocked: blocked > 0.5 })
       r.mesh.visible = shown > 0.01
       r.mesh.material.opacity = shown * (bad ? 1 : 0.85)
       r.mesh.material.color.set(bad ? RED : ink)
       r.mesh.scale.setScalar((r.gate.size ?? 1) * (bad && !calm ? 1 + Math.sin(now / 260) * 0.03 : 1))
-      const nth = rings.slice(0, k).filter(o => o.stop === r.stop).length
-      const text = controls.names[r.stop]?.[nth] ?? ''
+      const text = controls.names[r.stop]?.[r.nth] ?? ''
       if (r.label.textContent !== text) r.label.textContent = text
       r.label.classList.toggle('bad', bad)
       // On the working pages, sheets slide over the sky, and a name showing between them would confuse.
       place(r, shown > 0.75 && text !== '' && (name === 'story' || scrollY < 140))
     }
-    orbit.uniforms.cut.value.y = 0.0125 * cut
   }
   function place({ label, mesh, up, gate, stop }: Ring, wanted: boolean) {
     const reach = (gate.below ? -1.2 : 1.3) * Math.max(0.9, gate.size ?? 1)
     spot.copy(mesh.position).addScaledVector(up, reach).project(camera)
     const [x, y] = [((spot.x + 1) / 2) * width, ((1 - spot.y) / 2) * height]
-    const ceiling = gate.below ? 0 : (controls.words(stop)?.getBoundingClientRect().bottom ?? 0)
+    // The box of the words can be taller than they are, so the last of them counts.
+    const words = controls.words(stop)
+    const ceiling = gate.below ? 0 : ((words?.lastElementChild ?? words)?.getBoundingClientRect().bottom ?? 0)
     const shown = wanted && fade > 0.9 && spot.z < 1 && Math.abs(spot.x) < 0.97 && Math.abs(spot.y) < 0.9 && y + 2 > ceiling
     label.style.opacity = shown ? '1' : '0'
     if (shown)
       label.style.transform = `translate(${clamp(x, label.offsetWidth / 2 + 12, width - label.offsetWidth / 2 - 12)}px, ${y}px) translate(-50%, 0)`
   }
 
+  // For the page checks, which count what a visitor had to wait for.
+  performance.mark('take-off')
   running = requestAnimationFrame(frame)
+  void fetchRest({ have, more: fetchMore, sharper, pause: () => new Promise(done => setTimeout(done, PATIENCE)), missing })
   return () => {
+    over = true
     cancelAnimationFrame(running)
     removeEventListener('resize', resize)
     removeEventListener('pointermove', point)

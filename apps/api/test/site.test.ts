@@ -56,6 +56,23 @@ it('gives a link preview the whole address of its picture, and believes no odd a
   expect(await picture({ host: 'a"><script>' })).toBe('/card.jpg')
   await app.close()
 })
+it('gives the words of the front page only to the front page', async () => {
+  const built = await mkdtemp(join(tmpdir(), 'halley-built-'))
+  const html = await readFile('apps/web/index.html', 'utf8')
+  await writeFile(join(built, 'index.html'), html.replace('"root">', '"root"><!--first--><h1>In orbit.</h1>\n<p>$1</p><!--/first-->'))
+  const app = Fastify()
+  const page = await siteRoutes(app, built)
+  app.setNotFoundHandler((request, reply) => page!(request, reply, isPage(request.url) ? 200 : 404))
+  for (const url of ['/', '/?from=a-friend']) expect((await app.inject(url)).body, url).toContain('<h1>In orbit.</h1>')
+  for (const url of ['/fly', '/fly?x=/', '/receipt/1', '/nowhere', '/index.html']) {
+    const { body } = await app.inject(url)
+    expect(body, url).toContain('<div id="root"></div>')
+    expect(body, url).not.toContain('In orbit.')
+  }
+  expect((await app.inject('/index.html')).statusCode).toBe(404)
+  await app.close()
+  await rm(built, { recursive: true })
+})
 it('knows every page of the website', async () => {
   const routes = [...(await readFile('apps/web/src/App.tsx', 'utf8')).matchAll(/path="(\/[^"]*)"/g)].map(m => m[1]!)
   expect(routes.length).toBeGreaterThan(7)

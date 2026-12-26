@@ -23,19 +23,21 @@ import {
 /** Lets the page answer the visitor between two heavy pieces of work. */
 export const breath = () => new Promise(done => setTimeout(done))
 
+/** The faces are drawn on a square this wide, whatever the size of the picture that comes out. */
 const N = 1024
 const MIDDLE = N / 2
-const canvas = () => {
+const canvas = (fine: number) => {
   const c = document.createElement('canvas')
-  c.width = c.height = N
+  c.width = c.height = fine
   return c
 }
 const pen = (c: HTMLCanvasElement) => c.getContext('2d', { willReadFrequently: true })!
 
 /** A face drawn as height: white stands up from the metal, black is sunk into it. */
-function relief(back: boolean) {
-  const drawn = canvas()
+function relief(back: boolean, fine: number) {
+  const drawn = canvas(fine)
   const p = pen(drawn)
+  p.scale(fine / N, fine / N)
   const dot = (x: number, y: number, r: number) => {
     p.beginPath()
     p.arc(x, y, r, 0, 7)
@@ -89,26 +91,27 @@ function relief(back: boolean) {
     const box = p.measureText('$')
     p.fillText('$', MIDDLE, MIDDLE + (box.actualBoundingBoxAscent - box.actualBoundingBoxDescent) / 2)
   }
-  const soft = pen(canvas())
-  soft.filter = 'blur(3.4px)'
+  const soft = pen(canvas(fine))
+  soft.filter = `blur(${(3.4 * fine) / N}px)`
   soft.drawImage(drawn, 0, 0)
-  return soft.getImageData(0, 0, N, N).data
+  return soft.getImageData(0, 0, fine, fine).data
 }
 
 /** Turns height into slopes for the light to catch, and makes low places a little darker, as on a coin that was handled. */
-async function maps(back: boolean) {
-  const height = relief(back)
+async function maps(back: boolean, fine: number) {
+  const height = relief(back, fine)
   await breath()
-  const [slopes, colours] = [pen(canvas()), pen(canvas())]
-  const [slope, colour] = [slopes.createImageData(N, N), colours.createImageData(N, N)]
+  const [slopes, colours] = [pen(canvas(fine)), pen(canvas(fine))]
+  const [slope, colour] = [slopes.createImageData(fine, fine), colours.createImageData(fine, fine)]
   const [s, c] = [slope.data, colour.data]
-  for (let y = 0; y < N; y++)
-    for (let x = 0; x < N; x++) {
-      const i = (y * N + x) * 4
-      const [left, right] = [height[i - Math.min(x, 2) * 4]!, height[i + Math.min(N - 1 - x, 2) * 4]!]
-      const [above, below] = [height[i - Math.min(y, 2) * N * 4]!, height[i + Math.min(N - 1 - y, 2) * N * 4]!]
-      const dx = (left - right) / 26 + ((x - MIDDLE) / N) * 0.34
-      const dy = (below - above) / 26 - ((y - MIDDLE) / N) * 0.34
+  const step = (2 * fine) / N
+  for (let y = 0; y < fine; y++)
+    for (let x = 0; x < fine; x++) {
+      const i = (y * fine + x) * 4
+      const [left, right] = [height[i - Math.min(x, step) * 4]!, height[i + Math.min(fine - 1 - x, step) * 4]!]
+      const [above, below] = [height[i - Math.min(y, step) * fine * 4]!, height[i + Math.min(fine - 1 - y, step) * fine * 4]!]
+      const dx = (left - right) / 26 + (x / fine - 0.5) * 0.34
+      const dy = (below - above) / 26 - (y / fine - 0.5) * 0.34
       const long = Math.sqrt(dx * dx + dy * dy + 1)
       s[i] = ((dx / long) * 0.5 + 0.5) * 255
       s[i + 1] = ((dy / long) * 0.5 + 0.5) * 255
@@ -176,15 +179,18 @@ async function surroundings(renderer: WebGLRenderer) {
   return texture
 }
 
-/** A struck gold coin, one unit in radius, whose front looks along +z. It waits for the font of its lettering. */
-export async function makeCoin(renderer: WebGLRenderer) {
+/**
+ * A struck gold coin, one unit in radius, whose front looks along +z. It waits for the font of its lettering. `fine` is how many
+ * points wide its faces are: on a phone, half as many look the same and are ready four times sooner.
+ */
+export async function makeCoin(renderer: WebGLRenderer, fine: 512 | 1024) {
   await document.fonts.load('800 100px Nunito').catch(() => [])
   const coin = new Group()
   const gold = { metalness: 1, roughness: 0.23, envMap: await surroundings(renderer), envMapIntensity: 1.15 }
   const edge = new MeshStandardMaterial({ ...gold, color: 0xffcf63, roughness: 0.22, side: DoubleSide })
   for (const back of [false, true]) {
     await breath()
-    const face = new Mesh(new CircleGeometry(0.905, 96), new MeshStandardMaterial({ ...gold, ...(await maps(back)) }))
+    const face = new Mesh(new CircleGeometry(0.905, 96), new MeshStandardMaterial({ ...gold, ...(await maps(back, fine)) }))
     face.position.z = back ? -0.085 : 0.085
     face.rotation.y = back ? Math.PI : 0
     coin.add(face)

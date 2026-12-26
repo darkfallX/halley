@@ -6,7 +6,8 @@ import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { parseArgs } from 'node:util'
 import { Halley } from '@orbit/sdk'
-import { Browser } from './browser.ts'
+import { Browser, STARTED } from './browser.ts'
+import { isExpected, leadsNowhere } from './judge.ts'
 
 const { values } = parseArgs({
   options: {
@@ -18,10 +19,26 @@ const { values } = parseArgs({
 })
 const axe = await readFile(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8')
 const halley = new Halley(values.server)
-const [receipt] = await halley.recorded()
-const PAGES = ['/', '/fly', '/size', '/break', '/incidents', '/build', `/receipt/${receipt!.id}`, '/nowhere'].filter(
-  p => !values.only || p === values.only,
-)
+const recorded = await halley.recorded()
+const trial = recorded.find(r => r.kind === 'experiment')?.id
+/** Pages about one thing that is over. A new copy may not have one of each yet, and then says so. */
+const OVER: [what: string, page: string, id: string | undefined][] = [
+  ['receipt', '/receipt/', recorded[0]?.id],
+  ['finished trial', '/break/', trial],
+  ['finished trip', '/fly/', (await halley.status()).lastLap?.id],
+  ['finished plan', '/plan/', (await halley.comparisons())[0]?.id],
+]
+const PAGES = [
+  '/',
+  '/fly',
+  '/size',
+  '/break',
+  '/incidents',
+  '/build',
+  ...OVER.flatMap(([, page, id]) => (id ? page + id : [])),
+  '/nowhere',
+].filter(p => !values.only || p === values.only || p.startsWith(`${values.only}/`))
+for (const [what, , id] of OVER) if (!id) console.log(`Not looked at: there is no ${what} here.`)
 if (!PAGES.length) throw new Error(`there is no page called ${values.only}`)
 const LOOKS = [
   { name: 'desktop, dark', width: 1440, height: 900, theme: 'dark' },
@@ -128,9 +145,7 @@ for (const look of LOOKS) {
   for (const page of PAGES) {
     const where = `${page.replace(/[0-9a-f-]{36}/, '…')} (${look.name})`
     await browser.go(values.server + page)
-    await browser
-      .until(`document.querySelector('h1') && !document.querySelector('.state .dot')`, 60)
-      .catch((error: Error) => report(error.message, where))
+    await browser.until(`${STARTED} && !document.querySelector('.state .dot')`, 60).catch((error: Error) => report(error.message, where))
     await browser.run('new Promise(done => setTimeout(done, 1200))')
     // Faults put in on purpose, to show that this check can find them.
     if (values.sabotage)
@@ -160,7 +175,7 @@ for (const look of LOOKS) {
   if (look.name === 'phone, dark')
     for (const page of PAGES) {
       await browser.go(values.server + page)
-      await browser.until(`document.querySelector('h1') && !document.querySelector('.state .dot')`, 60).catch(() => {})
+      await browser.until(`${STARTED} && !document.querySelector('.state .dot')`, 60).catch(() => {})
       await browser.run('new Promise(done => setTimeout(done, 800))')
       const wide = await browser.run<number>('document.documentElement.scrollWidth')
       checks++
@@ -170,7 +185,7 @@ for (const look of LOOKS) {
     // Going to another page inside the site must be noticed by someone who cannot see it.
     await browser.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false })
     await browser.go(values.server)
-    await browser.until(`document.querySelector('.bar nav a')`, 30)
+    await browser.until(STARTED, 30)
     await browser.run('new Promise(done => setTimeout(done, 1500))')
     await browser.run(`document.querySelector('.bar nav a[href="/size"]').click()`)
     const settled = () => browser.run('new Promise(done => setTimeout(done, 500))')
@@ -185,13 +200,11 @@ for (const look of LOOKS) {
     checks++
     if (!(await browser.run<boolean>(onTheTitle))) report('When the title changes, the keyboard loses its place', 'every page')
   }
-  // An address that leads nowhere has to answer 404, and a browser complains about exactly that.
-  const leadsNowhere = (problem: string) => problem.includes('404') && problem.endsWith('/nowhere')
   if (PAGES.includes('/nowhere')) {
     checks++
     if (!browser.problems.some(leadsNowhere)) report('An address that leads nowhere does not answer 404', look.name)
   }
-  for (const problem of new Set(browser.problems.filter(p => !leadsNowhere(p)))) report(`The page complained: ${problem}`, look.name)
+  for (const problem of new Set(browser.problems.filter(p => !isExpected(p, trial)))) report(`The page complained: ${problem}`, look.name)
   await browser.close()
 }
 for (const [what, places] of found) console.log(`\n! ${what}\n    ${[...places].join('\n    ')}`)
