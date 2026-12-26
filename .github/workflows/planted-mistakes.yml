@@ -1,0 +1,62 @@
+# Started by hand: Actions, Planted mistakes, Run workflow. It plants small mistakes in a throw-away copy of our code and tells
+# which ones our tests do not notice. It has no keys, puts nothing online and never changes a file in this repository.
+name: Planted mistakes
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: planted-mistakes-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  try:
+    name: Part ${{ matrix.part }} of 8
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false # what the other parts found still counts
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Fetch the Rust libraries, because the command itself never downloads
+        run: cargo fetch --locked
+      - run: pnpm check:mistakes --part ${{ matrix.part }}/8 --out target/part-${{ matrix.part }}.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: part-${{ matrix.part }}
+          path: target/part-${{ matrix.part }}.json
+
+  table:
+    name: One table
+    needs: try
+    if: ${{ !cancelled() }} # a part that failed leaves a gap, and the table then says that it is not the whole result
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read # to fetch what the eight parts wrote
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: gh run download "$GITHUB_RUN_ID" --dir target/parts
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: pnpm check:mistakes --join target/parts --out target/planted-mistakes.md
+      - run: cat target/planted-mistakes.md >> "$GITHUB_STEP_SUMMARY"

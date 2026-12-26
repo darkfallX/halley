@@ -1,0 +1,274 @@
+[
+  {
+    "file": "contracts/orbit-guard/src/lib.rs",
+    "source": "let (reference_out, floor_out) = math::reference_and_floor(i.amount_in, price, p.max_loss_bps, i.min_out)?;",
+    "change": "i.amount_in, price  →  price, i.amount_in",
+    "why": "It is a multiplication, so the order of these two makes no difference."
+  },
+  {
+    "file": "contracts/orbit-policy/src/lib.rs",
+    "source": "let policy = store.get(&Key::Policy(route, revision)).ok_or(Reason::UnknownRoute)?;",
+    "change": "Reason::UnknownRoute  →  Reason::Overflow",
+    "why": "The number of the newest rules and the rules themselves are always saved together, so the line before has already said no."
+  },
+  {
+    "file": "contracts/orbit-policy/src/lib.rs",
+    "source": "let revision: u32 = store.get(&Key::Revision(route.clone())).ok_or(Reason::UnknownRoute)?;",
+    "change": "Reason::UnknownRoute  →  Reason::Overflow",
+    "why": "The rules were read a few lines earlier, so the route is known here."
+  },
+  {
+    "file": "contracts/orbit-registry/src/lib.rs",
+    "source": "env.storage().temporary().extend_ttl(&key, 0, o.expires_ledger - now);",
+    "change": "env.storage().temporary().extend_ttl(&key, 0, o.expires_ledger - now);  →  nothing",
+    "why": "A known weakness of the contract that is live, not a harmless place. This line never makes a new vote live longer. The test network keeps one for 720 ledgers, and our reports may live for up to 17,280. After that the first reporter has to sign once more.",
+    "matters": true
+  },
+  {
+    "file": "contracts/orbit-types/src/math.rs",
+    "source": "let reference = mul_div_ceil(amount_in, price, PRICE_SCALE)?;",
+    "change": "amount_in, price  →  price, amount_in",
+    "why": "It is a multiplication, so the order of these two makes no difference."
+  },
+  {
+    "file": "contracts/orbit-types/src/math.rs",
+    "source": "let floor = mul_div_ceil(reference, keep, BPS)?;",
+    "change": "reference, keep  →  keep, reference",
+    "why": "It is a multiplication, so the order of these two makes no difference."
+  },
+  {
+    "file": "contracts/orbit-types/src/math.rs",
+    "source": "let at = fresh.iter().position(|v| v > p.price).unwrap_or(fresh.len() as usize);",
+    "change": "v > p.price  →  >=",
+    "why": "Two equal prices can stand in either order."
+  },
+  {
+    "file": "contracts/soroswap-venue/src/lib.rs",
+    "source": "let after_fee = amount_in - math::mul_div_ceil(amount_in, 3, 1000)?;",
+    "change": "amount_in, 3  →  3, amount_in",
+    "why": "It is a multiplication, so the order of these two makes no difference."
+  },
+  {
+    "file": "contracts/soroswap-venue/src/lib.rs",
+    "source": "math::mul_div_floor(after_fee, reserve_out, reserve_in.checked_add(after_fee).ok_or(Reason::Overflow)?)",
+    "change": "after_fee, reserve_out  →  reserve_out, after_fee",
+    "why": "It is a multiplication, so the order of these two makes no difference."
+  },
+  {
+    "file": "packages/canary/src/account.ts",
+    "source": "spendableXlm: String(xlm > 0n ? xlm : 0n),",
+    "change": "xlm > 0n  →  >=",
+    "why": "With exactly nothing left over, both sides give zero."
+  },
+  {
+    "file": "packages/canary/src/books.ts",
+    "source": "return lap.state === 'reconciled' && lap.returned! < amount ? amount - lap.returned! : 0n",
+    "change": "lap.returned! < amount  →  <=",
+    "why": "When exactly the whole amount came home, both sides give zero."
+  },
+  {
+    "file": "packages/canary/src/books.ts",
+    "source": "appendFileSync(this.file, `${JSON.stringify(line)}\\n`, { flush: true })",
+    "change": "true  →  false",
+    "why": "Only a power cut would show it, and a test cannot cause one.",
+    "matters": true
+  },
+  {
+    "file": "packages/canary/src/gate.ts",
+    "source": "const expected = begun.sequence === null ? null : [BigInt(begun.sequence), ...landed].reduce((x, y) => (x > y ? x : y))",
+    "change": "x > y  →  >=",
+    "why": "When both numbers are the same, it makes no difference which one is kept."
+  },
+  {
+    "file": "packages/domain/src/amount.ts",
+    "source": "const digits = (atoms < 0n ? -atoms : atoms).toString().padStart(decimals + 1, '0')",
+    "change": "atoms < 0n  →  <=",
+    "why": "Zero with a minus sign in front of it is still zero."
+  },
+  {
+    "file": "packages/domain/src/amount.ts",
+    "source": "const digits = (atoms < 0n ? -atoms : atoms).toString().padStart(decimals + 1, '0')",
+    "change": "0n  →  (0n + 1n)",
+    "why": "Zero with a minus sign in front of it is still zero."
+  },
+  {
+    "file": "packages/domain/src/amount.ts",
+    "source": "return { principalDelta: returned - deployed, returnBps: mulDivFloor(returned, BPS, deployed) }",
+    "change": "mulDivFloor(returned, BPS, deployed)  →  the first two swapped",
+    "why": "It is a multiplication, so the order of these two makes no difference."
+  },
+  {
+    "file": "packages/domain/src/canonical.ts",
+    "source": "const fields = Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1))",
+    "change": "a < b  →  <=",
+    "why": "No two fields have the same name, and sorting only looks at whether the answer is above or below zero."
+  },
+  {
+    "file": "packages/domain/src/canonical.ts",
+    "source": "const fields = Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1))",
+    "change": "1  →  (1 + 1)",
+    "why": "No two fields have the same name, and sorting only looks at whether the answer is above or below zero."
+  },
+  {
+    "file": "packages/market/src/capacity.ts",
+    "source": "const impact = got && base ? shortfall(mulDivFloor(base[0], p.amount, base[1]) || 1n, BigInt(got)) : null",
+    "change": "mulDivFloor(base[0], p.amount, base[1])  →  the first two swapped",
+    "why": "It is a multiplication, so the order of these two makes no difference."
+  },
+  {
+    "file": "packages/market/src/capacity.ts",
+    "source": "closeEnough: c.oneFormula ? () => false : (pass, fail) => (fail > pass ? fail - pass : pass - fail) * 50n <= pass,",
+    "change": "fail > pass  →  >=",
+    "why": "A passing and a failing amount are never the same amount."
+  },
+  {
+    "file": "packages/market/src/capacity.ts",
+    "source": "const impact = got && base ? shortfall(mulDivFloor(base[0], p.amount, base[1]) || 1n, BigInt(got)) : null",
+    "change": "1n  →  (1n + 1n)",
+    "why": "The smallest amount always brought back something, so a larger one's fair share is never nothing."
+  },
+  {
+    "file": "packages/market/src/capacity.ts",
+    "source": "if (question.amount) return c.asked?.verdict === 'pass' ? BigInt(c.asked.returned!) : -1n",
+    "change": "1n  →  (1n + 1n)",
+    "why": "It only has to be below every real amount, and it still is."
+  },
+  {
+    "file": "packages/market/src/capacity.ts",
+    "source": "if (question.receive) return c.toReceive?.verdict === 'pass' ? 10n ** 30n - BigInt(c.toReceive.send!) : -1n",
+    "change": "1n  →  (1n + 1n)",
+    "why": "It only has to be below every real amount, and it still is."
+  },
+  {
+    "file": "packages/market/src/capacity.ts",
+    "source": "return BigInt(c.largestPassing ?? -1)",
+    "change": "1  →  (1 + 1)",
+    "why": "It only has to be below every real amount, and it still is."
+  },
+  {
+    "file": "packages/market/src/capacity.ts",
+    "source": "if (question.receive) return c.toReceive?.verdict === 'pass' ? 10n ** 30n - BigInt(c.toReceive.send!) : -1n",
+    "change": "10n  →  (10n + 1n)",
+    "why": "It only turns the order around, so that the smallest amount comes first. Any number this large does that."
+  },
+  {
+    "file": "packages/market/src/capacity.ts",
+    "source": "if (question.receive) return c.toReceive?.verdict === 'pass' ? 10n ** 30n - BigInt(c.toReceive.send!) : -1n",
+    "change": "30n  →  (30n + 1n)",
+    "why": "It only turns the order around, so that the smallest amount comes first. Any number this large does that."
+  },
+  {
+    "file": "packages/market/src/capacity.ts",
+    "source": "const sorted = candidates.toSorted((a, b) => (score(a) > score(b) ? -1 : score(a) < score(b) ? 1 : 0))",
+    "change": "1  →  (1 + 1)",
+    "why": "Sorting only looks at whether the answer is below zero."
+  },
+  {
+    "file": "packages/market/src/capacity.ts",
+    "source": "const sorted = candidates.toSorted((a, b) => (score(a) > score(b) ? -1 : score(a) < score(b) ? 1 : 0))",
+    "change": "score(a) < score(b)  →  !(score(a) < score(b))",
+    "why": "Sorting only looks at whether the answer is below zero."
+  },
+  {
+    "file": "packages/market/src/capacity.ts",
+    "source": "const sorted = candidates.toSorted((a, b) => (score(a) > score(b) ? -1 : score(a) < score(b) ? 1 : 0))",
+    "change": "score(a) < score(b)  →  <=",
+    "why": "Sorting only looks at whether the answer is below zero."
+  },
+  {
+    "file": "packages/market/src/capacity.ts",
+    "source": "const sorted = candidates.toSorted((a, b) => (score(a) > score(b) ? -1 : score(a) < score(b) ? 1 : 0))",
+    "change": "0  →  (0 + 1)",
+    "why": "Sorting only looks at whether the answer is below zero."
+  },
+  {
+    "file": "packages/market/src/lab.ts",
+    "source": "from === 'ODUSD' ? mulDivCeil(amount, s.price, UNIT) : mulDivCeil(amount, UNIT, s.price)",
+    "change": "mulDivCeil(amount, s.price, UNIT)  →  the first two swapped",
+    "why": "It is a multiplication, so the order of these two makes no difference."
+  },
+  {
+    "file": "packages/market/src/lab.ts",
+    "source": "from === 'ODUSD' ? mulDivCeil(amount, s.price, UNIT) : mulDivCeil(amount, UNIT, s.price)",
+    "change": "mulDivCeil(amount, UNIT, s.price)  →  the first two swapped",
+    "why": "It is a multiplication, so the order of these two makes no difference."
+  },
+  {
+    "file": "packages/market/src/search.ts",
+    "source": "const sorted = () => [...points].map(([amount, p]) => ({ ...p, amount })).sort((a, b) => (a.amount < b.amount ? -1 : 1))",
+    "change": "a.amount < b.amount  →  <=",
+    "why": "No amount is in the list twice, and sorting only looks at whether the answer is above or below zero."
+  },
+  {
+    "file": "packages/market/src/search.ts",
+    "source": "const sorted = () => [...points].map(([amount, p]) => ({ ...p, amount })).sort((a, b) => (a.amount < b.amount ? -1 : 1))",
+    "change": "1  →  (1 + 1)",
+    "why": "No amount is in the list twice, and sorting only looks at whether the answer is above or below zero."
+  },
+  {
+    "file": "packages/market/src/search.ts",
+    "source": "if (high.amount - low.amount <= 1n || o.closeEnough(pass, fail)) return []",
+    "change": "high.amount - low.amount <= 1n  →  <",
+    "why": "Between two neighbouring amounts there is nothing to try, and the next line drops the two themselves."
+  },
+  {
+    "file": "packages/market/src/search.ts",
+    "source": "if (high.amount - low.amount <= 1n || o.closeEnough(pass, fail)) return []",
+    "change": "high.amount - low.amount  →  +",
+    "why": "Between two neighbouring amounts there is nothing to try, and the next line drops the two themselves."
+  },
+  {
+    "file": "packages/market/src/search.ts",
+    "source": ").filter(a => a > low.amount && a < high.amount)",
+    "change": "a > low.amount && a < high.amount  →  ||",
+    "why": "These would only let in amounts that were already asked, and those are dropped before asking."
+  },
+  {
+    "file": "packages/market/src/search.ts",
+    "source": ").filter(a => a > low.amount && a < high.amount)",
+    "change": "a > low.amount  →  >=",
+    "why": "These would only let in amounts that were already asked, and those are dropped before asking."
+  },
+  {
+    "file": "packages/market/src/search.ts",
+    "source": ").filter(a => a > low.amount && a < high.amount)",
+    "change": "a < high.amount  →  <=",
+    "why": "These would only let in amounts that were already asked, and those are dropped before asking."
+  },
+  {
+    "file": "packages/market/src/search.ts",
+    "source": "const above = all.filter(p => largestPassing === null || p.amount > largestPassing)",
+    "change": "p.amount > largestPassing  →  >=",
+    "why": "The amount itself passed, and this list is only searched for amounts that failed or are unknown."
+  },
+  {
+    "file": "packages/market/src/trip.ts",
+    "source": "reason: !over ? null : lossBps > 0 ? 'whole_trip' : 'too_good',",
+    "change": "lossBps > 0  →  >=",
+    "why": "Exactly nothing lost is never over the limit, so this line is not reached with zero."
+  },
+  {
+    "file": "packages/market/src/trip.ts",
+    "source": "return Number(missing > 0n ? mulDivCeil(missing, BPS, fair) : -mulDivFloor(-missing, BPS, fair))",
+    "change": "mulDivCeil(missing, BPS, fair)  →  the first two swapped",
+    "why": "It is a multiplication, so the order of these two makes no difference."
+  },
+  {
+    "file": "packages/market/src/trip.ts",
+    "source": "return ended('unsafe_under_policy', 'market', lossBps > 0 ? 'below_floor' : 'too_good', `it ${words(lossBps)}`, judged)",
+    "change": "lossBps > 0  →  >=",
+    "why": "Exactly nothing lost is never over the limit, so this line is not reached with zero."
+  },
+  {
+    "file": "packages/market/src/trip.ts",
+    "source": "return Number(missing > 0n ? mulDivCeil(missing, BPS, fair) : -mulDivFloor(-missing, BPS, fair))",
+    "change": "missing > 0n  →  >=",
+    "why": "With nothing missing, both sides give zero."
+  },
+  {
+    "file": "packages/market/src/trip.ts",
+    "source": "bps > 0 ? `would lose ${(bps / 100).toFixed(2)}%` : `offers ${(-bps / 100).toFixed(2)}% more than is fair, which is susp",
+    "change": "bps > 0  →  >=",
+    "why": "These words are only used for a trade over the limit, and zero never is."
+  }
+]
