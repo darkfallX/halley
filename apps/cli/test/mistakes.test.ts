@@ -113,7 +113,7 @@ it('counts what was not noticed, and never hides what is not covered', () => {
   expect(page).toContain('3 mistakes planted. 0 of them cannot matter. Of the other 3, our tests noticed 1.')
   expect(page).toContain('**Not covered at all**: apps.')
   for (const heading of ['## Missed', '## No test comes there']) expect(page).toContain(heading)
-  expect(page).toContain('| x.ts:1 | `a < 1  →  <=` | edge |')
+  expect(page).toContain('| x.ts:1 | `a < 1  →  <=` | `if (a < 1) b()` |')
 })
 
 it('joins several runs, and still names what none of them covered', () => {

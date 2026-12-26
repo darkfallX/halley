@@ -41,9 +41,9 @@ export function table({ commit, date, parts, notCovered, results }: Report): str
   const free = results.filter(harmless).length
   const noticed = count(results, 'caught') + count(results, 'never ended')
   const list = (rows: Result[], last: (r: Result) => string) => [
-    row(['Where', 'What was changed', rows.every(harmless) ? 'Why it cannot matter' : 'Kind']),
+    row(['Where', 'What was changed', rows.every(harmless) ? 'Why it cannot matter' : 'The line it is in']),
     row(['---', '---', '---']),
-    ...rows.map(r => row([place(r), codeCell(r.change), cell(last(r))])),
+    ...rows.map(r => row([place(r), codeCell(r.change), last(r)])),
   ]
   const section = (title: string, says: string, rows: Result[], last: (r: Result) => string) =>
     rows.length ? [`## ${title}`, '', says, '', ...list(rows, last), ''] : []
@@ -67,7 +67,7 @@ export function table({ commit, date, parts, notCovered, results }: Report): str
     ),
     ...(parts.length > 1 ? [line('**All**', results)] : []),
     '',
-    '- **Never ended**: the mistake made the code run on for ever. The time limit of the test noticed it.',
+    '- **Never ended**: the mistake made the code run on for ever. A time limit noticed it.',
     '- **Cannot matter**: no test noticed it, and none could. We looked at each one, and our reasons are below.',
     '- **Rust refused**: this mistake does not compile, for example two arguments of different types swapped. It is not counted as planted.',
     `- **Not covered at all**: ${notCovered.join(', ')}.`,
@@ -77,21 +77,21 @@ export function table({ commit, date, parts, notCovered, results }: Report): str
       'Missed',
       'No test notices these.',
       results.filter(r => r.verdict === 'missed' && !harmless(r)),
-      r => r.kind,
+      r => codeCell(r.source),
     ),
     ...section(
       'No test comes there',
       'These lines are never run by the tests of their own package.',
       results.filter(r => r.verdict === 'not reached' && !harmless(r)),
-      r => r.kind,
+      r => codeCell(r.source),
     ),
     ...section(
       'Not certain',
       'The clean run after these failed too, so the answer does not count.',
       results.filter(r => r.verdict === 'not certain'),
-      r => r.kind,
+      r => codeCell(r.source),
     ),
-    ...section('Cannot matter', 'No test noticed these either, for the reason given.', results.filter(harmless), r => reason(r)!),
+    ...section('Cannot matter', 'No test noticed these either, for the reason given.', results.filter(harmless), r => cell(reason(r)!)),
   ]
     .join('\n')
     .trimEnd()}\n`
