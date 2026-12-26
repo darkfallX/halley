@@ -166,6 +166,16 @@ it('streams live events in order, and continues after a reconnect without gaps o
   await expect(halley.watch('00000000-0000-4000-8000-000000000000').next()).rejects.toMatchObject({ status: 404 })
 })
 
+it('also tells what happened after a lap had ended', async () => {
+  const halley = new Halley(await app.listen({ port: 0, host: '127.0.0.1' }))
+  const { id } = await halley.startLap()
+  await finish(id, 'PARTIAL', null)
+  await store.note(id, 'lap.home', { hash: 'a late trade' })
+  const seen: string[] = []
+  for await (const event of halley.watch(id)) seen.push(event.kind)
+  expect(seen.at(-1)).toBe('lap.home')
+})
+
 it('shows every time that a lap asked for its price, live and in a receipt that holds after it is packed away', async () => {
   const halley = new Halley(await app.listen({ port: 0, host: '127.0.0.1' }))
   const { id } = await halley.startLap()

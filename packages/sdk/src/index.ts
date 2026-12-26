@@ -796,9 +796,9 @@ export class Halley {
     }
   }
 
-  /** Every event of a lap, in order, until it finishes. Reconnects where it left off. */
+  /** Every event of a lap, in order, until it finishes. Reconnects where it left off. What came after its end is told too. */
   async *watch(id: string, after = -1): AsyncGenerator<RunEvent> {
-    for (let failures = 0; ; ) {
+    for (let [failures, over] = [0, false]; !over; ) {
       try {
         const answer = await fetch(`${this.base}/v1/runs/${id}/events`, { headers: { 'last-event-id': String(after) } })
         if (!answer.ok || !answer.body) throw await problem(answer)
@@ -815,14 +815,16 @@ export class Halley {
             failures = 0
             after = event.seq
             yield event
-            if (event.kind === 'run.state' && FINISHED.includes(event.body.to as RunState)) return
+            // Halley closes the stream once it has told everything.
+            over ||= event.kind === 'run.state' && FINISHED.includes(event.body.to as RunState)
           }
         }
       } catch (error) {
+        if (over) return
         if (error instanceof ApiError && error.status < 500) throw error
         if (++failures > 15) throw error
       }
-      await new Promise(done => setTimeout(done, Math.min(5_000, 500 * 2 ** failures)))
+      if (!over) await new Promise(done => setTimeout(done, Math.min(5_000, 500 * 2 ** failures)))
     }
   }
 
