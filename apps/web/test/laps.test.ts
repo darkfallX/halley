@@ -35,14 +35,18 @@ describe('the dollar on its rounds', () => {
       for (const to of [a - SHORT_OF, c - SHORT_OF, breakAt(route, 0, 'sky')!.by - SHORT_OF, 0])
         for (let start = 0; start < 9; start += 0.37) {
           const laps = makeLaps()
-          for (let t = 0; t < start; t += FRAME) laps.step(FRAME, null, half)
-          let [seconds, there, was, before] = [0, 0, laps.by, null as number | null]
+          const fly = (where: number | null) => {
+            const was = laps.by
+            laps.step(FRAME, where, half)
+            return (laps.by - was + (laps.by < was ? ROUND : 0)) / FRAME
+          }
+          let [seconds, there, before] = [0, 0, 0]
+          for (let t = 0; t < start; t += FRAME) before = fly(null)
           do {
-            laps.step(FRAME, to, half)
-            const pace = (laps.by - was + (laps.by < was ? ROUND : 0)) / FRAME
+            const pace = fly(to)
             // Nobody may see it stand still from one moment to the next.
-            if (before !== null && Math.abs(laps.by) < half) expect(before - pace).toBeLessThan(0.3 * before + 0.1)
-            ;[was, before] = [laps.by, pace]
+            if (Math.abs(laps.by) < half) expect(before - pace).toBeLessThan(0.3 * before + 0.1)
+            before = pace
             seconds += FRAME
             if (laps.left! > 0.3) there = seconds
           } while (laps.left !== 0 && seconds < 20)
