@@ -75,7 +75,9 @@ export function fromCapacity({ id, digest, report }: SavedCapacity, first?: stri
   const price = text((seen[0]!.fair * ONE) / amount)
   const missing = report.candidates
     .filter(c => !seen.some(s => s.id === c.id))
-    .map(c => `${c.name} offered nothing for this amount, so it has no pool here.`)
+    .map(
+      c => `${c.name} ${c.asked?.verdict === 'unknown' ? 'gave us no answer' : 'offered nothing'} for this amount, so it has no pool here.`,
+    )
   return {
     title: `Change ${show(amount)} ${from} into ${to}, as offered ${network === 'mainnet' ? 'on the real network' : 'by our test pools'} at ${at.slice(0, 19).replace('T', ' ')} UTC`,
     basis: { kind: 'capacity', report: id, digest, network, at, from, to },

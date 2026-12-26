@@ -38,6 +38,15 @@ it('rebuilds an answer about how much can go, one pool per place', async () => {
     'Ask again with an amount',
   )
   expect(() => fromCapacity({ ...saved, report: { ...report, to: 'ODUSD' } })).toThrow('round trip')
+  const missing = (v: 'fail' | 'unknown') => ({
+    ...report,
+    candidates: report.candidates.map(c => (c.id === 'A' ? { ...c, asked: { ...c.asked!, verdict: v, stops: [] } } : c)),
+  })
+  for (const [v, why] of [
+    ['fail', 'offered nothing'],
+    ['unknown', 'gave us no answer'],
+  ] as const)
+    expect(fromCapacity({ ...saved, report: missing(v) }).notes.at(-1)).toContain(why)
   const nothing = { ...report, candidates: report.candidates.map(c => ({ ...c, asked: null })) }
   expect(() => fromCapacity({ ...saved, report: nothing })).toThrow('nothing to rebuild')
 })
