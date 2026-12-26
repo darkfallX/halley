@@ -1424,10 +1424,10 @@ it('follows only the laps of its own network, and gives up one that was never si
 it('waits a second between two looks when nobody says how to wait', async () => {
   vi.useFakeTimers()
   try {
-    const f = flight()
+    const { wait: _, ...f } = flight()
     let asked = 0
     const slow: Rail = { ...f.rail, find: async hash => (++asked === 1 ? { found: null, oldest: 0, newest: 0 } : f.rail.find(hash)) }
-    const lap = fly({ ...f, rail: slow, wait: undefined })
+    const lap = fly({ ...f, rail: slow })
     await vi.advanceTimersByTimeAsync(999)
     expect(asked).toBe(1)
     await vi.advanceTimersByTimeAsync(1)
