@@ -586,7 +586,8 @@ input[aria-invalid="true"] {
 .sheet > p {
   max-width: 62ch;
 }
-.sheet > p + h3 {
+.sheet > p + h3,
+.sheet > .rows + h3 {
   margin-top: 26px;
 }
 .facts {

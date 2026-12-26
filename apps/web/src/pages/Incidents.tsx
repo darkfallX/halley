@@ -4,13 +4,15 @@ import { useNavigate, useSearchParams } from 'react-router'
 import { halley, plainly, sentence, useLoad, useNow } from '../lib/api.ts'
 import { ago, clock, coins, howLong } from '../lib/format.ts'
 import { homeAs, lostBy, sayingAt } from '../lib/playback.ts'
+import { goneBy } from '../lib/pools.ts'
+import { Pools } from '../parts/Pools.tsx'
 import { Trouble, Waiting } from '../parts/States.tsx'
 import { useSky } from '../sky/Sky.tsx'
 
 const PAST = [
   {
     name: 'february',
-    tab: 'February 2026',
+    tab: 'February',
     day: '22 February 2026',
     speed: 30,
     about:
@@ -18,10 +20,18 @@ const PAST = [
   },
   {
     name: 'august',
-    tab: 'August 2026',
+    tab: 'August',
     day: '25 August 2026',
     speed: 1200,
     about: 'The Comet pool of BLND and USDC was drained in hundreds of small steps, over about 13 hours.',
+  },
+  {
+    name: 'december',
+    tab: 'December',
+    day: '6 December 2026',
+    speed: 60,
+    about:
+      'Six pools of the same kind were emptied, one after another, in about five minutes. When the first was empty, the other five were still full.',
   },
 ] as const
 const SPEEDS = [10, 30, 60, 300, 1200, 3600]
@@ -103,7 +113,7 @@ export default function Incidents() {
               <p className="fact clock">
                 {clock(time * 1000)} UTC, {past.day}
               </p>
-              <Lost losses={data.losses} at={time} />
+              {replay.kind ? <p>{goneBy(replay.kind, time)}</p> : <Lost losses={data.losses} at={time} />}
               <Player replay={replay} losses={data.losses} time={time} seek={t => (setPlaying(false), setAt(t))} lap={lap} />
               <div className="go">
                 <button className="b" onClick={play}>
@@ -138,8 +148,9 @@ export default function Incidents() {
       <div className="sheets">
         {data && replay && (
           <>
+            {replay.kind && <Pools kind={replay.kind} />}
             <section className="sheet">
-              <h2>Who would have stopped it</h2>
+              <h2>{replay.kind ? 'Who would have said stop' : 'Who would have stopped it'}</h2>
               <p>{past.about} Halley did not exist then. This is a replay, and nothing is sent.</p>
               <ul className="rules">
                 {replay.rules.map(r => (
@@ -161,7 +172,7 @@ export default function Incidents() {
                 </span>
               </p>
             </section>
-            <Moments name={past.name} moments={data.scenarios} />
+            {data.scenarios.length > 0 && <Moments name={past.name} moments={data.scenarios} />}
           </>
         )}
         <Now />
