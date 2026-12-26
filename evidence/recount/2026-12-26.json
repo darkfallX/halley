@@ -1,19 +1,19 @@
 {
   "network": "testnet",
   "guard": "CAIXO46UAD7XDXXW3LUJRQD2Y6RGKFCLK53YDML4CK6A4L3HIXNSVSFR",
-  "countedAt": "2026-12-26T06:37:37.866Z",
+  "countedAt": "2026-12-26T15:57:52.133Z",
   "from": {
-    "ledger": 6327729,
-    "at": "2026-12-19T06:38:25.000Z"
+    "ledger": 6334453,
+    "at": "2026-12-19T15:58:45.000Z"
   },
   "to": {
-    "ledger": 6448679,
-    "at": "2026-12-26T06:37:35.000Z"
+    "ledger": 6455402,
+    "at": "2026-12-26T15:57:50.000Z"
   },
   "everyLap": true,
   "questions": 15,
-  "left": 414,
-  "home": 413,
+  "left": 535,
+  "home": 534,
   "onTheWay": 0,
   "late": [],
   "away": [
