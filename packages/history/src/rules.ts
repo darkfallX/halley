@@ -1,5 +1,6 @@
 import { formatUnits, mulDivFloor } from '@orbit/domain'
 import { type Judge, SaidNo, type StopPlan, shortfall, trip } from '@orbit/market'
+import type { Name } from './datasets.ts'
 import type { Dataset, Fact, Feed, Holds, Offer, Trade } from './facts.ts'
 import { PRICE } from './read.ts'
 
@@ -182,8 +183,16 @@ const AUGUST: Rule[] = [
     },
   },
 ]
+/** Every record names its own rules. One incident's rules say nothing about another. */
+const RULES: Record<Name, Rule[]> = {
+  february: FEBRUARY,
+  'february-ordinary': FEBRUARY,
+  august: AUGUST,
+  'august-ordinary': AUGUST,
+}
 export function rulesFor(d: Pick<Dataset, 'name' | 'facts'>): Rule[] {
-  if (!d.name.startsWith('february')) return AUGUST
-  // The dollar lap needs an order book. Without one, silence would mean nothing.
-  return d.facts.some(f => f.kind === 'offer') ? FEBRUARY : FEBRUARY.filter(r => r.id !== 'lap')
+  if (!Object.hasOwn(RULES, d.name)) throw new RangeError(`there are no rules for "${d.name}"`)
+  const rules = RULES[d.name as Name]
+  // February's dollar lap needs an order book. Without one, silence would mean nothing.
+  return rules !== FEBRUARY || d.facts.some(f => f.kind === 'offer') ? rules : rules.filter(r => r.id !== 'lap')
 }

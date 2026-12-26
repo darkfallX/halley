@@ -178,6 +178,12 @@ it('on ordinary days our two-source rule is almost always quiet for USTRY', asyn
   expect(calmAugust.data.losses).toEqual([])
 })
 
+it('a record is judged only by rules that were made for it', () => {
+  expect(rulesFor(calmAugust.data).map(r => r.id)).toEqual(['trust', 'sources', 'lap', 'shares'])
+  expect(rulesFor(calmFebruary.data).map(r => r.id)).toEqual(['trust', 'twice', 'sources'])
+  for (const name of ['march', 'constructor']) expect(() => rulesFor({ name, facts: [] })).toThrow(`no rules for "${name}"`)
+})
+
 it('a changed record is refused', async () => {
   const changed = structuredClone(february)
   changed.data.facts[0]!.at++
