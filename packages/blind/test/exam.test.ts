@@ -34,6 +34,13 @@ it('asks for the same code that we put on Stellar', async () => {
   ])
     expect(exam).toContain(`${name}: '${code[contract!]}'`)
 })
+it('counts the laps of the public copy, and of no other', async () => {
+  const { registry, reporters } = JSON.parse(await readFile('config/testnet/public.json', 'utf8')) as {
+    registry: string
+    reporters: string[]
+  }
+  for (const address of [registry, ...reporters]) expect(exam).toContain(`'${address}'`)
+})
 it('finds every saved answer unchanged, and one word that somebody changed', async () => {
   const good = run('--offline', SAVED)
   expect(good.stdout).toContain('13 right, 0 wrong')

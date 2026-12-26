@@ -11,6 +11,7 @@ const HELP = `node exam.mjs [options]
   --rounds N      how many breaks in a row (default 1)
   --card ID       break this instead of something at random, for example pool-c-pays-less, or: nothing
   --cheat N       how much less a cheating pool pays, in percent (default: at random, from 1 to 50)
+  --laps HOURS    count the public dollar's laps on Stellar alone (default 24). Halley's server is not asked
   --recheck FILE  check rounds that were saved earlier, on Stellar alone. Halley's server is not asked
   --offline FILE  check only what needs no network: that no saved answer was changed
   --save FILE     save the rounds, so that anyone can recheck them
@@ -29,6 +30,14 @@ const CODE = {
   price: '4f6510396d25784e6526502f6863aae6563ecd0e78ce6ce6c3fcb9e5f051be73',
   guard: '080707d8f1ad1a513cdd5dbd276ca7dfcf5bd8fa1fe01d82084f1b7ac75d44d8',
 }
+
+/** The public orbit's own contract, where every lap by itself is written down, and the three accounts that write there. */
+const REGISTRY = 'CAH36YX7YUUX65Z5AZWSFKBWMPCJNWV4Z5LHHDF76MV4XEF32JZCJ2XZ'
+const REPORTERS = [
+  'GCTNPMI7HDT7FJI52NHETJHWLWGDOHIZGP6YC2H76LDLZROQ7LXOA42M',
+  'GBUZ22MEISIMEGJG75TBHJVXEGP7NTNJVCO476KPUJ24EVHIJCCHFLFV',
+  'GDRXSDVG53DW7EBTJH2IMMGBDLI5I4Q4FNKHYOGX3O4O2F3BMXC6SC5A',
+]
 
 /** What can be broken: where the prepared transaction has to go, and what Halley then has to say. */
 const CARDS = {
@@ -258,6 +267,55 @@ async function check(round, secret) {
 
 // ---- One round ----
 
+// ---- The public dollar's record, counted on Stellar ----
+
+/** Every report that one of the three accounts wrote since then. Newest first, up to 200 at a time. */
+async function reportsOf(account, since) {
+  const found = []
+  const numberAfter = (envelope, name) => {
+    const at = Buffer.concat([word(name), u32(3)])
+    const place = envelope.indexOf(at)
+    return place < 0 ? null : envelope.readUInt32BE(place + at.length)
+  }
+  for (let path = `/accounts/${account}/transactions?order=desc&limit=200`; path; ) {
+    const page = await record(path)
+    const records = page?._embedded.records ?? []
+    for (const { created_at, successful, envelope_xdr } of records) {
+      if (Date.parse(created_at) < since) return found
+      const envelope = Buffer.from(envelope_xdr, 'base64')
+      if (!successful || !envelope.includes(Buffer.concat([bytesOf(REGISTRY), word('report')]))) continue
+      found.push({ at: Date.parse(created_at), ledger: numberAfter(envelope, 'measured_ledger'), health: numberAfter(envelope, 'health') })
+    }
+    path = records.length === 200 ? page._links.next.href.replace(RECORD, '') : null
+  }
+  return found
+}
+async function countLaps(hours) {
+  const since = Date.now() - hours * 3_600_000
+  const laps = new Map()
+  for (const reports of await Promise.all(REPORTERS.map(r => reportsOf(r, since))))
+    for (const { at, ledger, health } of reports) {
+      const lap = laps.get(ledger) ?? { at, votes: [] }
+      laps.set(ledger, { at: Math.min(at, lap.at), votes: [...lap.votes, health] })
+    }
+  // A lap counts when two of the three accounts said the same about it. That is the contract's own rule.
+  const agreed = [...laps.values()]
+    .map(({ at, votes }) => ({ at, health: [1, 2].find(h => votes.filter(v => v === h).length >= 2) }))
+    .filter(l => l.health)
+    .sort((a, b) => a.at - b.at)
+  const time = at => `${new Date(at).toISOString().slice(0, 16).replace('T', ' ')} UTC`
+  const stuck = agreed.filter(l => l.health === 2)
+  const gaps = agreed.slice(1).map((l, i) => (l.at - agreed[i].at) / 60_000)
+  return {
+    from: agreed.length ? time(agreed[0].at) : null,
+    to: agreed.length ? time(agreed.at(-1).at) : null,
+    laps: agreed.length,
+    home: agreed.length - stuck.length,
+    stuck: stuck.map(l => time(l.at)),
+    longestWaitMinutes: gaps.length ? Number(Math.max(...gaps).toFixed(1)) : null,
+  }
+}
+
 const args = process.argv.slice(2)
 const flag = name => args.includes(`--${name}`)
 const option = (name, fallback) => (flag(name) ? args[args.indexOf(`--${name}`) + 1] : fallback)
@@ -415,6 +473,22 @@ async function main() {
     report(n, of, round, end)
   }
 
+  if (flag('laps')) {
+    say("LEDGER. The public dollar's laps, counted on Stellar. Halley's server is not asked.\n")
+    const count = await countLaps(Number(option('laps')) || 24).catch(error => {
+      if (!(error instanceof CannotTell)) throw error
+      return { problem: error.message, laps: 0 }
+    })
+    if (json) console.log(JSON.stringify(count))
+    if (count.laps) {
+      say(`   From ${count.from} to ${count.to}, ${count.laps} laps were written down.`)
+      say(`   ${count.home} came home, ${count.stuck.length} did not${count.stuck.length ? `: ${count.stuck.join(', ')}` : ''}.`)
+      say(`   The longest time between two of them was ${count.longestWaitMinutes} minutes. One leaves every 5.`)
+      say('\n   The three accounts that write this down are ours. What you can see is that nobody rewrote it afterwards.')
+    } else say(`   I cannot tell. ${count.problem ?? 'Nothing was written down in that time.'}`)
+    process.exitCode = count.laps ? 0 : 2
+    return
+  }
   if (flag('offline')) {
     say('OFFLINE. No network is used. This only shows that no saved answer was changed since it was given.\n')
     for (const { id, answer } of JSON.parse(await readFile(option('offline'), 'utf8')).rounds) {
