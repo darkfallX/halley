@@ -4,14 +4,16 @@ Open [the public copy](https://orbitapi-production-374bf4ee.up.railway.app), whe
 
 | Time | Do | Say |
 |---|---|---|
-| 0:00 | Open `/`. Then **Send your own dollar** | One dollar goes round Stellar and has to come home. This lap finished a minute ago. Now I send mine. No wallet, no account |
-| 0:20 | **How much can go?** Drag from 1 to 10,000 to 1,000,000 | One dollar getting through says nothing about ten thousand. Same rules, three answers: any pool, only the deep one, neither |
-| 0:45 | Switch to **the real network** | The same question about real dollars, right now. We only look. Nothing is sent |
-| 1:10 | **What went wrong**, 22 February. Drag to just before the first loss | **Recorded**, from the original ledgers. A lap every minute would have said stop 10 minutes before the first loan. Halley did not exist then: this is what its rules would have said |
-| 1:35 | **Break it**, the pool that pays less than it says | Now on test pools made just for this. The careless trader was promised 99.6 and got 89.6. With Halley the trade fails on Stellar itself, and the 100 stays put |
-| 2:10 | Back to your own dollar: it is home. **See the receipt** | Your own browser checks every line. Change one number, and it says so |
-| 2:35 | **Let your app ask first** | This is the product. A wallet, a treasury or a contract asks one question before it moves money: did the dollar come home? |
+| 0:00 | Open `/`, then **Break it in secret** | One dollar goes round Stellar and has to come home. I will break its route, and I will not tell it how |
+| 0:15 | Get a copy. Choose one of the 13 faults and its size, or none. Break it | These pools, prices and coins are a copy just for me. My browser made the only key that can change them. It tells Stellar what I did, and tells Halley nothing |
+| 0:40 | Watch the dollar | It keeps flying. The moment it cannot come home, Halley has to say where, why and by how much |
+| 1:00 | The answer. Scroll down for the proof | Halley wrote the fingerprint of its answer on Stellar before it looked at what I did. A guess is right 1 time in 13 |
+| 1:20 | The money | A payment that was checked, signed and then sent loses. The same one through the guard is undone. When ordinary protection would have been enough, the page says that too |
+| 1:40 | In a terminal: `node exam.mjs` | The same test without our website and without our code. One file, nothing to install, marked on Stellar's own records |
+| 2:05 | **How much can go?** on the real network. Drag from 1 to 1,000,000 | One dollar getting through says nothing about ten thousand. Real prices, right now. We only look. Nothing is sent |
+| 2:25 | **What went wrong**, 22 February | **Recorded**, from the original ledgers. The usual price check said fine before all three loans. "Would a dollar come home?" said stop before all three. Halley did not exist then: this is what its rules would have said |
+| 2:45 | **Let your app ask first** | This is the product. A wallet, a treasury or a contract asks one question before it moves money: did the dollar come home? |
 
-An experiment takes one to seven minutes on free servers. Start it before you talk about it, or open its receipt in `evidence/experiments/poor-execution` and say that it is from earlier.
+A copy is usually waiting. If three people took one just before, a new one takes a minute or two to build, and the page says so.
 
 No internet in the room? `pnpm demo:offline` shows the three sizes, the February incident, our contracts and every saved receipt, and says of each what it is.
