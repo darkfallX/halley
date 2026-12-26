@@ -432,6 +432,14 @@ const CLAIMS: [string, string[]][] = [
     ],
   ],
   [
+    'No long random run of trades makes a coin appear, breaks a limit or lets a refusal change anything',
+    ['no_random_sequence_makes_money_appear_or_breaks_a_limit'],
+  ],
+  [
+    'A server of any other network is refused before it is asked anything else',
+    ['refuses a server of any other network, and asks it nothing more'],
+  ],
+  [
     'A receipt that was changed, or signed by somebody else, is found out',
     [
       'names exactly what is wrong',
