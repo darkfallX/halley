@@ -13,7 +13,7 @@ export const R01_STEPS = ['out', 'home', 'refusal']
 const TOO_MUCH = 100_000_000_000n
 export const WOULD_LOSE_TOO_MUCH = 14
 
-type Leg = { name: string; route: string; venue: string; venueName: string; tokenIn: string; tokenOut: string; revision: number }
+export type Leg = { name: string; route: string; venue: string; venueName: string; tokenIn: string; tokenOut: string; revision: number }
 export type LegResult = { name: string; hash: string; ledger: number; paid: string; received: string; floor: string; networkFee: string }
 /**
  * Where a lap ended early. `route` means the exchange or the guard said no.
@@ -48,7 +48,45 @@ export type LapReport = {
   refusal: { hash: string; ledger: number; code: number; amount: string; networkFee: string; words?: string } | null
   stoppedAt: Stop | null
   accounting: { deployed: string; returned: string; principalDelta: string; returnBps: string; leftOver: string; networkFees: string }
+  /** Only when our server stopped during the lap, and the dollar got home all the same: how long after it left. */
+  homeAfter?: { seconds: number }
 }
+
+export const outLeg = (m: Manifest, revision: number): Leg => ({
+  name: 'out',
+  route: 'OUT',
+  venue: m.pools.A,
+  venueName: 'Pool A',
+  tokenIn: m.assets.ODUSD,
+  tokenOut: m.assets.ODEUR,
+  revision,
+})
+export const homeLeg = (m: Manifest, revision: number): Leg => ({
+  name: 'home',
+  route: 'HOME',
+  venue: m.pools.C,
+  venueName: 'Pool C',
+  tokenIn: m.assets.ODEUR,
+  tokenOut: m.assets.ODUSD,
+  revision,
+})
+/** What the owner asks our guard for. It is good for about a minute and a half. */
+export const orderFor = (leg: Leg, owner: string, o: { amount: bigint; minOut: bigint; nonce: bigint; ledger: number }) =>
+  intent({
+    owner,
+    recipient: owner,
+    route: leg.route,
+    revision: leg.revision,
+    venue: leg.venue,
+    token_in: leg.tokenIn,
+    token_out: leg.tokenOut,
+    amount_in: o.amount,
+    min_out: o.minOut,
+    nonce: o.nonce,
+    expires_ledger: o.ledger + 20,
+  })
+/** People accept half a percent less than promised. So does the dollar. */
+export const accept = (quote: bigint) => mulDivCeil(quote, BPS - 50n, BPS)
 
 /**
  * The account of one lap. Its key is made from our own key and a label, so it is written down nowhere, and a server that starts
@@ -102,24 +140,7 @@ export async function runLap(o: {
   await store.moveRun(id, 'PLANNED', o.label ? { account: owner, label: o.label, ledger: startedLedger } : {})
   for (const state of ['READY', 'RUNNING'] as const) await store.moveRun(id, state)
 
-  const out: Leg = {
-    name: 'out',
-    route: 'OUT',
-    venue: m.pools.A,
-    venueName: 'Pool A',
-    tokenIn: m.assets.ODUSD,
-    tokenOut: m.assets.ODEUR,
-    revision: outRevision,
-  }
-  const home: Leg = {
-    name: 'home',
-    route: 'HOME',
-    venue: m.pools.C,
-    venueName: 'Pool C',
-    tokenIn: m.assets.ODEUR,
-    tokenOut: m.assets.ODUSD,
-    revision: homeRevision,
-  }
+  const [out, home] = [outLeg(m, outRevision), homeLeg(m, homeRevision)]
   const legs: LegResult[] = []
   let refusal: LapReport['refusal'] = null
   let stoppedAt: Stop | null = null
@@ -161,27 +182,14 @@ export async function runLap(o: {
       chain.ledger(),
     ])) as [bigint, bigint, number]
     await store.moveStep(id, seq, 'QUOTED', { quote: quote.toString() })
-    const order = (minOut: bigint) =>
-      intent({
-        owner,
-        recipient: owner,
-        route: leg.route,
-        revision: leg.revision,
-        venue: leg.venue,
-        token_in: leg.tokenIn,
-        token_out: leg.tokenOut,
-        amount_in: amount,
-        min_out: minOut,
-        nonce,
-        expires_ledger: ledger + 20,
-      })
+    const order = (minOut: bigint) => orderFor(leg, owner, { amount, minOut, nonce, ledger })
     return { quote, order }
   }
 
   const trade = async (seq: number, leg: Leg) => {
     const [draft, checks] = await untilInTime(m.guard, async first => {
       const { quote, order } = await quoteStep(seq, leg, carrying, first)
-      const wanted = order(mulDivCeil(quote, BPS - 50n, BPS))
+      const wanted = order(accept(quote))
       return Promise.all([
         chain.simulate(owner, call(m.guard, 'execute_exact_in', wanted)),
         chain.read(m.guard, 'preview', wanted) as Promise<{ floor_out: bigint }>,
@@ -305,7 +313,7 @@ async function lookInto(chain: Chain, error: unknown, at: Scene): Promise<Pick<S
 }
 
 /** Gives the account back at once, so that the next lap can use it. Unless something this run sent may still land. */
-async function letGo(store: Store, id: string) {
+export async function letGo(store: Store, id: string) {
   if (!(await store.run(id))?.steps.some(s => s.state === 'SUBMITTED' || s.state === 'UNKNOWN_SUBMISSION')) await store.release(id)
 }
 
@@ -389,7 +397,7 @@ export async function transact(
   return outcome
 }
 
-async function settledBy(...ask: Parameters<typeof transact>) {
+export async function settledBy(...ask: Parameters<typeof transact>) {
   const outcome = await transact(...ask)
   if (outcome.status !== 'success') throw new Error(`transaction ${outcome.hash} failed`)
   return outcome
@@ -406,7 +414,7 @@ async function askUntilKnown(chain: Chain, signed: Pick<Signed, 'hash' | 'validU
   }
 }
 
-async function holdings(chain: Chain, m: Manifest, owner: string) {
+export async function holdings(chain: Chain, m: Manifest, owner: string) {
   const [ODUSD, ODEUR] = await Promise.all([chain.balance(m.assets.ODUSD, owner), chain.balance(m.assets.ODEUR, owner)])
   return { ODUSD, ODEUR }
 }
