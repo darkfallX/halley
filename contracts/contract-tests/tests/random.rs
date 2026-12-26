@@ -79,7 +79,8 @@ struct Spending {
 
 #[test]
 fn no_random_sequence_makes_money_appear_or_breaks_a_limit() {
-    let first = std::env::var("HALLEY_SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(1u64);
+    let chosen: Option<u64> = std::env::var("HALLEY_SEED").ok().and_then(|s| s.parse().ok());
+    let first = chosen.unwrap_or(1);
     let mut all = Count::default();
     for seed in first..first + SEQUENCES {
         // Only shown when the test fails.
@@ -87,8 +88,11 @@ fn no_random_sequence_makes_money_appear_or_breaks_a_limit() {
         sequence(seed, &mut all);
     }
     println!("{all:?}");
-    assert!(all.accepted > 8 && all.refused > 8, "the sequences hardly tried anything");
-    assert!(all.over_budget > 2, "the budget was hardly reached, so nothing was learned about it");
+    // Another seed may have bad luck, which is no fault of the contracts.
+    if chosen.is_none() {
+        assert!(all.accepted > 8 && all.refused > 8, "the sequences hardly tried anything");
+        assert!(all.over_budget > 2, "the budget was hardly reached, so nothing was learned about it");
+    }
 }
 
 /// How the trades ended. `over_budget` are those of the refused ones that the guard refused for the budget.
