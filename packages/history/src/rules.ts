@@ -1,9 +1,9 @@
 import { formatUnits, mulDivFloor } from '@orbit/domain'
-import { type Judge, SaidNo, type StopPlan, shortfall, trip } from '@orbit/market'
+import { type Judge, NoAnswer, SaidNo, type StopPlan, shortfall, trip } from '@orbit/market'
 import type { Name } from './datasets.ts'
 import type { Dataset, Fact, Feed, Holds, Offer, Stable, Trade } from './facts.ts'
 import { PRICE } from './read.ts'
-import { canPay } from './stable.ts'
+import { type Asked, EMPTIED, canPay, pays } from './stable.ts'
 
 /** Everything a monitor could have known at one moment, and nothing later. */
 export type World = {
@@ -62,7 +62,8 @@ export type Rule = {
   name: string
   /** `ours`: Halley's limits, set before we looked at either incident. `afterwards`: designed knowing what happened, so it proves less. */
   origin: 'common practice' | 'what the pool did' | 'ours' | 'afterwards'
-  judge: (w: World) => Verdict | Promise<Verdict>
+  /** `pool` asks about one of many pools. Without it, a rule speaks for all of them. */
+  judge: (w: World, pool?: string) => Verdict | Promise<Verdict>
 }
 
 // Halley's own limits, the same as in config/mainnet/watch.json and packages/mirror/src/prices.ts.
@@ -221,12 +222,66 @@ const AUGUST: Rule[] = [
     },
   },
 ]
+
+/** Would a dollar that is out in the other coin of this pool come home? The very check that Halley runs on live markets. */
+export function homeFrom(w: World, { id, name, way, dollar }: Asked) {
+  const [from, to] = way.map(i => name.split('/')[i]!) as [string, string]
+  const quote = (amount: bigint) => {
+    const pool = w.stables.get(id)
+    if (!pool) throw new NoAnswer(`we have not seen what the ${name} pool holds`)
+    if (pool.off) throw new SaidNo('its swaps are switched off')
+    return { received: pays(pool, way[0], way[1], amount), via: [] }
+  }
+  // Nobody we ask sells these coins at a second price, and Halley never guesses one.
+  const judge = { fair: () => null, stopLossBps: STOP_LOSS_BPS, tripLossBps: TRIP_LOSS_BPS }
+  return trip([{ venue: name, from, to, basis: 'calculated', quote }], dollar, judge)
+}
+/** Pools that ran out of one coin while they still held another, since we began to look. */
+export const ranDry = (w: World) =>
+  [...w.stables].flatMap(([id, pool]) => {
+    const gone = pool ? pool.coins.flatMap((_, i) => (w.dry.has(`${id} ${i}`) ? [i] : [])) : []
+    return pool && gone.length && gone.length < pool.coins.length ? [{ id, coin: gone[0]! }] : []
+  })
+
+const DECEMBER: Rule[] = [
+  {
+    id: 'lap',
+    name: 'Would a dollar come home from this pool?',
+    origin: 'ours',
+    judge: async (w, pool) => {
+      const trips = await Promise.all(
+        EMPTIED.filter(p => !pool || p.id === pool).map(async p => ({ name: p.name, ...(await homeFrom(w, p)) })),
+      )
+      const lost = trips.filter(t => t.state !== 'healthy' && t.state !== 'unknown')
+      if (lost.length) return alarm(`a dollar would come home as $0 from ${lost.map(t => t.name).join(', ')}`)
+      const open = trips.find(t => t.state === 'unknown')
+      if (!open) return ok('a dollar would come home')
+      return unsure(open.stops[0]!.received ? 'it still pays, but there is no second price to check that with' : open.why!)
+    },
+  },
+  {
+    id: 'kind',
+    name: 'One pool of this kind is empty, so stop its whole kind',
+    origin: 'afterwards',
+    judge: w => {
+      const [first] = ranDry(w)
+      if (first) {
+        const name = EMPTIED.find(p => p.id === first.id)?.name
+        return alarm(`${name ? `the ${name} pool` : 'a pool'} has run out of ${name?.split('/')[first.coin] ?? 'a coin'}`)
+      }
+      return w.stables.size && [...w.stables.values()].every(p => p)
+        ? ok('no pool of this kind has run out of a coin')
+        : unsure('we have not seen what these pools hold')
+    },
+  },
+]
 /** Every record names its own rules. One incident's rules say nothing about another. */
 const RULES: Record<Name, Rule[]> = {
   february: FEBRUARY,
   'february-ordinary': FEBRUARY,
   august: AUGUST,
   'august-ordinary': AUGUST,
+  december: DECEMBER,
 }
 export function rulesFor(d: Pick<Dataset, 'name' | 'facts'>): Rule[] {
   if (!Object.hasOwn(RULES, d.name)) throw new RangeError(`there are no rules for "${d.name}"`)

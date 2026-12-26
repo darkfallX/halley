@@ -3,7 +3,7 @@ import { digest, parseUnits } from '@orbit/domain'
 import type { Asset } from '@stellar/stellar-sdk'
 import { ARCHIVE, type Closed, download, openLedger, openMany } from './archive.ts'
 import type { Dataset, Fact, Sealed } from './facts.ts'
-import { August, BLND, February, MARKS, type Reading, USDC, USTRY } from './read.ts'
+import { August, BLND, December, February, MARKS, type Reading, USDC, USTRY } from './read.ts'
 
 const HORIZON = 'https://horizon.stellar.org'
 const REFLECTOR_POSTS_FROM = 'GC2M2UTZ57GSENZBTPMLPB6QSAL2USIPHMXSUCT2I3V24GYWF3EI6RFA'
@@ -83,6 +83,21 @@ export const SPECS = {
     anchors: [],
     marks: MARKS.august,
     reader: () => new August(),
+  },
+  december: {
+    title: 'Six pools emptied one after another, 6 December 2026',
+    every: [{ from: 65_854_809, to: 65_855_529 }],
+    notes: [
+      "The network's fingerprint covers every amount a pool announced, so what moved is proven. What a pool held before its first change that hour, its fee and its switch are not covered, so there we rely on the archive.",
+      'We chose the six pools knowing what happened to them. The others are here to see whether a rule raises a false alarm. All of them run the same code.',
+      'What a swap would have brought is worked out with the published formula. It gives the same number, to the last digit, as every ordinary swap in the record.',
+      'The record has no second price for most of these coins, so Halley could not have said "fine", only "cannot tell" or "stop".',
+      'Pools of this kind that nobody touched in this hour leave no trace in it, so we cannot count them.',
+      'The time of the first public warning is not in the ledgers, so nothing is compared with it.',
+    ],
+    anchors: [65_854_957, 65_855_014, 65_855_016, 65_855_017, 65_855_018, 65_855_020, 65_855_432, 65_855_436],
+    marks: MARKS.december,
+    reader: start => new December(start),
   },
 } satisfies Record<string, Spec>
 export type Name = keyof typeof SPECS

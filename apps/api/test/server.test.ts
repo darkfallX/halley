@@ -471,7 +471,7 @@ it('says it cannot tell when the network is out of reach, and does not flood it'
 
 it('replays an incident, and always gives the same answer', async () => {
   const list = (await app.inject('/v1/datasets')).json().datasets
-  expect(list.map((d: { name: string }) => d.name)).toEqual(['february', 'february-ordinary', 'august', 'august-ordinary'])
+  expect(list.map((d: { name: string }) => d.name)).toEqual(['february', 'february-ordinary', 'august', 'august-ordinary', 'december'])
   const ask = (body: object) => app.inject({ method: 'POST', url: '/v1/replays', payload: body })
   const [a, b] = await Promise.all([ask({ dataset: 'february' }), ask({ dataset: 'february' })])
   expect(a.json()).toEqual(b.json())
