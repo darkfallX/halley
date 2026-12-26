@@ -35,6 +35,8 @@ export type Report = {
   /** `words`: what our guard answered, as Stellar's ledger took a fingerprint of it. With them, the code can be checked for good. */
   refusal: { hash: string; ledger: number; code: number; amount: string; networkFee: string; words?: string } | null
   stoppedAt: Stop | null
+  /** Only when Halley itself stopped during the lap, and the dollar got home all the same: how long after it left. */
+  homeAfter?: { seconds: number }
   accounting: { deployed: string; returned: string; principalDelta: string; returnBps: string; leftOver: string; networkFees: string }
 }
 export type Run = {

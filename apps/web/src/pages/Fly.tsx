@@ -329,13 +329,14 @@ function Ended({ run, p, seconds }: { run: Run; p: Progress; seconds: number }) 
 function Dropped({ run: { report, journey, orbit, route }, p }: { run: Run; p: Progress }) {
   const why = (report?.stoppedAt?.reason ?? journey?.problem ?? orbit?.legs.find(l => l.why)?.why ?? p.reason)?.replace(OUR_SIDE, '')
   const passed = p.steps.filter(isOver).length
+  const now = report?.homeAfter ? 'Nothing was lost.' : 'What it was carrying is still in our own test account.'
   return (
     <>
       <h1>We dropped this one.</h1>
       <p className="fact">{why ? sentence(why) : 'It ended before anything could stop it.'}</p>
       <p>
         That is our own fault, and says nothing about the {route === 'R01' ? 'pools' : 'apps'}.{' '}
-        {!passed ? 'It never left, so nothing was spent.' : route === 'R01' ? 'What it was carrying is still in our own test account.' : ''}
+        {!passed ? 'It never left, so nothing was spent.' : route === 'R01' ? now : ''}
       </p>
     </>
   )
