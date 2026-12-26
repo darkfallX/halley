@@ -45,6 +45,8 @@ export function watched(mirror: Mirror, open: number, now: number): string {
 const CODE: Record<string, string> = {
   soroswapRouter: "Soroswap's router",
   soroswapPool: "Soroswap's pool",
+  aquariusEurcPool: "Aquarius's pool of USDC and EURC",
+  aquariusXlmPool: "Aquarius's pool of USDC and XLM",
   blendPool: "Blend's pool",
   reflector: "Reflector's price contract",
   redstone: "RedStone's price contract",
