@@ -1,11 +1,12 @@
-/** A payout program that asks first. Run: node examples/payout/pay.ts --amount 2500 [--from USDC --to EURC] [--server URL] */
+/** A payout program that asks first. Run: node examples/payout/pay.ts --amount 2500 [--from USDC --to EURC] [--server URL]
+ *  Without --server it asks the public copy, so it runs without starting anything. */
 import { parseArgs } from 'node:util'
 import { Halley } from '@orbit/sdk'
 import { mayPay } from './ask.ts'
 
 const { values } = parseArgs({
   options: {
-    server: { type: 'string', default: 'http://127.0.0.1:8787' },
+    server: { type: 'string', default: 'https://orbitapi-production-374bf4ee.up.railway.app' },
     from: { type: 'string', default: 'USDC' },
     to: { type: 'string', default: 'EURC' },
     amount: { type: 'string', default: '2500' },
