@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { findInRust } from '../src/mistakes/find-rs.ts'
 import { findInTypeScript } from '../src/mistakes/find-ts.ts'
-import { type Found, type Mark, number, plant, type Result } from '../src/mistakes/plant.ts'
+import { type Found, type Mark, number, plant, type Result, share } from '../src/mistakes/plant.ts'
 import { blame, start } from '../src/mistakes/run-rs.ts'
 import { SWITCH } from '../src/mistakes/run-ts.ts'
 import { joined, type Report, table } from '../src/mistakes/table.ts'
@@ -114,12 +114,33 @@ it('counts what was not noticed, and never hides what is not covered', () => {
   const code = 'if (a < 1) b()'
   const verdicts: Result['verdict'][] = ['caught', 'missed', 'not reached', 'does not compile']
   const results = number('x', 'x.ts', code, findInTypeScript(code), 1).map((m, i) => ({ ...m, verdict: verdicts[i]! }))
-  const page = table({ commit: 'abc', date: '2026-12-26', parts: ['x'], notCovered: ['apps'], results })
+  const page = table({ commit: 'abc', date: '2026-12-26', parts: ['x'], places: { x: 4 }, notCovered: ['apps'], results })
   expect(page).toContain('| x | 3 | 1 | 0 | 1 | 0 | 1 | 0 | 1 |')
   expect(page).toContain('3 mistakes planted. 0 of them cannot matter. Of the other 3, our tests noticed 1.')
   expect(page).toContain('**Not covered at all**: apps.')
   for (const heading of ['## Missed', '## No test comes there']) expect(page).toContain(heading)
   expect(page).toContain('| x.ts:1 | `a < 1  →  <=` | `if (a < 1) b()` |')
+})
+
+it('says so when only some of the places were tried', () => {
+  const all = number('x', 'x.ts', 'a < 1', findInTypeScript('a < 1'), 1).map(m => ({ ...m, verdict: 'caught' as const }))
+  const run = (part: string): Report => ({
+    commit: 'abc',
+    date: '',
+    parts: ['x'],
+    places: { x: all.length },
+    notCovered: [],
+    results: share(all, part)!,
+  })
+  const warning = 'This is not the whole result. Only 1 of 2 places were tried.'
+  expect(table(run('1/2'))).toContain(warning)
+  expect(table(joined([run('1/2'), run('1/2')]))).toContain(warning)
+  expect(table(joined([run('1/2'), run('2/2')]))).not.toContain('not the whole result')
+})
+
+it('takes only a part that exists', () => {
+  expect([1, 2, 3].map(n => share(['a', 'b', 'c', 'd', 'e'], `${n}/3`))).toEqual([['a', 'd'], ['b', 'e'], ['c']])
+  for (const wrong of ['9/8', '0/8', '1/0', '1', '-1/8', 'a/b']) expect(share(['a'], wrong)).toBeNull()
 })
 
 it('joins several runs, and still names what none of them covered', () => {
@@ -128,6 +149,7 @@ it('joins several runs, and still names what none of them covered', () => {
     commit: 'abc',
     date: '',
     parts: [part],
+    places: { [part]: 1 },
     notCovered,
     results,
   })
@@ -137,6 +159,7 @@ it('joins several runs, and still names what none of them covered', () => {
     commit: 'abc',
     date: '',
     parts: ['x', 'contracts'],
+    places: { x: 1, contracts: 1 },
     notCovered: ['packages/y', 'apps'],
     results: [first, second],
   })

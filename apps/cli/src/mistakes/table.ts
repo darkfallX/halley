@@ -6,7 +6,15 @@ const REASONS: Reason[] = JSON.parse(readFileSync(new URL('cannot-matter.json', 
 /** Why nobody could ever notice this one. Found again by its text, so it survives when lines move. */
 export const reason = (m: Mistake) => REASONS.find(r => r.file === m.file && r.source === m.source && r.change === m.change)?.why
 
-export type Report = { commit: string; date: string; parts: string[]; notCovered: string[]; results: Result[] }
+/** `places` counts everything that can be planted in each part, so that a run of only some of it cannot look like all of it. */
+export type Report = {
+  commit: string
+  date: string
+  parts: string[]
+  places: Record<string, number>
+  notCovered: string[]
+  results: Result[]
+}
 
 /** Several runs as one, for example the eight parts of one, or one run for each package. */
 export function joined(reports: Report[]): Report {
@@ -14,7 +22,8 @@ export function joined(reports: Report[]): Report {
   const parts = [...new Set(reports.flatMap(r => r.parts))]
   const left = [...new Set(reports.flatMap(r => r.notCovered))].filter(name => !parts.includes(name.replace('packages/', '')))
   const results = new Map(reports.flatMap(r => r.results).map(r => [r.number, r]))
-  return { ...reports[0]!, parts, notCovered: left, results: [...results.values()].sort((a, b) => a.number - b.number) }
+  const places = Object.assign({}, ...reports.map(r => r.places))
+  return { ...reports[0]!, parts, places, notCovered: left, results: [...results.values()].sort((a, b) => a.number - b.number) }
 }
 
 const cell = (text: string) => text.replaceAll('|', '\\|')
@@ -23,7 +32,7 @@ const codeCell = (text: string) => (text.includes('`') ? `\`\` ${cell(text)} \`\
 const row = (cells: (string | number)[]) => `| ${cells.join(' | ')} |`
 const place = (r: Result) => `${r.file}:${r.line}`
 
-export function table({ commit, date, parts, notCovered, results }: Report): string {
+export function table({ commit, date, parts, places, notCovered, results }: Report): string {
   const harmless = (r: Result) => (r.verdict === 'missed' || r.verdict === 'not reached') && !!reason(r)
   const count = (list: Result[], verdict: Verdict) => list.filter(r => r.verdict === verdict && !harmless(r)).length
   const line = (name: string, list: Result[]) => {
@@ -39,6 +48,7 @@ export function table({ commit, date, parts, notCovered, results }: Report): str
   }
   const planted = results.length - count(results, 'does not compile')
   const free = results.filter(harmless).length
+  const [tried, all] = [results.length, parts.reduce((sum, p) => sum + places[p]!, 0)]
   const noticed = count(results, 'caught') + count(results, 'never ended')
   const list = (rows: Result[], last: (r: Result) => string) => [
     row(['Where', 'What was changed', rows.every(harmless) ? 'Why it cannot matter' : 'The line it is in']),
@@ -55,6 +65,7 @@ export function table({ commit, date, parts, notCovered, results }: Report): str
     `own code, for example \`<\` instead of \`<=\`, or one line left out. Then it runs the tests that come past that line.`,
     `This page was written by that command on ${date}, from commit ${commit}.`,
     '',
+    ...(tried < all ? [`**This is not the whole result. Only ${tried} of ${all} places were tried.**`, ''] : []),
     `**${planted} mistakes planted. ${free} of them cannot matter. Of the other ${planted - free}, our tests noticed ${noticed}.**`,
     '',
     row(['Part', 'Planted', 'Caught', 'Never ended', 'Missed', 'Cannot matter', 'No test comes there', 'Not certain', 'Rust refused']),

@@ -79,6 +79,7 @@ async function some(): Promise<Report> {
     commit: git('rev-parse', '--short', 'HEAD') + changed,
     date: new Date().toISOString().slice(0, 10),
     parts,
+    places: Object.fromEntries(parts.map(p => [p, all.filter(m => m.part === p).length])),
     notCovered: [
       ...packages.filter(p => !parts.includes(p)).map(p => `packages/${p}`),
       ...(parts.includes('contracts') ? [] : ['contracts']),
