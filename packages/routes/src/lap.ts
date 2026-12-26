@@ -318,6 +318,18 @@ export async function letGo(store: Store, id: string) {
   if (!(await store.run(id))?.steps.some(s => s.state === 'SUBMITTED' || s.state === 'UNKNOWN_SUBMISSION')) await store.release(id)
 }
 
+/** Finds out what became of a payment whose hash was saved, and writes that down. Until Stellar says so, it is not known. */
+export async function settleLeft(
+  store: Store,
+  chain: Chain,
+  a: Awaited<ReturnType<Store['openAttempts']>>[number],
+  keepAsking?: () => boolean,
+): Promise<Recovered> {
+  const outcome = await askUntilKnown(chain, { hash: a.tx_hash, validUntil: Number(a.valid_until) }, keepAsking)
+  await store.settleAttempt(a.run_id, a.seq, a.tx_hash, outcome.status, 'ledger' in outcome ? outcome.ledger : undefined)
+  return { run: a.run_id, step: a.seq, hash: a.tx_hash, outcome: outcome.status }
+}
+
 type Recovered = { run: string; step: number; hash: string; outcome: Outcome['status'] }
 
 /**
@@ -329,12 +341,7 @@ type Recovered = { run: string; step: number; hash: string; outcome: Outcome['st
  */
 export async function beginRecovery(store: Store, chain: Chain, keepAsking?: () => boolean): Promise<{ finished: Promise<Recovered[]> }> {
   const [open, interrupted] = [await store.openAttempts(TESTNET.name), await store.interruptedRuns()]
-  const settle = async (a: (typeof open)[number]): Promise<Recovered> => {
-    const outcome = await askUntilKnown(chain, { hash: a.tx_hash, validUntil: Number(a.valid_until) }, keepAsking)
-    await store.settleAttempt(a.run_id, a.seq, a.tx_hash, outcome.status, 'ledger' in outcome ? outcome.ledger : undefined)
-    return { run: a.run_id, step: a.seq, hash: a.tx_hash, outcome: outcome.status }
-  }
-  const settled = open.map(settle)
+  const settled = open.map(a => settleLeft(store, chain, a, keepAsking))
   const close = async ({ id, route }: (typeof interrupted)[number]) => {
     await Promise.all(settled.filter((_, i) => open[i]!.run_id === id))
     // A Full Orbit is not dropped: its worker reads what its legs did, and goes on.

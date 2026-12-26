@@ -1,8 +1,21 @@
 import type { Keypair } from '@stellar/stellar-sdk'
 import type { RunEvent, Store } from '@orbit/db'
 import { lapResult } from '@orbit/domain'
-import { type Chain, address, call, i128, symbol, u64 } from '@orbit/stellar'
-import { type LapReport, type LegResult, accept, blame, holdings, homeLeg, lapAccount, letGo, orderFor, outLeg, settledBy } from './lap.ts'
+import { type Chain, TESTNET, address, call, i128, symbol, u64 } from '@orbit/stellar'
+import {
+  type LapReport,
+  type LegResult,
+  accept,
+  blame,
+  holdings,
+  homeLeg,
+  lapAccount,
+  letGo,
+  orderFor,
+  outLeg,
+  settleLeft,
+  settledBy,
+} from './lap.ts'
 import type { Manifest } from './manifest.ts'
 import { untilInTime } from './reasons.ts'
 import type { FeedKeeper } from './upkeep.ts'
@@ -24,8 +37,8 @@ const LATE = 'home late'
 const SECONDS_PER_LEDGER = 5
 
 /**
- * Finishes a lap whose dollar was left on its way: trades what it holds home through the guard, and says so. Only once what the lap
- * had sent is settled, see `beginRecovery`. If it cannot come home now, that is written down with the reason, and can be tried again.
+ * Finishes a lap whose dollar was left on its way: settles what the lap had sent, then trades what it holds home through the guard, and
+ * says so. If it cannot come home now, that is written down with the reason, and can be tried again.
  */
 export async function bringHome(o: Options): Promise<Homecoming> {
   try {
@@ -40,11 +53,10 @@ export async function bringHome(o: Options): Promise<Homecoming> {
 
 async function fetchHome(o: Options): Promise<Homecoming> {
   const { chain, store, manifest: m, id } = o
+  await settleAll(o)
   const [run, story] = [(await store.run(id))!, await store.events(id)]
   const account = accountIn(story, o.master)
   if (await store.held('R01')) throw new Error('laps are on hold until a person has looked')
-  if (run.steps.some(s => s.state === 'SUBMITTED' || s.state === 'UNKNOWN_SUBMISSION'))
-    throw new Error('we still do not know whether its last payment landed')
 
   const landed = story.filter(e => e.kind === 'step.state' && e.body.to === 'CONFIRMED')
   const hashOf = (...names: string[]) => landed.find(e => names.includes(run.steps[Number(e.body.step)]!.name))?.body.hash as string
@@ -93,6 +105,14 @@ async function fetchHome(o: Options): Promise<Homecoming> {
   await store.moveRun(id, 'RECONCILING')
   await store.moveRun(id, report.state, { returned: report.accounting.returned, stoppedAt: report.stoppedAt })
   return { id, home: true, why, report }
+}
+
+/** Asks once what became of anything this lap sent. A lap can end without knowing, while our server goes on. */
+async function settleAll({ store, chain, id }: Options) {
+  for (const left of (await store.openAttempts(TESTNET.name)).filter(a => a.run_id === id))
+    await settleLeft(store, chain, left, () => false).catch(cause => {
+      throw new Error('we still do not know whether its last payment landed', { cause })
+    })
 }
 
 const planned = (story: RunEvent[]) => story.find(e => e.body.label)?.body

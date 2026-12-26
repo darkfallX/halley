@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { Keypair, scValToNative, type xdr } from '@stellar/stellar-sdk'
-import { afterAll, beforeAll, expect, it } from 'vitest'
+import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 import { type Store, openStore } from '@orbit/db'
 import { type Chain, NoAnswer, Refused } from '@orbit/stellar'
 import { R01_STEPS, beginRecovery, lapAccount, runLap } from '../src/lap.ts'
@@ -72,9 +72,8 @@ function stellar(...fates: Fate[]) {
   return Object.assign(world, { chain: chain as unknown as Chain })
 }
 
-/** Flies a lap until our server is cut off in the middle of it. Whatever it still held in memory is gone. */
-async function cutOff(id: string, ...fates: Fate[]) {
-  const [world, before] = [stellar(...fates), id === 'twice' ? 1 : fates.length]
+/** One lap, with a key that can be made again. */
+async function fly(id: string, chain: Chain) {
   await store.createRun(id, {
     network: 'testnet',
     actor: 'someone',
@@ -84,7 +83,14 @@ async function cutOff(id: string, ...fates: Fate[]) {
     steps: R01_STEPS,
   })
   await store.claimRun(['R01'])
-  void runLap({ chain: world.chain, store, manifest, feeds, account: lapAccount(master, id), id, atoms: ONE, label: id })
+  const report = await runLap({ chain, store, manifest, feeds, account: lapAccount(master, id), id, atoms: ONE, label: id })
+  await store.saveResult(id, report, {})
+  return report
+}
+/** Flies a lap until our server is cut off in the middle of it. Whatever it still held in memory is gone. */
+async function cutOff(id: string, ...fates: Fate[]) {
+  const [world, before] = [stellar(...fates), id === 'twice' ? 1 : fates.length]
+  void fly(id, world.chain)
   while (world.sent.length < before) await new Promise(done => setTimeout(done, 5))
   return world
 }
@@ -133,23 +139,85 @@ it('sends nothing while the first trade may still land', async () => {
   await expect(finished).rejects.toThrow('still no answer')
   expect(await home('unknown', world.chain)).toMatchObject({ home: false, why: expect.stringContaining('do not know') })
   expect(world.sent).toEqual(['OUT', 'HOME'])
+  // Our server goes on, and asks again the next time.
   world.silent = false
-  expect((await startAgain('unknown', world.chain)).home).toBe(true)
+  expect((await home('unknown', world.chain)).home).toBe(true)
   expect(world.sent).toEqual(['OUT', 'HOME'])
 })
 
 it('sends no second trade when our server stops again during the late trip home', async () => {
-  const { chain, sent } = await cutOff('twice', 'cut after it lands', 'cut after it lands')
+  const world = await cutOff('twice', 'cut after it lands', 'cut after it lands')
+  const { chain, sent } = world
   await (await beginRecovery(store, chain)).finished
   void home('twice', chain)
   while (sent.length < 2) await new Promise(done => setTimeout(done, 5))
-  // Nobody has asked about that one yet, so nobody may send another.
+  // Nobody knows about that one yet, so nobody may send another.
+  world.silent = true
   expect((await home('twice', chain)).why).toContain('do not know')
+  world.silent = false
   expect((await startAgain('twice', chain)).report).toMatchObject({
     legs: [{ name: 'out' }, { name: 'home' }],
     stoppedAt: { step: 'home' },
   })
   expect(sent).toEqual(['OUT', 'HOME'])
+})
+
+it('fetches a dollar that left while we could not look at the balance, although our server never stopped', async () => {
+  const { chain, held } = stellar()
+  const { balance } = chain
+  let looks = 0
+  // Only the look after the trade out gets no answer.
+  chain.balance = async (...which) => ([3, 4].includes(++looks) ? Promise.reject(new NoAnswer('nobody answers')) : balance(...which))
+  // The trade is in the receipt, because it did land.
+  expect(await fly('unseen', chain)).toMatchObject({
+    state: 'PARTIAL',
+    legs: [{ name: 'out', paid: '10000000', received: '9930000' }],
+    stoppedAt: { step: 'out', fault: 'ours' },
+    accounting: { returned: '0', leftOver: '9930000', networkFees: '100' },
+  })
+  expect(await store.strandedLaps()).toEqual(['unseen'])
+  expect((await home('unseen', chain)).home).toBe(true)
+  expect([held.ODEUR, await store.strandedLaps()]).toEqual([0n, []])
+})
+
+/** A lap in which one payment is sent, and then nobody hears from Stellar for longer than we ask. Our server goes on. */
+async function unheard(id: string, nth: number, lands: boolean) {
+  const world = stellar(...Array(nth - 1).fill('lands'), lands ? 'lands' : 'cut before it lands')
+  const { submit } = world.chain
+  world.chain.submit = async (...signed) => {
+    if (world.sent.length < nth - 1) return submit(...signed)
+    world.silent = true
+    void submit(...signed)
+    throw new NoAnswer('nobody answers')
+  }
+  const waits = vi.spyOn(globalThis, 'setTimeout').mockImplementation(((next: () => void) => setImmediate(next)) as never)
+  const report = await fly(id, world.chain)
+  waits.mockRestore()
+  Object.assign(world.chain, { submit })
+  return { ...world, world, report }
+}
+
+it('fetches a dollar when nobody knew that it had left, without a new start', async () => {
+  const { world, report, chain, sent, held } = await unheard('left unheard', 1, true)
+  expect(report).toMatchObject({ state: 'FAILED', legs: [], accounting: { returned: '0', leftOver: '9930000' } })
+  expect(await store.strandedLaps()).toEqual(['left unheard'])
+  expect((await home('left unheard', chain)).why).toContain('do not know')
+  world.silent = false
+  expect((await home('left unheard', chain)).home).toBe(true)
+  expect([sent, held.ODEUR, await store.strandedLaps()]).toEqual([['OUT', 'HOME'], 0n, []])
+})
+
+it('asks again about a payment nobody heard of, and sends one more only when that one can never land', async () => {
+  for (const [id, lands, sends] of [
+    ['home unheard', true, ['OUT', 'HOME']],
+    ['never got home', false, ['OUT', 'HOME', 'HOME']],
+  ] as const) {
+    const { world, chain, sent, held } = await unheard(id, 2, lands)
+    expect(await store.strandedLaps()).toEqual([id])
+    world.silent = false
+    expect((await home(id, chain)).home).toBe(true)
+    expect([sent, held.ODEUR, await store.strandedLaps()]).toEqual([sends, 0n, []])
+  }
 })
 
 it('says that nothing was lost when the dollar had not left yet', async () => {
