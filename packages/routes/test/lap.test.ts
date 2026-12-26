@@ -172,3 +172,18 @@ it('holds every lap when one single unit is missing, until a person has looked',
   expect(await store.held('R01')).toMatchObject({ run: 'robbed', why: 'the balances after "home" do not match its receipt' })
   expect([await store.resume('R01'), await store.held('R01')]).toEqual([true, null])
 })
+
+it('never says that the dollar came home when one unit is missing only at the very end', async () => {
+  const [chain, last] = [pretend('late thief'), { looks: 0 }]
+  const { balance } = chain
+  // One look before it leaves, one after each of the three trades, and one at the end. Only the last finds a unit less.
+  chain.balance = async (token, owner) => (await balance(token, owner)) - (token === manifest.assets.ODUSD && ++last.looks === 5 ? 1n : 0n)
+  const why = 'the balances at the end do not match the last receipt'
+  expect(await fly('late thief', chain)).toMatchObject({
+    state: 'PARTIAL',
+    refusal: { code: 14 },
+    stoppedAt: { fault: 'ours', reason: why },
+  })
+  expect(await store.held('R01')).toMatchObject({ run: 'late thief', why })
+  await store.resume('R01')
+})

@@ -228,8 +228,12 @@ export async function runLap(o: {
 
   await store.moveRun(id, 'RECONCILING')
   const end = await holdings(chain, m, owner)
-  if (sure && (end.ODUSD !== held.ODUSD || end.ODEUR !== held.ODEUR))
-    await store.hold('R01', id, 'the balances at the end do not match the last receipt')
+  if (sure && (end.ODUSD !== held.ODUSD || end.ODEUR !== held.ODEUR)) {
+    const reason = 'the balances at the end do not match the last receipt'
+    await store.hold('R01', id, reason)
+    // Every step worked, and still we cannot say that all of it is home.
+    stoppedAt ??= { step: R01_STEPS.at(-1)!, venue: out.venue, venueName: out.venueName, fault: 'ours', code: null, reason }
+  }
   const returned = end.ODUSD - (start.ODUSD - atoms)
   const state = !stoppedAt && end.ODEUR === 0n ? 'COMPLETED' : legs.length ? 'PARTIAL' : 'FAILED'
   const { principalDelta, returnBps } = lapResult(atoms, returned)
