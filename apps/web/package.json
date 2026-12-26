@@ -17,6 +17,7 @@
     "three": "0.188.0"
   },
   "devDependencies": {
+    "@orbit/blind": "workspace:*",
     "@orbit/domain": "workspace:*",
     "@orbit/history": "workspace:*",
     "@types/react": "19.3.4",

@@ -161,6 +161,9 @@ importers:
         specifier: 0.188.0
         version: 0.188.0
     devDependencies:
+      '@orbit/blind':
+        specifier: workspace:*
+        version: link:../../packages/blind
       '@orbit/domain':
         specifier: workspace:*
         version: link:../../packages/domain
