@@ -114,6 +114,12 @@ await stage('Every receipt in this copy, against public records (a few minutes)'
   }
 })
 
+await stage('Our answers about secret breaks, against Stellar alone', async () => {
+  if (values.quick) return { result: 'not run', detail: 'Left out by --quick' }
+  const { code, out } = await run('node', ['exam.mjs', '--recheck', 'evidence/exam/every-break.json'])
+  return { result: code === 1 ? 'FAILED' : code ? 'cannot tell' : 'passed', detail: out.trim().split('\n').at(-1)! }
+})
+
 /** What must be true, and the tests that show it. Each piece of text must match at least one test, or the line fails. */
 const CLAIMS: [string, string[]][] = [
   [
@@ -470,6 +476,31 @@ const CLAIMS: [string, string[]][] = [
       'counts a payment when it was sent',
       'measures how long a transaction took to settle',
     ],
+  ],
+  [
+    'Whoever takes a private copy of the route is the only one who can change it, and nobody gets a used copy',
+    [
+      'takes our own key off in the same transaction',
+      'gives each copy away once',
+      'never gives away a copy whose prices are too old',
+      'has no card that can touch anything outside its own copy',
+    ],
+  ],
+  [
+    'Halley answers about a secret break on Stellar before it reads what was done, and a miss counts as a miss',
+    [
+      'answers on Stellar next, and only then reads what was done',
+      'never asks who is in charge of a copy, or what that person did',
+      'so that nobody can change it afterwards, not even us',
+      'counts no answer, and "we cannot tell", against us',
+      'does not take credit for a trip that was refused before',
+      'counts our own tests apart, and hides no miss',
+      'puts a wrong answer first, and never hides it',
+    ],
+  ],
+  [
+    'The exam is one file without our code, and marks us the same way as the server does',
+    ['uses nothing but Node itself', 'marks it the way our server does', 'finds every saved answer unchanged'],
   ],
   ['Any website may read from Halley and ask how much can go. None can start anything', ['lets a page on any other website read']],
   [
