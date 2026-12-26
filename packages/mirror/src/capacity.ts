@@ -1,12 +1,12 @@
 import { type Candidate, NoAnswer, type Question, type StopPlan, measure, rank } from '@orbit/market'
 import type { CapacityReport } from '@orbit/sdk'
-import { aquarius, aquariusPool, aquariusSides, judge, lapCandidates, soroswap, stellarDex, type Prices } from './lap.ts'
+import { aquarius, aquariusPool, aquariusSides, judge, lapCandidates, placesFor, soroswap, type Prices } from './lap.ts'
 import type { Look, ReadOnlyNetwork } from './network.ts'
 import { COINS, plain } from './observe.ts'
 import { fairPrice } from './prices.ts'
 import type { Coin } from './watch.ts'
 
-const isCoin = (text: string): text is Coin => (COINS as string[]).includes(text)
+export const isCoin = (text: string): text is Coin => (COINS as string[]).includes(text)
 
 /** Soroswap's formula, from its own source, using what the pool holds right now. One question gives every amount. */
 async function soroswapFormula(look: Look, from: Coin, to: Coin): Promise<StopPlan> {
@@ -35,6 +35,11 @@ async function aquariusFormula(look: Look, from: Coin, to: Coin): Promise<StopPl
   return { ...aquarius(look, from, to), basis: 'calculated', quote }
 }
 
+const FORMULAS: Record<string, { name: string; formula: typeof soroswapFormula }> = {
+  soroswap: { name: 'Soroswap', formula: soroswapFormula },
+  aquarius: { name: 'Aquarius', formula: aquariusFormula },
+}
+
 /** How much real money could go this way right now. It only asks questions, and checks no account. */
 export async function capacity(
   network: ReadOnlyNetwork,
@@ -56,37 +61,31 @@ export async function capacity(
   const stopLossBps = Math.min(maxLossBps ?? watch.limits.stopLossBps, watch.limits.stopLossBps)
   const rules = judge(prices, { stopLossBps, lapLossBps: watch.limits.lapLossBps })
 
-  const pools = [
-    ...(from !== to && from !== 'XLM' && to !== 'XLM'
-      ? [{ id: 'soroswap', name: 'Soroswap', own: soroswap(look, from, to), formula: soroswapFormula }]
-      : []),
-    ...(aquariusPool(from, to) ? [{ id: 'aquarius', name: 'Aquarius', own: aquarius(look, from, to), formula: aquariusFormula }] : []),
-  ]
-  let ways: Candidate[]
-  if (from === to) ways = lapCandidates(look)
-  else {
-    ways = [{ id: 'dex', name: 'Stellar DEX', stops: [stellarDex(look, from, to)], oneFormula: false }]
-    for (const pool of pools) {
-      // A pool that says no, or that we cannot read, still gets its line in the answer.
-      const plan = await pool.formula(look, from, to).catch((error: Error) => {
-        if (error instanceof NoAnswer) problems.push(`${pool.name}: ${error.message}`)
-        return { ...pool.own, quote: () => Promise.reject(error) }
-      })
-      ways.push({ id: pool.id, name: pool.own.venue, stops: [plan], oneFormula: true })
-    }
+  const asked = from === to ? [] : placesFor(look, from, to)
+  const ways: Candidate[] = from === to ? lapCandidates(look) : []
+  for (const { id, plan } of asked) {
+    const known = FORMULAS[id]
+    // A pool that says no, or that we cannot read, still gets its line in the answer.
+    const best = await known?.formula(look, from, to).catch((error: Error) => {
+      if (error instanceof NoAnswer) problems.push(`${known.name}: ${error.message}`)
+      return { ...plan, quote: () => Promise.reject(error) }
+    })
+    ways.push({ id, name: plan.venue, stops: [best ?? plan], oneFormula: !!known })
   }
   const measured = await Promise.all(ways.map(w => measure(w, rules, question)))
 
   // Our formula has to agree with the pool itself, on both sides of the edge and at the amount asked about.
-  for (const { id, name, own } of pools) {
+  for (const { id, plan } of asked) {
     const ours = measured.find(c => c.id === id)!
+    const name = FORMULAS[id]?.name
+    if (!name) continue
     const points = [...new Set([ours.largestPassing, ours.firstFailing, ours.asked?.amount])].flatMap(amount => {
       const mine = ours.points.find(p => p.amount === amount)?.stops[0]?.received
       return amount && mine ? [{ amount, mine }] : []
     })
     for (const { amount, mine } of points) {
       try {
-        const theirs = (await own.quote(BigInt(amount), new Set())).received.toString()
+        const theirs = (await plan.quote(BigInt(amount), new Set())).received.toString()
         ours.checks.push({ what: `${name}'s own quote`, amount, ours: mine, theirs, match: mine === theirs })
       } catch (error) {
         problems.push(`checking ${name}: ${(error as Error).message}`)
