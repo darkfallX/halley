@@ -5,17 +5,19 @@ import { ID, type Limits } from './server.ts'
 import { shared } from './shared.ts'
 import type { Shelf } from './shelf.ts'
 
+/** How many copies a visitor may still take this hour. */
+export type Turns = { left: (r: FastifyRequest) => number; use: (r: FastifyRequest) => void; giveBack: (r: FastifyRequest) => void }
+
 type Tools = {
   store: Store
   shelf: () => Shelf | null
   limits: Limits
   refuse: (reply: FastifyReply, status: number, code: string, message: string) => unknown
-  /** True when this visitor has asked too often this hour. Counts the question. */
-  tooOften: (request: FastifyRequest) => boolean
+  turns: Turns
 }
 
 /** A private copy of the route, for anyone who wants to break something in secret. */
-export function roundRoutes(app: FastifyInstance, { store, shelf, limits, refuse, tooOften }: Tools) {
+export function roundRoutes(app: FastifyInstance, { store, shelf, limits, refuse, turns }: Tools) {
   const closed = (reply: FastifyReply) => refuse(reply, 503, 'BUSY', 'there are no private copies here')
 
   const summary = shared(limits.roundsMs, async () => (await shelf()?.summary()) ?? null)
@@ -47,10 +49,17 @@ export function roundRoutes(app: FastifyInstance, { store, shelf, limits, refuse
       if (!open) return closed(reply)
       const { key, ours = false } = request.body
       if (!StrKey.isValidEd25519PublicKey(key)) return refuse(reply, 400, 'BAD_KEY', 'that is not a public key')
-      if (tooOften(request)) return refuse(reply, 429, 'TOO_MANY_ROUNDS', 'that were many rounds for one hour, please come back later')
+      if (turns.left(request) < 1)
+        return refuse(reply, 429, 'TOO_MANY_ROUNDS', 'that were many rounds for one hour, please come back later')
       if (open.open >= limits.roundsOpen || (await store.rounds.takenToday()) >= limits.roundsPerDay)
         return refuse(reply, 503, 'BUSY', 'others are playing right now, please try again in a minute')
-      const id = await open.take(key, ours)
+      // Whoever gets no copy keeps the turn, so asking again a minute later costs nothing.
+      turns.use(request)
+      const id = await open.take(key, ours).catch(error => {
+        turns.giveBack(request)
+        throw error
+      })
+      if (!id) turns.giveBack(request)
       return id
         ? reply.code(202).send({ id })
         : refuse(reply, 503, 'NONE_READY', 'the next copy is being made, please try again in a minute')

@@ -31,7 +31,7 @@ import { operationsRoutes } from './operations.ts'
 import { SEND_LIMITS, sendRoutes } from './send.ts'
 import { mirrorOf, statusOf, view } from './status.ts'
 import { alertRoutes } from './alerts.ts'
-import { roundRoutes } from './rounds.ts'
+import { type Turns, roundRoutes } from './rounds.ts'
 import type { Shelf } from './shelf.ts'
 import { type Manifest, R01_STEPS } from '@orbit/routes'
 import { NAMES, type Name, type Replay, type Sealed, load, replay, scenarios } from '@orbit/history'
@@ -686,12 +686,13 @@ export async function buildServer(o: ServerOptions) {
   operationsRoutes(app, o)
   evidenceRoutes(app, store, refuse, o.evidence ? new Recorded(o.evidence) : undefined)
   planRoutes(app, { store, limits, refuse, sessionOf, record, wake: o.wake })
-  const tooOften = (request: FastifyRequest) => {
-    const rounds = (played.get(visitor(request)) ?? 0) + 1
-    played.set(visitor(request), rounds)
-    return rounds > limits.roundsPerHour
+  const count = (request: FastifyRequest, by: number) => played.set(visitor(request), Math.max(0, (played.get(visitor(request)) ?? 0) + by))
+  const turns: Turns = {
+    left: request => limits.roundsPerHour - (played.get(visitor(request)) ?? 0),
+    use: request => count(request, 1),
+    giveBack: request => count(request, -1),
   }
-  roundRoutes(app, { store, shelf: o.shelf ?? (() => null), limits, refuse, tooOften })
+  roundRoutes(app, { store, shelf: o.shelf ?? (() => null), limits, refuse, turns })
 
   app.get<{ Params: { id: string } }>(
     '/v1/runs/:id',
