@@ -243,6 +243,12 @@
   },
   {
     "file": "packages/market/src/trip.ts",
+    "source": "reason: !over ? null : lossBps > 0 ? 'whole_trip' : 'too_good',",
+    "change": "lossBps > 0  →  >=",
+    "why": "Exactly nothing lost is never over the limit, so this line is not reached with zero."
+  },
+  {
+    "file": "packages/market/src/trip.ts",
     "source": "return Number(missing > 0n ? mulDivCeil(missing, BPS, fair) : -mulDivFloor(-missing, BPS, fair))",
     "change": "mulDivCeil(missing, BPS, fair)  →  the first two swapped",
     "why": "It is a multiplication, so the order of these two makes no difference."
