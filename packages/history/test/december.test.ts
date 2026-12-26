@@ -189,7 +189,7 @@ describe('6 December, from the original ledgers', async () => {
       expect(e.back.before, e.name).toBeGreaterThanOrEqual(9_985)
       expect(e.back.after, e.name).toBe(0)
     }
-    // Nothing had left the other five yet when our watch would have known, at the latest.
+    // Nothing had left the other five yet when the look that would have said stop began, at the latest.
     const world = new Playback(data).seek(kind.known.byOurs)
     for (const e of kind.emptied.slice(1)) {
       const { way } = EMPTIED.find(p => p.id === e.pool)!

@@ -24,6 +24,7 @@ export async function kindOf(data: Dataset, delay: number): Promise<KindReplay |
     emptied.push({ ...pool, at: l.at, held, left: amount, back: { before: backBefore, after: await back(player.seek(l.at), asked) } })
   }
   const at = first.at + delay
+  // The last of those looks starts by then. How long it takes is not in here.
   const byOurs = at - 1 + EVERY * IN_A_ROW
   const switched = data.facts.filter(f => f.kind === 'stable' && f.off)
   const six = new Set(emptied.map(e => e.pool))
