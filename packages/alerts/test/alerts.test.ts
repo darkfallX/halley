@@ -108,6 +108,13 @@ it('opens one alert per problem, reminds each hour until told "seen", and keeps 
   expect(await store.alerts.deliveries(b)).toEqual([]) // it asked about another network
 })
 
+it('changes how serious an open alert is, when that changes', async () => {
+  const [p] = problem(false)
+  await store.alerts.apply([{ ...p!, severity: 'warning' }])
+  await store.alerts.apply([p!])
+  expect(await store.alerts.list({ open: true, limit: 10 })).toMatchObject([{ key: 'k', severity: 'stopped' }])
+})
+
 it('tries again with longer waits, puts a message aside in the end, and stops after three of those', async () => {
   const id = '00000000-0000-4000-8000-00000000000a'
   await store.alerts.subscribe(id, 't', 'https://a.example', null)
