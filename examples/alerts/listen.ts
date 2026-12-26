@@ -4,7 +4,7 @@ import { createPublicKey, verify } from 'node:crypto'
 import { createServer } from 'node:http'
 
 type Headers = Record<string, string | string[] | undefined>
-type Incident = { title: string; key: string; detail: { stoppedAt?: string | null; why?: string | null } }
+type Incident = { title: string; key: string; detail: { stoppedAt?: string | null; why?: string | null; outcome?: string } }
 type Message = { type: 'hello'; challenge: string } | { type: 'alert'; what: 'started' | 'still going' | 'over'; incident: Incident }
 
 /** Gives the message back only if Halley signed it, and not long ago. One that we had already gives nothing. */
@@ -21,8 +21,11 @@ export function receiver(key: string, seen = new Set<string>()) {
     return JSON.parse(body) as Message
   }
 }
-export const inWords = ({ what, incident: { title, detail } }: Message & { type: 'alert' }) =>
-  `${what.toUpperCase()}: ${title}${what !== 'over' && detail.why ? ` (${detail.stoppedAt ? `${detail.stoppedAt}: ` : ''}${detail.why})` : ''}`
+export function inWords({ what, incident: { title, detail } }: Message & { type: 'alert' }) {
+  // An alert can also end without getting better. Then `outcome` says so.
+  const more = what === 'over' ? detail.outcome : detail.why && `${detail.stoppedAt ? `${detail.stoppedAt}: ` : ''}${detail.why}`
+  return `${what.toUpperCase()}: ${title}${more ? ` (${more})` : ''}`
+}
 
 if (import.meta.main) {
   const read = receiver(process.env.KEY ?? '')

@@ -24,6 +24,14 @@ it('says what stopped, where and why', () => {
     'STARTED: $1 would not get home by "Out through an Aquarius pool, home on the Stellar DEX" (Aquarius USDC/EURC pool: trading in this pool is switched off)',
   )
 })
+it('says so when an alert ends without getting better', () => {
+  const over = (detail: object) =>
+    inWords({ type: 'alert', what: 'over', incident: { key: 'k', title: 'The way is too small for $1,000', detail } })
+  expect(over({ why: 'it would lose 11.01%', outcome: 'this did not get better' })).toBe(
+    'OVER: The way is too small for $1,000 (this did not get better)',
+  )
+  expect(over({ why: 'it would lose 11.01%' })).toBe('OVER: The way is too small for $1,000')
+})
 it('believes nothing that Halley did not sign', () => {
   const read = receiver(key)
   const stranger = signedHeaders('number-1', body, generateKeyPairSync('ed25519').privateKey, at / 1_000)
