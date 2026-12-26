@@ -29,7 +29,7 @@ One break we announce we will miss: a pool that pays 0.3% less. People accept ha
 |---|---|---|
 | **Does it work?** | A dollar leaves every 5 minutes, by itself, and has to come home. Once an hour another goes the long way: Stellar's exchange, Soroswap, Blend, then over Circle's bridge to Arc and back. In [its first full day that nobody touched](docs/first-public-day.md), 288 of 288 laps and 23 of 23 long trips came home | `node exam.mjs --laps` |
 | **Is it new?** | A status page asks if a server is up. A price feed says what a dollar should be worth. Neither knows if you can get it back. Halley sends one, and writes the answer on Stellar, where other contracts read it | [Our treasury refuses to trade while the dollar is stuck](https://stellar.expert/explorer/testnet/tx/e55ffda3733df92462fa033d94abdd0495dcb80eed9c6a27e11259a6d5f1053b) |
-| **Who would use it?** | Anyone who pays out through a pool they do not control. No outside team has tried it yet | [A payout program that asks first](examples/payout/ask.ts), or [ask about your own amount](https://orbitapi-production-374bf4ee.up.railway.app/size) |
+| **Who would use it?** | Anyone who pays out through a pool they do not control. No outside team has tried it yet | [May 1,000 USDC go out as EURC now?](https://orbitapi-production-374bf4ee.up.railway.app/v1/send?from=USDC&to=EURC&amount=1000) Or [ask about your own amount](https://orbitapi-production-374bf4ee.up.railway.app/size) |
 | **Can you build on it?** | One call from a contract, one request from a program. Every claim has a test | [What was checked, claim by claim](docs/checks.md) |
 
 ## Why a price is not enough
@@ -44,6 +44,11 @@ It does not help everywhere:
 | 6 December 2026, [six pools emptied one after another](docs/evidence-register.md#replaying-6-december-2026-26-dec-2026) | Too late for the first. A watch that looks once a minute would have started its second bad look 2 min 41 s before the second pool was emptied. Stopping the other pools too is a rule we made afterwards | Smaller, if the pools' owner had listened. Halley did not watch these pools |
 
 Each one can be played back from Stellar's own ledgers: `pnpm orbit replay --dataset december`.
+
+## What a program gets
+Before it pays, it asks one link: [`/v1/send?from=USDC&to=EURC&amount=1000`](https://orbitapi-production-374bf4ee.up.railway.app/v1/send?from=USDC&to=EURC&amount=1000). The answer is about the real network: `go`, `wait` or `cannot tell`, with the place, the path and the least to accept. A go holds for one minute. It is a quote, not a promise, and nothing is sent.
+
+Silence, an old answer or one that makes no sense is a no. [This is a small payout program that does it](examples/payout/ask.ts), and [another that hears our alerts](examples/alerts/listen.ts) and checks who signed them.
 
 ## What a contract gets
 ```rust
