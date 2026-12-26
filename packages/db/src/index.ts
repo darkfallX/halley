@@ -283,6 +283,36 @@ export class Store {
     ).rows
   }
 
+  /**
+   * Laps of the last day whose dollar may still be away: a stopped worker left them, or the way home said no. Only those that
+   * saved whose account it is, because nobody can sign for the others.
+   */
+  async strandedLaps() {
+    return (
+      await this.db.query<{ id: string }>(
+        `select id from runs r where route = 'R01' and created_at > now() - interval '1 day'
+           and (state = 'RECOVERY_REQUIRED' or state = 'PARTIAL' and report->'accounting'->>'leftOver' <> '0')
+           and exists (select from events where run_id = r.id and body ? 'label')
+           and not exists (select from events where run_id = r.id and kind = 'lap.home')
+         order by created_at`,
+      )
+    ).rows.map(r => r.id)
+  }
+
+  /** One more step for a lap that has ended. Not while something it sent may still land: until then, nobody knows what is left to do. */
+  addStep(id: string, name: string): Promise<number> {
+    return this.#commit(async tx => {
+      await tx.query('select from runs where id = $1 for update', [id])
+      const open = await tx.query(`select 1 from attempts where run_id = $1 and outcome = 'pending'`, [id])
+      if (open.rows.length) throw new Conflict('this run sent something that may still land')
+      const made = await tx.query<{ seq: number }>(
+        'insert into steps (run_id, seq, name) select $1, max(seq) + 1, $2 from steps where run_id = $1 returning seq',
+        [id, name],
+      )
+      return made.rows[0]!.seq
+    })
+  }
+
   /** The parts of a larger run, by the name each was given when it was started. The first to start comes first. */
   async partsOf(id: string) {
     return (

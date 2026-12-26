@@ -236,3 +236,30 @@ it('cancels what has not started, and never what is on its way', async () => {
     'VALIDATING',
   ])
 })
+
+it('lists the laps whose dollar may still be away, and adds a step only when nothing is in the air', async () => {
+  const end = async (id: string, state: 'RECOVERY_REQUIRED' | 'PARTIAL', leftOver: string | null, label: object = { label: id }) => {
+    await store.createRun(id, { ...request, idempotencyKey: id })
+    await store.claimRun(['R01'])
+    await store.moveRun(id, 'PLANNED', label as Record<string, unknown>)
+    for (const to of ['READY', 'RUNNING', 'RECONCILING', state] as const) await store.moveRun(id, to)
+    if (leftOver) await store.saveResult(id, { accounting: { leftOver } }, {})
+  }
+  await end('dropped', 'RECOVERY_REQUIRED', null)
+  await end('refused on the way home', 'PARTIAL', '9930000')
+  await end('home, but late', 'PARTIAL', '0')
+  await end('nobody knows the account', 'RECOVERY_REQUIRED', null, {})
+  await end('long ago', 'RECOVERY_REQUIRED', null)
+  await store.db.exec(`update runs set created_at = now() - interval '25 hours' where id = 'long ago'`)
+  expect(await store.strandedLaps()).toEqual(['dropped', 'refused on the way home'])
+  await store.note('refused on the way home', 'lap.home', {})
+  expect(await store.strandedLaps()).toEqual(['dropped'])
+
+  await store.lease('GSOURCE', 'dropped', 60)
+  await toAuthorized(store, 'dropped', 1)
+  await store.recordAttempt('dropped', 1, attempt('h1'))
+  await expect(store.addStep('dropped', 'home late')).rejects.toThrow('may still land')
+  await store.settleAttempt('dropped', 1, 'h1', 'expired')
+  expect(await store.addStep('dropped', 'home late')).toBe(2)
+  expect((await store.run('dropped'))!.steps.at(-1)).toEqual({ name: 'home late', state: 'PENDING' })
+})
