@@ -12,7 +12,10 @@ const isSoon = (error: unknown) => error instanceof ApiError && ['NONE_READY', '
 /** Takes a private copy, and goes to where it can be broken. */
 export function Start({ children }: { children: string }) {
   const go = useNavigate()
-  const [state, setState] = useState<{ busy: false | 'taking' | 'waiting'; error: string | null }>({ busy: false, error: null })
+  const [state, setState] = useState<{ busy: false | 'taking' | 'waiting'; error: string | null }>(() => ({
+    busy: document.documentElement.dataset.tapped ? 'taking' : false,
+    error: null,
+  }))
   const gone = useRef(false)
   // The next page is small. With it here already, the ring does not blink.
   useEffect(() => {
@@ -37,6 +40,12 @@ export function Start({ children }: { children: string }) {
       }
     }
   }
+  // They tapped while the page was still coming.
+  useEffect(() => {
+    if (!document.documentElement.dataset.tapped) return
+    delete document.documentElement.dataset.tapped
+    void start()
+  }, [])
   return (
     <>
       <button className="b" disabled={!!state.busy} onClick={start}>
