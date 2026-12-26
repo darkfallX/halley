@@ -71,6 +71,7 @@ it('gives the reason of an incident with the look that shows it, and admits when
     text: 'it would lose 3.37%, at Stellar DEX. Last seen at 13:25:00 UTC: nobody is offering this trade, at Soroswap',
     look: 'aa',
   })
+  expect(reason({ ...last, first: null })).toEqual({ text: 'it would lose 3.41%, at Stellar DEX', look: 'bb' })
   // From before we kept it. That digest is of a good look, so it proves nothing.
   expect(reason({ why: null, observation: 'cc' })).toEqual({ text: 'We did not keep the reason', look: null })
   expect(reason({ why: 'nobody answered us' }, 'halley')).toEqual({ text: 'nobody answered us', look: null })

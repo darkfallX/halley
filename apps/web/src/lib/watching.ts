@@ -73,8 +73,9 @@ const said = (b: Partial<BadLook>) => [b.why, b.stoppedAt && `at ${b.stoppedAt}`
 export function reasonOf({ network, detail }: Pick<Incident, 'network' | 'detail'>): { text: string; look: string | null } | null {
   const { first, ...last } = detail as Partial<BadLook> & { first?: BadLook | null }
   if (network === 'testnet') return null // its title says it already
-  if (!first)
-    return last.why ? { text: said(last), look: null } : network === 'mainnet' ? { text: 'We did not keep the reason', look: null } : null
+  // `null`: it began before we kept that. The newest "no" is proof as well.
+  if (!first && last.why) return { text: said(last), look: (first === null && last.observation) || null }
+  if (!first) return network === 'mainnet' ? { text: 'We did not keep the reason', look: null } : null
   const same = first.reason === last.reason && first.stoppedAt === last.stoppedAt
   return { text: same ? said(first) : `${said(first)}. Last seen at ${clock(last.at!)} UTC: ${said(last)}`, look: first.observation }
 }
