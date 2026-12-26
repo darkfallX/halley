@@ -45,11 +45,14 @@ export class Alerts {
     this.#db = db
   }
 
-  /** Returns what changed. A problem that we can no longer see stays open. */
+  /** Returns what changed. A problem that we can no longer see stays open, marked as one we cannot tell about. */
   async apply(signals: Signal[]): Promise<{ opened: string[]; closed: string[] }> {
     const [opened, closed]: [string[], string[]] = [[], []]
     for (const s of signals) {
-      if (s.good === null) continue
+      if (s.good === null) {
+        await this.#db.query(`update alerts set detail = detail || '{"now": "unknown"}' where key = $1 and closed_at is null`, [s.key])
+        continue
+      }
       await this.#db.transaction(async tx => {
         const open = (await tx.query<AlertRow>(`select ${COLUMNS} from alerts where key = $1 and closed_at is null for update`, [s.key]))
           .rows[0]
@@ -69,10 +72,12 @@ export class Alerts {
           await this.#tell(tx, made, 'started', 0)
           opened.push(s.key)
         } else {
+          // What began it is written down once. By now the signal may no longer reach back that far.
+          const detail = 'first' in s.detail ? { ...s.detail, first: open.detail.first ?? null } : s.detail
           const now = (
             await tx.query<AlertRow & { hours: number }>(
               `update alerts set last_seen = now(), title = $2, detail = $3 where id = $1 returning ${COLUMNS}, floor(extract(epoch from now() - opened_at) / 60 / $4::int)::int as hours`,
-              [open.id, s.title, JSON.stringify(s.detail), REMIND_AFTER_MINUTES],
+              [open.id, s.title, JSON.stringify(detail), REMIND_AFTER_MINUTES],
             )
           ).rows[0]!
           if (now.hours) await this.#tell(tx, now, 'still going', now.hours)

@@ -1,5 +1,5 @@
 import { generateKeyPairSync } from 'node:crypto'
-import { type Store, openStore } from '@orbit/db'
+import { type Store, openStore, shownAlert } from '@orbit/db'
 import type { PaperLap, PaperState } from '@orbit/sdk'
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import { Alerter } from '../src/alerts.ts'
@@ -102,4 +102,30 @@ it('keeps where and why a way stopped, and the looks that show it, after it gets
   await halley.look()
   expect((await watching()).routes).toMatchObject([{ confirmed: 'good', bad: null }])
   expect(await incidents(false)).toMatchObject([kept])
+})
+
+it('keeps the look that began an incident, however long it goes on, and says when it cannot tell any more', async () => {
+  const halley = alerter()
+  const began = await look(60, [lap('unsafe_under_policy', FELL)])
+  await look(0, [lap('unsafe_under_policy', FELL)])
+  await halley.look()
+  const first = { at: began.at, observation: began.digest, ...FELL }
+  expect(await incidents()).toMatchObject([{ detail: { first } }])
+  // Far more looks than we compare. The newest "no" is another one by now.
+  let last = began
+  for (let n = 0; n < 12; n++) {
+    later(60)
+    last = await look(0, [lap('unavailable', GONE)])
+    await halley.look()
+  }
+  const open = { ended: null, network: 'mainnet', detail: { first, observation: last.digest, now: 'unavailable', ...GONE } }
+  expect((await incidents()).map(shownAlert)).toMatchObject([open])
+  // Blind now. It stays open, with all we knew, and does not claim to know how it is.
+  for (let n = 0; n < 3; n++) {
+    later(60)
+    await look(0, [lap('unknown')])
+    await halley.look()
+  }
+  const unsure = { ...open, detail: { ...open.detail, now: 'unknown' } }
+  expect((await incidents()).map(shownAlert).filter(i => i.network === 'mainnet')).toMatchObject([unsure])
 })
