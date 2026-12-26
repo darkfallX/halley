@@ -1,6 +1,8 @@
-# The first long run, stopped after four hours
+# Two long runs on a laptop that did not reach 24 hours
 
-This was meant to last 24 hours. We stopped it at 20:46 UTC, because it had shown us two faults of our own, and keeping it going would only have repeated them. Nothing is left out: every lap that failed is below. A second try, from 20:53 UTC, lasted 18 minutes: one of the four laps in it got home, and the first showed that our correction had a fault of its own. The run that counts began at 21:11 UTC the same day.
+## The first, stopped after four hours
+
+This was meant to last 24 hours. We stopped it at 20:46 UTC, because it had shown us two faults of our own, and keeping it going would only have repeated them. Nothing is left out: every lap that failed is below. A second try, from 20:53 UTC, lasted 18 minutes: one of the four laps in it got home, and the first showed that our correction had a fault of its own. A third began at 21:11 UTC. It froze after 20 hours, and is [at the end of this page](#the-next-one-frozen-after-20-hours).
 
 **What went wrong.** From about 18:40 the laptop's internet kept failing. Half the requests we tried by hand never got an answer. Halley dropped a lap after about a minute of silence, and at once after a blank answer from Stellar's test server. It now waits up to three minutes, and asks again after a blank one.
 
@@ -49,3 +51,22 @@ This was meant to last 24 hours. We stopped it at 20:46 UTC, because it had show
 - 2026-12-24 19:49 UTC, halley/watcher: We have lost sight of the real network. This says nothing about it. Not over yet
 - 2026-12-24 19:55 UTC, halley/laps: We have had no result from the public dollar for too long. This says nothing about the route. Over at 2026-12-24 20:01 UTC
 - 2026-12-24 20:15 UTC, halley/laps: We have had no result from the public dollar for too long. This says nothing about the route. Over at 2026-12-24 20:30 UTC
+
+## The next one, frozen after 20 hours
+
+It ran on the same laptop from 24 December 21:11 UTC. On 25 December, after 17:20 UTC, no lap finished any more. The program still answered, but it had stopped flying. We noticed by looking, not because anything told us.
+
+| | |
+|---|---|
+| Laps due until 17:56 UTC | 248, one every 5 minutes |
+| Of those, got home | 230 |
+| Stopped by the route | 0. The record says 1, for `1bb8a248-2816-4868-8051-fbd8374c126a`, and that is wrong: the guard refused it because our own prices were too old |
+| Failed because of us | 11, five of them while the power and the internet were gone |
+| Still travelling when it froze | 8 |
+| One lap | half within 40.8 s, 95 of 100 within 145 s, worst 251 s (230 measured) |
+| Transactions | 691 sent: 690 landed, 1 failed on Stellar |
+| Looks at the real network | 900, of which 157 had a problem |
+
+**Why it froze.** An answer from Stellar's server broke off half way. Node dropped the question without a word, and every lap waited for ever for the same renewal of our prices. We had already cured that on 25 December at 15:50 UTC, but this copy still ran the code of the night before. Started again with the cure, it brought home the five laps that were still waiting.
+
+The run that counts is on [a public server](evidence-register.md#on-a-public-server-25-dec-2026).
