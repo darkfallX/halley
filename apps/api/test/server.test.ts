@@ -89,7 +89,7 @@ it('gives the page to anyone who follows a link, and tells the rest that there i
       expect(page.statusCode, url).toBe(200)
       expect(page.headers['content-type']).toContain('text/html')
       expect(page.headers['content-security-policy']).toContain("default-src 'self'")
-      expect(page.body).toContain('If it stops, you know exactly where')
+      expect(page.body).toContain('<div id="root"></div>')
     }
   expect((await get('/receipt/x', {}, 'HEAD')).statusCode).toBe(200)
   const lost = await get('/nowhere', browser)
