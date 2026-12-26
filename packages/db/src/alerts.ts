@@ -11,6 +11,7 @@ type Signal = {
   good: boolean | null
   title: string
   detail: Record<string, unknown>
+  closing?: Record<string, unknown>
 }
 export type AlertRow = {
   id: string
@@ -58,8 +59,12 @@ export class Alerts {
           .rows[0]
         if (s.good) {
           if (!open) return
-          const done = (await tx.query<AlertRow>(`update alerts set closed_at = now() where id = $1 returning ${COLUMNS}`, [open.id]))
-            .rows[0]!
+          const done = (
+            await tx.query<AlertRow>(`update alerts set closed_at = now(), detail = detail || $2 where id = $1 returning ${COLUMNS}`, [
+              open.id,
+              JSON.stringify(s.closing ?? {}),
+            ])
+          ).rows[0]!
           await this.#tell(tx, done, 'over', 0)
           closed.push(s.key)
         } else if (!open) {
@@ -76,8 +81,8 @@ export class Alerts {
           const detail = 'first' in s.detail ? { ...s.detail, first: open.detail.first ?? null } : s.detail
           const now = (
             await tx.query<AlertRow & { hours: number }>(
-              `update alerts set last_seen = now(), title = $2, detail = $3 where id = $1 returning ${COLUMNS}, floor(extract(epoch from now() - opened_at) / 60 / $4::int)::int as hours`,
-              [open.id, s.title, JSON.stringify(detail), REMIND_AFTER_MINUTES],
+              `update alerts set last_seen = now(), title = $2, detail = $3, severity = $5 where id = $1 returning ${COLUMNS}, floor(extract(epoch from now() - opened_at) / 60 / $4::int)::int as hours`,
+              [open.id, s.title, JSON.stringify(detail), REMIND_AFTER_MINUTES, s.severity],
             )
           ).rows[0]!
           if (now.hours) await this.#tell(tx, now, 'still going', now.hours)

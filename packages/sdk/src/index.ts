@@ -180,13 +180,15 @@ export type Signal = {
   network: 'testnet' | 'mainnet' | 'halley'
   place: string
   size: string | null
-  severity: 'stopped' | 'would stop' | 'lost sight'
+  severity: 'stopped' | 'would stop' | 'warning' | 'lost sight'
   good: boolean | null
   title: string
   detail: Record<string, unknown>
+  /** What to add to the detail when this ends an incident. */
+  closing?: Record<string, unknown>
 }
 /** `halley` incidents are about us, not about Stellar or any app on it. */
-export type Incident = Omit<Signal, 'good'> & { id: string; started: string; lastSeen: string; ended: string | null }
+export type Incident = Omit<Signal, 'good' | 'closing'> & { id: string; started: string; lastSeen: string; ended: string | null }
 export type AlertMessage =
   { type: 'alert'; what: 'started' | 'still going' | 'over'; incident: Incident } | { type: 'hello'; challenge: string }
 export type Subscription = {
