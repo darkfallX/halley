@@ -1,6 +1,11 @@
-import type { Mirror, Signal, Status } from '@orbit/sdk'
+import { type Mirror, type Signal, type Status, type Stop, whereAndWhy } from '@orbit/sdk'
 
 const dollars = (atoms: string) => `$${(Number(atoms) / 1e7).toLocaleString('en', { maximumFractionDigits: 2 })}`
+
+const stopped = (stop: Stop) => {
+  const { place, why } = whereAndWhy(stop)
+  return stop.found?.place ? `The dollar did not come home. ${why}` : `The dollar stopped at ${place}: ${why}`
+}
 
 /**
  * What is good and bad right now. `good: null` means that we cannot tell. That never opens an alert about a route, and
@@ -17,7 +22,7 @@ export function signals(status: Status, mirror: Mirror, o: { upSeconds: number; 
       size: '1',
       severity: 'stopped',
       good: status.dollar === 'stopped' ? false : status.dollar === 'home' ? true : null,
-      title: stop && status.dollar === 'stopped' ? `The dollar stopped at ${stop.venueName}: ${stop.reason}` : 'The dollar is going round',
+      title: stop && status.dollar === 'stopped' ? stopped(stop) : 'The dollar is going round',
       detail: { run: status.lastLap?.id ?? null, lastHome: status.lastHome, code: stop?.code ?? null, step: stop?.step ?? null },
     })
     // The route may be fine. We are the ones who no longer know.
