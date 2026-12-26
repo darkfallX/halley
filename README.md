@@ -22,7 +22,7 @@ In the first one, **your computer makes the key**, and Stellar shows that nobody
 
 One break we announce we will miss: a pool that pays 0.3% less. People accept half a percent, and so does Halley.
 
-[One saved round of each of the 13 breaks](evidence/exam/every-break.json) can be rechecked without our server: `node exam.mjs --recheck evidence/exam/every-break.json`.
+[65 breaks, with the list sealed beforehand](evidence/exam/README.md), against the public copy: **56 right, 0 wrong, 9 not finished** because the line or our server gave no answer. Mark them again without our server: `node exam.mjs --recheck evidence/exam/announced-65.json`.
 
 ## Four questions
 | | Answer | See for yourself |

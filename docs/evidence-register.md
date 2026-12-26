@@ -550,13 +550,14 @@ Somebody takes a private copy of the route and breaks one of 12 things in it, or
 |---|---|---|
 | Every kind of break once, and once nothing | 13 of 13 right. Half of the answers came within 5.5 seconds, the slowest took 30. That one was the copy in which nothing was broken, because Halley then flies twice more to be sure | `node exam.mjs --rounds 13 --ours` against our own computer. Saved in `evidence/exam/every-break.json` |
 | The same 13, marked again on Stellar alone | 13 right, 0 wrong | `node exam.mjs --recheck evidence/exam/every-break.json`. It asks our server nothing |
+| 65 rounds against the public copy, the list sealed beforehand | 56 right, 0 wrong, 9 not finished. Half of the answers came within 6 seconds, the slowest took 31. In the nine the line to our server or the server itself gave no answer. In eight of them nothing had been broken yet | The list, every round and the nine are in [evidence/exam](../evidence/exam/README.md). `node exam.mjs --recheck evidence/exam/announced-65.json` marks them on Stellar alone |
 | A pool that pays only 0.3% less | Missed, as we say beforehand. We call half a percent or less too small to notice | By hand, on the website |
 | What five ordinary checks saw | Each break was noticed by at least one of them. The two cheating pools were noticed only by the one that counts the coins at the end of a trial run | The page of each round |
 | What it did to a payment that was already signed | With the two cheating pools it arrived and was short: 51.22 and 95.03 instead of about 99. Through the guard it was undone. In the other breaks ordinary protection was enough, or nothing was lost | The same pages |
 | The public dollar, counted without us | 288 laps in 24 hours, 288 home. The longest gap was 7.1 minutes | `node exam.mjs --laps`. It reads the reports of the laps on Stellar, which our own three reporters sign |
 
 **Limits**
-- We made these 13 changes ourselves, one of each kind. That is a small sample, on our own computer, and it does not show how often Halley is right.
+- We made all these changes ourselves. With 0 wrong of 56, the true share of wrong answers can still be up to about 5%.
 - On the public score, round `e53d4b77` of 26 December stands under visitors. It was our own test of the new website. Since then our browsers say that they are ours.
 - The copies are ours, and so are the coins in them. A visitor chooses from our list and cannot invent a fault of their own.
 - A real pool can cheat in ways that are not on the list.

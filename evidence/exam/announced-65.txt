@@ -1,0 +1,67 @@
+# 65 breaks for one long exam: each of the 12 kinds five times, and five times nothing. The order and the sizes were drawn at random.
+# Everything is played once, from the first line to the last, and every round is published.
+dollar-frozen
+pool-c-frozen
+nothing
+price-2-lies
+price-1-lies
+price-2-silent
+pool-a-frozen
+price-2-silent
+price-1-lies
+pool-c-pays-less 18.6
+euro-frozen
+pool-c-empty
+pool-a-pays-less 41.67
+pool-a-frozen
+price-1-silent
+price-2-silent
+pool-a-empty
+pool-c-empty
+pool-a-pays-less 26.26
+price-2-lies
+nothing
+pool-a-pays-less 25.29
+price-2-silent
+nothing
+pool-a-empty
+pool-c-frozen
+pool-c-pays-less 29.62
+euro-frozen
+price-1-lies
+price-1-silent
+dollar-frozen
+price-2-lies
+pool-a-frozen
+pool-c-pays-less 25.38
+pool-a-frozen
+pool-c-frozen
+pool-a-empty
+price-1-lies
+price-2-silent
+nothing
+pool-c-pays-less 15.1
+pool-a-pays-less 16.63
+price-1-silent
+pool-c-pays-less 38.18
+price-1-silent
+pool-a-frozen
+pool-c-empty
+dollar-frozen
+pool-c-empty
+pool-a-empty
+price-1-silent
+pool-a-empty
+pool-a-pays-less 47.69
+price-2-lies
+euro-frozen
+price-2-lies
+euro-frozen
+dollar-frozen
+pool-c-frozen
+price-1-lies
+pool-c-empty
+euro-frozen
+nothing
+pool-c-frozen
+dollar-frozen
