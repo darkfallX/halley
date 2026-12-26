@@ -4,10 +4,10 @@ import { useNavigate, useSearchParams } from 'react-router'
 import { halley, plainly, sentence, useLoad, useNow } from '../lib/api.ts'
 import { ago, clock, coins, howLong } from '../lib/format.ts'
 import { homeAs, lostBy, sayingAt } from '../lib/playback.ts'
-import { goneBy } from '../lib/pools.ts'
-import { Pools } from '../parts/Pools.tsx'
 import { Trouble, Waiting } from '../parts/States.tsx'
+import { Pools } from '../parts/Pools.tsx'
 import { useSky } from '../sky/Sky.tsx'
+import { goneBy } from '../lib/pools.ts'
 
 const PAST = [
   {
