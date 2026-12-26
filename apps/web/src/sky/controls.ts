@@ -10,6 +10,10 @@ export type Controls = {
   names: (string[] | undefined)[]
   /** The dollar has stopped: the world stops with it and the line opens. */
   stopped: boolean
+  /** Which ring of this stop it stops at, counted from 0. In open sky, no ring is to blame. Null is the ring that was made for it. */
+  at: number | 'sky' | null
+  /** Flies round after round through the rings of this stop, until it is stopped or called home. Only the `break` route can. */
+  laps: boolean
   /** The ring is too small for the coin. */
   blocked: boolean
   /** How big the coin is, where 1 is normal. */
@@ -23,6 +27,8 @@ export const calm = (): Omit<Controls, 'theme'> => ({
   aim: () => 0,
   names: [],
   stopped: false,
+  at: null,
+  laps: false,
   blocked: false,
   coin: 1,
   words: () => null,

@@ -18,6 +18,8 @@ export type Route = {
   drop: { wide: number; slim: number }
   /** The coin faces the road instead of you, so you can see whether it fits. */
   facesRoad?: boolean
+  /** There is room for whole laps round the Earth. */
+  round?: boolean
 }
 
 const FAR: Pick<Stop, 'wide' | 'slim'> = { wide: [0, 3, 13, 0, -0.12, 0], slim: [0, 1.2, 11, 0, 0, 0] }
@@ -65,7 +67,7 @@ export const ROUTES = {
     ],
   },
   /** Two pools side by side, one of which can break. */
-  break: { drop, stops: [pools] },
+  break: { drop, stops: [pools], round: true },
   /** The dark side, for what went wrong. */
   night: { drop: { wide: 0.3, slim: 0.32 }, stops: [night] },
   /** Will this much fit? The coin grows with the amount, and the ring is the limit. */
