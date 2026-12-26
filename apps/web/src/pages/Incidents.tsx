@@ -346,6 +346,7 @@ function Now() {
                 <small>
                   {WHERE[i.network]}. Began {ago(i.started, now)}
                   {i.ended ? `, over ${ago(i.ended, now)}` : ''}
+                  {i.detail.limit ? ': it is always too small for that much' : ''}
                 </small>
               </div>
               <b className={i.ended || i.severity === 'lost sight' || unsure(i) ? '' : 'alarm'}>
