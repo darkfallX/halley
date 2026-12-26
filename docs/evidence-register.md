@@ -474,6 +474,7 @@ Real money is off. This version has no signer for the real network and nothing t
 | Asking for our keys, settings and database | "There is nothing here", or refused | Tried from outside |
 | An update while a dollar is flying | No answer for 45 seconds. Then the same addresses, laps and receipts. That one payment had landed, was looked up and not sent again, and its lap was closed as "could not finish" | One update, watched from outside |
 | A full day, 25 Dec 15:55 to 26 Dec 15:55 UTC, on one version that nobody touched | 288 of 288 laps that were due came home, and 23 of 23 Full Orbits. None failed, for any reason. 2,231 transactions were sent, and none was lost | [The whole record](first-public-day.md), `evidence/runs/public-2026-12-26.json` |
+| The update right after that day, 26 Dec 16:04 UTC | It cut off a Full Orbit while its dollar crossed to Arc. That trip is closed as our fault. The dollar [reached our account on Arc](https://testnet.arcscan.app/tx/0x10cfa20a243cba0cd97900cdd5789445990ac19deecf7cf75ad9ddb477c90a6c) and stayed there. Halley finishes a crossing that was cut off, but does not start the way back again. The next Full Orbit went through | `/v1/crossings` |
 
 The first day showed us what a small server that never stops needs. We fixed all of this on a copy on another computer first.
 
