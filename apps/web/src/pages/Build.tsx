@@ -15,6 +15,12 @@ if env.ledger().sequence() > lap.expires_ledger {
 if lap.health != Health::Returned {
     return Err(Reason::RouteUnhealthy); // the dollar did not come home
 }`
+const SEND = `${location.origin}/v1/send?from=USDC&to=EURC&amount=1000`
+const ANSWERS = [
+  ['go', 'With the place, the path and the least to accept. It holds for one minute, and it is a quote, not a promise.'],
+  ['wait', 'Not this much, or not now. It says why.'],
+  ['cannot tell', 'We could not find out. Never take it for a yes.'],
+]
 const CURL = `curl ${location.origin}/v1/status`
 const CLIENT = `import { Halley } from '@orbit/sdk'
 
@@ -56,9 +62,12 @@ export default function Build() {
       <section className="lead">
         <div ref={lead}>
           <h1>Let your app ask first.</h1>
-          <p>Before it moves money, your contract asks one question on Stellar: did the dollar come home?</p>
+          <p>Before it moves money, it asks one question: can this go now?</p>
           <div className="go">
-            <a className="b" href="#contract">
+            <a className="b" href="#link">
+              Ask with a link
+            </a>
+            <a className="b two" href="#contract">
               Ask from a contract
             </a>
             <a className="b two" href="#app">
@@ -68,11 +77,33 @@ export default function Build() {
         </div>
       </section>
       <div className="sheets">
+        <section className="sheet" id="link">
+          <h2>With a link</h2>
+          <p>May 1,000 USDC go out as EURC, on the real Stellar network, right now? Change the coins and the amount to yours.</p>
+          <Code text={SEND} name="Link" />
+          <dl className="calls">
+            {ANSWERS.map(([answer, means]) => (
+              <div key={answer}>
+                <dt>{answer}</dt>
+                <dd>{means}</dd>
+              </div>
+            ))}
+          </dl>
+          <p>
+            You lose 0.5% of a fair price at most, or what you say with <code>&maxLoss=0.2</code>. No key and no account. We only look, and
+            nothing is sent.
+          </p>
+          <div className="go">
+            <a className="b two" href={SEND} target="_blank" rel="noreferrer">
+              Open it
+            </a>
+          </div>
+        </section>
         <section className="sheet" id="contract">
           <h2>From a contract</h2>
           <p>
-            This is what our own treasury does. When the dollar was stuck, it stopped opening trades by itself, and withdrawals kept
-            working.
+            On our test network, a contract asks one thing before it trades: did the dollar come home? This is what our own treasury does.
+            When the dollar was stuck, it stopped opening trades by itself, and withdrawals kept working.
           </p>
           <Code text={CONTRACT} name="Rust" />
           {lab.error && <Trouble again={lab.again}>{lab.error}</Trouble>}
