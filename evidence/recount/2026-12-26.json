@@ -1,0 +1,31 @@
+{
+  "network": "testnet",
+  "guard": "CAIXO46UAD7XDXXW3LUJRQD2Y6RGKFCLK53YDML4CK6A4L3HIXNSVSFR",
+  "countedAt": "2026-12-26T06:37:37.866Z",
+  "from": {
+    "ledger": 6327729,
+    "at": "2026-12-19T06:38:25.000Z"
+  },
+  "to": {
+    "ledger": 6448679,
+    "at": "2026-12-26T06:37:35.000Z"
+  },
+  "everyLap": true,
+  "questions": 15,
+  "left": 414,
+  "home": 413,
+  "onTheWay": 0,
+  "late": [],
+  "away": [
+    {
+      "account": "GA6FX3PO733IV2XRRFZNGKOQ24TDB4VZ75X6EX4752R7SA64TT4HDGN6",
+      "tx": "7de80d01c8e6371eab81ea39b346d50013c503ac5222fa8fc8b55f964e6999ba",
+      "ledger": 6428824,
+      "at": "2026-12-25T03:02:59Z",
+      "paid": "10000000",
+      "got": "9965720",
+      "holds": "9965720",
+      "why": "Our own update stopped our server while this dollar was away. The key of its account was only in memory, so nobody can bring it home"
+    }
+  ]
+}
