@@ -388,6 +388,8 @@ it('publishes its own description and hides nothing behind it', async () => {
     '/v1/ready',
     '/v1/replays',
     '/v1/replays/{name}/fork',
+    '/v1/rounds',
+    '/v1/rounds/{id}',
     '/v1/routes',
     '/v1/runs',
     '/v1/runs/{id}',
