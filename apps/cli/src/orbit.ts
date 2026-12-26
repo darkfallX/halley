@@ -13,6 +13,7 @@ import { finishCrossings } from '@orbit/journeys'
 import { loadKeys } from '@orbit/keys'
 import { checkJourney, runTrip } from './journey.ts'
 import { checkFull, runFull } from './full.ts'
+import { countLaps } from './laps.ts'
 import { incidents, listen, routes } from './listen.ts'
 import { runOwnPlan } from './plan.ts'
 import { history, playHistory } from './history.ts'
@@ -37,6 +38,7 @@ const { positionals, values } = typed({
     scenario: { type: 'string' },
     amounts: { type: 'string' },
     lab: { type: 'boolean' },
+    own: { type: 'boolean' },
     dataset: { type: 'string' },
     speed: { type: 'string' },
     delay: { type: 'string' },
@@ -80,6 +82,7 @@ const USAGE = `Usage:
   pnpm orbit listen [testnet|mainnet|halley]   (hear signed alerts on this computer)
   pnpm orbit routes   (how every route has done lately)
   pnpm orbit crossings   (every dollar sent to another network, and whether it arrived)
+  pnpm orbit laps [--own] [--json]   (counts our public dollars again from Stellar alone: how many left, came home, or did not. --own counts this copy's)
   pnpm orbit operations [--hours 24]   (how the laps have been running: due, home, failed, times and costs)
   pnpm orbit reconcile   (only while the server is stopped)
   pnpm orbit resume   (lets laps leave again after money did not add up. Find out why first)
@@ -106,6 +109,7 @@ else if (positionals[0] === 'routes') await routes(new Halley(values.server)).ca
 else if (positionals[0] === 'plan') await runOwnPlan(new Halley(values.server), values).catch(plainly)
 else if (positionals[0] === 'crossings') await crossings().catch(plainly)
 else if (positionals[0] === 'reconcile') await reconcile()
+else if (positionals[0] === 'laps') await countLaps(values).catch(plainly)
 else if (positionals[0] === 'operations') await showOperations(new Halley(values.server), values).catch(plainly)
 else if (positionals[0] === 'resume') await resumeLaps().catch(plainly)
 else if (positionals[0] === 'backup') await backUpNow().catch(plainly)
