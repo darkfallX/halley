@@ -22,10 +22,12 @@ const reach = (name: string, url: string, body?: object) => async () => {
 
 const least = [22, 18] as const
 await look('Node', true, async () => {
-  const [major, minor] = process.versions.node.split('.').map(Number) as [number, number]
+  const [major, minor, patch] = process.versions.node.split('.').map(Number) as [number, number, number]
   if (major < least[0] || (major === least[0] && minor < least[1]))
     throw new Error(`this is ${process.versions.node}, and Halley needs ${least.join('.')} or newer`)
-  return process.versions.node
+  // Halley works around it. The exam, and other programs, can wait for ever.
+  const canHang = major === 22 && (minor < 23 || (minor === 23 && patch < 4))
+  return `${process.versions.node}${canHang ? '. It works, and 22.23.4 cures a fault where a question to a server never ends' : ''}`
 })
 await look('Libraries', true, () =>
   access('node_modules/@types/node').then(
