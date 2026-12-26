@@ -45,12 +45,7 @@ function firstWords(): Plugin {
           if (sheet?.type !== 'asset') throw new Error(`the page asks for ${name}, which was not built`)
           return `<style>${sheet.source}</style>`
         }
-        const heading = files.find(file => /nunito-latin-800-normal.*\.woff2$/.test(file.fileName))
-        if (!heading) throw new Error('the letters of the headings were not built')
-        return module
-          .withFirstWords(html)
-          .replace(/<link rel="stylesheet"[^>]* href="\/([^"]+)">/g, look)
-          .replace('</title>', `</title>\n    <link rel="preload" as="font" type="font/woff2" crossorigin href="/${heading.fileName}" />`)
+        return module.withFirstWords(html).replace(/<link rel="stylesheet"[^>]* href="\/([^"]+)">/g, look)
       },
     },
   }
