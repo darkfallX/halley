@@ -2,6 +2,7 @@
 // An exam for Halley. It takes a private copy of the route, breaks one thing in it in secret, and asks Halley what is wrong.
 // Then it checks the answer on Stellar itself. One file, nothing to install: node exam.mjs
 import { createHash, generateKeyPairSync, randomInt, sign } from 'node:crypto'
+import { existsSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
 import { setTimeout as sleep } from 'node:timers/promises'
 
@@ -11,6 +12,8 @@ const HELP = `node exam.mjs [options]
   --rounds N      how many breaks in a row (default 1)
   --card ID       break this instead of something at random, for example pool-c-pays-less, or: nothing
   --cheat N       how much less a cheating pool pays, in percent (default: at random, from 1 to 50)
+  --list FILE     play the breaks in this file, one a line, such as: pool-c-pays-less 12.5
+                  With --save it goes on where an earlier try ended, and waits when the server has had enough for an hour
   --laps HOURS    count the public dollar's laps on Stellar alone (default 24). Halley's server is not asked
   --recheck FILE  check rounds that were saved earlier, on Stellar alone. Halley's server is not asked
   --offline FILE  check only what needs no network: that no saved answer was changed
@@ -265,8 +268,6 @@ async function check(round, secret) {
   return { result: wrong.length ? 'FAIL' : 'PASS', why: wrong.map(c => c.what).join('; '), checks, seen, seconds }
 }
 
-// ---- One round ----
-
 // ---- The public dollar's record, counted on Stellar ----
 
 /** Every report that one of the three accounts wrote since then. Newest first, up to 200 at a time. */
@@ -316,6 +317,8 @@ async function countLaps(hours) {
   }
 }
 
+// ---- One round ----
+
 const args = process.argv.slice(2)
 const flag = name => args.includes(`--${name}`)
 const option = (name, fallback) => (flag(name) ? args[args.indexOf(`--${name}`) + 1] : fallback)
@@ -339,13 +342,16 @@ async function halley(path, body) {
   throw Object.assign(new CannotTell(said?.message ?? `Halley's server answered with ${answer.status}`), { code: said?.code })
 }
 async function takeCopy(key) {
-  for (const end = Date.now() + 240_000; ; ) {
+  const began = Date.now()
+  // A long list is worth an hour's wait. A visitor with one question is not kept waiting.
+  const patience = flag('list') ? { NONE_READY: 15, BUSY: 15, TOO_MANY_ROUNDS: 65 } : { NONE_READY: 4, BUSY: 4 }
+  for (;;) {
     try {
       return (await halley('/v1/rounds', { key, ours: flag('ours') })).id
     } catch (error) {
-      if (!['NONE_READY', 'BUSY'].includes(error.code) || Date.now() > end) throw error
+      if (Date.now() - began > (patience[error.code] ?? 0) * 60_000) throw error
       say(`   ${error.message}`)
-      await sleep(15_000)
+      await sleep(error.code === 'TOO_MANY_ROUNDS' ? 120_000 : 15_000)
     }
   }
 }
@@ -359,6 +365,15 @@ async function follow(id, enough, round = { version: 0 }) {
   throw new CannotTell('the round took longer than four minutes')
 }
 
+/** One line of a list: what to break, and for a pool that cheats by how many percent. */
+function fromLine(line) {
+  const [card, percent] = line.split(/\s+/)
+  const cheats = CARDS[card]?.[1] === 'pays less'
+  const size = cheats ? Math.round(Number(percent) * 100) : null
+  if (!CARDS[card] || (cheats ? !(size > 0 && size <= 5_000) : percent))
+    throw new CannotTell(`the list has a line I do not understand: ${line}`)
+  return { card, size }
+}
 function choose() {
   const cards = Object.keys(CARDS)
   const card = option('card', cards[randomInt(cards.length)])
@@ -379,11 +394,10 @@ async function inspect(copy, me) {
   if (code.join() !== [pool, pool, price, price, guard].join()) throw new CannotTell('this copy runs other code than the public orbit')
 }
 
-async function play() {
+async function play(mine = choose()) {
   const { privateKey: secret, publicKey } = generateKeyPairSync('ed25519')
   const key = publicKey.export({ format: 'der', type: 'spki' }).subarray(-32)
   const me = { secret, key, account: accountOf(key) }
-  const mine = choose()
 
   const id = await takeCopy(me.account)
   const open = await follow(id, r => r.cards)
@@ -430,6 +444,9 @@ function others({ looks, payment }) {
     )
   if (payment?.direct?.got && payment.guarded && !payment.guarded.got) {
     const show = atoms => (Number(atoms) / 1e7).toFixed(2)
+    // The guard also holds back a payment that would have been fine, when it cannot trust a price. That is no money saved.
+    if (Number(payment.direct.got) > 0.995 * Number(payment.arrives))
+      return [...lines, `A payment without the guard arrived in full. Through the guard it was held back: ${link(payment.guarded.hash)}`]
     lines.push(
       `A payment that was checked before my break got ${show(payment.direct.got)} of ${show(payment.arrives)}: ${link(payment.direct.hash)}`,
     )
@@ -464,12 +481,14 @@ async function main() {
       const done = await work()
       round = done.round
       end = await check(round, done.mine)
-      kept.push(saved(round))
     } catch (error) {
       if (!(error instanceof CannotTell)) throw error
       end = { result: 'CANNOT TELL', why: error.message, checks: [] }
     }
     results.push(end)
+    // A round that did not end is kept as well. Leaving it out would make the rest look better than it was.
+    kept.push(round?.played?.hash ? saved(round) : { id: round?.id ?? null, unfinished: end.why })
+    if (flag('save')) await writeFile(option('save'), `${JSON.stringify({ server, rounds: kept }, null, 1)}\n`)
     report(n, of, round, end)
   }
 
@@ -491,7 +510,12 @@ async function main() {
   }
   if (flag('offline')) {
     say('OFFLINE. No network is used. This only shows that no saved answer was changed since it was given.\n')
-    for (const { id, answer } of JSON.parse(await readFile(option('offline'), 'utf8')).rounds) {
+    for (const { id, answer, unfinished } of JSON.parse(await readFile(option('offline'), 'utf8')).rounds) {
+      if (unfinished) {
+        results.push({ result: 'CANNOT TELL' })
+        say(`   CANNOT TELL  ${unfinished}`)
+        continue
+      }
       const holds = !!answer && fingerprint(answer.answer) === answer.digest && answer.answer.round === id
       const end = { result: holds ? 'PASS' : 'FAIL', why: holds ? '' : 'the fingerprint does not fit', checks: [], seconds: 0 }
       results.push(end)
@@ -502,22 +526,29 @@ async function main() {
     say(`LEDGER. ${rounds.length} saved rounds, checked against Stellar alone. Halley's server is not asked.\n`)
     for (const [i, round] of rounds.entries()) {
       say(`${i + 1}. ${round.answer?.answer.says ?? 'No answer'}`)
-      await run(i + 1, rounds.length, async () => ({ round, mine: null }))
+      await run(i + 1, rounds.length, async () => {
+        if (round.unfinished) throw new CannotTell(round.unfinished)
+        return { round, mine: null }
+      })
     }
   } else {
-    const rounds = Number(option('rounds', 1))
+    const lines = flag('list') ? (await readFile(option('list'), 'utf8')).split('\n').filter(l => l.trim() && !l.startsWith('#')) : null
+    const list = lines?.map(l => fromLine(l.trim()))
+    const rounds = list?.length ?? Number(option('rounds', 1))
+    if (list && flag('save') && existsSync(option('save'))) kept.push(...JSON.parse(await readFile(option('save'), 'utf8')).rounds)
+    if (kept.length) say(`${kept.length} rounds are done already. I go on after them.\n`)
     say(`LIVE. ${server} against me, on Stellar's test network. No real money.\n`)
-    for (let n = 1; n <= rounds; n++) {
+    for (let n = kept.length + 1; n <= rounds; n++) {
       say(`${n}. Taking a copy`)
-      await run(n, rounds, play)
+      await run(n, rounds, () => play(list?.[n - 1]))
     }
   }
-  if (flag('save')) await writeFile(option('save'), `${JSON.stringify({ server, rounds: kept }, null, 1)}\n`)
   const count = what => results.filter(r => r.result === what).length
   say(`${count('PASS')} right, ${count('FAIL')} wrong, ${count('CANNOT TELL')} not finished.`)
   process.exitCode = count('FAIL') ? 1 : count('CANNOT TELL') || !results.length ? 2 : 0
 }
 main().catch(error => {
-  console.error(`This exam itself has a fault: ${error.stack}`)
+  if (error instanceof CannotTell) console.error(`I cannot start: ${error.message}`)
+  else console.error(`This exam itself has a fault: ${error.stack}`)
   process.exitCode = 2
 })
