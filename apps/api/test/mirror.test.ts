@@ -120,14 +120,19 @@ it('keeps the look that began an incident, however long it goes on, and says whe
   }
   const open = { ended: null, network: 'mainnet', detail: { first, observation: last.digest, now: 'unavailable', ...GONE } }
   expect((await incidents()).map(shownAlert)).toMatchObject([open])
-  // Blind now. It stays open, with all we knew, and does not claim to know how it is.
+  // The watcher hangs, so the newest look still says no. It is too old to go by.
+  const unsure = { ...open, detail: { ...open.detail, now: 'unknown' } }
+  const real = async () => (await incidents()).map(shownAlert).filter(i => i.network === 'mainnet')
+  later(600)
+  await halley.look()
+  expect(await real()).toMatchObject([unsure])
+  // New looks that tell us nothing are no better. It stays open, with all we knew.
   for (let n = 0; n < 3; n++) {
     later(60)
     await look(0, [lap('unknown')])
     await halley.look()
   }
-  const unsure = { ...open, detail: { ...open.detail, now: 'unknown' } }
-  expect((await incidents()).map(shownAlert).filter(i => i.network === 'mainnet')).toMatchObject([unsure])
+  expect(await real()).toMatchObject([unsure])
 })
 
 it('does not add up looks with a long gap between them', async () => {
