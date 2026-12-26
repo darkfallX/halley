@@ -1,5 +1,23 @@
 [
   {
+    "file": "packages/canary/src/account.ts",
+    "source": "spendableXlm: String(xlm > 0n ? xlm : 0n),",
+    "change": "xlm > 0n  →  >=",
+    "why": "With exactly nothing left over, both sides give zero."
+  },
+  {
+    "file": "packages/canary/src/books.ts",
+    "source": "return lap.state === 'reconciled' && lap.returned! < amount ? amount - lap.returned! : 0n",
+    "change": "lap.returned! < amount  →  <=",
+    "why": "When exactly the whole amount came home, both sides give zero."
+  },
+  {
+    "file": "packages/canary/src/gate.ts",
+    "source": "const expected = begun.sequence === null ? null : [BigInt(begun.sequence), ...landed].reduce((x, y) => (x > y ? x : y))",
+    "change": "x > y  →  >=",
+    "why": "When both numbers are the same, it makes no difference which one is kept."
+  },
+  {
     "file": "packages/domain/src/amount.ts",
     "source": "const digits = (atoms < 0n ? -atoms : atoms).toString().padStart(decimals + 1, '0')",
     "change": "atoms < 0n  →  <=",
