@@ -323,7 +323,7 @@ function Reason({ of }: { of: Incident }) {
 }
 const WHERE = { mainnet: 'real network', testnet: 'test network', halley: 'our own fault' }
 function Now() {
-  const { data, error, again } = useLoad(() => halley.incidents(), 20_000)
+  const { data, error, again } = useLoad(() => halley.openFirst(), 20_000)
   const { data: mirror, error: blind } = useLoad(halley.mirror, 30_000)
   const open = data?.filter(i => !i.ended && i.network === 'mainnet').length ?? 0
   const now = useNow(true, 10_000)
@@ -345,12 +345,18 @@ function Now() {
                 <Reason of={i} />
                 <small>
                   {WHERE[i.network]}. Began {ago(i.started, now)}
-                  {i.ended ? `, over ${ago(i.ended, now)}` : ''}
-                  {i.detail.limit ? ': it is always too small for that much' : ''}
+                  {i.ended ? `, ${i.detail.limit ? 'closed' : 'over'} ${ago(i.ended, now)}` : ''}
+                  {typeof i.detail.outcome === 'string' && `. ${sentence(i.detail.outcome)}`}
                 </small>
               </div>
               <b className={i.ended || i.severity === 'lost sight' || unsure(i) ? '' : 'alarm'}>
-                {i.ended ? 'Over' : unsure(i) ? 'Cannot tell now' : sentence(i.severity).slice(0, -1)}
+                {i.ended
+                  ? i.detail.limit
+                    ? 'Did not get better'
+                    : 'Over'
+                  : unsure(i)
+                    ? 'Cannot tell now'
+                    : sentence(i.severity).slice(0, -1)}
               </b>
             </li>
           ))}

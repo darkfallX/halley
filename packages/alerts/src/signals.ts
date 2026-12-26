@@ -81,6 +81,8 @@ export function signals(status: Status, mirror: Mirror, o: { upSeconds: number; 
       }),
     )
     for (const r of mirror.routes) {
+      // It may have been like this all along. So nothing new begins, and what is open stays just as it is.
+      if (r.limit === null) continue
       const [much, last] = [dollars(r.amount), r.bad?.last]
       const odd = last?.reason === 'too_good'
       const signal = told(`mainnet/${r.route}/${r.amount}`, r.name, odd ? 'warning' : 'would stop', r, {
@@ -90,7 +92,9 @@ export function signals(status: Status, mirror: Mirror, o: { upSeconds: number; 
         good: `${much} would get home by "${r.name}"`,
       })
       const detail = { route: r.route, ...signal.detail }
-      const limit = r.limit && { good: true, title: `"${r.name}" is too small for ${much}`, closing: { limit: true } }
+      // It ends as news, and whoever hears that must not take it for good news.
+      const outcome = `this did not get better. We have not seen ${much} get home this way for a whole day, so from now on we call the way too small for it`
+      const limit = r.limit && { good: true, title: `"${r.name}" is too small for ${much}`, closing: { limit: true, outcome } }
       found.push({ ...signal, size: r.amount, detail, ...limit })
     }
   }

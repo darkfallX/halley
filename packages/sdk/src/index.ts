@@ -447,8 +447,11 @@ export type RouteWatch = Watched & {
   route: string
   name: string
   amount: string
-  /** Less gets home this way, and this much has not for a whole day. So the way is too small for it, which is not news. */
-  limit: boolean
+  /**
+   * Less gets home this way, and this much has not for a whole day. So the way is too small for it, which is not news.
+   * Null means that it would stop, and that we cannot say yet if that is new.
+   */
+  limit: boolean | null
 }
 /** One "no": when, where and why. `observation` is the digest of the look that saw it. */
 export type BadLook = { at: string; observation: string } & Omit<Verdict, 'state'>
@@ -807,6 +810,11 @@ export class Halley {
         `/v1/incidents?${new URLSearchParams(Object.fromEntries(Object.entries(o).map(([k, v]) => [k, String(v)])))}`,
       )
     ).incidents
+  /** All that are still open, however long ago they began, and after them the newest that are over. */
+  async openFirst(): Promise<Incident[]> {
+    const [open, newest] = await Promise.all([this.incidents({ open: true }), this.incidents()])
+    return [...new Map([...open, ...newest].map(i => [i.id, i])).values()]
+  }
   /** Your address must answer our first message by repeating its word. Check every message with `readAlert`. */
   async subscribe(url: string, network?: Signal['network']): Promise<{ id: string; token: string }> {
     return this.#send('/v1/subscriptions', { url, ...(network ? { network } : {}) }, { authorization: `Bearer ${await this.#pass()}` })

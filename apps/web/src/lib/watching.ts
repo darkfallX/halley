@@ -1,5 +1,5 @@
 import type { BadLook, Incident, Mirror, Observation, PaperLap, PaperState } from '@orbit/sdk'
-import { ago, clock } from './format.ts'
+import { ago, clock, coins } from './format.ts'
 
 /** `unsure` is about us: we could not find out. */
 export const tone = (s: PaperState) => (s === 'healthy' || s === 'degraded' ? 'yes' : s === 'stale' || s === 'unknown' ? 'unsure' : 'no')
@@ -13,7 +13,7 @@ const WORDS: Record<PaperState, string> = {
   unknown: 'Cannot tell',
 }
 /** `limit`: this way has been too small for this much for a day. */
-export const verdict = ({ state, reason }: Pick<PaperLap, 'state' | 'reason'>, limit = false) =>
+export const verdict = ({ state, reason }: Pick<PaperLap, 'state' | 'reason'>, limit: boolean | null = false) =>
   tone(state) !== 'no' ? WORDS[state] : reason === 'too_good' ? 'We would not trust it' : limit ? 'Too small for this size' : WORDS[state]
 
 /** How old our last look is, and whether it told us anything. A new look can still be a blind one. */
@@ -26,20 +26,29 @@ export function sight({ latest, current, lastSight }: Mirror, now: number): stri
   return `${looked}, and could tell nothing.${lastSight ? ` We last could ${ago(lastSight, now)}.` : ''}`
 }
 
+/** What would stop without being an incident, because we have not watched for long enough to say if it is new. */
+function untold({ routes }: Mirror): string {
+  const [ways, all] = [new Map<string, string[]>(), routes.filter(r => r.limit === null)]
+  for (const r of all) ways.set(r.name, [...(ways.get(r.name) ?? []), `$${coins(r.amount)}`])
+  const said = [...ways].map(([name, amounts]) => `${amounts.join(' and ')} would not get home by "${name}".`)
+  return said.length ? ` ${said.join(' ')} We cannot say yet if that is new.` : ''
+}
+
 /** What it means that a list shows no open problem. While we see nothing, that is not good news. */
 export function watched(mirror: Mirror, open: number, now: number): string {
   const ways = [...new Set(mirror.routes.map(r => r.route))]
   if (!ways.length || (mirror.latest?.stopped && mirror.current)) return sight(mirror, now)
   const judged = ways.filter(w => mirror.routes.some(r => r.route === w && tone(r.now) !== 'unsure')).length
   const many = `${ways.length} ways we watch`
+  const more = untold(mirror)
   const news = !judged
     ? `We cannot see the real network right now, so we cannot say if the ${many} there are fine.`
     : judged < ways.length
       ? `We can judge only ${judged} of the ${many} on the real network right now.`
-      : open
+      : open || more
         ? `We watch ${ways.length} ways on the real network.`
         : `No open problem on the ${many} on the real network.`
-  return `${news} ${sight(mirror, now)}`
+  return `${news}${more} ${sight(mirror, now)}`
 }
 
 const CODE: Record<string, string> = {

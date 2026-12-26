@@ -60,7 +60,7 @@ A lap leaves every 5 minutes, and a Full Orbit every hour. `LAP_EVERY_MINUTES` a
 Halley never stops, so whatever it keeps for ever has to be small. It cleans up after itself once an hour.
 - For one day, everything stays just as it was written down.
 - After that, a finished run is packed: its receipt, its report and its steps. It is opened again and compared before the loose copy is let go. Every lap, failure and receipt stays, and every count.
-- After a day it also lets go of the prices behind each look at the real network, and of events there. When each look was, and what it found wrong, stays.
+- After a day it also lets go of the prices behind each look at the real network, and of events there. When each look was, and what it found wrong, stays. The looks that an incident points to stay whole.
 - It keeps 8 copies of the database, or fewer on a small disk. They may use a fifth of it, and must leave 100 MB free. The newest always stays.
 
 Half a gigabyte of disk really holds about 434 MB. In [our test](commands.md), a month of 388 laps and 34 Full Orbits a day left 159 MB of it free. After that it fills by about 5 MB a day. `/v1/ready` says "the disk is nearly full" when less than 60 MB is left: give it a larger one then.

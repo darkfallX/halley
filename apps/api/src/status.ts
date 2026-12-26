@@ -94,18 +94,40 @@ function steady(seen: Seen, of: (look: Observation) => Verdict | undefined): Wat
   return { now: states[0]!, confirmed, bad: first && last && { first, last } }
 }
 
-/** When each amount last got home each way. A day of looks is much to read, so it is read once and then kept up. */
-const homes = new WeakMap<Settings, Map<string, number>>()
-async function lastHome(o: Settings, seen: Seen) {
-  if (!homes.has(o))
-    homes.set(o, new Map((await o.store.lastHome('mainnet', new Date(Date.now() - DAY))).map(h => [key(h), h.at.getTime()])))
-  const known = homes.get(o)!
-  for (const s of seen)
-    for (const lap of s?.body.laps ?? [])
-      if (meaning(lap.state) === 'good') known.set(key(lap), Math.max(known.get(key(lap)) ?? 0, Date.parse(s!.body.at)))
-  return known
+const ABOUT_SIZE: StopReason[] = ['below_floor', 'no_depth', 'too_large', 'whole_trip']
+const HOUR = 3_600_000
+/** We may have been off for a few of the 24 hours. With less than this, we cannot say what a whole day was like. */
+const MOST_OF_A_DAY = 20
+
+/** When each amount last got home each way, and the hours in which it was too much. The server and its alerts share it, so they say the same. */
+const memory = new WeakMap<Store, { newest: string | undefined; ways: Map<string, { home: number; hours: Set<number> }> }>()
+async function lately(store: Store, newest: NonNullable<Seen[number]>[]) {
+  let known = memory.get(store)
+  // A day of looks is much to read, so it is only kept up. It is read again when we missed looks in between.
+  if (!known || !newest.some(s => s.digest === known!.newest)) {
+    const day = await store.lately('mainnet', new Date(Date.now() - DAY), ABOUT_SIZE)
+    known = { newest: undefined, ways: new Map(day.map(w => [key(w), { home: w.home?.getTime() ?? 0, hours: new Set(w.hours) }])) }
+  }
+  for (const { body } of newest)
+    for (const lap of body.laps) {
+      const way = known.ways.get(key(lap)) ?? { home: 0, hours: new Set() }
+      if (meaning(lap.state) === 'good') way.home = Math.max(way.home, Date.parse(body.at))
+      if (lap.reason && ABOUT_SIZE.includes(lap.reason)) way.hours.add(Math.floor(Date.parse(body.at) / HOUR))
+      known.ways.set(key(lap), way)
+    }
+  const dayAgo = Math.floor(Date.now() / HOUR) - 24
+  for (const { hours } of known.ways.values()) for (const h of hours) if (h <= dayAgo) hours.delete(h)
+  known.newest = newest[0]?.digest
+  memory.set(store, known)
+  return known.ways
 }
-const ABOUT_SIZE: (StopReason | null)[] = ['below_floor', 'no_depth', 'too_large', 'whole_trip']
+/** Is a way too small for this much? True when that was so for a whole day while less gets home, and null when we cannot say if it is new. */
+function limitOf({ bad }: Watched, less: Watched['confirmed'][], day?: { home: number; hours: Set<number> }) {
+  if (!bad?.last.reason || !ABOUT_SIZE.includes(bad.last.reason)) return false
+  // It used to take this much, or it takes nothing at all any more. Both are news.
+  if ((day?.home ?? 0) >= Date.now() - DAY || less.every(c => c === 'bad')) return false
+  return (less.includes('good') && (day?.hours.size ?? 0) >= MOST_OF_A_DAY) || null
+}
 
 /** What would happen to a real dollar right now, by what the watcher last saw. */
 export async function mirrorOf(o: Settings): Promise<Mirror> {
@@ -124,7 +146,7 @@ export async function mirrorOf(o: Settings): Promise<Mirror> {
   })
   const about = (of: Parameters<typeof steady>[1]): Watched =>
     current ? steady(seen, of) : { now: 'stale', confirmed: 'unknown', bad: null }
-  const home = await lastHome(o, seen)
+  const day = await lately(store, newest)
   // A look that saw nothing has no laps, so the list of routes comes from the last look that did.
   const ways = (newest.find(s => s.body.laps.length)?.body.laps ?? []).map(lap => ({
     route: lap.route,
@@ -138,11 +160,8 @@ export async function mirrorOf(o: Settings): Promise<Mirror> {
     current,
     lastSight: newest.find(s => couldTell(s.body))?.observed_at.toISOString() ?? null,
     routes: ways.map(way => {
-      const smaller = ways.filter(w => w.route === way.route && BigInt(w.amount) < BigInt(way.amount))
-      // It has not taken this much for a day, and nothing is wrong with less. That is its size. When it used to, it is news.
-      const never = (home.get(key(way)) ?? 0) < Date.now() - DAY
-      const limit = !!way.bad && ABOUT_SIZE.includes(way.bad.last.reason) && never && smaller.some(w => w.confirmed !== 'bad')
-      return { ...way, limit }
+      const less = ways.filter(w => w.route === way.route && BigInt(w.amount) < BigInt(way.amount)).map(w => w.confirmed)
+      return { ...way, limit: limitOf(way, less, day.get(key(way))) }
     }),
     dollar: about(pegOf),
     stellar: about(ledgersOf),

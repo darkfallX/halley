@@ -709,13 +709,14 @@ export class Store {
     ])
     return rows[0] ? { body: rows[0].body, whole: digest('observation', rows[0].body) === hash } : null
   }
-  /** When each amount last got home each way, by the looks since then. */
-  async lastHome(network: string, since: Date) {
+  /** By the looks since then: when each amount last got home each way, and in which hours it was stopped for one of these reasons. */
+  async lately(network: string, since: Date, reasons: string[]) {
     return (
-      await this.db.query<{ route: string; amount: string; at: Date }>(
-        `select l->>'route' route, l->>'amount' amount, max(observed_at) "at" from observations, jsonb_array_elements(body->'laps') l
-         where network = $1 and observed_at >= $2 and l->>'state' in ('healthy', 'degraded') group by 1, 2`,
-        [network, since],
+      await this.db.query<{ route: string; amount: string; home: Date | null; hours: number[] }>(
+        `select l->>'route' route, l->>'amount' amount, max(observed_at) filter (where l->>'state' in ('healthy', 'degraded')) home,
+           coalesce(array_agg(distinct floor(extract(epoch from observed_at) / 3600)::int) filter (where l->>'reason' = any($3)), '{}') hours
+         from observations, jsonb_array_elements(body->'laps') l where network = $1 and observed_at >= $2 group by 1, 2`,
+        [network, since, reasons],
       )
     ).rows
   }

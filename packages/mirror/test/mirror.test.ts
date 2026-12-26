@@ -132,8 +132,9 @@ async function answer(question: string, params: any, rpc: Provider) {
   if (question === 'getLedgerEntries') {
     return {
       latestLedger: rpc.ledger ?? world.ledger,
-      entries: params.keys.map((key: string) => {
+      entries: params.keys.flatMap((key: string) => {
         const contract = Address.fromScAddress((xdr.LedgerKey.fromXDR(key, 'base64') as any).contractData.contract).toString()
+        if (world.code[contract] === 'none') return []
         const known = Object.values(watch.contracts).find(c => c.id === contract)
         const executable = xdr.ContractExecutable.fromXDR('00000000' + (world.code[contract] ?? known?.code ?? '00'.repeat(32)), 'hex')
         const val = xdr.ScVal.scvContractInstance(new xdr.ScContractInstance({ executable, storage: null }))
@@ -439,6 +440,10 @@ it('reads the state of the Blend pool', async () => {
 it('says so when a contract starts running different code', async () => {
   world.code[watch.contracts.blendPool.id] = 'ab'.repeat(32)
   expect((await look()).seen.changedCode).toEqual(['blendPool'])
+  // No code found is another thing: we cannot say that it changed, only that we did not see it.
+  world.code[watch.contracts.blendPool.id] = 'none'
+  const { seen } = await look()
+  expect([seen.changedCode, seen.problems]).toEqual([[], ['contract code: none found for blendPool']])
 })
 
 it('goes by nothing that code we have not checked says', async () => {
