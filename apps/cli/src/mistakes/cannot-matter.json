@@ -1,5 +1,65 @@
 [
   {
+    "file": "contracts/orbit-guard/src/lib.rs",
+    "source": "let (reference_out, floor_out) = math::reference_and_floor(i.amount_in, price, p.max_loss_bps, i.min_out)?;",
+    "change": "i.amount_in, price  →  price, i.amount_in",
+    "why": "It is a multiplication, so the order of these two makes no difference."
+  },
+  {
+    "file": "contracts/orbit-policy/src/lib.rs",
+    "source": "let policy = store.get(&Key::Policy(route, revision)).ok_or(Reason::UnknownRoute)?;",
+    "change": "Reason::UnknownRoute  →  Reason::Overflow",
+    "why": "The number of the newest rules and the rules themselves are always saved together, so the line before has already said no."
+  },
+  {
+    "file": "contracts/orbit-policy/src/lib.rs",
+    "source": "let revision: u32 = store.get(&Key::Revision(route.clone())).ok_or(Reason::UnknownRoute)?;",
+    "change": "Reason::UnknownRoute  →  Reason::Overflow",
+    "why": "The rules were read a few lines earlier, so the route is known here."
+  },
+  {
+    "file": "contracts/orbit-registry/src/lib.rs",
+    "source": "env.storage().temporary().extend_ttl(&key, 0, o.expires_ledger - now);",
+    "change": "env.storage().temporary().extend_ttl(&key, 0, o.expires_ledger - now);  →  nothing",
+    "why": "Stellar keeps a new vote for 720 ledgers by itself, which is as long as a report may live here. This line never makes it longer."
+  },
+  {
+    "file": "contracts/orbit-registry/src/lib.rs",
+    "source": "env.storage().temporary().extend_ttl(&key, 0, o.expires_ledger - now);",
+    "change": "o.expires_ledger - now  →  +",
+    "why": "Stellar keeps a new vote for 720 ledgers by itself, which is as long as a report may live here. This line never makes it longer."
+  },
+  {
+    "file": "contracts/orbit-types/src/math.rs",
+    "source": "let reference = mul_div_ceil(amount_in, price, PRICE_SCALE)?;",
+    "change": "amount_in, price  →  price, amount_in",
+    "why": "It is a multiplication, so the order of these two makes no difference."
+  },
+  {
+    "file": "contracts/orbit-types/src/math.rs",
+    "source": "let floor = mul_div_ceil(reference, keep, BPS)?;",
+    "change": "reference, keep  →  keep, reference",
+    "why": "It is a multiplication, so the order of these two makes no difference."
+  },
+  {
+    "file": "contracts/orbit-types/src/math.rs",
+    "source": "let at = fresh.iter().position(|v| v > p.price).unwrap_or(fresh.len() as usize);",
+    "change": "v > p.price  →  >=",
+    "why": "Two equal prices can stand in either order."
+  },
+  {
+    "file": "contracts/soroswap-venue/src/lib.rs",
+    "source": "let after_fee = amount_in - math::mul_div_ceil(amount_in, 3, 1000)?;",
+    "change": "amount_in, 3  →  3, amount_in",
+    "why": "It is a multiplication, so the order of these two makes no difference."
+  },
+  {
+    "file": "contracts/soroswap-venue/src/lib.rs",
+    "source": "math::mul_div_floor(after_fee, reserve_out, reserve_in.checked_add(after_fee).ok_or(Reason::Overflow)?)",
+    "change": "after_fee, reserve_out  →  reserve_out, after_fee",
+    "why": "It is a multiplication, so the order of these two makes no difference."
+  },
+  {
     "file": "packages/canary/src/account.ts",
     "source": "spendableXlm: String(xlm > 0n ? xlm : 0n),",
     "change": "xlm > 0n  →  >=",
