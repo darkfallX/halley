@@ -35,6 +35,11 @@ const fresh = () => ({
   atOnce: 0,
   mostAtOnce: 0,
   blend: { status: 1, cash: 10n ** 15n },
+  /** What a simulation says instead of an answer, and the contract whose data is archived. */
+  trouble: null as string | null,
+  archived: null as string | null,
+  /** What Horizon gets wrong in every offer. */
+  muddle: {} as Record<string, string>,
   code: {} as Record<string, string>,
 })
 const coinOf = (contract: string) => Object.entries(watch.assets).find(([, a]) => a.contract === contract)![0]
@@ -86,7 +91,9 @@ const pretend: typeof fetch = async (input, init) => {
         source_amount: sent,
         destination_amount: got.toFixed(7),
         path: via.map(coin),
+        ...(from === 'XLM' ? {} : { source_asset_code: from, source_asset_issuer: watch.assets[from as 'USDC'].issuer }),
         ...out,
+        ...world.muddle,
       })),
     },
   })
@@ -118,6 +125,7 @@ async function answer(question: string, params: any, rpc: { age: number; passphr
   const invoke = tx.operations[0].func.invokeContract
   const [contract, method] = [Address.fromScAddress(invoke.contractAddress).toString(), String(invoke.functionName)]
   const args = invoke.args.map(scValToNative)
+  if (world.trouble) return { error: world.trouble }
   const stamp = BigInt(now - world.priceAge)
   const value = (() => {
     if (contract === watch.contracts.reflector.id) return { price: world.reflector[args[0][1]], timestamp: stamp }
@@ -136,7 +144,8 @@ async function answer(question: string, params: any, rpc: { age: number; passphr
     return null
   })()
   if (value === null) return { latestLedger: world.ledger, error: 'HostError: Error(Contract, #1)' }
-  return { latestLedger: world.ledger, results: [{ xdr: native(value).toXDR('base64') }] }
+  const preamble = contract === world.archived ? { restorePreamble: { minResourceFee: '1', transactionData: '' } } : {}
+  return { latestLedger: world.ledger, results: [{ xdr: native(value).toXDR('base64') }], ...preamble }
 }
 /** Amounts are i128 on Stellar, and everything else keeps its obvious type. */
 function native(v: any): xdr.ScVal {
@@ -287,6 +296,43 @@ it('tells a market with no offers apart from our own lost connection', async () 
   expect(lap('R03').stops.at(-1)!.fault).toBe('ours')
   expect(lap('R04').state).toBe('healthy')
   expect(seen.problems[0]).toContain('Horizon')
+})
+
+it('takes only a "no" that a contract itself gave as a "no"', async () => {
+  world.trouble = 'HostError: Error(Contract, #503)\n\nEvent log (newest first):\n   0: ...'
+  expect((await look()).lap('R04')).toMatchObject({ state: 'unavailable', stoppedAt: 'Blend', why: 'Error(Contract, #503)' })
+  for (const trouble of [
+    'could not get latest ledger: database is locked',
+    'context canceled',
+    'HostError: Error(Budget, ExceededLimit)',
+    'HostError: Error(Storage, MissingValue)\n\nEvent log (newest first):\n   0: [Diagnostic Event] Error(Contract, #1)',
+  ]) {
+    world.trouble = trouble
+    const { seen, lap } = await look()
+    expect(lap('R04'), trouble).toMatchObject({ state: 'unknown', reason: 'no_answer' })
+    expect(lap('R04').why).toContain(trouble.split('\n')[0])
+    expect(couldTell(seen)).toBe(false)
+  }
+})
+
+it('goes on when data is archived, because Stellar brings it back by itself, and says so', async () => {
+  world.archived = watch.contracts.blendPool.id
+  const { seen, lap } = await look()
+  expect(lap('R04')).toMatchObject({ state: 'healthy' })
+  expect(seen.archived).toEqual(['blendPool'])
+})
+
+it('does not take an answer about another amount or another coin for an answer', async () => {
+  for (const muddle of [
+    { source_amount: '1000.0000000' },
+    { source_asset_issuer: 'GSOMEONE' },
+    { destination_asset_issuer: 'GSOMEONE' },
+    { destination_asset_code: 'EURX' },
+  ]) {
+    world.muddle = muddle
+    const about = JSON.stringify(muddle)
+    expect((await look()).lap('R02'), about).toMatchObject({ state: 'unknown', why: 'Horizon answered about something else' })
+  }
 })
 
 it('may come back through a market, but never repeats a trade in the same direction at the first price', async () => {

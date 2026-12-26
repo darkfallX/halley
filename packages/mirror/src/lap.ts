@@ -50,24 +50,19 @@ export const stellarDex = (look: Look, from: Coin, to: Coin, direct = false): St
       ? { [`${side}_asset_type`]: 'credit_alphanum4', [`${side}_asset_code`]: code, [`${side}_asset_issuer`]: issuer }
       : { [`${side}_asset_type`]: 'native' }
 
-  async function paths(kind: 'strict-send' | 'strict-receive', query: Record<string, string>) {
+  async function paths(kind: 'strict-send' | 'strict-receive', amount: bigint, query: Record<string, string>) {
     const { json } = await look.get(`${horizon}/paths/${kind}?${new URLSearchParams(query)}`)
     const records = (json as { _embedded?: { records?: PathRecord[] } })._embedded?.records
     if (!records) throw new NoAnswer('Horizon sent no list of paths')
     const is = (r: PathRecord, side: 'source' | 'destination', code: Coin, issuer: string | null) =>
       r[`${side}_asset_code`] === (issuer ? code : undefined) && r[`${side}_asset_issuer`] === (issuer ?? undefined)
-    // Only the answer's far side is checked: that is the part Horizon chooses from a list.
-    return records
-      .filter(r => (kind === 'strict-send' ? is(r, 'destination', to, target) : is(r, 'source', from, source)))
-      .map(r => {
-        const coins = [nameOf(from, source), ...r.path.map(p => nameOf(p.asset_code ?? 'XLM', p.asset_issuer ?? null)), nameOf(to, target)]
-        return {
-          sent: parseUnits(r.source_amount, 7),
-          received: parseUnits(r.destination_amount, 7),
-          via: r.path.map(p => p.asset_code ?? 'XLM'),
-          markets: coins.slice(1).map((c, i) => `${coins[i]} > ${c}`),
-        }
-      })
+    return records.map(r => {
+      const coins = [nameOf(from, source), ...r.path.map(p => nameOf(p.asset_code ?? 'XLM', p.asset_issuer ?? null)), nameOf(to, target)]
+      const [sent, received] = [parseUnits(r.source_amount, 7), parseUnits(r.destination_amount, 7)]
+      if (!is(r, 'source', from, source) || !is(r, 'destination', to, target) || (kind === 'strict-send' ? sent : received) !== amount)
+        throw new NoAnswer('Horizon answered about something else')
+      return { sent, received, via: r.path.map(p => p.asset_code ?? 'XLM'), markets: coins.slice(1).map((c, i) => `${coins[i]} > ${c}`) }
+    })
   }
   return {
     venue: 'Stellar DEX',
@@ -77,7 +72,7 @@ export const stellarDex = (look: Look, from: Coin, to: Coin, direct = false): St
     async quote(amount, used) {
       const offers = async (sent: bigint) =>
         (
-          await paths('strict-send', {
+          await paths('strict-send', sent, {
             ...exact('source', from, source),
             source_amount: formatUnits(sent, 7),
             destination_assets: list(to, target),
@@ -101,7 +96,7 @@ export const stellarDex = (look: Look, from: Coin, to: Coin, direct = false): St
       return { received: best.received, via: best.via }
     },
     async need(wanted) {
-      const all = await paths('strict-receive', {
+      const all = await paths('strict-receive', wanted, {
         source_assets: list(from, source),
         ...exact('destination', to, target),
         destination_amount: formatUnits(wanted, 7),
