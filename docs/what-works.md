@@ -26,6 +26,7 @@ Every row says how far it was tested, where the code is, and how to see it yours
 | Replay of 6 December 2026, six pools emptied | this computer | `packages/history` | `pnpm orbit replay --dataset december` | `datasets/december.json` |
 | The moments of both incidents, in front of our contracts | test network | `apps/cli/src/incident-drill.ts` | `pnpm orbit replay --dataset august` | `evidence/incidents/testnet.json` |
 | Break a private copy in secret, thirteen ways | test network | `packages/blind` | `node exam.mjs` | `evidence/exam/README.md` |
+| Pause a saved list after repeated connection failures | this computer | `exam.mjs` | `pnpm test packages/blind` | `packages/blind/test/exam.test.ts` |
 | The Failure Lab, twelve faults | test network | `packages/lab` | `pnpm orbit experiment --scenario poor-execution` | `evidence/experiments/poor-execution` |
 | The guard, the rules and the treasury that asks first | test network | `contracts/orbit-guard` | `pnpm test:contracts` | `config/testnet/manifest.json` |
 | May this much go now? Go, wait or cannot tell | real network, worked out | `packages/mirror/src/send.ts` | `GET /v1/send?from=USDC&to=EURC&amount=1000` | `evidence/mainnet/2026-12-26-send-go.json` |

@@ -139,13 +139,14 @@ await stage('Our answers about secret breaks, against Stellar alone', async () =
   for (const file of ['every-break', 'pool-c']) {
     const { code, out } = await run('node', ['exam.mjs', '--recheck', `evidence/exam/${file}.json`])
     details.push(`${file}: ${out.trim().split('\n').at(-1)}`)
-    if (code !== 0) return { result: code === 1 ? 'FAILED' : 'cannot tell', detail: details.join('. ') }
+    if (code !== 0) return { result: code === 1 ? 'FAILED' : 'cannot tell', detail: details.join(' ') }
   }
-  return { result: 'passed', detail: details.join('. ') }
+  return { result: 'passed', detail: details.join(' ') }
 })
 
 /** What must be true, and the tests that show it. Each piece of text must match at least one test, or the line fails. */
 const CLAIMS: [string, string[]][] = [
+  ['A saved exam pauses during an outage and keeps the unfinished round', ['pauses a saved list on an outage']],
   [
     'A payout comparison includes only quotes we received',
     ['compares only returned quotes', 'lets an answer stand only for its own question'],

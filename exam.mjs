@@ -14,6 +14,7 @@ const HELP = `node exam.mjs [options]
   --cheat N       how much less a cheating pool pays, in percent (default: at random, from 1 to 50)
   --list FILE     play the breaks in this file, one a line, such as: pool-c-pays-less 12.5
                   With --save it goes on where an earlier try ended, and waits when the server has had enough for an hour
+                  If it loses the connection it saves that round as unfinished and pauses. Recheck the full file after resuming.
   --laps HOURS    count the public dollar's laps on Stellar alone (default 24). Halley's server is not asked
   --recheck FILE  check rounds that were saved earlier, on Stellar alone. Halley's server is not asked
   --offline FILE  check only what needs no network: that no saved answer was changed
@@ -514,7 +515,7 @@ async function play(mine = choose()) {
   if (seen?.card !== mine.card || seen.size !== mine.size) throw new CannotTell('the prepared transaction does something else than it says')
   const { hash, bytes } = signed(raw, me)
   say(`   My secret: ${describe(mine)}.`)
-  // Straight to Stellar. Halley's server never sees what was chosen, or this hash.
+  // Straight to Stellar. Once it lands anyone can read it.
   await ask('sendTransaction', { transaction: bytes })
   let landed
   do {
@@ -582,12 +583,14 @@ async function main() {
   const run = async (n, of, work) => {
     let round = null
     let end
+    let offline = false
     try {
       const done = await work()
       round = done.round
       end = await check(round, done.mine)
     } catch (error) {
       if (!(error instanceof CannotTell)) throw error
+      offline = !!error.neverArrived
       end = { result: 'CANNOT TELL', why: error.message, checks: [] }
     }
     results.push(end)
@@ -595,6 +598,7 @@ async function main() {
     kept.push(round?.played?.hash ? saved(round) : { id: round?.id ?? null, unfinished: end.why })
     if (flag('save')) await writeFile(option('save'), `${JSON.stringify({ server, rounds: kept }, null, 1)}\n`)
     report(n, of, round, end)
+    return offline
   }
 
   if (flag('laps')) {
@@ -645,8 +649,15 @@ async function main() {
     say(`LIVE. ${server} against me, on Stellar's test network. No real money.\n`)
     for (let n = kept.length + 1; n <= rounds; n++) {
       say(`${n}. Taking a copy`)
-      await run(n, rounds, () => play(list?.[n - 1]))
+      const offline = await run(n, rounds, () => play(list?.[n - 1]))
+      if (offline && list && flag('save') && n < rounds) {
+        say(
+          'Paused after repeated connection failures. This round is saved as unfinished. Run the same command to continue with the next one.',
+        )
+        break
+      }
     }
+    if (kept.length > results.length) say('This count covers this session only. Recheck the saved file for all sessions.')
   }
   const count = what => results.filter(r => r.result === what).length
   say(`${count('PASS')} right, ${count('FAIL')} wrong, ${count('CANNOT TELL')} not finished.`)

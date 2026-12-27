@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import { expect, it } from 'vitest'
 import { CARDS } from '../src/cards.ts'
 
-// The exam is one file without any of our code, so that nobody has to trust ours. These tests keep it in step with the rest.
+// The standalone exam only imports Node modules. These tests keep it in step with the rest.
 const exam = await readFile('exam.mjs', 'utf8')
 const SAVED = 'evidence/exam/every-break.json'
 const run = (...args: string[]) => spawnSync(process.execPath, ['exam.mjs', ...args], { encoding: 'utf8' })
@@ -102,6 +102,30 @@ it('asks again when the line drops, but never takes a second copy', async () => 
   expect(asked).toEqual({ copies: 2, looks: 3 })
   server.close()
 }, 30_000)
+
+it('pauses a saved list on an outage and resumes at the next case without losing the first result', async () => {
+  const folder = await mkdtemp(join(tmpdir(), 'halley-paused-'))
+  const list = join(folder, 'list.txt')
+  const saved = join(folder, 'saved.json')
+  const stub = join(folder, 'offline.mjs')
+  const play = async () => {
+    const child = spawn(process.execPath, ['--import', pathToFileURL(stub).href, 'exam.mjs', '--list', list, '--save', saved])
+    return (await once(child, 'exit'))[0]
+  }
+  const rounds = async () => JSON.parse(await readFile(saved, 'utf8')).rounds
+  try {
+    await writeFile(list, 'nothing\npool-c-frozen\n')
+    await writeFile(stub, `globalThis.fetch = async () => { throw new Error('offline', {cause: {code:'ENOTFOUND'}}) }`)
+    expect(await play()).toBe(2)
+    const first = await rounds()
+    expect(first).toEqual([{ id: null, unfinished: expect.stringContaining('ENOTFOUND') }])
+    await writeFile(stub, `globalThis.fetch = async () => Response.json({id:'second', version:1, state:'over'})`)
+    expect(await play()).toBe(1)
+    expect(await rounds()).toEqual([first[0], { id: 'second', unfinished: 'Halley gave no answer' }])
+  } finally {
+    await rm(folder, { recursive: true })
+  }
+}, 45_000)
 
 // Extracts of the three Horizon transactions and the two payment operations. Nothing leaves this test.
 it('rejects a different minimum for the recorded payment or a reversal of the ledger order', async () => {
