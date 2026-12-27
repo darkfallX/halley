@@ -1,6 +1,11 @@
 //! The notary, held to a signature that another library made (`packages/evidence/test/lasting.test.ts` makes sure of that).
-use receipt_notary::{ReceiptNotary, ReceiptNotaryClient, Stamp};
-use soroban_sdk::{testutils::Ledger, Bytes, BytesN, Env};
+mod common;
+use common::kept;
+use receipt_notary::{ReceiptNotary, ReceiptNotaryClient, ReceiptStamped, Stamp};
+use soroban_sdk::{
+    testutils::{Events, Ledger},
+    Bytes, BytesN, Env, Event,
+};
 
 fn from_hex(e: &Env, text: &str) -> Bytes {
     let bytes: std::vec::Vec<u8> =
@@ -71,4 +76,18 @@ fn one_signers_stamp_says_nothing_about_another() {
     d.notary.stamp(&d.public_key, &d.receipt, &d.signature);
     let stranger = BytesN::from_array(&d.env, &[7; 32]);
     assert_eq!(d.notary.stamped(&stranger, &d.receipt), None);
+}
+
+#[test]
+fn a_stamp_is_announced_once_and_kept_for_thirty_days() {
+    let d = desk();
+    let said = || d.env.events().all().filter_by_contract(&d.notary.address);
+    assert_eq!(kept(&d.env, &d.notary.address), 0);
+    d.notary.stamp(&d.public_key, &d.receipt, &d.signature);
+    let news = ReceiptStamped { signer: d.signer.clone(), receipt: d.receipt.clone() };
+    assert_eq!(said(), [news.to_xdr(&d.env, &d.notary.address)]);
+    // The stamp, and the notary itself.
+    assert_eq!(kept(&d.env, &d.notary.address), 2);
+    d.notary.stamp(&d.public_key, &d.receipt, &d.signature);
+    assert!(said().events().is_empty());
 }

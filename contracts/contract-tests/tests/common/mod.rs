@@ -1,13 +1,13 @@
 //! The set-up shared by the contract tests. Every contract here is the real one, wired together the way it is deployed.
 #![allow(dead_code)] // each test file is its own program and uses only a part of this
 use agent_limit::{AgentLimit, AgentLimitClient, ContextRule, ContextRuleType, Limits, Signer};
-use orbit_types::{Decision, Health, Intent, Observation, Policy, Reason, Venue, TESTNET_ID};
+use orbit_types::{Decision, Health, Intent, Observation, Policy, Reason, Venue, TESTNET_ID, TTL_TARGET};
 use soroban_sdk::{
     auth::{Context, ContractContext},
     contract, contractimpl, symbol_short,
     testutils::{Address as _, Events as _, Ledger as _},
     token::{StellarAssetClient, TokenClient},
-    vec, Address, BytesN, Env, Executable, IntoVal, String, Symbol,
+    vec, xdr, Address, BytesN, Env, Executable, IntoVal, String, Symbol,
 };
 use soroswap_venue::SoroswapVenue;
 
@@ -315,4 +315,18 @@ impl Agent {
     pub fn pay(&self, amount: i128) -> bool {
         self.ask(&self.coin, symbol_short!("transfer"), &self.account, &self.shop, amount)
     }
+}
+
+/// How many of this contract's lasting entries are now kept for the full thirty days.
+pub fn kept(env: &Env, contract: &Address) -> usize {
+    let snapshot = env.to_ledger_snapshot();
+    let full = |until: &Option<u32>| until.is_some_and(|u| u >= snapshot.sequence_number + TTL_TARGET);
+    let mine = xdr::ScAddress::from(contract);
+    let lasting = |key: &xdr::LedgerKey| match key {
+        xdr::LedgerKey::ContractData(k) => {
+            k.contract == mine && k.durability == xdr::ContractDataDurability::Persistent
+        }
+        _ => false,
+    };
+    snapshot.ledger_entries.iter().filter(|(key, (_, until))| lasting(key) && full(until)).count()
 }

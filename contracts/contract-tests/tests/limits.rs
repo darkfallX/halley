@@ -15,7 +15,7 @@ use soroban_sdk::{
     contract, contractimpl, symbol_short,
     testutils::{Address as _, Events as _, Ledger as _},
     token::{StellarAssetClient, TokenClient},
-    vec, xdr, Address, BytesN, Env, Error, Event, IntoVal,
+    vec, Address, BytesN, Env, Error, Event, IntoVal,
 };
 use soroswap_venue::{SoroswapVenue, SoroswapVenueClient};
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -724,20 +724,6 @@ fn a_shop_gives_nothing_away_and_writes_the_sale_down() {
 }
 
 // ---- Nothing in use may be put away by the network ----
-
-/// How many of this contract's lasting entries are now kept for the full thirty days.
-fn kept(env: &Env, contract: &Address) -> usize {
-    let snapshot = env.to_ledger_snapshot();
-    let full = |until: &Option<u32>| until.is_some_and(|u| u >= snapshot.sequence_number + TTL_TARGET);
-    let mine = xdr::ScAddress::from(contract);
-    let lasting = |key: &xdr::LedgerKey| match key {
-        xdr::LedgerKey::ContractData(k) => {
-            k.contract == mine && k.durability == xdr::ContractDataDurability::Persistent
-        }
-        _ => false,
-    };
-    snapshot.ledger_entries.iter().filter(|(key, (_, until))| lasting(key) && full(until)).count()
-}
 
 #[test]
 fn what_is_in_use_is_kept_for_thirty_days() {
