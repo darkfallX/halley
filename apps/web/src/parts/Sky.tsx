@@ -24,10 +24,36 @@ const smooth = (x: number) => {
   return t * t * (3 - 2 * t)
 }
 
+/** How many sizes the pieces come in */
+const LEVELS = 10
+type Piece = { x: number; y: number; a: number; b: number; clear: number }
+/** Every place where a piece can hang. There is none behind words, inside the ring or behind the bar. */
+function places({ w, h, x, y, r, words }: View): Piece[] {
+  const step = w < 700 ? 19 : 25
+  const all: Piece[] = []
+  for (let row = 2; row * step < h; row++)
+    for (let col = 0; col * step < w; col++) {
+      const [a, b] = [chance(row * 211 + col), chance(row * 211 + col + 7_919)]
+      const [px, py] = [(col + 0.12 + a * 0.76) * step, (row + 0.12 + b * 0.76) * step]
+      const clear =
+        smooth((Math.hypot(px - x, py - y) - r * 1.06) / 34) *
+        Math.max(smooth((Math.abs(px - x) - words.half) / 40), smooth((words.top - 8 - py) / 24)) *
+        smooth((h - py) / 90) *
+        smooth((py - 64) / 60)
+      if (clear > 0.04) all.push({ x: px, y: py, a, b, clear })
+    }
+  return all
+}
+
 /** Small pieces without weight, around the mouse. They all lean away from it, and swell as slow waves go through them. */
 function float(c: CanvasRenderingContext2D): Painter {
-  const at = { x: 0, y: 0, here: false, near: 0 }
-  return ({ w, h, x, y, r, words, mouse, dark }, time, passed) => {
+  const at = { x: 0, y: 0, here: false }
+  let of = ''
+  let pieces: Piece[] = []
+  return (view, time, passed) => {
+    const { w, h, x, y, r, words, mouse, dark } = view
+    const size = [w, h, x, y, r, words.top, words.half].join()
+    if (size !== of) [of, pieces] = [size, places(view)]
     // Without a mouse the middle of it all wanders by itself: from side to side on a wide screen, and above the ring on a phone.
     const small = w < 700
     const free = small
@@ -38,45 +64,39 @@ function float(c: CanvasRenderingContext2D): Painter {
     const follow = 1 - Math.exp(-passed * (mouse ? 3.4 : 1.1))
     at.x += (to.x - at.x) * follow
     at.y += (to.y - at.y) * follow
-    const step = small ? 19 : 25
     const reach = small ? r * 2.7 : Math.min(760, w * 0.47)
-    const [left, right] = [Math.max(0, Math.floor((at.x - reach) / step)), Math.min(w / step, Math.ceil((at.x + reach) / step))]
-    const [up, down] = [Math.max(0, Math.floor((at.y - reach) / step)), Math.min(h / step, Math.ceil((at.y + reach) / step))]
+    const [room, wide, start] = small ? [26, 70, 24] : [46, 120, 50]
+    const paths = Array.from({ length: LEVELS * 2 }, () => new Path2D())
+    for (const { x: x0, y: y0, a, b, clear } of pieces) {
+      const px = x0 + Math.sin(time * 0.6 + a * 6.3) * 3.5
+      const py = y0 + Math.cos(time * 0.5 + b * 6.3) * 3.5
+      const [dx, dy] = [px - at.x, py - at.y]
+      const far = Math.sqrt(dx * dx + dy * dy) || 1
+      if (far > reach) continue
+      // Room around the mouse, then most of them, then fewer and fewer.
+      const push = far < wide * 3 ? room * Math.exp(-((far / wide) ** 2)) : 0
+      const around = smooth((far + push - start) / (wide - 10)) * (1 - smooth((far - reach * 0.3) / (reach * 0.7))) * clear
+      if (around < 0.04) continue
+      const wave = 0.5 + 0.5 * Math.sin(far * 0.021 - time * 1.25 + Math.sin(Math.atan2(dy, dx) * 3 + time * 0.3) * 1.1)
+      const size = around * (0.25 + 0.75 * wave)
+      if (size < 0.04) continue
+      const [ux, uy] = [dx / far, dy / far]
+      const [mx, my] = [px + ux * push, py + uy * push]
+      const long = size * (1.2 + a * 3.4)
+      const path = paths[(b < 0.62 ? 0 : LEVELS) + Math.min(LEVELS - 1, Math.floor(size * LEVELS))]!
+      path.moveTo(mx - ux * long, my - uy * long)
+      path.lineTo(mx + ux * long, my + uy * long)
+    }
+    // A few strokes with many pieces in each cost far less than one stroke for every piece.
     c.lineCap = 'round'
-    for (let row = up; row <= down; row++)
-      for (let col = left; col <= right; col++) {
-        const n = row * 211 + col
-        const [a, b] = [chance(n), chance(n + 7_919)]
-        let px = (col + 0.12 + a * 0.76) * step + Math.sin(time * 0.6 + a * 6.3) * 3.5
-        let py = (row + 0.12 + b * 0.76) * step + Math.cos(time * 0.5 + b * 6.3) * 3.5
-        const [dx, dy] = [px - at.x, py - at.y]
-        const far = Math.hypot(dx, dy) || 1
-        const [ux, uy] = [dx / far, dy / far]
-        // Room around the mouse, then most of them, then fewer and fewer.
-        const push = (small ? 26 : 46) * Math.exp(-((far / (small ? 70 : 120)) ** 2))
-        px += ux * push
-        py += uy * push
-        const around = smooth((far + push - (small ? 24 : 50)) / (small ? 60 : 120)) * (1 - smooth((far - reach * 0.3) / (reach * 0.7)))
-        if (around < 0.03) continue
-        const angle = Math.atan2(dy, dx)
-        const wave = 0.5 + 0.5 * Math.sin(far * 0.021 - time * 1.25 + Math.sin(angle * 3 + time * 0.3) * 1.1)
-        const clear =
-          smooth((Math.hypot(px - x, py - y) - r * 1.04) / 34) *
-          Math.max(smooth((Math.abs(px - x) - words.half) / 40), smooth((words.top - 8 - py) / 24)) *
-          smooth((h - py) / 90) *
-          smooth((py - 64) / 60)
-        const size = around * clear * (0.25 + 0.75 * wave)
-        if (size < 0.04) continue
-        const long = size * (1.2 + a * 3.4)
-        const golden = b < 0.62
-        c.globalAlpha = Math.min(1, size * 1.5) * (golden ? 1 : dark ? 0.55 : 0.42)
-        c.strokeStyle = golden ? '#ffb800' : dark ? '#f6f7f9' : '#0a0d14'
-        c.lineWidth = 1 + size * 2.1
-        c.beginPath()
-        c.moveTo(px - ux * long, py - uy * long)
-        c.lineTo(px + ux * long, py + uy * long)
-        c.stroke()
-      }
+    paths.forEach((path, n) => {
+      const golden = n < LEVELS
+      const size = ((n % LEVELS) + 0.5) / LEVELS
+      c.globalAlpha = Math.min(1, size * 1.5) * (golden ? 1 : dark ? 0.55 : 0.42)
+      c.strokeStyle = golden ? '#ffb800' : dark ? '#f6f7f9' : '#0a0d14'
+      c.lineWidth = 1 + size * 2.1
+      c.stroke(path)
+    })
     c.globalAlpha = 1
   }
 }
@@ -112,14 +132,18 @@ export function Sky() {
     let frame = 0
     let last = 0
     let slow = 0
+    let work = 0
     const loop = (now: number) => {
       frame = requestAnimationFrame(loop)
       const took = last ? now - last : 0
+      // They move slowly. A weak computer draws half as many of these pictures, and has the rest of its time for the page.
+      if (last && work > 6 && took < 30) return
       last = now
       time += Math.min(took, 60) / 1_000
+      const began = performance.now()
       paint(Math.min(took, 60) / 1_000)
-      // A weak computer keeps the picture, and its strength for the rest of the page.
-      slow = took > 70 && took < 1_000 ? slow + 1 : Math.max(0, slow - 0.2)
+      work += (performance.now() - began - work) * 0.1
+      slow = took > 80 && took < 1_000 ? slow + 1 : Math.max(0, slow - 0.2)
       if (slow < 15) return
       calm = true
       cancelAnimationFrame(frame)
