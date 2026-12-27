@@ -414,6 +414,8 @@ function Legs({ run, progress }: { run: Run; progress: Progress }) {
   )
 }
 
+/** The first sentence, or two when the first alone says little. The rest is on the trip's own page. */
+const inShort = (about: string) => about.match(/^.{40,}?\.(?= |$)/)?.[0] ?? about
 const soon = (seconds: number) => (seconds > 0 ? `in ${howLong(seconds)}` : 'any moment now')
 
 function PublicDollar() {
@@ -517,7 +519,7 @@ function LongWay() {
       <h2>The long way round</h2>
       <p>
         {everyMinutes === 60 ? 'Once an hour' : `Every ${howLong(everyMinutes * 60)}`}, a dollar goes through four real apps, over to
-        another network and back. It leaves by itself too.
+        another network and back.
       </p>
       <dl className="facts">
         <Fact name={last ? `${HOW[last.how]}${last.place ? ` at ${last.place}` : ''}` : 'Came home'}>
@@ -572,7 +574,7 @@ function Trips({ trips, error, again }: { trips: JourneyInfo[] | null; error: st
           <li className="first">
             <div>
               <h3>The Full Orbit</h3>
-              <p>One dollar through all four apps in turn, off to another network and back, with eight more trials beside it.</p>
+              <p>One dollar through all four apps, off to another network and back.</p>
               <small>{past('R10')}</small>
             </div>
             <button className="b" disabled={busy !== null} onClick={() => start('R10', halley.startOrbit.bind(halley, undefined))}>
@@ -583,7 +585,7 @@ function Trips({ trips, error, again }: { trips: JourneyInfo[] | null; error: st
             <li key={t.id}>
               <div>
                 <h3>{t.name}</h3>
-                <p>{t.about}</p>
+                <p>{inShort(t.about)}</p>
                 <small>{past(t.id)}</small>
               </div>
               <button className="b two" disabled={busy !== null} onClick={() => start(t.id, () => halley.startJourney(t.id))}>
