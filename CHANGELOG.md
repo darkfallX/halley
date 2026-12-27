@@ -1,5 +1,10 @@
 # What changed
 
+## 1.0.4, 27 December 2026
+- The Send page keeps still while slower answers arrive. What each place takes at most is behind one line, and expired quotes stay in view, marked as expired.
+- The payout example runs right after `git clone`, with nothing to install.
+- The check of every page also works on a new copy that has no finished rounds yet.
+
 ## 1.0.3, 27 December 2026
 - The front page and the README open with the same line again: one dollar, in permanent orbit around Stellar. If it stops, you know exactly where.
 - In the table of routes, two answers next to each other no longer touch in a narrow window.
