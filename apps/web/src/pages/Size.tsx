@@ -5,7 +5,7 @@ import { halley, plainly, sentence, useNow, useStatus } from '../lib/api.ts'
 import { ago, brief, coins, percent } from '../lib/format.ts'
 import { amountIn, atomsOf, quote, useAnswer } from '../lib/ask.ts'
 import { fit, lossOf, mostOf, roomiest, standing } from '../lib/limits.ts'
-import { SettingUp, Trouble } from '../parts/States.tsx'
+import { SettingUp, Trouble, Waiting } from '../parts/States.tsx'
 import { Big, Verdict } from '../parts/Verdict.tsx'
 import savedQuote from '../../../../evidence/mainnet/2026-12-26-send-go.json'
 import { comparison } from '../lib/comparison.ts'
@@ -104,15 +104,29 @@ export default function Size() {
         {real && <p className="hint">We only look. No real money moves.</p>}
       </section>
       <div className="sheets">
-        {real && may && may !== 'too old' && send.answer && send.answer.places.length > 0 ? (
+        {real && may && may !== 'cannot tell' && send.answer && send.answer.places.length > 0 ? (
           <section className="sheet" key={send.answer.at}>
             <h2>What each place quoted</h2>
             <p>
-              For {coins(atoms)} {from} on Stellar mainnet. Your limit is {maxLoss}% below the reference price.
+              For {coins(atoms)} {from} on Stellar mainnet.{' '}
+              {may === 'too old'
+                ? 'These quotes have expired. Ask again for new ones.'
+                : `Your limit is ${maxLoss}% below the reference price.`}
             </p>
             <Quotes answer={send.answer} />
+            {/* This answer takes longer. Its line is here from the start, so that nothing moves under a reader when it arrives. */}
+            <details>
+              <summary>The most each place takes</summary>
+              {report && saved && !sizes.asking && report.question.amount === String(atoms) ? (
+                <Places report={report} id={saved.id} atoms={atoms} now={now} from={from} to={to} />
+              ) : sizes.error ? (
+                <Trouble>{sizes.error}</Trouble>
+              ) : (
+                <Waiting>Asking each place about bigger amounts</Waiting>
+              )}
+            </details>
           </section>
-        ) : real && (send.error || may === 'cannot tell' || may === 'too old') ? (
+        ) : real && (send.error || may === 'cannot tell') ? (
           <section className="sheet">
             <h2>Want to see an example?</h2>
             <details>
@@ -122,11 +136,14 @@ export default function Size() {
             </details>
           </section>
         ) : null}
-        {report &&
-          saved &&
-          (!real || (may && may !== 'too old' && !sizes.asking && !sizes.error && report.question.amount === String(atoms))) && (
+        {!real && report && saved && (
+          <section className="sheet">
+            <h2>
+              Every way from {nameOf(from)} to {nameOf(to)}
+            </h2>
             <Places report={report} id={saved.id} atoms={atoms} now={now} from={from} to={to} />
-          )}
+          </section>
+        )}
         <Mirror />
       </div>
     </main>
@@ -229,10 +246,7 @@ function Places({
     }
   }
   return (
-    <section className="sheet">
-      <h2>
-        Every way from {nameOf(from)} to {nameOf(to)}
-      </h2>
+    <>
       <p>
         {NAMES[from] ? `These are our own coins, called ${from} and ${to} on Stellar. ` : ''}Asked {ago(report.at, now)}. We allow a loss of{' '}
         {percent(report.limits.stopLossBps)} at most.
@@ -293,7 +307,7 @@ function Places({
       )}
       {asked && BigInt(asked) !== atoms && <p className="hint">These answers are for {coins(asked)}. Ask again to try the amount above.</p>}
       {state.error && <Trouble>{state.error}</Trouble>}
-    </section>
+    </>
   )
 }
 
