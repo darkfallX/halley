@@ -156,7 +156,7 @@ export async function buildServer(o: ServerOptions) {
     openapi: {
       info: {
         title: 'Halley',
-        version: '0.1.0',
+        version: '1.0.0',
         description: 'One dollar, in permanent orbit around Stellar. If it stops, you know exactly where. Test network only.',
       },
     },
