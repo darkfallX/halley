@@ -690,6 +690,31 @@ input[aria-invalid="true"] {
   display: inline-block;
   animation: rise 0.7s var(--soft-end);
 }
+.below {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+.plainly {
+  max-width: 34ch;
+  color: var(--ink);
+  font-size: clamp(17px, 2.3svh, 21px);
+  font-weight: 700;
+  line-height: 1.35;
+  background: var(--bg);
+  border-radius: 24px;
+  padding: 2px 14px;
+  text-wrap: balance;
+  transition: opacity 0.4s;
+}
+.plainly.gone {
+  opacity: 0;
+}
+.home .story .ring {
+  width: max(min(88vw, 58svh, 600px), 320px);
+}
 .cue {
   position: absolute;
   bottom: max(6px, 1.4svh);
@@ -801,6 +826,76 @@ main {
 .answer small {
   display: block;
   margin-top: 8px;
+}
+
+/* What the wrong way costs: a whole line arrives, and a broken one shows what is gone. */
+.cost {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 30px;
+  width: min(100%, 720px);
+  min-height: 560px;
+}
+.wrong .answer {
+  min-height: 0;
+}
+.wrong .answer p {
+  max-width: 44ch;
+  margin-inline: auto;
+}
+.lanes {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+.lanes li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px 16px;
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.lanes li > span {
+  font-weight: 800;
+}
+.lanes b {
+  font-weight: 800;
+}
+.lanes small {
+  grid-column: 1 / -1;
+}
+.lane {
+  grid-column: 1 / -1;
+  position: relative;
+  height: 9px;
+  border-radius: 9px;
+  overflow: hidden;
+  background: var(--line);
+}
+.lane.split {
+  background: var(--red);
+}
+.lane > i {
+  position: absolute;
+  inset: 0;
+  border-radius: 9px;
+  background: var(--ink);
+  transform: translateX(calc(var(--gone) * -100%));
+  transition: transform 0.9s var(--soft-end);
+  animation: arrive 1.2s var(--soft-end);
+}
+/* The same small gap as in the ring. */
+.lane.split > i {
+  box-shadow: 5px 0 0 var(--bg);
+}
+@keyframes arrive {
+  from {
+    transform: translateX(-100%);
+  }
 }
 
 /* Proof */

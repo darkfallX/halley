@@ -4,6 +4,7 @@ import { halley, useNow } from '../lib/api.ts'
 import { amountIn, atomsOf, useAnswer } from '../lib/ask.ts'
 import { standing } from '../lib/limits.ts'
 import { Count } from '../parts/Count.tsx'
+import { Losses } from '../parts/Losses.tsx'
 import { Tx } from '../parts/States.tsx'
 import { Story } from '../parts/Story.tsx'
 import { Verdict } from '../parts/Verdict.tsx'
@@ -13,6 +14,7 @@ export function Home() {
   return (
     <main className="home">
       <Story />
+      <Losses />
       <Send />
       <section className="proof" id="proof">
         <h2>Don't take our word for it.</h2>
