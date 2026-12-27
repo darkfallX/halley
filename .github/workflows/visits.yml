@@ -1,0 +1,36 @@
+# Started by hand. A computer that is not ours visits the public link as a person would: a new browser each time, half of them phones,
+# a dollar sent and followed home. It says how long each part took, whatever the internet line of the person who asks is like.
+name: Visits
+on:
+  workflow_dispatch:
+    inputs:
+      visits:
+        description: How many (the server allows one address about 20 an hour)
+        default: '12'
+permissions:
+  contents: read
+
+jobs:
+  visit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - shell: bash
+        env:
+          VISITS: ${{ inputs.visits }}
+        run: pnpm check:visits --server https://orbitapi-production-374bf4ee.up.railway.app --visits "$VISITS" --out visits.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: visits
+          path: visits.json
+          if-no-files-found: ignore
