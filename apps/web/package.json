@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node ../../packages/sdk/pack.ts dist",
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
