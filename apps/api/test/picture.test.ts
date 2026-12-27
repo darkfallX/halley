@@ -17,6 +17,9 @@ it('shows what is lost, what arrives, and when we looked', () => {
   expect(picture).toContain('>$112 of $1,000, lost on the wrong way.<')
   for (const words of ['nothing lost', ', 936.32 euros arrive', '$112 lost', ', 830.26 euros arrive', 'Seen on 2026-12-27 at 04:33 UTC.'])
     expect(picture).toContain(words)
+  expect(picture).not.toContain('last 24 hours')
+  const routes = [{ route: 'R03', amount: '10000000000', limit: true, hoursTooMuch: 24 }]
+  expect(lossesPicture({ ...mirror([bad, fine]), routes } as unknown as Mirror)).toContain('The same in 24 of the last 24 hours.')
   expect(picture.indexOf('own exchange')).toBeLessThan(picture.indexOf('Soroswap pool'))
 })
 it('claims no loss when there is none', () => {

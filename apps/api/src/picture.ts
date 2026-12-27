@@ -31,6 +31,7 @@ export function lossesPicture(mirror: Pick<Mirror, 'latest' | 'routes' | 'curren
 ${part ? `<rect x="30" y="${y + 13}" width="${part}" height="9" rx="4.5" class="ink"/>` : ''}`
   })
   const seen = mirror.latest ? `Seen on ${mirror.latest.at.slice(0, 10)} at ${mirror.latest.at.slice(11, 16)} UTC. ` : ''
+  const often = lost && worst.hours > 1 ? `The same in ${worst.hours} of the last 24 hours. ` : ''
   const height = 132 + ways.length * 62
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 ${height + 10}" width="900" height="${height + 10}" role="img" aria-label="${safe(title)}">
 <style>
@@ -42,6 +43,6 @@ text{font:500 17px Nunito,ui-rounded,"Segoe UI",system-ui,sans-serif;fill:#0a0d1
 <text x="30" y="50" class="t${lost ? ' r' : ''}">${title}</text>
 <text x="30" y="82" class="s">Dollars into euros on the real Stellar network, every way at the same minute.</text>
 ${lanes.join('\n')}
-<text x="30" y="${height - 10}" class="s" style="font-size:15px">${seen}Halley looks every minute, and sends no real money.</text>
+<text x="30" y="${height - 10}" class="s" style="font-size:15px">${seen}${often}Halley only looks, and sends no real money.</text>
 </svg>`
 }
