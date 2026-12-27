@@ -118,10 +118,12 @@ async function overAnything(browser: Browser, targets: string[], where: string) 
     if (!words) continue
     const { x, y, width, height } = words
     const { data } = await browser.send<{ data: string }>('Page.captureScreenshot', { format: 'png' })
-    const contrast = await browser.run<number>(`(async () => {
-      const e = document.querySelector(${JSON.stringify(target)})
+    const contrast = await browser.run<number | null>(`(async () => {
+      const e = document.querySelector(${JSON.stringify(target)}), wordless = document.querySelector('#wordless')
+      // News came in and this part was drawn again meanwhile. Then the picture does not show what lies behind it.
+      if (!e || !wordless) return null
       delete e.dataset.wordless
-      document.querySelector('#wordless').remove()
+      wordless.remove()
       const image = new Image()
       image.src = 'data:image/png;base64,${data}'
       await image.decode()
@@ -132,6 +134,7 @@ async function overAnything(browser: Browser, targets: string[], where: string) 
       for (let i = 0; i < data.length; i += 4 * 7) { const behind = light([...data.slice(i, i + 3)]); all.push((Math.max(ours, behind) + 0.05) / (Math.min(ours, behind) + 0.05)) }
       return all.sort((a, b) => a - b)[Math.floor(all.length / 20)]
     })()`)
+    if (contrast === null) continue
     checks++
     measured++
     lowest = Math.min(lowest, contrast)
