@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { withFirstWords } from '../src/first.tsx'
-import { PITCH, PROMISE, PROOF } from '../src/words.ts'
+import { PITCH, PLAINLY, PROMISE, PROOF } from '../src/words.ts'
 
 const html = withFirstWords(readFileSync(new URL('../index.html', import.meta.url), 'utf8'))
 const plain = (text: string) =>
@@ -16,7 +16,7 @@ const block = /<!--first-->(.*)<!--\/first-->/s.exec(html)?.[1] ?? ''
 describe('the first words, written into the page', () => {
   it('are the words of the front page, every one of them', () => {
     const said = plain(block)
-    for (const words of [PITCH, PROMISE, ...PROOF.flatMap(p => [p.number, p.means, p.say])]) expect(said).toContain(words)
+    for (const words of [PITCH, PROMISE, PLAINLY, ...PROOF.flatMap(p => [p.number, p.means, p.say])]) expect(said).toContain(words)
     expect(block.match(/<h1>(.*?)<\/h1>/)?.[1]).toBe(PITCH)
   })
   it('do not claim to know where the dollar is', () => {

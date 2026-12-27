@@ -1,6 +1,6 @@
 import { type PointerEvent, useEffect, useRef, useState } from 'react'
 import { isCalm } from '../lib/motion.ts'
-import { PITCH, PROMISE, STORY } from '../words.ts'
+import { PITCH, PLAINLY, PROMISE, STORY } from '../words.ts'
 import { Last } from './Last.tsx'
 import { Ring } from './Ring.tsx'
 import { Start } from './Start.tsx'
@@ -52,9 +52,12 @@ export function Story() {
             ))}
           </div>
         </Ring>
-        <Last />
-        <a className={step === 0 ? 'cue' : 'cue gone'} href="#send">
-          <span className="unseen">Can I send this now?</span>
+        <div className="below">
+          <p className={step === 0 ? 'plainly' : 'plainly gone'}>{PLAINLY}</p>
+          <Last />
+        </div>
+        <a className={step === 0 ? 'cue' : 'cue gone'} href="#losses">
+          <span className="unseen">What does the wrong way cost?</span>
           <i />
         </a>
       </div>

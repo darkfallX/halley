@@ -1,34 +1,36 @@
 /** The front page's own words. The build writes them into the page, and a test compares every number here with its proof. */
 export const PITCH = 'One dollar, in permanent orbit around Stellar.'
 export const PROMISE = 'If it stops, you know exactly where.'
+/** What that means, for somebody who has never heard of any of this. */
+export const PLAINLY = 'A test dollar takes the trip first, so your payment does not have to.'
 
 /** The front page's story. `at` is where the dollar is on the ring by then, and `broken` the part that stopped it. */
 export const STORY: { at: number; broken: number | null; title: string; text: string }[] = [
   {
     at: 0.5,
     broken: null,
-    title: 'Every five minutes, a dollar leaves.',
-    text: 'Two prices have to agree first. If they do not, it stays home.',
+    title: 'They want euros. You hold dollars.',
+    text: 'You run payouts. Each one passes a money changer that is not yours. On Stellar, that is called a pool.',
   },
   {
     at: 2.5,
     broken: null,
-    title: 'Pool A turns it into euros.',
-    text: 'A guard counts what arrives. One coin short, and Stellar undoes the trade.',
+    title: 'So a test dollar goes first.',
+    text: 'Every five minutes. Pool A turns it into euros, Pool C turns it back, and it has to come home.',
   },
   {
     at: 3,
     broken: 3,
     title: 'Then a pool cheats.',
-    text: 'Pool C pays 10% less than it says. The prices are right, and every server is up.',
+    text: 'Pool C pays 10% less than it says. Prices look right, and every server is up.',
   },
   {
     at: 3,
     broken: 3,
     title: 'You know exactly where.',
-    text: 'Halley names the place, the reason and the amount, and signs it on Stellar.',
+    text: 'Halley names the place, the reason and the missing amount, and writes it on Stellar.',
   },
-  { at: 5, broken: null, title: 'Your money stays home.', text: 'Your contract asks Stellar first. Your server asks Halley.' },
+  { at: 5, broken: null, title: 'Your money stays with you.', text: 'Your app asks Halley before it pays. The answer is go, or wait.' },
 ]
 
 /** The recorded Full Orbit that we show as an example. Its signed files are in `evidence/orbits`. */
