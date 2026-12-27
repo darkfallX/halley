@@ -217,6 +217,18 @@ const CLAIMS: [string, string[]][] = [
     ],
   ],
   [
+    'A finished receipt gets a quantum-safe signature, a contract on Stellar checks it, and it is stamped once',
+    [
+      'a_signed_receipt_is_stamped_without_any_other_permission',
+      'the_first_stamp_stays',
+      'nothing_is_stamped_that_was_not_signed_exactly_so',
+      'one_signers_stamp_says_nothing_about_another',
+      'stamps the receipt of a trip once, with a signature that holds',
+      'sends nothing new while nobody can say what became of the last one',
+      'finds what a stopped server had sent',
+    ],
+  ],
+  [
     'If one single unit goes missing, no other dollar leaves until a person has looked',
     ['holds every lap when one single unit', 'sends no dollar while the books'],
   ],
