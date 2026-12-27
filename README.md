@@ -2,7 +2,9 @@
 
 # Halley
 
-**Check a Stellar payout before you send it.**
+**One dollar, in permanent orbit around Stellar. If it stops, you know exactly where.**
+
+Check a Stellar payout before you send it.
 
 [![Checks](https://github.com/darkfallX/halley/actions/workflows/checks.yml/badge.svg)](https://github.com/darkfallX/halley/actions/workflows/checks.yml)
 [![Exam](https://github.com/darkfallX/halley/actions/workflows/exam.yml/badge.svg)](https://github.com/darkfallX/halley/actions/workflows/exam.yml)
