@@ -1,6 +1,6 @@
 /** The front page's own words. The build writes them into the page, and a test compares every number here with its proof. */
 export const PITCH = 'One dollar, in permanent orbit around Stellar.'
-export const PROMISE = 'Can Halley spot a short payment on testnet?'
+export const PROMISE = 'If it stops, you know exactly where.'
 /** What that means, for somebody who has never heard of any of this. */
 export const PLAINLY = 'Paying out euros? Check a live quote.'
 
