@@ -1,10 +1,14 @@
 import { useRef, useState } from 'react'
-import { plainly } from './api.ts'
+import type { SendQuestion } from '@orbit/sdk'
+import { halley, plainly } from './api.ts'
+
+/** Only a read. Give the payer a chance to ask again while the server finishes its own checks. */
+export const quote = (question: SendQuestion) => halley.maySend(question, AbortSignal.timeout(20_000))
 
 /** An amount as people type it, "1,000.50", or null when it is none. */
 export function amountIn(text: string): string | null {
   const plain = text.replaceAll(',', '').trim()
-  return /^\d{1,7}(\.\d{1,7})?$/.test(plain) && Number(plain) > 0 ? plain : null
+  return /^\d{1,7}(\.\d{1,7})?$/.test(plain) && atomsOf(plain) > 0n ? plain : null
 }
 export const atomsOf = (amount: string) => {
   const [whole, rest = ''] = amount.split('.')
@@ -25,11 +29,11 @@ export function useAnswer<Question, T>(get: (question: Question) => Promise<T>) 
     setState(old => ({ ...old, asking: true, error: null }))
     const next = await get(question).then(
       answer => ({ answer, asking: false, error: null }),
-      error => ({ asking: false, error: plainly(error) }),
+      error => ({ answer: null, asking: false, error: plainly(error) }),
     )
     if (turn !== newest.current) return false
-    setState(old => ({ ...old, ...next }))
-    return true
+    setState(next)
+    return next.error === null
   }
   return { ...state, ask }
 }

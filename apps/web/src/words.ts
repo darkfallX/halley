@@ -1,8 +1,8 @@
 /** The front page's own words. The build writes them into the page, and a test compares every number here with its proof. */
 export const PITCH = 'One dollar, in permanent orbit around Stellar.'
-export const PROMISE = 'If it stops, you know exactly where.'
+export const PROMISE = 'Can Halley spot a short payment on testnet?'
 /** What that means, for somebody who has never heard of any of this. */
-export const PLAINLY = 'A test dollar takes the trip first, so your payment does not have to.'
+export const PLAINLY = 'Paying out euros? Check a live quote.'
 
 /** The front page's story. `at` is where the dollar is on the ring by then, and `broken` the part that stopped it. */
 export const STORY: { at: number; broken: number | null; title: string; text: string }[] = [
@@ -10,43 +10,50 @@ export const STORY: { at: number; broken: number | null; title: string; text: st
     at: 0.5,
     broken: null,
     title: 'They want euros. You hold dollars.',
-    text: 'You run payouts. Each one passes a money changer that is not yours. On Stellar, that is called a pool.',
+    text: 'You check the rate and sign. What if the pool changes before your trade goes through?',
   },
   {
     at: 2.5,
     broken: null,
-    title: 'So a test dollar goes first.',
-    text: 'Every five minutes. Pool A turns it into euros, Pool C turns it back, and it has to come home.',
+    title: 'Try it with a test dollar.',
+    text: 'Every five minutes on Stellar testnet, Pool A turns it into euros. Pool C turns it back.',
   },
   {
     at: 3,
     broken: 3,
-    title: 'Then a pool cheats.',
-    text: 'Pool C pays 10% less than it says. Prices look right, and every server is up.',
+    title: 'Make Pool C pay less.',
+    text: 'In your copy, the pool still quotes the full amount. You change what it actually pays.',
   },
   {
     at: 3,
     broken: 3,
-    title: 'You know exactly where.',
-    text: 'Halley names the place, the reason and the missing amount, and writes it on Stellar.',
+    title: 'The dollar stops here.',
+    text: 'Halley spots the shortfall at Pool C and records its answer on Stellar.',
   },
-  { at: 5, broken: null, title: 'Your money stays with you.', text: 'Your app asks Halley before it pays. The answer is go, or wait.' },
+  {
+    at: 5,
+    broken: null,
+    title: 'The guard checks the balance.',
+    text: 'If too little arrives, Stellar undoes the trade. Try it with test money.',
+  },
 ]
 
-/** The recorded Full Orbit that we show as an example. Its signed files are in `evidence/orbits`. */
+/** A completed test that opens without starting another round. */
+export const EXAMPLE = '7c3646d2-5147-44c5-a341-89d16b0f069e'
+/** The recorded Full Orbit has its signed files in `evidence/orbits`. */
 export const ORBIT = '84cb8513-02fb-4ffa-9d6f-6151034ec746'
 
 /** Each number stands alone, so each says what it is and where to look. */
 export const PROOF: { number: string; means: string; say: string; to: string }[] = [
   {
     number: '288 of 288',
-    means: 'dollars came home in 24 hours. Nobody pressed anything.',
+    means: 'scheduled test dollars came home in 24 hours on December 25 and 26.',
     say: 'Watch the next one',
     to: '/fly',
   },
   {
-    number: '56 of 56',
-    means: 'answers were right. We announced 65 secret breaks beforehand, and 56 of them ran to the end.',
+    number: '56 of 65',
+    means: 'trials gave the right answer on December 26. Nine never finished. No wrong answers.',
     say: 'See the latest rounds',
     to: '/break#score',
   },

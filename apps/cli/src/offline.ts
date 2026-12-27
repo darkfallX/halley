@@ -9,16 +9,22 @@ import { type Bundle, verifyBundle } from '@orbit/evidence'
 import { signerOf } from '@orbit/setup'
 
 let failed = 0
+let skipped = false
 const title = (text: string) => console.log(`\n--- ${text} ---\n`)
-function run(command: string, lines?: number) {
+function run(command: string, lines?: number, rust = false) {
   const { status, stdout, stderr } = spawnSync(command, {
     shell: true,
     encoding: 'utf8',
     env: { ...process.env, NO_COLOR: '1', NODE_OPTIONS: '--import ./apps/cli/src/no-network.ts' },
   })
+  if (rust && status && /attempting to make an HTTP request, but --offline|no matching package named/i.test(stderr)) {
+    skipped = true
+    console.log('Skipped the contracts. Cache the Rust dependencies once with cargo fetch, then try again.')
+    return
+  }
   const out = (stdout + stderr).trim().split('\n')
   console.log((lines ? out.slice(0, lines) : out).join('\n'))
-  if (status) failed++
+  if (status !== 0) failed++
 }
 
 title('A fixed test case: the same trade at three sizes')
@@ -26,10 +32,10 @@ run('node apps/cli/src/orbit.ts capacity --scenario depth-v1 --amounts 1,10000,1
 title('A recorded incident: 22 February 2026, from the original ledgers')
 run('node apps/cli/src/orbit.ts replay --dataset february', 24)
 title('Our contracts on this computer: a trade that is refused, and a treasury that waits for the dollar')
-if (spawnSync('cargo --version', { shell: true }).status) console.log('Left out: this needs Rust, which is not on this computer.')
-else if (spawnSync('cargo fetch --offline --locked', { shell: true }).status)
-  console.log('Left out: the Rust libraries are not on this computer yet. Get them once with: cargo fetch')
-else run('cargo test --offline --quiet -p contract-tests')
+if (spawnSync('cargo --version', { shell: true }).status !== 0) {
+  skipped = true
+  console.log('Skipped the contracts. This step needs Rust.')
+} else run('cargo test --locked --offline --quiet -p contract-tests', undefined, true)
 title('Saved receipts: is any of them changed since it was signed?')
 let good = 0
 const sealed = (await readdir('evidence', { recursive: true, withFileTypes: true }))
@@ -49,5 +55,11 @@ for (const folder of sealed) {
 }
 if (!good) failed++
 console.log(`${good} receipts are exactly as they were signed. Whether Stellar agrees with them needs the internet: pnpm check`)
-console.log(failed ? `\n${failed} part(s) did not work.` : '\nAll of it worked without the internet. For the live dollar, run: pnpm start')
+console.log(
+  failed
+    ? `\n${failed} part(s) did not work.`
+    : skipped
+      ? '\nPartial demo. The contracts were skipped.'
+      : '\nAll offline checks passed. Run pnpm start to try a live lap.',
+)
 if (failed) process.exitCode = 1

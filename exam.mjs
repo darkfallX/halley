@@ -136,7 +136,9 @@ async function record(path) {
 async function transaction(hash) {
   const found = await record(`/transactions/${hash}`)
   if (!found) throw new CannotTell(`Stellar's public record does not know the transaction ${hash}`)
+  if (!/^\d+$/.test(found.paging_token)) throw new CannotTell('Stellar did not report the transaction order')
   return {
+    order: BigInt(found.paging_token),
     ledger: found.ledger,
     worked: found.successful,
     at: found.created_at,
@@ -224,6 +226,85 @@ const describe = ({ card, size }) => {
   return size === null ? `${place} ${NAMES[fault]}` : `${place} pays ${(size / 100).toFixed(2)}% less than it promises`
 }
 
+// Check the two signed orders in the recorded Pool C example against the public record.
+// The original quote was simulated. The minimum, actual transfers and failed guard call are on Stellar.
+async function comparePayments({ copy, payment }, change, told, must) {
+  const order = async hash => {
+    if (!/^[0-9a-f]{64}$/.test(hash)) throw new CannotTell('missing payment hash')
+    const page = await record(`/transactions/${hash}/operations?include_failed=true`)
+    const rows = page?._embedded?.records
+    if (!rows?.length) throw new CannotTell('no operations available for this payment')
+    const [op] = rows
+    must('one call from the payer', rows.length === 1 && op.source_account === copy.payer && op.transaction_hash === hash)
+    const bytes = op.parameters?.map(p => Buffer.from(p.value, 'base64')) ?? []
+    return { op, bytes }
+  }
+  const [{ op: sent, bytes: plain }, { op: held, bytes: guarded }] = await Promise.all([
+    order(payment.direct.hash),
+    order(payment.guarded.hash),
+  ])
+  const address = id => Buffer.concat([u32(18, 1), bytesOf(id)])
+  const integer = n => {
+    const value = Buffer.alloc(16)
+    value.writeBigUInt64BE(n, 8)
+    return Buffer.concat([u32(10), value])
+  }
+  const symbol = name => Buffer.concat([u32(15), word(name)])
+  const field = (name, value) => guarded[2]?.includes(Buffer.concat([symbol(name), value]))
+  const pool = copy.pools.C
+  const floor = (BigInt(payment.promised) * 995n + 999n) / 1000n
+  must(
+    'the direct swap used Pool C and the guard called execute_exact_in',
+    plain[0]?.equals(address(pool)) &&
+      plain[1]?.equals(symbol('swap')) &&
+      guarded[0]?.equals(address(copy.guard)) &&
+      guarded[1]?.equals(symbol('execute_exact_in')) &&
+      field('venue', address(pool)),
+  )
+  must(
+    'both orders specified 100 ODEUR with the same minimum output',
+    plain[3]?.equals(address(copy.coins.eur)) &&
+      plain[4]?.equals(integer(1_000_000_000n)) &&
+      plain[5]?.equals(integer(floor)) &&
+      field('token_in', address(copy.coins.eur)) &&
+      field('token_out', address(copy.coins.usd)) &&
+      field('amount_in', plain[4]) &&
+      field('min_out', plain[5]),
+  )
+  // Operation ids are transaction paging tokens plus the 1-based operation number.
+  must(
+    'the guard call failed after the change and the answer was recorded before the direct swap succeeded',
+    held.transaction_successful === false &&
+      sent.transaction_successful === true &&
+      BigInt(held.id) - 1n > change.order &&
+      BigInt(held.id) - 1n < told.order &&
+      told.order < BigInt(sent.id) - 1n,
+  )
+  const moves = sent.asset_balance_changes
+  if (!moves) throw new CannotTell('no balance changes returned')
+  const transfer = (asset, from, to, amount) =>
+    moves.some(
+      m =>
+        m.type === 'transfer' &&
+        m.asset_issuer === copy.boss &&
+        m.asset_code === asset &&
+        m.from === from &&
+        m.to === to &&
+        m.amount === amount,
+    )
+  const paid = BigInt(payment.direct.got)
+  const amount = `${paid / 10_000_000n}.${String(paid % 10_000_000n).padStart(7, '0')}`
+  must(
+    `the direct payment spent 100 ODEUR and received ${amount} ODUSD, below the minimum`,
+    moves.length === 2 &&
+      transfer('ODEUR', copy.payer, pool, '100.0000000') &&
+      transfer('ODUSD', pool, copy.payer, amount) &&
+      payment.promised === payment.arrives &&
+      payment.guarded.got === null &&
+      floor > paid,
+  )
+}
+
 /** Is the answer right? Everything here can be read on Stellar by anyone. `secret` is what this program played, if it knows. */
 async function check(round, secret) {
   const { copy, answer: sealed } = round
@@ -243,12 +324,12 @@ async function check(round, secret) {
   must('the answer was not changed: its fingerprint fits', fingerprint(answer) === digest && answer.round === round.id)
   must(
     'that fingerprint is on Stellar, written after the break',
-    told.worked && told.ledger >= mine.ledger && told.envelope.includes(Buffer.from(digest, 'hex')),
+    mine.worked && told.worked && told.order > mine.order && told.envelope.includes(Buffer.from(digest, 'hex')),
   )
   if (trip)
     must(
       "Halley's own dollar was refused on Stellar after the break",
-      !trip.worked && trip.ledger >= mine.ledger && trip.from === copy.carrier,
+      !trip.worked && trip.order > mine.order && trip.order < told.order && trip.from === copy.carrier,
     )
 
   const [place, fault] = CARDS[seen.card]
@@ -262,6 +343,7 @@ async function check(round, secret) {
           (seen.size === null || Math.abs(answer.short - seen.size) <= 1)
       : answer.verdict === 'fine',
   )
+  if (round.id === '7c3646d2-5147-44c5-a341-89d16b0f069e') await comparePayments(round, mine, told, must)
   const wrong = checks.filter(c => !c.holds)
   // Stellar rounds the time of a ledger up to a second, so a very quick answer can seem to come before the question.
   const seconds = Math.max(0, (Date.parse(answer.at) - Date.parse(mine.at)) / 1_000)
@@ -463,14 +545,17 @@ function others({ looks, payment }) {
       }.`,
     )
   if (payment?.direct?.got && payment.guarded && !payment.guarded.got) {
-    const show = atoms => (Number(atoms) / 1e7).toFixed(2)
+    const show = atoms => {
+      const cents = BigInt(atoms) / 100_000n
+      return `${cents / 100n}.${String(cents % 100n).padStart(2, '0')}`
+    }
     // The guard also holds back a payment that would have been fine, when it cannot trust a price. That is no money saved.
-    if (Number(payment.direct.got) > 0.995 * Number(payment.arrives))
+    if (BigInt(payment.direct.got) * 200n >= BigInt(payment.arrives) * 199n)
       return [...lines, `A payment without the guard arrived in full. Through the guard it was held back: ${link(payment.guarded.hash)}`]
     lines.push(
       `A payment that was checked before my break got ${show(payment.direct.got)} of ${show(payment.arrives)}: ${link(payment.direct.hash)}`,
     )
-    lines.push(`The same payment through Halley's guard was undone, so nothing was lost: ${link(payment.guarded.hash)}`)
+    lines.push(`The same payment through Halley's guard was undone: ${link(payment.guarded.hash)}`)
   }
   return lines
 }

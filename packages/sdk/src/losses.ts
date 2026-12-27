@@ -48,6 +48,9 @@ export function waysToEuros({ latest, routes }: Pick<Mirror, 'latest' | 'routes'
 
 /** Dollars that are gone, from what was sent and the part that is missing: "$112", or "$1.26" for less than ten. */
 export function gone(amount: string, lossBps: number): string {
-  const dollars = (Number(amount) / 1e7) * (lossBps / 10_000)
-  return `$${dollars < 10 ? dollars.toFixed(2) : Math.round(dollars).toLocaleString('en-US')}`
+  const numerator = BigInt(amount) * BigInt(lossBps)
+  const unit = 10_000_000n * 10_000n
+  if (numerator >= 10n * unit) return `$${((numerator + unit / 2n) / unit).toLocaleString('en-US')}`
+  const cents = (numerator * 100n + unit / 2n) / unit
+  return `$${cents / 100n}.${String(cents % 100n).padStart(2, '0')}`
 }

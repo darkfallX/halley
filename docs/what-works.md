@@ -29,7 +29,10 @@ Every row says how far it was tested, where the code is, and how to see it yours
 | The Failure Lab, twelve faults | test network | `packages/lab` | `pnpm orbit experiment --scenario poor-execution` | `evidence/experiments/poor-execution` |
 | The guard, the rules and the treasury that asks first | test network | `contracts/orbit-guard` | `pnpm test:contracts` | `config/testnet/manifest.json` |
 | May this much go now? Go, wait or cannot tell | real network, worked out | `packages/mirror/src/send.ts` | `GET /v1/send?from=USDC&to=EURC&amount=1000` | `evidence/mainnet/2026-12-26-send-go.json` |
-| What $1,000 loses right now on each way into euros, on the front page and as a live picture | real network, worked out | `packages/sdk/src/losses.ts` | `GET /v1/losses.svg` | `apps/api/test/picture.test.ts` |
+| Both sets of contract addresses checked against the saved code | test network | `apps/cli/src/contracts.ts` | `pnpm testnet:verify` | `apps/cli/test/deployed.test.ts` |
+| Compare the exact amounts offered for a payout | real network, watched | `apps/web/src/lib/comparison.ts` | `node examples/payout/pay.ts --amount 1000` | `evidence/mainnet/2026-12-26-send-go.json` |
+| Recorded Pool C swap, including the two minimums and actual delivery | test network | `exam.mjs` | `node exam.mjs --recheck evidence/exam/pool-c.json` | `evidence/exam/pool-c.json` |
+| Quotes for 1,000 USDC in EURC against the reference price, on the front page and as a live picture | real network, worked out | `packages/sdk/src/losses.ts` | `GET /v1/losses.svg` | `apps/api/test/picture.test.ts` |
 | Aquarius, as a place and as a watched way. One pool for each pair | real network, watched | `packages/mirror/src/lap.ts` | `pnpm orbit mirror --route R11` | `config/mainnet/watch.json` |
 | A payout program that asks first | real network, worked out | `examples/payout` | `node examples/payout/pay.ts --amount 1000` | `packages/sdk/test/may-pay.test.ts` |
 | The client that other projects install: `npm install <public link>/halley-sdk.tgz` | this computer | `packages/sdk` | `pnpm test packages/sdk` | `packages/sdk/test/pack.test.ts` |

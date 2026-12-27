@@ -18,6 +18,7 @@ import {
   useRound,
   verdict,
 } from '../lib/play.ts'
+import { EXAMPLE } from '../words.ts'
 import { Ring } from '../parts/Ring.tsx'
 import { Start } from '../parts/Start.tsx'
 import { NotHere, Trouble, Tx, Waiting } from '../parts/States.tsx'
@@ -190,7 +191,7 @@ function Looking({ r, mine }: { r: Data; mine: Mine | null }) {
             : calm
               ? 'Nothing found yet. It goes round again to be sure.'
               : mine
-                ? 'Your secret is safe. We were not told.'
+                ? 'Your browser sent the change straight to Stellar.'
                 : 'Somebody changed one thing.'}
         </p>
       </div>
@@ -211,9 +212,9 @@ function Outcome({ r, mine }: { r: Data; mine: Mine | null }) {
     <>
       <div role="status">
         <h1 className="longer">{first}</h1>
-        {why && <p>{why}</p>}
+        {r.id === EXAMPLE ? <p>The test dollar stopped here.</p> : why && <p>{why}</p>}
       </div>
-      {r.state === 'over' && <Start>Try to fool it again</Start>}
+      {r.state === 'over' && <Start>Try your own test</Start>}
     </>
   )
 }
@@ -225,14 +226,22 @@ function Below({ r, mine }: { r: Data; mine: Mine | null }) {
     const said = title === r.answer?.answer.says
     return (
       <div className="under">
-        {said && fact && <p className="fact">{fact}</p>}
+        {r.id === EXAMPLE && <p className="hint">Recorded on Stellar testnet, 27 December 2026</p>}
+        {r.id === EXAMPLE && r.payment?.direct?.got && r.payment.guarded?.got === null ? (
+          <p className="fact">
+            For 100 test euros, the pool quoted {two(r.payment.arrives)} test dollars. Only {two(r.payment.direct.got)} arrived. The guard
+            let the payer keep all 100 test euros.
+          </p>
+        ) : (
+          said && fact && <p className="fact">{fact}</p>
+        )}
         {more && <p>{more}</p>}
         {r.state !== 'over' && (
           <Waiting>{r.told ? 'Looking at what the money did' : 'Writing the answer on Stellar, so that we cannot change it'}</Waiting>
         )}
         {(r.looks || r.payment) && r.state === 'over' && (
           <a className="tx" href="#money">
-            See what it did to 100 dollars
+            Compare the two payments
           </a>
         )}
       </div>
@@ -250,45 +259,49 @@ function Below({ r, mine }: { r: Data; mine: Mine | null }) {
 }
 
 /** Money always has two decimals. */
-const two = (atoms: string | bigint) => (Number(BigInt(atoms) / 100_000n) / 100).toFixed(2)
+const two = (atoms: string | bigint) => {
+  const cents = BigInt(atoms) / 100_000n
+  return `${cents / 100n}.${String(cents % 100n).padStart(2, '0')}`
+}
 /** Two payments of 100 that were checked and signed before the change, and a contract that asks us first. */
 function Money({ r }: { r: Data }) {
   const p = r.payment!
   // The three amounts on the page have to add up, so we subtract what is shown.
   const cents = (atoms: string) => BigInt(atoms) / 100_000n
   const lost = p.direct?.got ? (cents(p.arrives) - cents(p.direct.got)) * 100_000n : 0n
-  const small = lost * 200n < BigInt(p.arrives)
+  const small = p.direct?.got != null && BigInt(p.direct.got) * 200n >= BigInt(p.arrives) * 199n
+  const [input, output] = p.leg === 'A' ? ['test dollars', 'test euros'] : ['test euros', 'test dollars']
   return (
     <section className="sheet" id="money">
-      <h2>What it did to 100 dollars</h2>
+      <h2>Same 100 {input}. Same minimum.</h2>
       <p>
-        Before anybody could change anything, a payer checked {POOL[p.leg]}, saw that {two(p.arrives)} would arrive, and signed. Then you
-        had your turn, and the payment went out.
+        Before the test, {POOL[p.leg]} quoted {two(p.arrives)} {output}. The payer signed two orders, each allowing up to 0.5% less. We sent
+        both after the change.
       </p>
       <div className="three">
         <div className="careless">
-          <h3>Checked, then sent</h3>
+          <h3>Straight to the pool</h3>
           <p>
             {!p.direct
               ? 'It was never picked up.'
               : p.direct.got === null
                 ? 'Stellar undid it. Ordinary protection was enough here.'
                 : small
-                  ? `${two(p.direct.got)} arrived. Nothing was lost.`
-                  : `${two(p.direct.got)} arrived. That is ${two(lost)} less than the check had promised.`}
+                  ? `${two(p.direct.got)} ${output} arrived, within the limit.`
+                  : `${two(p.direct.got)} ${output} arrived. That’s ${two(lost)} less than quoted.`}
           </p>
           {p.direct && <Tx href={explorer.testnet(p.direct.hash)}>See it on Stellar</Tx>}
         </div>
         <div className="halley">
-          <h3>The same, through Halley's guard</h3>
+          <h3>Through Halley's guard</h3>
           <p>
             {!p.guarded
               ? 'It was never picked up.'
               : p.guarded.got === null
                 ? p.direct?.got && small
-                  ? 'Held back, because one price could not be trusted. This time it would have arrived in full.'
-                  : 'Undone in the same moment. The payer still has all 100.'
-                : `${two(p.guarded.got)} arrived. The payer accepts up to half a percent less.`}
+                  ? 'The guard stopped it. The direct payment was within the limit this time.'
+                  : `Stellar undid the swap. The payer kept all 100 ${input}.`
+                : `${two(p.guarded.got)} ${output} arrived.`}
           </p>
           {p.guarded && <Tx href={explorer.testnet(p.guarded.hash)}>See it on Stellar</Tx>}
         </div>
@@ -304,6 +317,12 @@ function Money({ r }: { r: Data }) {
           </div>
         )}
       </div>
+      {r.played?.card && cheats(r.played.card) && (
+        <p>
+          This test pool checks the minimum against its quote, then sends less. The guard checks the actual balances before the swap can
+          finish. A standard Stellar path payment already enforces its own minimum.
+        </p>
+      )}
     </section>
   )
 }
@@ -321,8 +340,8 @@ function Checks({ r }: { r: Data }) {
     <section className="sheet">
       <h2>What five ordinary checks said</h2>
       <p>
-        We asked them right after the change. {saw ? `${saw} of 5 noticed something.` : 'None of them noticed anything.'} A check says what
-        would happen. It cannot take a payment back that is already on its way, and a contract cannot run one.
+        We asked them right after the change. {saw ? `${saw} of 5 noticed something.` : 'None of them noticed anything.'} A simulation can
+        spot a short payment before signing. The guard checks again during the trade.
       </p>
       <ul className="rows checks">
         {r.looks!.map(l => (
@@ -340,16 +359,21 @@ function Proof({ r, mine }: { r: Data; mine: Mine | null }) {
   const played = r.played?.hash ?? mine?.hash
   const trip = r.answer?.answer.trip
   const steps: [string, string | undefined, ReactNode][] = [
-    ['Our own key lost its power over this copy', r.handOver?.hash, 'Stellar lists who may change it: one key, made in the browser.'],
-    ['The change', played, 'Sent from the browser straight to Stellar.'],
-    ['Our dollar was refused', trip?.hash, 'That is all we had to go by.'],
-    ['Our answer, written down for good', r.told!.hash, 'Its fingerprint. Only after this did our program read the change.'],
+    [
+      'Our own key lost its power over this copy',
+      r.handOver?.hash,
+      'Stellar lists who may change it: one key held by the person running the test.',
+    ],
+    ['The change', played, 'Submitted directly to Stellar.'],
+    ['Our dollar was refused', trip?.hash, 'Check the failed trade here.'],
+    ["Halley's answer", r.told!.hash, 'The transaction contains a fingerprint of the answer.'],
   ]
   return (
     <section className="sheet">
-      <h2>How do you know we did not peek?</h2>
+      <h2>What can you verify?</h2>
       <p>
-        The order is on Stellar, where nobody can change it. First your change, then our dollar's refusal, then our answer. Open each one.
+        Stellar shows when each transaction landed. The change is public once it lands. The ledger can’t tell you when a server first read
+        it.
       </p>
       <ol className="rows">
         {steps
@@ -364,7 +388,7 @@ function Proof({ r, mine }: { r: Data; mine: Mine | null }) {
             </li>
           ))}
       </ol>
-      <p>Or let a program of yours do it, with random breaks:</p>
+      <p>Run a fresh test from your terminal with Node 22 or later.</p>
       <pre className="scrolls" tabIndex={0}>
         <code>{`curl -O ${location.origin}/exam.mjs\nnode exam.mjs`}</code>
       </pre>
@@ -385,7 +409,7 @@ export function Score({ rounds }: { rounds: Rounds }) {
     if (hash === '#score') here.current?.scrollIntoView()
   }, [hash])
   const lines: [string, Rounds['visitors']][] = [
-    ['Visitors', rounds.visitors],
+    ['Unmarked rounds', rounds.visitors],
     ['Our own tests', rounds.ours],
   ]
   return (
@@ -402,6 +426,7 @@ export function Score({ rounds }: { rounds: Rounds }) {
           </div>
         ))}
       </dl>
+      <p>We mark our own tests separately. Unmarked rounds can include our earlier tests. These counts are rounds, not people.</p>
       {rounds.latest.length ? (
         <ul className="rows">
           {rounds.latest.slice(0, 8).map(l => (

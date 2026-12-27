@@ -7,6 +7,7 @@ import { Ring } from '../parts/Ring.tsx'
 import { Start, Wait } from '../parts/Start.tsx'
 import { NotHere, SettingUp, Trouble, Waiting } from '../parts/States.tsx'
 import { Timeline } from '../parts/Timeline.tsx'
+import { EXAMPLE } from '../words.ts'
 import { Score } from './Round.tsx'
 
 export default function Break() {
@@ -34,10 +35,15 @@ function All() {
       <section className="top">
         <Ring>
           <h1>Break it in secret.</h1>
-          <p>Take a private copy. Break one thing, and tell nobody. One test dollar finds out what and where.</p>
+          <p>Pick a fault in your own test pool. Can Halley spot what you changed?</p>
           <Start>Take a copy</Start>
         </Ring>
-        <Wait rounds={rounds.data} />
+        <div>
+          <Wait rounds={rounds.data} />
+          <Link className="tx" to={`/round/${EXAMPLE}`}>
+            See a recorded test
+          </Link>
+        </div>
         <SettingUp />
       </section>
       <div className="sheets">

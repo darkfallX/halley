@@ -22,7 +22,7 @@ export function Losses() {
   return (
     <section className="pay wrong" id="losses" ref={here}>
       <h2>What does the wrong way cost?</h2>
-      <p>Three ways to turn dollars into euros on the real Stellar network, right now.</p>
+      <p>Compare USDC to EURC quotes on Stellar mainnet. The dollar amounts show how far each quote falls below the reference price.</p>
       <div className="switch" role="group" aria-label="How much is sent">
         {AMOUNTS.map(a => (
           <button key={a} aria-pressed={a === amount} onClick={() => setAmount(a)}>
@@ -53,29 +53,25 @@ function Now({ amount }: { amount: string }) {
           <Lane key={w.route} way={w} amount={amount} />
         ))}
       </ul>
-      <p className="hint">
-        Seen {ago(data.latest!.at, now)}. {worst.hours >= 2 && `It was like this in ${worst.hours} of the last 24 hours. `}
-        We only look, and send no real money.
-      </p>
+      <p className="hint">Quoted {ago(data.latest!.at, now)}. We only look, and send no real money.</p>
     </>
   )
 }
 
-function Worst({ way: { name, lossBps, small }, amount }: { way: Way; amount: string }) {
+function Worst({ way: { name, lossBps }, amount }: { way: Way; amount: string }) {
   const sent = `$${coins(amount)}`
   if (lossBps! < A_LOSS)
     return (
       <div className="answer">
-        <strong key={amount}>All fine.</strong>
-        <p>Every way we know takes {sent} right now, and loses almost nothing.</p>
+        <strong key={amount}>Within 0.5%.</strong>
+        <p>The quotes we received for {sent} are within 0.5% of the reference price or better.</p>
       </div>
     )
   return (
     <div className="answer wait">
       <strong key={amount}>{gone(amount, lossBps!)}</strong>
       <p>
-        lost, if {sent} goes the wrong way. {name}
-        {small ? ' is too small for that much' : ' pays too little for that much'}. The trade still goes through, with less at the end.
+        below the reference price on {sent}. That’s the quote from {name.replace(/^The /, 'the ')}.
       </p>
     </div>
   )
@@ -87,13 +83,13 @@ function Lane({ way: { name, arrives, lossBps, refused }, amount }: { way: Way; 
     <li>
       <b>{name}</b>
       <span className={lost ? 'alarm' : undefined}>
-        {lossBps === null ? (refused ? 'Refused' : 'Cannot tell') : lossBps === 0 ? 'Nothing lost' : `${gone(amount, lossBps)} lost`}
+        {lossBps === null ? (refused ? 'Refused' : 'Cannot tell') : lossBps === 0 ? 'At or above' : `${gone(amount, lossBps)} below`}
       </span>
       <i className={lossBps === null ? 'lane blank' : lost ? 'lane split' : 'lane'} aria-hidden="true">
         <i style={{ '--gone': (lossBps ?? 10_000) / 10_000 } as CSSProperties} />
       </i>
       <small>
-        {arrives === null ? (refused ? 'Nothing would go through' : 'We could not find out') : `${coins(arrives, 2)} euros arrive`}
+        {arrives === null ? (refused ? 'Nothing would go through' : 'We could not find out') : `${coins(arrives, 2)} EURC quoted`}
       </small>
     </li>
   )

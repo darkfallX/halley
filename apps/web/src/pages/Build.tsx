@@ -3,10 +3,16 @@ import type { Addresses } from '@orbit/sdk'
 import { halley, useLoad } from '../lib/api.ts'
 import { Link } from 'react-router'
 import { explorer, short } from '../lib/format.ts'
-import { ORBIT } from '../words.ts'
+import { EXAMPLE, ORBIT } from '../words.ts'
 import { Trouble, Tx, Waiting } from '../parts/States.tsx'
 
 const TRY: [what: string, about: string, to: string, say: string][] = [
+  [
+    'A pool paid 25% less',
+    'In this recorded test, the pool quoted 99.40 test dollars and delivered 74.55. See what the guard did.',
+    `/round/${EXAMPLE}`,
+    'See the result',
+  ],
   [
     'Break it in secret',
     'Your browser makes the key and signs the change. Halley has to say what you broke, and where.',
@@ -51,7 +57,7 @@ const CLIENT = `import { Halley, mayPay } from 'halley-sdk'
 const halley = new Halley('${location.origin}')
 const answer = await mayPay(halley, { from: 'USDC', to: 'EURC', amount: '1000' })
 
-if (answer.pay) send(answer.path, answer.atLeast) // your own payment code
+if (answer.pay) console.log(answer.place, answer.path, answer.atLeast, answer.contract)
 else console.log('Not now.', answer.why)`
 const ALERT = `await halley.subscribe('https://your.app/halley', 'mainnet')
 
@@ -83,7 +89,7 @@ export default function Build() {
       <section className="lead">
         <div>
           <h1>Let your app ask first.</h1>
-          <p>Before it moves money, it asks one question: can this go now?</p>
+          <p>Get a live quote on mainnet, or try the guard on testnet.</p>
           <div className="go">
             <a className="b" href="#link">
               Ask with a link
@@ -103,7 +109,7 @@ export default function Build() {
       <div className="sheets">
         <section className="sheet" id="judges">
           <h2>If you are judging</h2>
-          <p>Four things to try. No wallet, no account and no key.</p>
+          <p>Start with the recorded test or run your own. You won’t need a wallet.</p>
           <ul className="rows">
             {TRY.map(([what, about, to, say]) => (
               <li key={to}>
@@ -131,8 +137,8 @@ export default function Build() {
             ))}
           </dl>
           <p>
-            You lose 0.5% of a fair price at most, or what you say with <code>&maxLoss=0.2</code>. No key and no account. We only look, and
-            nothing is sent.
+            By default, Halley looks for a quote no more than 0.5% below the reference price. Set your own limit with{' '}
+            <code>&maxLoss=0.2</code>. Your payment still needs to enforce the minimum.
           </p>
           <div className="go">
             <a className="b two" href={SEND} target="_blank" rel="noreferrer">

@@ -1,6 +1,7 @@
 import { type PointerEvent, useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router'
 import { isCalm } from '../lib/motion.ts'
-import { PITCH, PLAINLY, PROMISE, STORY } from '../words.ts'
+import { EXAMPLE, PITCH, PLAINLY, PROMISE, STORY } from '../words.ts'
 import { Last } from './Last.tsx'
 import { Ring } from './Ring.tsx'
 import { Start } from './Start.tsx'
@@ -53,10 +54,15 @@ export function Story() {
           </div>
         </Ring>
         <div className="below">
-          <p className={step === 0 ? 'plainly' : 'plainly gone'}>{PLAINLY}</p>
+          <Link className={step === 0 ? 'plainly' : 'plainly gone'} to="/size?from=USDC&to=EURC&amount=1000" tabIndex={step === 0 ? 0 : -1}>
+            {PLAINLY}
+          </Link>
+          <Link className={step === 0 ? 'example tx' : 'example tx gone'} to={`/round/${EXAMPLE}`} tabIndex={step === 0 ? 0 : -1}>
+            See a recorded test
+          </Link>
           <Last />
         </div>
-        <a className={step === 0 ? 'cue' : 'cue gone'} href="#losses">
+        <a className={step === 0 ? 'cue' : 'cue gone'} href="#losses" tabIndex={step === 0 ? 0 : -1}>
           <span className="unseen">What does the wrong way cost?</span>
           <i />
         </a>

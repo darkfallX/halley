@@ -319,6 +319,8 @@ function Moments({ name, moments }: { name: string; moments: { id: string; title
 }
 
 /** It was bad when we last could tell. Since then we have not been able to find out. */
+// Keep the original observation intact. This one was a pricing error in our own path calculation.
+const FALSE_ALARM = '5f6109a6-bc7d-4622-82e9-579929932bc5'
 const unsure = (i: Incident) => i.detail.now === 'unknown' || i.detail.now === 'stale'
 function Reason({ of }: { of: Incident }) {
   const reason = reasonOf(of)
@@ -349,10 +351,19 @@ function Now() {
           {data.slice(0, most).map(i => (
             <li key={i.id}>
               <div>
-                <h3>{i.title}</h3>
-                <Reason of={i} />
+                {i.id === FALSE_ALARM ? (
+                  <>
+                    <h3>False alarm on the $10 route</h3>
+                    <p>We counted a repeated trade incorrectly on December 25. The Stellar DEX was working. We fixed our calculation.</p>
+                  </>
+                ) : (
+                  <>
+                    <h3>{i.title}</h3>
+                    <Reason of={i} />
+                  </>
+                )}
                 <small>
-                  {WHERE[i.network]}. Began {ago(i.started, now)}
+                  {i.id === FALSE_ALARM ? WHERE.halley : WHERE[i.network]}. Began {ago(i.started, now)}
                   {i.ended ? `, ${i.detail.limit ? 'closed' : 'over'} ${ago(i.ended, now)}` : ''}
                   {typeof i.detail.outcome === 'string' && `. ${sentence(i.detail.outcome)}`}
                 </small>

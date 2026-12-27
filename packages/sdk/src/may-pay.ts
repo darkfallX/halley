@@ -1,7 +1,7 @@
 import type { Halley, MaySend, SendQuestion } from './index.ts'
 
 /**
- * What a payment needs. Put `atLeast` into it, so that the network itself refuses anything worse. A place with a `contract`
+ * Use `atLeast` as destMin for a strict-send path payment. Check actual delivery for a swap. A place with a `contract`
  * is traded with by calling that contract. A path payment does not go there, but through Stellar's own exchange.
  */
 type Terms = { place: string; contract: string | null; path: NonNullable<MaySend['path']>; arrives: string; atLeast: string; why: string }
@@ -13,20 +13,34 @@ const USUAL_LOSS = '0.5'
 /** An answer holds for a minute. The rest is for clocks that do not agree. */
 const LONGEST = 90_000
 
+// Amounts on Stellar have seven decimal places. Never round a minimum down to the nearest float.
+function atoms(value: unknown) {
+  if (typeof value !== 'string' || !/^\d{1,39}(?:\.\d{1,7})?$/.test(value)) return null
+  const [whole, part = ''] = value.split('.')
+  return BigInt(whole! + part.padEnd(7, '0'))
+}
+
 /** Is this an answer to our very question, and does it fit together? */
-function sound({ question, place, contract, path, arrives, atLeast }: MaySend, { from, to, amount, maxLoss = USUAL_LOSS }: SendQuestion) {
-  const asked = question?.from === from && question.to === to && Number(question.amount) === Number(amount)
+function sound(
+  { network, question, place, contract, path, arrives, atLeast }: MaySend,
+  { from, to, amount, maxLoss = USUAL_LOSS }: SendQuestion,
+) {
+  const [sent, floor, offered] = [atoms(amount), atoms(atLeast), atoms(arrives)] as const
+  const asked =
+    network === 'mainnet' && question?.from === from && question.to === to && sent !== null && sent > 0n && atoms(question.amount) === sent
   const way = Array.isArray(path) && path.length > 1 && path.every(c => typeof c?.code === 'string' && (c.issuer || c.code === 'XLM'))
   return (
     asked &&
     question.maxLoss === Number(maxLoss) &&
     !!place &&
-    (contract === null || typeof contract === 'string') &&
+    (contract === null || (typeof contract === 'string' && contract.length > 0)) &&
     way &&
     path[0]!.code === from &&
     path.at(-1)!.code === to &&
-    Number(atLeast) > 0 &&
-    Number(atLeast) <= Number(arrives)
+    floor !== null &&
+    offered !== null &&
+    floor > 0n &&
+    floor <= offered
   )
 }
 

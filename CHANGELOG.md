@@ -1,5 +1,12 @@
 # What changed
 
+## 1.0.2, 27 December 2026
+- Open a saved Pool C test from the front page. Compare both orders, then check the minimums, transfers and transaction order against Stellar.
+- See each venue’s quote for the amount you entered. An expired example is available if the live check has no answer.
+- The payout client compares minimums down to the last base unit. The website clears a previous answer when a new request fails.
+- `pnpm testnet:verify` now checks the original deployment and the public one. The offline demo says when it skipped the Rust tests.
+- The December 25 alert about the three-currency route is marked as our own pricing mistake.
+
 ## 1.0.1, 27 December 2026
 - The front page and the README tell the story to one person: somebody who holds dollars and pays out euros.
 - What the wrong way costs right now on the real network, for $100, $1,000 and $10,000. Also as a live picture for a README: `/v1/losses.svg`.

@@ -49,6 +49,7 @@ export function useLoad<T>(load: () => Promise<T>, every: number | null = null, 
 export const isLost = (error: unknown) => error instanceof ApiError && [400, 404].includes(error.status)
 export function plainly(error: unknown): string {
   if (error instanceof ApiError) return sentence(error.message)
+  if (error instanceof Error && error.name === 'TimeoutError') return 'The quote took too long. Ask again before sending.'
   return 'We could not reach Halley. Check your connection and try again.'
 }
 export const sentence = (text: string) => (text ? `${text[0]!.toUpperCase()}${text.slice(1)}${/[.!?]$/.test(text) ? '' : '.'}` : '')

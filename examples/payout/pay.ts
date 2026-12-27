@@ -17,8 +17,12 @@ console.log(`May ${payout.amount} ${payout.from} go out as ${payout.to} now?\n`)
 const answer = await mayPay(new Halley(server), payout)
 console.log(`${answer.pay ? 'Yes' : 'Not now'}. ${answer.why}`)
 if (answer.pay) {
-  console.log(`Least to accept: ${answer.atLeast} ${payout.to}. Put it into the payment, and the network enforces it.`)
-  console.log(answer.contract ? `Trade there by calling its contract: ${answer.contract}` : 'Pay with a path payment.')
+  console.log(`Minimum for this quote: ${answer.atLeast} ${payout.to}.`)
+  console.log(
+    answer.contract
+      ? `Check actual delivery when calling ${answer.contract}.`
+      : 'Use this minimum as destMin on a strict-send path payment.',
+  )
   console.log(`The way: ${answer.path.map(c => (c.issuer ? `${c.code}:${c.issuer}` : c.code)).join(' > ')}`)
 }
 console.log('\nNothing was sent. This is where your own payment code would start.')

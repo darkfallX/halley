@@ -6,7 +6,7 @@ import { Trouble, Waiting } from '../parts/States.tsx'
 
 /** What it would cost, or why it would stop and where. When we cannot tell, the reason is mostly the same for all, so it is said once. */
 function detail({ state, lossBps, why, stoppedAt }: PaperLap) {
-  if (lossBps !== null) return lossBps > 0 ? `loses ${percent(lossBps)}` : 'loses nothing'
+  if (lossBps !== null) return lossBps > 0 ? `${percent(lossBps)} short` : 'at least the starting amount'
   return tone(state) === 'no' ? [why, stoppedAt && `at ${stoppedAt}`].filter(Boolean).join(', ') : ''
 }
 

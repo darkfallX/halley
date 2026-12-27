@@ -6,19 +6,25 @@
 import { readFile, readdir } from 'node:fs/promises'
 import { parseArgs } from 'node:util'
 import { sha256 } from '@orbit/domain'
-import { NOTARY, ORIGINAL } from '@orbit/setup'
+import { NOTARY, ORIGINAL, PUBLIC } from '@orbit/setup'
 import { connect } from '@orbit/stellar'
 import type { Manifest } from '@orbit/routes'
 import { fingerprintInAnyOrder } from './wasm.ts'
+import { deployed } from './deployed.ts'
 
 const { values } = parseArgs({ options: { built: { type: 'boolean' } } })
 const m = JSON.parse(await readFile(ORIGINAL, 'utf8')) as Manifest
+const live = JSON.parse(await readFile(PUBLIC, 'utf8')) as Manifest
 const notary = JSON.parse(await readFile(NOTARY, 'utf8')) as { contract: string; code: string }
 const code = { ...m.code, 'receipt-notary': notary.code } as Record<string, string>
 let wrong = 0
 const say = (ok: boolean, text: string) => {
   if (!ok) wrong++
   console.log(`${ok ? 'ok    ' : 'WRONG '}  ${text}`)
+}
+const places = deployed(m, live, notary.contract)
+for (const name of new Set(places.map(p => p.name))) {
+  if (name !== 'receipt-notary') say(!!code[name] && live.code[name] === code[name], `${name}: both deployments list the same code`)
 }
 
 for (const name of (await readdir('config/testnet/code')).map(f => f.replace('.wasm', ''))) {
@@ -33,23 +39,15 @@ for (const name of (await readdir('config/testnet/code')).map(f => f.replace('.w
   else say(false, `${name}: a fresh build of the source is different`)
 }
 if (!values.built) {
-  const chain = await connect()
-  const places: [string, string][] = [
-    ...Object.entries(m.pools).map(([, id]) => [id, 'lab-pool'] as [string, string]),
-    ...m.feeds.map(id => [id, 'lab-feed'] as [string, string]),
-    [m.policy, 'orbit-policy'],
-    [m.guard, 'orbit-guard'],
-    [m.registry, 'orbit-registry'],
-    [m.treasury, 'orbit-consumer'],
-    [notary.contract, 'receipt-notary'],
-    ...(m.connected
-      ? ([
-          [m.connected.venue, 'soroswap-venue'],
-          [m.connected.agentLimit, 'agent-limit'],
-        ] as [string, string][])
-      : []),
-  ]
-  for (const [id, name] of places) say((await chain.code(id)) === code[name], `${id} on the test network runs ${name}`)
+  try {
+    const chain = await connect()
+    for (const { id, name, copy } of places) say((await chain.code(id)) === code[name], `${copy}: ${id} on the test network runs ${name}`)
+  } catch (error) {
+    console.error('Could not finish reading the test network.', error instanceof Error ? error.message : 'Try again later.')
+    process.exitCode = 3
+  }
 }
-console.log(wrong ? `\n${wrong} did not match.` : '\nEverything matches.')
-if (wrong) process.exitCode = 1
+if (wrong) {
+  console.log(`\n${wrong} did not match.`)
+  process.exitCode = 1
+} else if (!process.exitCode) console.log('\nEverything matches.')

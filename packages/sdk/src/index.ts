@@ -589,7 +589,7 @@ export type SendPlace = {
 }
 /**
  * May this much go this way now? Only `go` is a yes, only until `validUntil`, and it is a quote, not a promise. Put
- * `atLeast` into the payment itself, and the network enforces it. The place and its terms are null unless the answer is `go`.
+ * `atLeast` in destMin for strict-send path payments. Verify the actual output for swaps. The place and its terms are null unless the answer is `go`.
  */
 export type MaySend = {
   network: 'mainnet'
@@ -834,7 +834,7 @@ export class Halley {
   /** How much can safely go this way right now? Amounts are plain numbers as text, such as "2500.5". */
   capacity = (question: CapacityQuestion) => this.#send<SavedCapacity>('/v1/capacity', question)
   /** May this much go this way now? It sends nothing. Only `answer: 'go'` is a yes, and only until `validUntil`. */
-  maySend = (question: SendQuestion) => this.#get<MaySend>(`/v1/send?${new URLSearchParams(question)}`)
+  maySend = (question: SendQuestion, signal?: AbortSignal) => this.#get<MaySend>(`/v1/send?${new URLSearchParams(question)}`, signal)
   savedCapacity = (id: string) => this.#get<SavedCapacity>(`/v1/capacity/${id}`)
   run = (id: string) => this.#get<Run>(`/v1/runs/${id}`)
   scenarios = async () => (await this.#get<{ scenarios: ScenarioInfo[] }>('/v1/scenarios')).scenarios
@@ -978,8 +978,8 @@ export class Halley {
     return (this.#token ??= (await this.#send<{ token: string }>('/v1/sessions', {})).token)
   }
 
-  async #get<T>(path: string): Promise<T> {
-    const answer = await fetch(this.base + path)
+  async #get<T>(path: string, signal?: AbortSignal): Promise<T> {
+    const answer = await fetch(this.base + path, signal ? { signal } : undefined)
     if (!answer.ok) throw await problem(answer)
     return answer.json() as Promise<T>
   }

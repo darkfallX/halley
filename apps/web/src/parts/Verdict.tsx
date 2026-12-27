@@ -32,7 +32,7 @@ export function Verdict({
   if (asking)
     return (
       <Big word="Asking" kind="quiet">
-        <p>Every place is asked for exactly this amount.</p>
+        <p>Checking quotes for this amount. Keep your payment on hold.</p>
       </Big>
     )
   if (!atoms)
@@ -56,7 +56,7 @@ export function Verdict({
           About {coins(atomsOf(said.arrives!), 2)} {to} would arrive, through {said.place}.
         </p>
         <small>
-          Accept no less than {coins(atomsOf(said.atLeast!), 2)}. A quote from {asked}, not a promise.
+          Minimum to set: {coins(atomsOf(said.atLeast!))} {to}. Quoted {asked}.
         </small>
       </Big>
     )
@@ -76,7 +76,7 @@ export function Verdict({
   return (
     <Big word="Cannot tell." kind="quiet">
       <p>{said.why}</p>
-      <small>That is about what we could find out. It does not mean the money would be lost.</small>
+      <small>We couldn’t verify a quote. Try again before sending.</small>
     </Big>
   )
 }

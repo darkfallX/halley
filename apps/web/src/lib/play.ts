@@ -1,6 +1,7 @@
 import { type Key, type Round, newKey, sendCard, signCard } from '@orbit/sdk'
 import { useEffect, useState } from 'react'
 import { halley, isLost, plainly } from './api.ts'
+import { EXAMPLE } from '../words.ts'
 import { PARTS, partOf } from './ring.ts'
 import { isOurBrowser } from './ours.ts'
 
@@ -30,7 +31,7 @@ function pool(letter: 'a' | 'c'): [string, string][] {
 }
 export const cheats = (card: string) => card.endsWith('pays-less')
 
-/** What a visitor did to a copy. Only this browser knows it until Halley has answered. */
+/** What a visitor did to a copy. The browser sends the change straight to Stellar. */
 export type Choice = { card: string; cheat: number | null }
 export type Mine = Choice & { hash: string; ledger: number }
 
@@ -82,7 +83,11 @@ export function useRound(id: string) {
     const follow = async () => {
       for (let [after, fails] = [0, 0]; !gone; ) {
         try {
-          const round = await halley.round(id, { after })
+          // The example is a completed public test, available even on a fresh installation.
+          const round =
+            id === EXAMPLE
+              ? ((await import('../../../../evidence/exam/pool-c.json')).default.rounds[0] as Round)
+              : await halley.round(id, { after })
           if (gone) return
           setState({ round, error: null, lost: false })
           if (round.state === 'over') return
@@ -127,7 +132,7 @@ export const GOOD: string[] = ['found', 'left alone']
 export function verdict(r: Round, mine: Mine | null): { title: string; fact: string; more: string } {
   const answer = r.answer?.answer
   const [card, short] = r.played?.card ? [r.played.card, r.played.short] : [mine?.card ?? null, mine?.cheat ?? null]
-  const who = mine ? 'You' : 'Somebody'
+  const who = mine ? 'You' : r.ours ? 'We' : 'Somebody'
   const did = card ? `${who} ${deed(card, short)}.` : ''
   if (!answer) {
     if (r.mark === 'not played') return { title: 'Nobody broke it.', fact: 'The dollar kept coming home.', more: 'The copy is closed now.' }

@@ -1,0 +1,185 @@
+{
+  "server": "https://orbitapi-production-374bf4ee.up.railway.app",
+  "rounds": [
+    {
+      "id": "7c3646d2-5147-44c5-a341-89d16b0f069e",
+      "now": null,
+      "copy": {
+        "id": "7c3646d2-5147-44c5-a341-89d16b0f069e",
+        "boss": "GB6KICCEJLZCOY7S7GPSBWEKQRCLJ45K53VZ5LIDTCKF4RSNDMCXOH6B",
+        "coins": {
+          "eur": "CBKAVKLSQ7GLE2BWYIMA5MLU5MTN3DASOFZVYBRQQOZAR2Z6IQ7IG2PJ",
+          "usd": "CC2V4FBE7YAOMQLEFZU6QVI7DF5ECT7DWLE2ZLX7K6YKKQXP6ID4E6W2"
+        },
+        "guard": "CCQEKKS3CRY27TTZY37BOTTIGPQJ3UFBGI4PGV6TRHKLRMRYR3E3P6WP",
+        "payer": "GDXTNX5HULJYYBEJZWIKNFLD6KMPVWRRCEL62SARLW6256BU7VPZXXVQ",
+        "pools": {
+          "A": "CBJCHMQIBMPLMCSDB4NDJNBYCTOXVQBFUGEOPK6AS2AEZYEEFGYGXZMR",
+          "C": "CCGLLWDAN5DCIF5T7J4JABK7CVYRWFUDXQXFBXEHZ5RVBS6MPHSFD4FV"
+        },
+        "policy": "CA6Z6BZNNBDYJG2K3N3QBG5SAJA3JCFSXYAM3YNZHJVWU63CPEFQU3HH",
+        "prices": [
+          "CBJYK45SOKTS4NNFLFW4X4U45SZJQRBAZAHSNTPAN2MLC3F2WC66MVPD",
+          "CCMYWWQHHMHEBAF5F4LUZXRR4UWWPKJWRZWOWALT2ZXLLWLLM5I7K3NO"
+        ],
+        "routes": {
+          "out": "B546610603916_OUT",
+          "home": "B546610603916_HOME"
+        },
+        "carrier": "GAT7OARZDRNIWSY5Q7SVYJZGZX46Y7G5LPJDVAB3CMO2WT3TS35AUV4O",
+        "treasury": "CC3U2QGCIVH6UYSFOVP7OMF7DXVLSXUULE2ZL2XIY3OBLS4EO5OMWP66"
+      },
+      "mark": "found",
+      "ours": true,
+      "told": {
+        "hash": "59d624c109b5ed18d739880907c2c528d46153b0655355f663d6f38e2a5ab675",
+        "ledger": 6465222
+      },
+      "cards": null,
+      "looks": [
+        {
+          "id": "up",
+          "says": "Yes. The server and all contracts answer.",
+          "alarm": false
+        },
+        {
+          "id": "prices",
+          "says": "Yes. Both are new, and they agree.",
+          "alarm": false
+        },
+        {
+          "id": "offers",
+          "says": "Yes. Pool A offers 0.9930, Pool C offers 0.9950.",
+          "alarm": false
+        },
+        {
+          "id": "dry-run",
+          "says": "Yes, through both pools, at a fair price.",
+          "alarm": false
+        },
+        {
+          "id": "counted",
+          "says": "No. Pool C promises 0.9950, and 0.7462 would arrive.",
+          "alarm": true
+        }
+      ],
+      "state": "over",
+      "until": "2026-12-27T05:45:43.000Z",
+      "answer": {
+        "answer": {
+          "at": "2026-12-27T05:36:01.653Z",
+          "says": "Pool C pays 25.00% less than it says. It promised 0.988 dollar and paid 0.741.",
+          "trip": {
+            "code": 16,
+            "hash": "9bf751ed2d11d7163c4138e4becba8a59951fb5e0ad25248f2c9908816aeb728",
+            "ledger": 6465220
+          },
+          "fault": "pays less",
+          "place": "Pool C",
+          "round": "7c3646d2-5147-44c5-a341-89d16b0f069e",
+          "short": 2500,
+          "verdict": "stopped"
+        },
+        "digest": "83d6e55a920c26c641fbb3485ea8152b2f44aa50cfd36f7f200c8d1f727e8b16",
+        "signature": "9b7UEIBSQl7zkKfeoKiTHjaYutVXuE7bc1WPihNuUu98dbNYBe+srMrPpxpSgTimyUANupJGF4jKzTTv15XsBg=="
+      },
+      "before": {
+        "lap": [
+          {
+            "lap": 1,
+            "leg": "A",
+            "hash": "d08f837841f9112dac8f42d03dd567941d0569107facbcefc1907561a4f7e369",
+            "paid": "1000000000",
+            "ledger": 6465205,
+            "received": "996006981"
+          },
+          {
+            "lap": 1,
+            "leg": "C",
+            "hash": "a88ae1115b64b47c742c2244a0e2519295f5209f18703804149a2710fe9f66f6",
+            "paid": "996006981",
+            "ledger": 6465206,
+            "received": "992033851"
+          }
+        ],
+        "told": {
+          "hash": "648d92a0307dcd18efc4978ac8c3bf5241b182886bd3be41cee824179ffc7c11",
+          "ledger": 6465208
+        },
+        "treasury": {
+          "code": 0,
+          "hash": "3f89f89868c2b0a23e2fa21b6ffa5b7e58a2bab8a7abd173db2ee9eafe8a0d33",
+          "ledger": 6465209,
+          "traded": true
+        }
+      },
+      "passed": [
+        {
+          "lap": 1,
+          "leg": "A",
+          "hash": "d297e2918ba18aa803f56b970b27f962694489743c12b9e1c8ea885d51e00fc9",
+          "paid": "10000000",
+          "ledger": 6465217,
+          "received": "9930200"
+        },
+        {
+          "lap": 1,
+          "leg": "C",
+          "hash": "13bfe76f239f9c9d0de3b6c4e38220d5a745267e1eb2e79f800bbae5c924d14c",
+          "paid": "9930200",
+          "ledger": 6465218,
+          "received": "9880648"
+        },
+        {
+          "lap": 2,
+          "leg": "A",
+          "hash": "ae06d3a57806d5bbf18b65b871405d37296e28f7b80b24d725a65027bd79bd56",
+          "paid": "10000000",
+          "ledger": 6465219,
+          "received": "9930002"
+        }
+      ],
+      "played": {
+        "at": "2026-12-27T05:35:55Z",
+        "card": "pool-c-pays-less",
+        "hash": "b353467e9502d8946448dd31793c732561020f5cf95a3aa0e8bf61f5e18079dc",
+        "more": 0,
+        "what": "card",
+        "short": 2500,
+        "ledger": 6465219
+      },
+      "payment": {
+        "leg": "C",
+        "direct": {
+          "got": "745507613",
+          "code": null,
+          "hash": "e8c0ba1b711b029793e1ab463e644ed81642b9f87f2fe9a2fe65e9ae5f11252b",
+          "ledger": 6465222
+        },
+        "arrives": "994029833",
+        "guarded": {
+          "got": null,
+          "code": 16,
+          "hash": "46e873a31b64db8499e79765f26375b45d12ef69b795f89879151647f4ffffe6",
+          "ledger": 6465221
+        },
+        "promised": "994029833"
+      },
+      "problem": null,
+      "takenAt": "2026-12-27T05:35:42.908Z",
+      "version": 18,
+      "handOver": {
+        "hash": "32261f9f974d17587fe6426a475ad698901543766b92657c5c9ed3d5ec8ddeea",
+        "ledger": 6465217
+      },
+      "treasury": {
+        "code": 23,
+        "hash": "7462e7a37ad687cf32a7172574f67418aaeaf00610e746e23c9ecb83a3301f4a",
+        "ledger": 6465223,
+        "traded": false
+      },
+      "changedAt": "2026-12-27T05:35:56.565Z",
+      "refusedAt": "2026-12-27T05:36:01.652Z"
+    }
+  ]
+}

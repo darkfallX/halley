@@ -1,7 +1,7 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { halley, useNow } from '../lib/api.ts'
-import { amountIn, atomsOf, useAnswer } from '../lib/ask.ts'
+import { useNow } from '../lib/api.ts'
+import { amountIn, atomsOf, quote, useAnswer } from '../lib/ask.ts'
 import { standing } from '../lib/limits.ts'
 import { Count } from '../parts/Count.tsx'
 import { Losses } from '../parts/Losses.tsx'
@@ -50,7 +50,7 @@ const EVERY = 5_000
 function Send() {
   const [text, setText] = useState('1,000')
   const [to, setTo] = useState('EURC')
-  const { answer, asking, error, ask } = useAnswer(halley.maySend)
+  const { answer, asking, error, ask } = useAnswer(quote)
   const amount = amountIn(text)
   const question = { from: 'USDC', to, amount: amount ?? '', maxLoss: 0.5 }
   const now = useNow(!!answer, EVERY)

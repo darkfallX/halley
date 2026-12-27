@@ -1,3 +1,5 @@
+import { comparison } from '../src/lib/comparison.ts'
+import savedQuote from '../../../evidence/mainnet/2026-12-26-send-go.json' with { type: 'json' }
 import { readFileSync, readdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { canonical as serverCanonical } from '@orbit/domain'
@@ -277,4 +279,13 @@ it('says "nothing" only of a place that said no', () => {
 it('takes the limit out of a link only when it is one', () => {
   expect(['0.2', '3', '1.25'].map(lossOf)).toEqual([0.2, 3, 1.25])
   expect([null, '', '0', '0.00', '3.01', '5', '-1', '1e0', 'x', '0.005'].map(lossOf)).toEqual(Array(10).fill(0.5))
+})
+
+it('compares only returned quotes and shows the exact difference for the saved payout', () => {
+  const { places } = savedQuote.answer
+  const missing = { name: 'missing', why: 'no reply', arrives: null }
+  expect(comparison([missing, ...places.slice().reverse()]).spread).toBe(1_050_479_580n)
+  expect(comparison([missing, places[0]!]).spread).toBeNull()
+  expect(comparison([places[0]!, places[0]!]).spread).toBe(0n)
+  expect(comparison([missing]).rows[0]?.amount).toBeNull()
 })

@@ -9,6 +9,7 @@ const path = [
   { code: 'EURC', issuer: 'GB' },
 ]
 const go = {
+  network: 'mainnet',
   answer: 'go',
   why: 'Stellar DEX offers 936.18 EURC.',
   question: { from: 'USDC', to: 'EURC', amount: '1000.0000000', maxLoss: 0.5 },
@@ -60,6 +61,11 @@ it('never takes an answer that makes no sense for a yes', async () => {
     { question: { ...go.question, to: 'XLM' } },
     { place: null },
     { contract: undefined },
+    { contract: '' },
+    { network: 'testnet' },
+    { atLeast: '936.18000001' },
+    { arrives: 'Infinity' },
+    { atLeast: '9999999999.0000001', arrives: '9999999999.0000000' },
     { path: [] },
     { path: 'USDC > EURC' },
     { path: ['USDC', 'EURC'] },

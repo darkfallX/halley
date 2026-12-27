@@ -122,14 +122,42 @@ await stage('Every receipt in this copy, against public records (a few minutes)'
   }
 })
 
+await stage('Original and public contract addresses on Stellar testnet', async () => {
+  if (values.quick) return { result: 'not run', detail: 'Left out by --quick' }
+  const { code, out } = await run('pnpm', ['-s', 'testnet:verify'])
+  const result = code === 0 ? 'passed' : code === 3 ? 'cannot tell' : 'FAILED'
+  return {
+    result,
+    detail: result === 'passed' ? `${out.match(/on the test network runs/g)?.length} deployed contracts matched` : out.slice(-450),
+  }
+})
+
 await stage('Our answers about secret breaks, against Stellar alone', async () => {
   if (values.quick) return { result: 'not run', detail: 'Left out by --quick' }
-  const { code, out } = await run('node', ['exam.mjs', '--recheck', 'evidence/exam/every-break.json'])
-  return { result: code === 1 ? 'FAILED' : code ? 'cannot tell' : 'passed', detail: out.trim().split('\n').at(-1)! }
+  const details: string[] = []
+  for (const file of ['every-break', 'pool-c']) {
+    const { code, out } = await run('node', ['exam.mjs', '--recheck', `evidence/exam/${file}.json`])
+    details.push(`${file}: ${out.trim().split('\n').at(-1)}`)
+    if (code !== 0) return { result: code === 1 ? 'FAILED' : 'cannot tell', detail: details.join('. ') }
+  }
+  return { result: 'passed', detail: details.join('. ') }
 })
 
 /** What must be true, and the tests that show it. Each piece of text must match at least one test, or the line fails. */
 const CLAIMS: [string, string[]][] = [
+  [
+    'A payout comparison includes only quotes we received',
+    ['compares only returned quotes', 'lets an answer stand only for its own question'],
+  ],
+  [
+    'The verifier checks all the public contracts listed in the README',
+    ['checks every public README address alongside the original deployment'],
+  ],
+  [
+    'A saved test shows the direct payment and the guard with the same minimum',
+    ['ties the recorded test to its two payments', 'rejects a different minimum for the recorded payment'],
+  ],
+  ['An incomplete comparison never turns into a claim about every route', ['keeps a missing quote separate from an available one']],
   [
     'A new copy makes its own test pools, can be stopped half way, and starts from an empty database',
     ['makes everything once', 'goes on from where it stopped', 'still making its own test pools', 'does not invent numbers'],
@@ -643,7 +671,7 @@ const CLAIMS: [string, string[]][] = [
     ],
   ],
   [
-    'The exam is one file without our code, and marks us the same way as the server does',
+    'The standalone exam and the server grade the same answers alike',
     ['uses nothing but Node itself', 'marks it the way our server does', 'finds every saved answer unchanged'],
   ],
   ['Any website may read from Halley and ask how much can go. None can start anything', ['lets a page on any other website read']],

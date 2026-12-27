@@ -6,6 +6,7 @@ import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { parseArgs } from 'node:util'
 import { Halley } from '@orbit/sdk'
+import { EXAMPLE } from '../src/words.ts'
 import { Browser, STARTED } from './browser.ts'
 import { isExpected, leadsNowhere } from './judge.ts'
 
@@ -30,6 +31,7 @@ const OVER: [what: string, page: string, id: string | undefined][] = [
   ['finished plan', '/plan/', (await halley.comparisons())[0]?.id],
 ]
 const PAGES = [
+  `/round/${EXAMPLE}`,
   '/',
   '/fly',
   '/size',

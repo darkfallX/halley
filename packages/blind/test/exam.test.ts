@@ -3,6 +3,7 @@ import { once } from 'node:events'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
+import { pathToFileURL } from 'node:url'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
@@ -101,3 +102,41 @@ it('asks again when the line drops, but never takes a second copy', async () => 
   expect(asked).toEqual({ copies: 2, looks: 3 })
   server.close()
 }, 30_000)
+
+// Extracts of the three Horizon transactions and the two payment operations. Nothing leaves this test.
+it('rejects a different minimum for the recorded payment or a reversal of the ledger order', async () => {
+  const folder = await mkdtemp(join(tmpdir(), 'halley-proof-'))
+  const sample = 'evidence/exam/pool-c.json'
+  const stub = join(folder, 'horizon.mjs')
+  const fixture = JSON.parse(await readFile('packages/blind/test/pool-c-horizon.json', 'utf8'))
+  const {
+    rounds: [r],
+  } = JSON.parse(await readFile(sample, 'utf8'))
+  const check = async () => {
+    await writeFile(
+      stub,
+      `const replies = ${JSON.stringify(fixture)}
+      globalThis.fetch = async url => Response.json(replies[url.split('/transactions/')[1]])`,
+    )
+    return spawnSync(process.execPath, ['--import', pathToFileURL(stub).href, 'exam.mjs', '--recheck', sample], { encoding: 'utf8' })
+  }
+  try {
+    expect((await check()).status).toBe(0)
+    const payment = fixture[r.payment.direct.hash + '/operations?include_failed=true']._embedded.records[0]
+    const min = payment.parameters[5]
+    payment.parameters[5] = payment.parameters[4]
+    expect((await check()).status).toBe(1)
+    payment.parameters[5] = min
+    const answer = fixture[r.told.hash]
+    const stamp = answer.paging_token
+    answer.paging_token = String(BigInt(payment.id) + 4095n)
+    expect((await check()).status).toBe(1)
+    answer.paging_token = stamp
+    const trip = fixture[r.answer.answer.trip.hash]
+    trip.ledger = fixture[r.played.hash].ledger
+    trip.paging_token = String(BigInt(fixture[r.played.hash].paging_token) - 4096n)
+    expect((await check()).status).toBe(1)
+  } finally {
+    await rm(folder, { recursive: true })
+  }
+})

@@ -1,3 +1,4 @@
+import { atomsOf } from './ask.ts'
 import type { CapacityCandidate, CapacityReport, MaySend } from '@orbit/sdk'
 
 export type Fit = {
@@ -37,7 +38,8 @@ export function standing(
   now: number,
 ): MaySend['answer'] | 'too old' | null {
   const about = said?.question
-  if (!about || about.from !== from || about.to !== to || Number(about.amount) !== Number(amount) || about.maxLoss !== maxLoss) return null
+  if (!about || about.from !== from || about.to !== to || atomsOf(about.amount) !== atomsOf(amount) || about.maxLoss !== maxLoss)
+    return null
   return said.answer === 'go' && !(now < Date.parse(said.validUntil)) ? 'too old' : said.answer
 }
 

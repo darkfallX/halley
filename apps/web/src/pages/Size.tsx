@@ -1,12 +1,14 @@
-import type { CapacityReport } from '@orbit/sdk'
+import type { CapacityReport, MaySend } from '@orbit/sdk'
 import { type FormEvent, useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { halley, plainly, sentence, useNow, useStatus } from '../lib/api.ts'
 import { ago, brief, coins, percent } from '../lib/format.ts'
-import { amountIn, atomsOf, useAnswer } from '../lib/ask.ts'
+import { amountIn, atomsOf, quote, useAnswer } from '../lib/ask.ts'
 import { fit, lossOf, mostOf, roomiest, standing } from '../lib/limits.ts'
 import { SettingUp, Trouble } from '../parts/States.tsx'
 import { Big, Verdict } from '../parts/Verdict.tsx'
+import savedQuote from '../../../../evidence/mainnet/2026-12-26-send-go.json'
+import { comparison } from '../lib/comparison.ts'
 import { Mirror } from './Mirror.tsx'
 
 type Net = 'testnet' | 'mainnet'
@@ -26,7 +28,7 @@ export default function Size() {
   // Our test pools use the usual limit. For the real network, the payer's own limit counts, in everything on this page.
   const maxLoss = lossOf(params.get('maxLoss'))
   const sizes = useAnswer(halley.capacity)
-  const send = useAnswer(halley.maySend)
+  const send = useAnswer(quote)
   const saved = sizes.answer
   const real = net === 'mainnet'
   const asking = real ? send.asking : sizes.asking
@@ -102,7 +104,29 @@ export default function Size() {
         {real && <p className="hint">We only look. No real money moves.</p>}
       </section>
       <div className="sheets">
-        {report && saved && <Places report={report} id={saved.id} atoms={atoms} now={now} from={from} to={to} />}
+        {real && may && may !== 'too old' && send.answer && send.answer.places.length > 0 ? (
+          <section className="sheet" key={send.answer.at}>
+            <h2>What each place quoted</h2>
+            <p>
+              For {coins(atoms)} {from} on Stellar mainnet. Your limit is {maxLoss}% below the reference price.
+            </p>
+            <Quotes answer={send.answer} />
+          </section>
+        ) : real && (send.error || may === 'cannot tell' || may === 'too old') ? (
+          <section className="sheet">
+            <h2>Want to see an example?</h2>
+            <details>
+              <summary>1,000 USDC to EURC on 26 December 2026</summary>
+              <p>These mainnet quotes have expired. We saved them to show what one payout looked like. No money moved.</p>
+              <Quotes answer={savedQuote.answer} />
+            </details>
+          </section>
+        ) : null}
+        {report &&
+          saved &&
+          (!real || (may && may !== 'too old' && !sizes.asking && !sizes.error && report.question.amount === String(atoms))) && (
+            <Places report={report} id={saved.id} atoms={atoms} now={now} from={from} to={to} />
+          )}
         <Mirror />
       </div>
     </main>
@@ -270,5 +294,34 @@ function Places({
       {asked && BigInt(asked) !== atoms && <p className="hint">These answers are for {coins(asked)}. Ask again to try the amount above.</p>}
       {state.error && <Trouble>{state.error}</Trouble>}
     </section>
+  )
+}
+
+function Quotes({
+  answer,
+}: {
+  answer: { places: Pick<MaySend['places'][number], 'name' | 'arrives' | 'why'>[]; question: { to: string } }
+}) {
+  const { to } = answer.question
+  const { rows, spread } = comparison(answer.places)
+  return (
+    <>
+      <ul className="rows">
+        {rows.map(row => (
+          <li key={row.name}>
+            <div>
+              <h3>{row.name}</h3>
+              {row.why && <p>{row.why}</p>}
+            </div>
+            <strong>{row.amount === null ? 'No quote' : `${coins(row.amount)} ${to}`}</strong>
+          </li>
+        ))}
+      </ul>
+      {spread !== null && (
+        <p>
+          The highest and lowest quotes differ by {coins(spread)} {to}.
+        </p>
+      )}
+    </>
   )
 }

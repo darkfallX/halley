@@ -3,7 +3,10 @@ import { A_LOSS, type Mirror, gone, waysToEuros } from '@orbit/sdk'
 const SENT = '10000000000'
 const safe = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;')
 /** Whole base units with 7 decimals, to the cent and never up. */
-const euros = (atoms: string) => (Number(BigInt(atoms) / 100_000n) / 100).toFixed(2)
+const euros = (atoms: string) => {
+  const cents = BigInt(atoms) / 100_000n
+  return `${cents / 100n}.${String(cents % 100n).padStart(2, '0')}`
+}
 
 /**
  * What 1,000 dollars lose on their way into euros on the real network, as a picture that a README can show. It says when we looked,
@@ -16,22 +19,22 @@ export function lossesPicture(mirror: Pick<Mirror, 'latest' | 'routes' | 'curren
   const title = !worst
     ? 'We cannot see the real network right now, so we will not guess.'
     : lost
-      ? `${gone(SENT, worst.lossBps!)} of $1,000, lost on the wrong way.`
-      : 'Every way takes $1,000 right now.'
+      ? `${gone(SENT, worst.lossBps!)} below the reference price on $1,000.`
+      : 'Quotes for $1,000 are within 0.5% or better.'
   const lanes = ways.map((w, i) => {
     const [y, whole] = [132 + i * 62, 840]
     const part = w.lossBps === null ? 0 : Math.max(9, Math.round(whole * (1 - w.lossBps / 10_000)))
     const bad = w.lossBps !== null && w.lossBps >= A_LOSS
     const says =
-      w.lossBps === null ? (w.refused ? 'refused' : 'cannot tell') : w.lossBps === 0 ? 'nothing lost' : `${gone(SENT, w.lossBps)} lost`
-    const arrives = w.arrives === null ? '' : `, ${euros(w.arrives)} euros arrive`
+      w.lossBps === null ? (w.refused ? 'refused' : 'cannot tell') : w.lossBps === 0 ? 'at or above' : `${gone(SENT, w.lossBps)} below`
+    const arrives = w.arrives === null ? '' : `, ${euros(w.arrives)} EURC quoted`
     return `<text x="30" y="${y}"><tspan class="b">${safe(w.name)}</tspan><tspan class="s">${arrives}</tspan></text>
 <text x="870" y="${y}" text-anchor="end" class="b${bad ? ' r' : ''}">${says}</text>
 <rect x="30" y="${y + 13}" width="${whole}" height="9" rx="4.5" class="${bad ? 'red' : 'line'}"/>
 ${part ? `<rect x="30" y="${y + 13}" width="${part}" height="9" rx="4.5" class="ink"/>` : ''}`
   })
   const seen = mirror.latest ? `Seen on ${mirror.latest.at.slice(0, 10)} at ${mirror.latest.at.slice(11, 16)} UTC. ` : ''
-  const often = lost && worst.hours > 1 ? `The same in ${worst.hours} of the last 24 hours. ` : ''
+
   const height = 132 + ways.length * 62
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 ${height + 10}" width="900" height="${height + 10}" role="img" aria-label="${safe(title)}">
 <style>
@@ -41,8 +44,8 @@ text{font:500 17px Nunito,ui-rounded,"Segoe UI",system-ui,sans-serif;fill:#0a0d1
 </style>
 <rect class="bg" width="900" height="${height + 10}" rx="18"/>
 <text x="30" y="50" class="t${lost ? ' r' : ''}">${title}</text>
-<text x="30" y="82" class="s">Dollars into euros on the real Stellar network, every way at the same minute.</text>
+<text x="30" y="82" class="s">Stellar mainnet quotes for 1,000 USDC in EURC, compared with the reference price.</text>
 ${lanes.join('\n')}
-<text x="30" y="${height - 10}" class="s" style="font-size:15px">${seen}${often}Halley only looks, and sends no real money.</text>
+<text x="30" y="${height - 10}" class="s" style="font-size:15px">${seen}Halley only looks, and sends no real money.</text>
 </svg>`
 }

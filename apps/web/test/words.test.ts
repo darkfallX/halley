@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import type { Operations } from '@orbit/sdk'
 import { expect, it } from 'vitest'
 import { homeAs } from '../src/lib/playback.ts'
-import { ORBIT, PROOF, STORY } from '../src/words.ts'
+import { EXAMPLE, ORBIT, PROOF, STORY } from '../src/words.ts'
 
 type Fact = (typeof PROOF)[number]
 const [day, exam, february, planted] = PROOF as [Fact, Fact, Fact, Fact]
@@ -24,8 +24,9 @@ it('the February price is what the replay says', async () => {
 it('the exam is the one that was sealed beforehand, and every answer in it counts', () => {
   const { rounds } = JSON.parse(readFileSync('evidence/exam/announced-65.json', 'utf8')) as { rounds: { answer?: object }[] }
   const answers = rounds.filter(r => r.answer).length
-  expect(exam.number).toBe(`${answers} of ${answers}`)
-  expect(exam.means).toContain(`announced ${rounds.length} secret breaks beforehand, and ${answers} of them`)
+  expect(exam.number).toBe(`${answers} of ${rounds.length}`)
+  expect(rounds.length - answers).toBe(9)
+  expect(exam.means).toContain('Nine never finished')
   expect(readFileSync('evidence/exam/README.md', 'utf8')).toMatch(new RegExp(`Right \\| ${answers} \\|\\n\\| Wrong \\| 0 \\|`))
 })
 it('the planted mistakes are the ones in our own table', () => {
@@ -40,4 +41,21 @@ it('the example receipt is a Full Orbit that came home', () => {
   expect(existsSync(`evidence/orbits/${ORBIT}/manifest.json`)).toBe(true)
   const orbit = JSON.parse(readFileSync(`evidence/orbits/${ORBIT}/orbit.json`, 'utf8')) as { state: string; counts: object }
   expect(orbit).toMatchObject({ state: 'COMPLETED', counts: { eligible: 12, attempted: 12, completed: 12 } })
+})
+
+it('ties the recorded test to its two payments and its link on the first screen', () => {
+  const {
+    rounds: [r],
+  } = JSON.parse(readFileSync('evidence/exam/pool-c.json', 'utf8'))
+  expect(r).toMatchObject({
+    id: EXAMPLE,
+    ours: true,
+    state: 'over',
+    cards: null,
+    mark: 'found',
+    played: { short: 2500 },
+    payment: { leg: 'C', arrives: '994029833', direct: { got: '745507613' }, guarded: { got: null, code: 16 } },
+  })
+  expect(r.looks.filter((l: { alarm: boolean }) => l.alarm).map((l: { id: string }) => l.id)).toEqual(['counted'])
+  expect(readFileSync('exam.mjs', 'utf8')).toContain(EXAMPLE)
 })
