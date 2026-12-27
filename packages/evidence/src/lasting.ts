@@ -22,7 +22,9 @@ export function lastingKey(evidence: KeyObject): LastingKey {
 /** Signs the fingerprint of a receipt, which is the sha256 of its manifest. */
 export const signForGood = (receipt: string, key: LastingKey) => ml_dsa65.sign(key.secretKey, fingerprint(receipt), CONTEXT)
 export const isSignedForGood = (receipt: string, signature: Uint8Array, publicKey: Uint8Array) =>
-  ml_dsa65.verify(publicKey, fingerprint(receipt), signature, CONTEXT)
+  check(publicKey, fingerprint(receipt), signature, CONTEXT)
+/** The library takes the context as its fourth argument, but its types do not say so. */
+const check = ml_dsa65.verify as (publicKey: Uint8Array, message: Uint8Array, signature: Uint8Array, context: Uint8Array) => boolean
 
 function fingerprint(receipt: string) {
   if (!/^[0-9a-f]{64}$/.test(receipt)) throw new Error('that is not the fingerprint of a receipt')
