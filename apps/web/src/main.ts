@@ -18,6 +18,6 @@ const start = () => {
   if (!started) void import('./start.tsx')
   started = true
 }
-// "paint" is reported once the picture is really on the screen. A tab in the background draws none, and an old browser says nothing.
-new PerformanceObserver(start).observe({ type: 'paint', buffered: true })
+// One frame, and then the program. A tab in the background draws none.
+requestAnimationFrame(() => setTimeout(start))
 setTimeout(start, document.hidden ? 0 : 1_500)
