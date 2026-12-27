@@ -57,7 +57,7 @@ Against the four things that are scored:
 | **Working product** | It has flown in public since 25 December without anybody pressing a button. Every 5 minutes through the pools, and every hour through Stellar's exchange, Soroswap, Blend and Circle's bridge to Arc and back | [Live](https://orbitapi-production-374bf4ee.up.railway.app/fly), [its first full day](docs/first-public-day.md), [every feature with its proof](docs/what-works.md) |
 | **Innovation** | Instead of asking a system if it is well, Halley sends money through it and looks at what comes back. The result lives on Stellar, so a contract can use it. The receipt of your dollar, and of every hourly trip, is stamped by a contract that checks a **quantum-safe signature**, which Stellar can do since Protocol 30 in November 2026 | [How it works](#how-it-works), [the notary](contracts/receipt-notary/src/lib.rs) |
 | **Market fit** | Whoever sends stablecoins through somebody else's pool has this question before every payment. One link answers it, `npm install` brings the client, and three incidents of 2026 show what the missing question costs | [Why a price is not enough](#why-a-price-is-not-enough), [use it](#use-it-in-your-app) |
-| **Code quality** | 873 automated tests, 88 of them for the contracts, strict types, no known flaw in a library, and one command that checks every claim. It also runs from nothing on Linux, macOS and Windows | [What was checked, claim by claim](docs/checks.md), [planted mistakes](docs/planted-mistakes.md) |
+| **Code quality** | 875 automated tests, 88 of them for the contracts, strict types, no known flaw in a library, and one command that checks every claim. It also runs from nothing on Linux, macOS and Windows | [What was checked, claim by claim](docs/checks.md), [planted mistakes](docs/planted-mistakes.md) |
 
 ## A walk through everything
 Follow it on the [public link](https://orbitapi-production-374bf4ee.up.railway.app), on a laptop or a phone. Ten steps, about five minutes.
@@ -352,13 +352,14 @@ No internet in the room? `pnpm demo:offline` shows what can be shown without it.
 ## Tested like money depends on it
 | | |
 |---|---|
-| **873 automated tests** | 785 for the program and 88 for the contracts. All pass. [The full table, claim by claim](docs/checks.md) |
+| **875 automated tests** | 787 for the program and 88 for the contracts. All pass. [The full table, claim by claim](docs/checks.md) |
 | **1,590 planted mistakes** | One at a time, in a copy of our code. Our tests caught 1,588 of them. [See them](docs/planted-mistakes.md) |
 | **35 signed receipts** | Every one in this repository is looked up again on Stellar by `pnpm check` |
 | **13 of 13** | kinds of secret break, each tried live. [The rounds](evidence/exam/README.md) |
 | **Three systems** | Linux, macOS and Windows, each from nothing, 8 of 8 steps. [Their reports](docs/fresh-copies) |
 | **20 of 20** | full visits to the public link, as phone and laptop, four of them on a slow line, ended with a dollar home. Half of them within 19 seconds. [Timed](docs/visits.json) |
 | **3,402 accessibility checks** | Every page, light and dark, phone and laptop, by keyboard. No problem found |
+| **The live link runs this code** | [It names its commit](https://orbitapi-production-374bf4ee.up.railway.app/v1/version). Compare it with this repository |
 | **Every push** | runs types, tests, contracts, secrets and claims on GitHub. [Checks](.github/workflows/checks.yml) |
 
 ## What is in here
