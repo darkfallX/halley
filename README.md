@@ -153,7 +153,7 @@ Every trip leaves signed files. **Your browser checks them, not our server.** Pr
 <img src="docs/pictures/phone-send.webp" width="24%" alt="Asking about a real payment on a phone">
 </p>
 
-Light and dark, laptop and phone, by the keyboard and by the accessibility rules: 3,402 checks, no problem found. A first visit fetches less than 200 KB.
+Light and dark, laptop and phone, by the keyboard and by the accessibility rules: 3,635 checks, no problem found. A first visit fetches less than 200 KB.
 
 ## Check us without trusting us
 `exam.mjs` is one file. It uses none of our code and needs only Node 22. It takes a private copy, makes its own key, breaks one of 12 things or nothing at random, and then marks our answer on Stellar's own servers. This is what it printed on 27 December:
@@ -389,7 +389,7 @@ No internet in the room? `pnpm demo:offline` shows what can be shown without it.
 | **13 of 13** | kinds of secret break, each tried live. [The rounds](evidence/exam/README.md) |
 | **Three systems** | Linux, macOS and Windows, each from nothing, 8 of 8 steps. [Their reports](docs/fresh-copies) |
 | **20 of 20** | full visits to the public link from GitHub's computers, as phone and laptop, four of them on a slow line. Half saw the first words after 0.2 seconds, and nobody waited longer than 0.5. All 20 dollars came home. [Timed](docs/visits.json) |
-| **3,402 accessibility checks** | Every page, light and dark, phone and laptop, by keyboard. No problem found |
+| **3,635 accessibility checks** | Every page, light and dark, phone and laptop, by keyboard. No problem found |
 | **The live link runs this code** | [It names its commit](https://orbitapi-production-374bf4ee.up.railway.app/v1/version). Compare it with this repository |
 | **Every push** | runs types, tests, contracts, secrets and claims on GitHub. [Checks](.github/workflows/checks.yml) |
 
