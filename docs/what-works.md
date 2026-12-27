@@ -31,7 +31,8 @@ Every row says how far it was tested, where the code is, and how to see it yours
 | The guard, the rules and the treasury that asks first | test network | `contracts/orbit-guard` | `pnpm test:contracts` | `config/testnet/manifest.json` |
 | May this much go now? Go, wait or cannot tell | real network, worked out | `packages/mirror/src/send.ts` | `GET /v1/send?from=USDC&to=EURC&amount=1000` | `evidence/mainnet/2026-12-26-send-go.json` |
 | Aquarius, as a place and as a watched way. One pool for each pair | real network, watched | `packages/mirror/src/lap.ts` | `pnpm orbit mirror --route R11` | `config/mainnet/watch.json` |
-| A payout program that asks first | real network, worked out | `examples/payout` | `pnpm test examples` | `examples/payout/ask.test.ts` |
+| A payout program that asks first | real network, worked out | `examples/payout` | `node examples/payout/pay.ts --amount 1000` | `packages/sdk/test/may-pay.test.ts` |
+| The client that other projects install: `npm install <public link>/halley-sdk.tgz` | this computer | `packages/sdk` | `pnpm test packages/sdk` | `packages/sdk/test/pack.test.ts` |
 | A small program that hears our alerts | this computer | `examples/alerts` | `pnpm test examples` | `examples/alerts/listen.test.ts` |
 
 ## The trips
