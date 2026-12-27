@@ -55,7 +55,7 @@ export const PROOF: { number: string; means: string; say: string; to: string }[]
     to: '/incidents',
   },
   {
-    number: '1,576 of 1,578',
+    number: '1,588 of 1,590',
     means: 'mistakes that we planted in our own code were caught by our tests.',
     say: 'See how it is built',
     to: '/build',
