@@ -6,14 +6,15 @@
 import { readFile, readdir } from 'node:fs/promises'
 import { parseArgs } from 'node:util'
 import { sha256 } from '@orbit/domain'
-import { ORIGINAL } from '@orbit/setup'
+import { NOTARY, ORIGINAL } from '@orbit/setup'
 import { connect } from '@orbit/stellar'
 import type { Manifest } from '@orbit/routes'
 import { fingerprintInAnyOrder } from './wasm.ts'
 
 const { values } = parseArgs({ options: { built: { type: 'boolean' } } })
 const m = JSON.parse(await readFile(ORIGINAL, 'utf8')) as Manifest
-const code = m.code as Record<string, string>
+const notary = JSON.parse(await readFile(NOTARY, 'utf8')) as { contract: string; code: string }
+const code = { ...m.code, 'receipt-notary': notary.code } as Record<string, string>
 let wrong = 0
 const say = (ok: boolean, text: string) => {
   if (!ok) wrong++
@@ -40,6 +41,7 @@ if (!values.built) {
     [m.guard, 'orbit-guard'],
     [m.registry, 'orbit-registry'],
     [m.treasury, 'orbit-consumer'],
+    [notary.contract, 'receipt-notary'],
     ...(m.connected
       ? ([
           [m.connected.venue, 'soroswap-venue'],
