@@ -46,10 +46,18 @@ await stage('Tests', async () => {
   await rm(file)
   for (const t of testResults)
     for (const a of t.assertionResults) tests.set(`${t.name.replaceAll('\\', '/')} ${a.fullName}`, a.status === 'passed')
-  const bad = [...tests].filter(([, ok]) => !ok).map(([name]) => name.split('/').at(-1))
+  const names = (status: (is: string) => boolean) =>
+    testResults.flatMap(t => t.assertionResults.filter(a => status(a.status)).map(a => `${t.name.split(/[\\/]/).at(-1)} ${a.fullName}`))
+  const [bad, left] = [names(is => is === 'failed'), names(is => is !== 'failed' && is !== 'passed')]
   return {
     result: code ? 'FAILED' : 'passed',
-    detail: `${tests.size - bad.length} of ${tests.size}${bad.length ? `. Not these: ${bad.join('; ')}` : ''}`,
+    detail: [
+      `${tests.size - bad.length - left.length} of ${tests.size - left.length}`,
+      bad.length && `Not these: ${bad.join('; ')}`,
+      left.length && `${left.length} more only on another kind of computer: ${left.join('; ')}`,
+    ]
+      .filter(Boolean)
+      .join('. '),
   }
 })
 await stage('Contract tests', async () => {
@@ -306,7 +314,7 @@ const CLAIMS: [string, string[]][] = [
       'says that less may fit only when one coin would really go',
       'does not offer a smaller amount when the only place for it has an open problem',
       'brings the newest prices and every open problem to the question',
-      'never shows real money going through on what could go at most',
+      'lets an answer stand only for its own question, and a "go" only while it holds',
     ],
   ],
   [
