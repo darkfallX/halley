@@ -2,18 +2,18 @@
 
 Do our tests notice when the code is wrong? `pnpm check:mistakes` plants one small mistake at a time in a throw-away copy of our
 own code, for example `<` instead of `<=`, or one line left out. Then it runs the tests that come past that line.
-This page was written by that command on 2026-12-26, from commit 6698e63.
+This page was written by that command on 2026-12-27, from commit 11851ad.
 
-**1624 mistakes planted. 46 of them cannot matter. Of the other 1578, our tests noticed 1576.**
+**1636 mistakes planted. 46 of them cannot matter. Of the other 1590, our tests noticed 1588.**
 
 | Part | Planted | Caught | Never ended | Missed | Cannot matter | No test comes there | Not certain | Rust refused |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| canary | 614 | 608 | 2 | 1 | 3 | 0 | 0 | 0 |
-| contracts | 573 | 564 | 0 | 1 | 8 | 0 | 0 | 37 |
+| contracts | 580 | 571 | 0 | 1 | 8 | 0 | 0 | 40 |
 | domain | 117 | 111 | 0 | 0 | 6 | 0 | 0 | 0 |
 | market | 297 | 266 | 2 | 0 | 29 | 0 | 0 | 0 |
-| evidence | 23 | 23 | 0 | 0 | 0 | 0 | 0 | 0 |
-| **All** | 1624 | 1572 | 4 | 2 | 46 | 0 | 0 | 37 |
+| canary | 614 | 608 | 2 | 1 | 3 | 0 | 0 | 0 |
+| evidence | 28 | 28 | 0 | 0 | 0 | 0 | 0 | 0 |
+| **All** | 1636 | 1584 | 4 | 2 | 46 | 0 | 0 | 40 |
 
 - **Never ended**: the mistake made the code run on for ever. A time limit noticed it.
 - **Cannot matter**: no test noticed it, and none could. We looked at each one, and our reasons are below.
