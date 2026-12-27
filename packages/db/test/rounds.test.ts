@@ -58,6 +58,8 @@ it('counts our own tests apart, and hides no miss', async () => {
     await add(n + 1)
     await store.rounds.take(ours)
     await store.rounds.close(id(n + 1), { n }, { mark, seconds })
+    // The clock counts whole milliseconds, and a fast computer takes two rounds in one. Then neither is the newer.
+    await new Promise(later => setTimeout(later, 3))
   }
   expect(await store.rounds.score(false, ['found'])).toEqual({
     marks: { found: 2, missed: 1, 'not played': 1 },
