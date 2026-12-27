@@ -584,24 +584,18 @@ input[aria-invalid="true"] {
 .sky canvas {
   width: 100%;
   height: 100%;
-  mask-image: linear-gradient(#000 80%, #0000);
+  mask-image: linear-gradient(#000 74%, #0000);
 }
-@media (max-width: 899px) {
-  .sky canvas {
-    mask-image: linear-gradient(#0000 44px, #000 150px, #000 80%, #0000);
-  }
+.trylook {
+  position: fixed;
+  bottom: 16px;
+  z-index: 9;
+  box-shadow: 0 6px 30px #0003;
 }
 .hero .plainly {
   background: none;
 }
-.home .hero .ring::before {
-  content: "";
-  position: absolute;
-  inset: 3%;
-  border-radius: 50%;
-  background: var(--bg);
-}
-/* On the front page the comet goes on behind the bar, until the page moves. */
+/* On the front page the sky goes on behind the bar, until the page moves. */
 .bar:has(~ .home, ~ * .home) {
   animation: ground linear both;
   animation-timeline: scroll(root);

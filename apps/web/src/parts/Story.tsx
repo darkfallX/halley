@@ -4,14 +4,15 @@ import { isCalm } from '../lib/motion.ts'
 import { EXAMPLE, PITCH, PLAINLY, PROMISE, STORY } from '../words.ts'
 import { Last } from './Last.tsx'
 import { Ring } from './Ring.tsx'
-import { Sky } from './Sky.tsx'
+import { type Look, Sky } from './Sky.tsx'
 import { Start } from './Start.tsx'
 
-/** The first screen. A comet goes by behind the ring. */
+/** The first screen. */
 export function Hero() {
+  const [look, setLook] = useState<Look>('float')
   return (
     <section className="top hero">
-      <Sky />
+      <Sky look={look} />
       <Ring>
         <h1>{PITCH}</h1>
         <p>{PROMISE}</p>
@@ -22,6 +23,13 @@ export function Hero() {
           {PLAINLY}
         </Link>
         <Last />
+      </div>
+      <div className="switch trylook">
+        {(['float', 'wash'] as const).map((l, n) => (
+          <button key={l} aria-pressed={l === look} onClick={() => setLook(l)}>
+            {['1 Floating', '2 Soft sky'][n]}
+          </button>
+        ))}
       </div>
     </section>
   )
