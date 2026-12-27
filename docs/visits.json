@@ -1,251 +1,304 @@
 {
-  "at": "2026-12-24T15:48:52.500Z",
+  "at": "2026-12-26T23:44:00.086Z",
   "complete": 20,
   "of": 20,
+  "heaviestKb": 149,
   "summary": {
     "first words": {
       "measured": 16,
-      "half within (s)": 1.3,
-      "95% within (s)": 3.1,
-      "worst (s)": 3.1
+      "half within (s)": 0.5,
+      "95% within (s)": 1.2,
+      "worst (s)": 1.2
     },
     "live news": {
       "measured": 16,
       "half within (s)": 1.8,
-      "95% within (s)": 3.3,
-      "worst (s)": 3.3
+      "95% within (s)": 2.3,
+      "worst (s)": 2.3
+    },
+    "buttons work": {
+      "measured": 16,
+      "half within (s)": 1.7,
+      "95% within (s)": 2.1,
+      "worst (s)": 2.1
     },
     "first words, slow line": {
       "measured": 4,
-      "half within (s)": 1.8,
-      "95% within (s)": 2.4,
-      "worst (s)": 2.4
+      "half within (s)": 0.7,
+      "95% within (s)": 1,
+      "worst (s)": 1
     },
     "live news, slow line": {
       "measured": 4,
-      "half within (s)": 2.1,
-      "95% within (s)": 2.7,
-      "worst (s)": 2.7
+      "half within (s)": 1.9,
+      "95% within (s)": 2.2,
+      "worst (s)": 2.2
+    },
+    "buttons work, slow line": {
+      "measured": 4,
+      "half within (s)": 1.7,
+      "95% within (s)": 2,
+      "worst (s)": 2
     },
     "answer to \"Send it\"": {
       "measured": 20,
-      "half within (s)": 0.4,
-      "95% within (s)": 0.9,
-      "worst (s)": 1.6
+      "half within (s)": 0.2,
+      "95% within (s)": 0.5,
+      "worst (s)": 0.7
     },
     "sent to home": {
       "measured": 20,
-      "half within (s)": 33.5,
-      "95% within (s)": 67,
-      "worst (s)": 273.5
+      "half within (s)": 27.8,
+      "95% within (s)": 36.3,
+      "worst (s)": 55.2
     },
     "receipt": {
       "measured": 20,
-      "half within (s)": 3.1,
-      "95% within (s)": 9.7,
-      "worst (s)": 32.7
+      "half within (s)": 1.9,
+      "95% within (s)": 4.6,
+      "worst (s)": 5.4
     }
   },
   "visits": [
     {
       "look": "phone",
-      "words": 1461,
-      "news": 2065,
+      "words": 504,
+      "news": 1879,
       "ended": "Home.",
       "problems": [],
-      "answered": 680,
-      "home": 49390,
-      "receipt": 3080
+      "ready": 1735,
+      "kb": 147,
+      "answered": 202,
+      "home": 55231,
+      "receipt": 1633
     },
     {
       "look": "desktop",
-      "words": 1419,
-      "news": 1987,
+      "words": 1069,
+      "news": 1839,
       "ended": "Home.",
       "problems": [],
-      "answered": 204,
-      "home": 29474,
-      "receipt": 2020
+      "ready": 1680,
+      "kb": 147,
+      "answered": 101,
+      "home": 31280,
+      "receipt": 1458
     },
     {
       "look": "phone",
-      "words": 1062,
-      "news": 1676,
+      "words": 298,
+      "news": 809,
       "ended": "Home.",
       "problems": [],
-      "answered": 455,
-      "home": 52718,
-      "receipt": 4438
+      "ready": 742,
+      "kb": 147,
+      "answered": 65,
+      "home": 36307,
+      "receipt": 1937
     },
     {
       "look": "desktop",
-      "words": 3114,
-      "news": 3253,
+      "words": 1227,
+      "news": 2338,
       "ended": "Home.",
       "problems": [],
-      "answered": 1643,
-      "home": 66994,
-      "receipt": 4107
+      "ready": 2054,
+      "kb": 147,
+      "answered": 128,
+      "home": 27775,
+      "receipt": 2247
     },
     {
       "look": "phone, slow line",
-      "words": 2443,
-      "news": 2726,
+      "words": 822,
+      "news": 2163,
       "ended": "Home.",
       "problems": [],
-      "answered": 845,
-      "home": 66810,
-      "receipt": 9656
+      "ready": 1911,
+      "kb": 147,
+      "answered": 465,
+      "home": 22667,
+      "receipt": 2125
     },
     {
       "look": "desktop",
-      "words": 1810,
-      "news": 1891,
+      "words": 541,
+      "news": 1768,
       "ended": "Home.",
       "problems": [],
-      "answered": 860,
-      "home": 34534,
-      "receipt": 4021
+      "ready": 1634,
+      "kb": 147,
+      "answered": 116,
+      "home": 31645,
+      "receipt": 1801
     },
     {
       "look": "phone",
-      "words": 910,
-      "news": 922,
+      "words": 592,
+      "news": 1970,
       "ended": "Home.",
       "problems": [],
-      "answered": 278,
-      "home": 33530,
-      "receipt": 3448
-    },
-    {
-      "look": "desktop",
-      "words": 2795,
-      "news": 3030,
-      "ended": "Home.",
-      "problems": [],
-      "answered": 583,
-      "home": 28907,
-      "receipt": 2864
-    },
-    {
-      "look": "phone",
-      "words": 1721,
-      "news": 2238,
-      "ended": "Home.",
-      "problems": [],
-      "answered": 282,
-      "home": 43199,
-      "receipt": 1540
-    },
-    {
-      "look": "desktop, slow line",
-      "words": 1769,
-      "news": 2118,
-      "ended": "Home.",
-      "problems": [],
-      "answered": 676,
-      "home": 273478,
-      "receipt": 2128
-    },
-    {
-      "look": "phone",
-      "words": 1822,
-      "news": 1906,
-      "ended": "Home.",
-      "problems": [],
-      "answered": 154,
-      "home": 19039,
-      "receipt": 3120
-    },
-    {
-      "look": "desktop",
-      "words": 882,
-      "news": 899,
-      "ended": "Home.",
-      "problems": [],
+      "ready": 1823,
+      "kb": 147,
       "answered": 231,
-      "home": 23369,
-      "receipt": 1524
-    },
-    {
-      "look": "phone",
-      "words": 943,
-      "news": 1077,
-      "ended": "Home.",
-      "problems": [],
-      "answered": 375,
-      "home": 32466,
-      "receipt": 1561
+      "home": 16500,
+      "receipt": 1198
     },
     {
       "look": "desktop",
-      "words": 932,
-      "news": 996,
+      "words": 416,
+      "news": 1844,
       "ended": "Home.",
       "problems": [],
-      "answered": 320,
-      "home": 24180,
-      "receipt": 4226
-    },
-    {
-      "look": "phone, slow line",
-      "words": 1985,
-      "news": 2263,
-      "ended": "Home.",
-      "problems": [],
-      "answered": 417,
-      "home": 27383,
-      "receipt": 3216
-    },
-    {
-      "look": "desktop",
-      "words": 999,
-      "news": 1121,
-      "ended": "Home.",
-      "problems": [],
-      "answered": 193,
-      "home": 53965,
-      "receipt": 32671
+      "ready": 1708,
+      "kb": 149,
+      "answered": 144,
+      "home": 30390,
+      "receipt": 1890
     },
     {
       "look": "phone",
-      "words": 1282,
-      "news": 1808,
+      "words": 430,
+      "news": 1369,
       "ended": "Home.",
       "problems": [],
-      "answered": 125,
-      "home": 30069,
-      "receipt": 1599
-    },
-    {
-      "look": "desktop",
-      "words": 1193,
-      "news": 1343,
-      "ended": "Home.",
-      "problems": [],
-      "answered": 427,
-      "home": 38483,
-      "receipt": 6258
-    },
-    {
-      "look": "phone",
-      "words": 1443,
-      "news": 2044,
-      "ended": "Home.",
-      "problems": [],
-      "answered": 110,
-      "home": 33724,
-      "receipt": 1744
+      "ready": 1214,
+      "kb": 147,
+      "answered": 161,
+      "home": 24571,
+      "receipt": 1563
     },
     {
       "look": "desktop, slow line",
-      "words": 1592,
-      "news": 1894,
+      "words": 739,
+      "news": 1930,
       "ended": "Home.",
       "problems": [],
-      "answered": 638,
-      "home": 32531,
-      "receipt": 2781
+      "ready": 1680,
+      "kb": 147,
+      "answered": 487,
+      "home": 28784,
+      "receipt": 2176
+    },
+    {
+      "look": "phone",
+      "words": 458,
+      "news": 1688,
+      "ended": "Home.",
+      "problems": [],
+      "ready": 1552,
+      "kb": 147,
+      "answered": 79,
+      "home": 32017,
+      "receipt": 2487
+    },
+    {
+      "look": "desktop",
+      "words": 442,
+      "news": 1629,
+      "ended": "Home.",
+      "problems": [],
+      "ready": 1497,
+      "kb": 143,
+      "answered": 87,
+      "home": 31770,
+      "receipt": 5368
+    },
+    {
+      "look": "phone",
+      "words": 1096,
+      "news": 2019,
+      "ended": "Home.",
+      "problems": [],
+      "ready": 1880,
+      "kb": 147,
+      "answered": 120,
+      "home": 22665,
+      "receipt": 1826
+    },
+    {
+      "look": "desktop",
+      "words": 980,
+      "news": 1840,
+      "ended": "Home.",
+      "problems": [],
+      "ready": 1705,
+      "kb": 147,
+      "answered": 434,
+      "home": 31219,
+      "receipt": 1133
+    },
+    {
+      "look": "phone, slow line",
+      "words": 968,
+      "news": 2232,
+      "ended": "Home.",
+      "problems": [],
+      "ready": 2037,
+      "kb": 147,
+      "answered": 522,
+      "home": 29250,
+      "receipt": 4641
+    },
+    {
+      "look": "desktop",
+      "words": 1244,
+      "news": 1947,
+      "ended": "Home.",
+      "problems": [],
+      "ready": 1804,
+      "kb": 147,
+      "answered": 244,
+      "home": 22461,
+      "receipt": 1346
+    },
+    {
+      "look": "phone",
+      "words": 486,
+      "news": 1835,
+      "ended": "Home.",
+      "problems": [],
+      "ready": 1706,
+      "kb": 147,
+      "answered": 356,
+      "home": 27118,
+      "receipt": 1948
+    },
+    {
+      "look": "desktop",
+      "words": 547,
+      "news": 1694,
+      "ended": "Home.",
+      "problems": [],
+      "ready": 1567,
+      "kb": 147,
+      "answered": 79,
+      "home": 21102,
+      "receipt": 1955
+    },
+    {
+      "look": "phone",
+      "words": 761,
+      "news": 1804,
+      "ended": "Home.",
+      "problems": [],
+      "ready": 1666,
+      "kb": 147,
+      "answered": 151,
+      "home": 25114,
+      "receipt": 1539
+    },
+    {
+      "look": "desktop, slow line",
+      "words": 665,
+      "news": 1943,
+      "ended": "Home.",
+      "problems": [],
+      "ready": 1739,
+      "kb": 143,
+      "answered": 713,
+      "home": 25070,
+      "receipt": 2206
     }
   ]
 }

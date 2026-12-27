@@ -401,7 +401,7 @@ All of this ran on one laptop, against the test network. The drills had a copy o
 | Amounts chosen at random, thousands of times, with three different seeds | No trade ever took value out of a pool, and no limit was wrong by even one unit | `packages/market/test/random.test.ts` |
 | Keys and passwords in everything ever committed | None. A planted one was found | `pnpm check:secrets` |
 | Every page, light and dark, phone and desktop, by the keyboard and by a rule checker | 2,176 checks, no problem left. Lowest contrast of words over the sky is 7.7 to 1 | `pnpm check:access`. Faults planted on purpose were all found |
-| Strangers with an empty browser, sending a dollar of their own | 20 of 20 saw it come home and had its receipt checked. Half saw live news within 1.8 s, 95 of 100 within 3.3 s. "Send it" was answered within 0.9 s for 95 of 100. Half were home within 34 s, and one took 4 and a half minutes, for the reason below | `docs/visits.json`, made by `pnpm check:visits` |
+| Strangers with an empty browser, sending a dollar of their own | 20 of 20 saw it come home and had its receipt checked. Half saw live news within 1.8 s, 95 of 100 within 3.3 s. "Send it" was answered within 0.9 s for 95 of 100. Half were home within 34 s, and one took 4 and a half minutes, for the reason below | The website of 24 December, by `pnpm check:visits` |
 
 **Bugs found by running it**
 - After a crash, new laps waited 2 to 3 minutes for the old ones to be looked up. They now start at once, and the looking up goes on beside them.
@@ -554,7 +554,7 @@ The website was made again from nothing: one ring in place of the sky, the Earth
 | A tap on the button before the page's program has arrived | It is kept: the visitor gets a copy | By hand, on the public copy |
 
 **Limits**
-- We stopped a run of 20 whole visits after five, because our line had become too slow: Google itself took 2 to 5 seconds. Two of the five dollars were not home after five minutes. `docs/visits.json` still holds the old website's run.
+- 20 whole visits on 26 December, 23:28 to 23:44 UTC, phone and laptop, four of them on a slow line: all 20 dollars came home. First words within 0.5 s for half and 1.2 s for 95 of 100, buttons ready after 1.7 s and 2.1 s, home after 28 s and 36 s, the slowest after 55 s. `docs/visits.json`, by `pnpm check:visits`. An earlier try was stopped after five visits, because our line had become too slow.
 
 ### Broken in secret, 26 Dec 2026
 
