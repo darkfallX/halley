@@ -2,6 +2,35 @@
 export const PITCH = 'One dollar, in permanent orbit around Stellar.'
 export const PROMISE = 'If it stops, you know exactly where.'
 
+/** The front page's story. `at` is where the dollar is on the ring by then, and `broken` the part that stopped it. */
+export const STORY: { at: number; broken: number | null; title: string; text: string }[] = [
+  {
+    at: 0.5,
+    broken: null,
+    title: 'Every five minutes, a dollar leaves.',
+    text: 'Two prices have to agree first. If they do not, it stays home.',
+  },
+  {
+    at: 2.5,
+    broken: null,
+    title: 'Pool A turns it into euros.',
+    text: 'A guard counts what arrives. One coin short, and Stellar undoes the trade.',
+  },
+  {
+    at: 3,
+    broken: 3,
+    title: 'Then a pool cheats.',
+    text: 'Pool C pays 10% less than it says. The prices are right, and every server is up.',
+  },
+  {
+    at: 3,
+    broken: 3,
+    title: 'You know exactly where.',
+    text: 'Halley names the place, the reason and the amount, and signs it on Stellar.',
+  },
+  { at: 5, broken: null, title: 'Your money stays home.', text: 'Your contract asks Stellar first. Your server asks Halley.' },
+]
+
 /** The recorded Full Orbit that we show as an example. Its signed files are in `evidence/orbits`. */
 export const ORBIT = '84cb8513-02fb-4ffa-9d6f-6151034ec746'
 
@@ -14,15 +43,21 @@ export const PROOF: { number: string; means: string; say: string; to: string }[]
     to: '/fly',
   },
   {
+    number: '56 of 56',
+    means: 'answers were right. We announced 65 secret breaks beforehand, and 56 of them ran to the end.',
+    say: 'See the latest rounds',
+    to: '/break#score',
+  },
+  {
     number: '$0.0099',
     means: 'is what a dollar would have come home as, for 79 seconds in February. This is a replay.',
     say: 'Play it back',
     to: '/incidents',
   },
   {
-    number: '1 cut short',
-    means: 'by an update of our own. Its dollar is still in our account on Arc. We count that too.',
-    say: 'See it there',
-    to: 'https://testnet.arcscan.app/tx/0x10cfa20a243cba0cd97900cdd5789445990ac19deecf7cf75ad9ddb477c90a6c',
+    number: '1,576 of 1,578',
+    means: 'mistakes that we planted in our own code were caught by our tests.',
+    say: 'See how it is built',
+    to: '/build',
   },
 ]

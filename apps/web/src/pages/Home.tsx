@@ -3,31 +3,25 @@ import { Link } from 'react-router'
 import { halley, useNow } from '../lib/api.ts'
 import { amountIn, atomsOf, useAnswer } from '../lib/ask.ts'
 import { standing } from '../lib/limits.ts'
-import { Last } from '../parts/Last.tsx'
-import { Ring } from '../parts/Ring.tsx'
+import { Count } from '../parts/Count.tsx'
 import { Tx } from '../parts/States.tsx'
-import { Start } from '../parts/Start.tsx'
+import { Story } from '../parts/Story.tsx'
 import { Verdict } from '../parts/Verdict.tsx'
-import { PITCH, PROMISE, PROOF } from '../words.ts'
+import { PROOF } from '../words.ts'
 
 export function Home() {
   return (
     <main className="home">
-      <section className="top">
-        <Ring>
-          <h1>{PITCH}</h1>
-          <p>{PROMISE}</p>
-          <Start>Break it in secret</Start>
-        </Ring>
-        <Last />
-      </section>
+      <Story />
       <Send />
       <section className="proof" id="proof">
         <h2>Don't take our word for it.</h2>
         <dl>
           {PROOF.map(({ number, means, say, to }) => (
             <div key={number}>
-              <dt>{number}</dt>
+              <dt>
+                <Count>{number}</Count>
+              </dt>
               <dd>
                 {means}{' '}
                 {to.startsWith('/') ? (
