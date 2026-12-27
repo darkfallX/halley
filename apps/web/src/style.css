@@ -1298,6 +1298,14 @@ pre {
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
+.stamped {
+  max-width: 34ch;
+  text-wrap: balance;
+  animation: rise 0.85s var(--soft-end);
+}
+.stamped b {
+  color: var(--ink);
+}
 .ledger {
   list-style: none;
   padding: 0;

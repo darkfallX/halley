@@ -1,8 +1,8 @@
-import type { Evidence } from '@orbit/sdk'
+import type { Evidence, Stamp } from '@orbit/sdk'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { halley, useLoad } from '../lib/api.ts'
-import { type Claim, type Files, HALLEY, type Looked, type Signed, checkFiles, claims, inTurn, lookUp } from '../lib/check.ts'
+import { type Claim, type Files, HALLEY, type Looked, type Signed, checkFiles, claims, inTurn, lookUp, sha256 } from '../lib/check.ts'
 import { explorer, short } from '../lib/format.ts'
 import { zip } from '../lib/zip.ts'
 import { NotHere, Tx, Waiting } from '../parts/States.tsx'
@@ -55,7 +55,15 @@ function useChecks(files: Files | null) {
 
 export default function Receipt() {
   const { id = '' } = useParams()
-  const about = useLoad(() => halley.evidence(id), null, id)
+  // A new receipt waits a few seconds for its stamp. Most old ones never get one, so this page only looks for a while.
+  const [waiting, setWaiting] = useState(false)
+  const about = useLoad(() => halley.evidence(id), waiting ? 6_000 : null, id)
+  const unstamped = about.data?.stamp === null
+  useEffect(() => {
+    setWaiting(unstamped)
+    const enough = setTimeout(() => setWaiting(false), 90_000)
+    return () => clearTimeout(enough)
+  }, [unstamped, id])
   const real = useLoad(() => halley.evidenceFiles(id), null, id)
   const [forged, setForged] = useState<Files | null>(null)
   const files = forged ?? real.data
@@ -155,6 +163,7 @@ export default function Receipt() {
                 transactions found
               </li>
             </ul>
+            {about.data?.stamp && !forged && <Stamped by={about.data.stamp} files={real.data!} />}
             {silent > 0 && <p className="hint">{silent} could not be looked up just now, which says nothing about them.</p>}
             <button className="b two" onClick={save}>
               Download it
@@ -219,6 +228,19 @@ export default function Receipt() {
         </div>
       )}
     </main>
+  )
+}
+
+/** This browser works the fingerprint out again. If the notary stamped another one, we say nothing about a stamp. */
+function Stamped({ by, files }: { by: Stamp; files: Files }) {
+  const [same, setSame] = useState(false)
+  useEffect(() => void sha256(files['manifest.json']!).then(print => setSame(print === by.receipt)), [files, by])
+  if (!same) return null
+  return (
+    <p className="stamped">
+      <b>Stamped on Stellar</b> with a quantum-safe signature.{' '}
+      <Tx href={by.tx ? explorer.testnet(by.tx) : `https://stellar.expert/explorer/testnet/contract/${by.contract}`}>See the stamp</Tx>
+    </p>
   )
 }
 
