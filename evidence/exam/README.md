@@ -34,3 +34,24 @@ Exit 0 means every check passed. Exit 1 means a result was wrong. Exit 2 means t
 Mark them again without our server: `node exam.mjs --recheck evidence/exam/announced-65.json`. Every round is in [that file](announced-65.json).
 
 The ledger shows when we published the answer. It cannot show when someone first read a public transaction. [Play a round yourself](https://orbitapi-production-374bf4ee.up.railway.app/break) to choose a change on your own device.
+
+## The repeat on 27 December
+
+We ran the [same schedule](announced-65.txt) again after adding retries. The order was public by then. These are team tests on the public server. Here’s the whole run, including the part where our connection failed.
+
+| Run | Right | Wrong | Unfinished | Healthy controls answered | Elapsed |
+|---|---|---|---|---|---|
+| [26 December, original](announced-65.json) | 56 | 0 | 9 | 3 of 5 | See the original records above |
+| [27 December, repeat](repeat-27.json) | 34 | 0 | 31 | 3 of 5 | 1 h 8 min 58 s |
+| [27 December, separate recovery of cases 35 to 65](recovery-31.json) | 30 | 0 | 1 | 2 of 2 | 44 min 30 s |
+
+The repeat started at 14:37 UTC. We saved the answer to case 34 but lost access to Stellar before we could check it. The next 31 attempts couldn’t resolve the server’s name. When our connection came back, Stellar confirmed all 34 saved answers. The outage tells us nothing about how the pools were trading.
+
+At 16:52 UTC we started a separate file with just the last 31 cases, in order. We got 30 answers. Case 62 timed out. We couldn’t establish whether the request reached the server, so we left it unfinished. [Total elapsed time](repeat-times.json) from the first start through the recovery, including the interruption and waiting for the hourly allowance, was 2 h 59 min 12 s. The timing file reports the median of the verifier’s successful answer times, which it prints to tenths of a second.
+
+```sh
+node exam.mjs --recheck evidence/exam/repeat-27.json
+node exam.mjs --recheck evidence/exam/recovery-31.json
+```
+
+Both should return 2 because each contains unfinished cases. The original files are kept separately. A saved list now pauses after repeated failures to connect. Run the same command again to continue with the next case. The unfinished one stays in the file.

@@ -1,19 +1,25 @@
 # What was checked
 
-Made by `pnpm check` on 2026-12-27 06:33 UTC, at commit `9eccd24`. Run it yourself: it needs no server, key or account.
+Made by `pnpm check` on 2026-12-27 17:36 UTC, at commit `69e2495`. Run it yourself: it needs no server, key or account.
 
 | Check | Result | |
 |---|---|---|
 | Types | passed | No errors in strict mode |
-| Tests | passed | 795 of 795 |
-| Contract tests | passed | 88 passed |
-| Keys and passwords in the history | passed | Nothing found in 85,091 added lines. |
+| Tests | passed | 800 of 800. 1 more only on another kind of computer: lock.test.ts is not fooled when a new container gives the old number to something else |
+| Contract tests | passed | 89 passed |
+| Keys and passwords in the history | passed | Nothing found in 86,243 added lines. |
 | Known flaws in the libraries | passed | No known vulnerabilities found |
 | Every receipt in this copy, against public records (a few minutes) | passed | 35 of 35 check out |
-| Our answers about secret breaks, against Stellar alone | passed | 13 right, 0 wrong, 0 not finished. |
+| Original and public contract addresses on Stellar testnet | passed | 23 deployed contracts matched |
+| Our answers about secret breaks, against Stellar alone | passed | every-break: 13 right, 0 wrong, 0 not finished. pool-c: 1 right, 0 wrong, 0 not finished. |
 
 | What must be true | Result |
 |---|---|
+| A saved exam pauses during an outage and keeps the unfinished round | passed, 1 test |
+| A payout comparison includes only quotes we received | passed, 2 tests |
+| The verifier checks all the public contracts listed in the README | passed, 1 test |
+| A saved test shows the direct payment and the guard with the same minimum | passed, 2 tests |
+| An incomplete comparison never turns into a claim about every route | passed, 1 test |
 | A new copy makes its own test pools, can be stopped half way, and starts from an empty database | passed, 4 tests |
 | If Stellar wipes its test network, a copy notices, keeps the old records and starts again | passed, 2 tests |
 | Amounts are exact to the last digit, and rounding is always against us | passed, 5 tests |
@@ -73,6 +79,6 @@ Made by `pnpm check` on 2026-12-27 06:33 UTC, at commit `9eccd24`. Run it yourse
 | The report of how it has been running hides nothing: what was due, what got home, and why the rest did not | passed, 5 tests |
 | Whoever takes a private copy of the route is the only one who can change it, and nobody gets a used copy | passed, 4 tests |
 | Halley answers about a secret break on Stellar before it reads what was done, and a miss counts as a miss | passed, 7 tests |
-| The exam is one file without our code, and marks us the same way as the server does | passed, 3 tests |
+| The standalone exam and the server grade the same answers alike | passed, 3 tests |
 | Any website may read from Halley and ask how much can go. None can start anything | passed, 1 test |
 | A link leads anyone to its page, and shows the right address and picture when it is shared | passed, 2 tests |

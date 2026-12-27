@@ -619,3 +619,7 @@ We ran the doctor and started the API on 127.0.0.1 port 8894 at 16:54:04 UTC. We
 | [Home](https://stellar.expert/explorer/testnet/tx/1c81ecc5fd4ce288b61377113e0383ee55eaa87d489f862a8fcb92a84938ac75) | 6473400 | 0.9939980 ODUSD |
 
 Amounts come from the local receipt for run `d24b7720-5f24-4887-8fb4-0bc58e019527`. Stellar confirmed both transactions and ledger numbers. The starting amount was 1 ODUSD. A lap counts as home when the return meets the route’s limits.
+
+### Repeating the schedule, 27 Dec 2026
+
+The [original 65, repeat and recovery](../evidence/exam/README.md#the-repeat-on-27-december) are separate team tests. The first schedule was public when we repeated it. The repeat had 34 correct answers including three healthy controls, zero wrong and 31 unfinished when DNS failed. We checked the 34th answer after reconnecting. The separate recovery of the unstarted cases produced 30 correct answers including two controls, zero wrong and one timeout. Neither attempt replaces the original result. We found that the runner could use up the rest of a saved list during an outage and changed it to pause after saving the failed case.

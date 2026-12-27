@@ -1,0 +1,1953 @@
+{
+ "server": "https://orbitapi-production-374bf4ee.up.railway.app",
+ "rounds": [
+  {
+   "id": "d2c2c5cd-557b-4d1a-a83b-d689b135c721",
+   "takenAt": "2026-12-27T14:37:44.697Z",
+   "copy": {
+    "id": "d2c2c5cd-557b-4d1a-a83b-d689b135c721",
+    "boss": "GBX57RJWEGVJKHZF2XXW56PMGJG4PML3Q64NAVMUOE5YGJ2HAPTC6WSF",
+    "coins": {
+     "eur": "CAMLXMBYXFPC37KRT6KACVZPXG2EUKRWMXI664ABVDAM3U7VLXCBNXTZ",
+     "usd": "CDQGZJ72P63TKDMVTODZBBQIMI4KWQ7SQWNNWZT2ZGIMIEYX524RYKUH"
+    },
+    "guard": "CBGXD2OWQUGZOMQAUI5W26I7C5IT7RXUU5BE7BOTQWDC5RUJDIOK45RF",
+    "payer": "GCRD6GOY6OVX76QCZNAI7GJFXLPJPMXM3MVS5SDUPSEOEUEAMZWOLKMN",
+    "pools": {
+     "A": "CCXY26FNADQFMNC6PBYFMT3IQO7GTW6EDDOS67QCJTHZJC537HVCWLNC",
+     "C": "CDTQ7GH4DLKQRICAP6FLX3ZHWZCXCNZAJOJRUXU4ILJ5NGOUE2USNXDJ"
+    },
+    "policy": "CDGRRDVKRKTFYAEWJHB2RCYSIL4LJLP4JWBZEQZ6LVXLUJVJ7IZYUC67",
+    "prices": [
+     "CAEUWKRG4H2C7HCXYDUITD7B3LDUXY2ZF4L4KX4ZN2NFU4Y7WK6VDMPN",
+     "CAY2L5RVSRNYS36ECQXKJWSRGFP4GYDUXN2E67BE3H6EFAJEQKSREM3O"
+    ],
+    "routes": {
+     "out": "B31a19c3ca0af_OUT",
+     "home": "B31a19c3ca0af_HOME"
+    },
+    "carrier": "GAXH7JKBRNHSQN3QZE4Y4R4LRJ6OGXDG2PZSCVPRUMKMMHQG3YHHKKZS",
+    "treasury": "CCDDCM2UCOQTRBVI6IV5P2N2OL2BZ6PV5CERQXYMSCDCPAXKVMTX7FXM"
+   },
+   "answer": {
+    "answer": {
+     "round": "d2c2c5cd-557b-4d1a-a83b-d689b135c721",
+     "verdict": "stopped",
+     "place": "dollar",
+     "fault": "frozen",
+     "short": null,
+     "says": "Our own dollar account is frozen. Its issuer no longer lets us take or send any.",
+     "trip": {
+      "hash": "eb01d7c35d1e7602e311c069411b79da17e270d3c617efec42516826fcade3fa",
+      "ledger": 6471722,
+      "code": 11
+     },
+     "at": "2026-12-27T14:37:51.493Z"
+    },
+    "digest": "541a82fb1c8c0bcdf391f5f9c4bc29a0bd55a774826845ba28269319368c342f",
+    "signature": "QLVMIbTgQFFHijxuMUwnzygqbYMc+nzz1GBTt96wqcTgMeIk/6uucnupY8ldfx9piKMhdNYNzja61U0TtYy2AA=="
+   },
+   "told": {
+    "hash": "11bf8e8298c894be2727eff4ea9b58345e7d3dcfe7b1544d53e3de5ed59a7be5",
+    "ledger": 6471724
+   },
+   "played": {
+    "hash": "b7a087101dc0d7bf814419b230c6236b4f8a608480fd4501d177bdc75cf25b08"
+   }
+  },
+  {
+   "id": "a56e6869-4310-430d-a3a4-72d1acb00cab",
+   "takenAt": "2026-12-27T14:38:08.284Z",
+   "copy": {
+    "id": "a56e6869-4310-430d-a3a4-72d1acb00cab",
+    "boss": "GA2RFSEIIPO4TAEYSNTTNPUSWLK6HNA3WDL2KBZ6HLH5BMSQ2ELFFEEC",
+    "coins": {
+     "eur": "CDNIXBCZ5DYFPUITEYYHE5WPD77LP5OGXZGMB4OD6QJBHMFTKCT4DNF6",
+     "usd": "CDEQBK4CZXLKMDOLWYN3X4DMONKBOS6IOFM4ZSCOKSBZ6GZDEYGX53VM"
+    },
+    "guard": "CCFQ6QYF7DCFKZZNH3HZV6P5WUIBGBDBPPK7A35Y4QMHKSDY6KMPLWZE",
+    "payer": "GBX6N3F36NWJ4HDYALTF573KPEML4JU73PZVZMGHVOBZXBGP2JYTN526",
+    "pools": {
+     "A": "CAX6E4H5NOUROAQG5ZIXVERO4X4AZGXGYZCOFNTXCE42X26BYALI35ID",
+     "C": "CC2VBHALY4UTD2YBERZWUROYMCXGM4Z7H7QXHQATA6UPNJMLJQOPDBYR"
+    },
+    "policy": "CABLJF2A6IY5XPIMPWKX5AMIJOT47PRKJRX2PRZ3K76OYRTJEVMU3FCA",
+    "prices": [
+     "CA6VIBXMJPXB2HIACVLGUWNPJT3NYE76A53VBG2PBVFRIFWJKH3OFJ5D",
+     "CB3OU5DGB2B2JJJ5FBQTTMXOCCXQU3MY373MEDKKALP7NLOQT3DVAKSZ"
+    ],
+    "routes": {
+     "out": "B8798955c842c_OUT",
+     "home": "B8798955c842c_HOME"
+    },
+    "carrier": "GD7EVFPLR2RUL6ZBOC2LEMD5DQQKIINDO62QCN2PQEQTUUMSS7P7VIQB",
+    "treasury": "CCHA4GZ2GNEEX5BZIE46DLMP3S32WKYXVT6QRVAA4M6LVGCYMWCJQRCL"
+   },
+   "answer": {
+    "answer": {
+     "round": "a56e6869-4310-430d-a3a4-72d1acb00cab",
+     "verdict": "stopped",
+     "place": "Pool C",
+     "fault": "frozen",
+     "short": null,
+     "says": "Pool C is frozen. The issuer of the dollar no longer lets it take or pay any.",
+     "trip": {
+      "hash": "949b471a5105a43736daaa368b1dfafb5a7bcb77d6cef85579e8414356c680e5",
+      "ledger": 6471729,
+      "code": 11
+     },
+     "at": "2026-12-27T14:38:26.254Z"
+    },
+    "digest": "758965934181e2316dbb469a30eae321e72c024b9065283aa3307885029384b7",
+    "signature": "ausQfFc+TSLKr6lULyayoEZFEP8RBgzXTpOvMlbiQtU47YozbVOgmolIu+uTiTw+XYLhIYK1Mxo/yuCb/tgFDg=="
+   },
+   "told": {
+    "hash": "d8e9c32d8677073911bbeed4a089320fea180f1bf3743920646484b2057f6d2b",
+    "ledger": 6471731
+   },
+   "played": {
+    "hash": "604fe85bd64a3553b381a1debde754d696eca26508dc105fb5476f7e18aa84ec"
+   }
+  },
+  {
+   "id": "698db2d6-b515-4b72-98b6-834f4c9e5872",
+   "takenAt": "2026-12-27T14:39:18.936Z",
+   "copy": {
+    "id": "698db2d6-b515-4b72-98b6-834f4c9e5872",
+    "boss": "GB2F4A6OJ5SHFCV74ATUJ6NA6FJ3QOVNYUSJMBGYTBZIXKQZTJ4IWCCU",
+    "coins": {
+     "eur": "CDJKLQX2C66R2HG52ILPDEOPMLQCJ5OX2FR7C6BWAHD4MCO2G2XI2RUQ",
+     "usd": "CAAAPOL7GZBI34XEO2XNY25RS6NHZVN4GA7AQCSB4TYNQ6F2IT2VIZGP"
+    },
+    "guard": "CBB2FWLTHGV5NE5ND4GVF5OSFRX57ORKSCVDPTNYTLN2XFJIIAYGTJSU",
+    "payer": "GA7YMPBYKREA2XOYXQ6M76G47CYII3QUP3F5KMT45ZUHGT6UWD2XPGS3",
+    "pools": {
+     "A": "CAMZFAIG3CUWFIIP6KMJKJC5PGCWX2C56HLBB6YS7D5CJZL3VGFOMDN2",
+     "C": "CAMBY3HKJOVIKUCCKNU4IHM6JQ5S6VKLGA6EULULCHQDSEF5QXQJF73Q"
+    },
+    "policy": "CDQTSGW4Y25KD226DDWMJSHLNPU762NIN5IYCZYFZYMDYOI37FNP37P6",
+    "prices": [
+     "CCCXA2MUANAQ3J5BJF3WBTGPIUHGPYJFRHTYV3U6475F32ZPX5ZDGYXX",
+     "CAGYTDD5L6SIGNWCA4BYBI6DHTTOYSFJH7G7X66KKMW25DP2Q4T7MI7Q"
+    ],
+    "routes": {
+     "out": "B3ea950039b90_OUT",
+     "home": "B3ea950039b90_HOME"
+    },
+    "carrier": "GD4L5ZWTGZRDKBU3YF4QDQB22FUNTB37GGKCMLRZ5VCUMWEVQBD24YOS",
+    "treasury": "CCDM6TE7N4UQTGKJI5LKXBXP2LGFZBAOC3SVY4GS6MQH6ZJMOHFMWP2C"
+   },
+   "answer": {
+    "answer": {
+     "at": "2026-12-27T14:39:56.507Z",
+     "says": "Nothing is wrong. The dollar went round twice more and came home.",
+     "trip": null,
+     "fault": null,
+     "place": null,
+     "round": "698db2d6-b515-4b72-98b6-834f4c9e5872",
+     "short": null,
+     "verdict": "fine"
+    },
+    "digest": "e8ed89257803688d1f7f8708c9d5031a4fe00d5d46bbd41c2518f963bf00b439",
+    "signature": "fVj1TCFgS7I9MID90g/nOi6Wt6RsF7GQFS6VDb8BUw87JB2A6UyRtEBWWsp1WPV7m9OydpN9CDNQiJ+xS7owDw=="
+   },
+   "told": {
+    "hash": "bb414110598cb2cd0ab6b15fa4ba255d20d4a236a032d5f42870a55511bc7874",
+    "ledger": 6471750
+   },
+   "played": {
+    "hash": "caf6dcd4b5e5c39885e8f214da8a65e8b4c652fcee87b5bc3485607ac8cf6e01"
+   }
+  },
+  {
+   "id": "8e5c4ec9-6ec1-4695-9f08-5a5a02dad647",
+   "takenAt": "2026-12-27T14:40:20.026Z",
+   "copy": {
+    "id": "8e5c4ec9-6ec1-4695-9f08-5a5a02dad647",
+    "boss": "GDBUAO774ZUUSDGAPHPBY7LMH5HGUVTQSM3A2OMTLADA2WEXCGV3UNYN",
+    "coins": {
+     "eur": "CCCUB3YRAK7SP6XMHF2N4JCPLV4FHVDM4O7VETTFCH3NWTBI5W3D66XU",
+     "usd": "CALDFC4OUJCLB6ZG6M4YDRDIXV3OIREMXICICFXCZG3N3ZBSECR7OLU7"
+    },
+    "guard": "CCKTJKV2VTMWKYXFHLA4TBBXUSULEXQZU5N56ULU4KYI4HBP4OIWLGU6",
+    "payer": "GCIKEQDNBEVW3NDTBTBDED6REDDKL7OGKDKBINV4L3Z7FERFIVKTKRZX",
+    "pools": {
+     "A": "CDTM5LH7KO3BS4RFLJVXVRQ3GZTB35SRLJWDU7ZEREEYB3T7DBTHZ63H",
+     "C": "CDE3UOCTKOA6DKS7OKPKN54DPKBIHL25RAQ47DYFRQAK4H5OCT6GIWPU"
+    },
+    "policy": "CDECWWYE2ZRLYNTLKFWSN7SKVMMWEAWI5LFZOED4B6BZCJDQDR4KUDZX",
+    "prices": [
+     "CCHXQB4ILJZCDMOYNVHFBNWQCUKMKZ3IGCZKJ4GQY4A4WM3YXY6FMGSD",
+     "CBULR2YYURVIRQ74ECL2WTR23ZAKE2U5Z47DM4S4UEBUTBVIERQTEHHD"
+    ],
+    "routes": {
+     "out": "B40bd339b0ae2_OUT",
+     "home": "B40bd339b0ae2_HOME"
+    },
+    "carrier": "GALAY4OBG5NCXU7OIWKLCNNWMNZJOWMFKQMQD2OTZFODQ3DRQNIP3UHL",
+    "treasury": "CCWCSPSFZZA4APNM67Y7N2IPJFMP6XZTHP26WWCCACIGGKZKBE2FHBTG"
+   },
+   "answer": {
+    "answer": {
+     "round": "8e5c4ec9-6ec1-4695-9f08-5a5a02dad647",
+     "verdict": "stopped",
+     "place": "Price 2",
+     "fault": "lies",
+     "short": null,
+     "says": "Price 2 is wrong. It says 1.05, while Price 1 and the pools say 1.00.",
+     "trip": {
+      "hash": "b1e70979738a0904427aab20e333a6f9f7c62cf5f923d6957e517fe2e120dd7a",
+      "ledger": 6471753,
+      "code": 13
+     },
+     "at": "2026-12-27T14:40:26.950Z"
+    },
+    "digest": "f78a9a9f0ff65b008293def29828e2f22aee4a593eee8a77d244f827a58017a7",
+    "signature": "9XoVfIjrMPzaBDbRC1uUigOvLX6XvIEkkxdt4+PMFS1WR4a0aehjBHIl8qKugz724avAyaPE59iWFDsSCPmZAQ=="
+   },
+   "told": {
+    "hash": "6a9d15aa12c251a83d1e94fa2f1c3d3ce000580ad9920eae430f52031b51f596",
+    "ledger": 6471755
+   },
+   "played": {
+    "hash": "5fee1427ae5812224c1d8fef071ef19e4b54bf49cff75122ecb1cccc62482ae6"
+   }
+  },
+  {
+   "id": "25874696-36f4-4000-833d-2683dc5b3b1c",
+   "takenAt": "2026-12-27T14:41:36.892Z",
+   "copy": {
+    "id": "25874696-36f4-4000-833d-2683dc5b3b1c",
+    "boss": "GBZKVVFPIHSUWLVDHAIB4NCZGHDN3SGJ7PRKDCZUMQEJAUZJFUOWMMEB",
+    "coins": {
+     "eur": "CC3Y3FBRISAC5SZHMNI6TQHIKGMNXHUQDXUYPNBC5REXEZDSWNUVTOU4",
+     "usd": "CBZVNNKKXG5XZZ6XAJHKSIJZW73CDEE6LUROM6PXCDRDVAGW3ECLPNVS"
+    },
+    "guard": "CC7GSAK5INZJ355QTMS75TU5GW3HA47GATKENKGD6NGEGDU4K6NZ4ECC",
+    "payer": "GBP6SCEPHLRJPZBF5BC24I3LHFSVA3UMYZJRWYYCJI5BEP6B7RLHX7NL",
+    "pools": {
+     "A": "CDJHBSSC32J72C2DSWFKOE2BACIO2K4FRJXAGJXHQVQT3FG3MNPVOYVJ",
+     "C": "CCDS3MDNZJCALMLS3FUFT23J3CWWCSDN2654GE7XO2O6OUITDIWQCTL6"
+    },
+    "policy": "CCXYHBTZ3S56CNBR43RQF62MNLHJH74JWNBFKA6EJQY7WBMZUBLJGMSZ",
+    "prices": [
+     "CCPMSZ6PMWCOD53MD6MG3IPAJKGSU55SU4UKI4H6SPCKUQ5Q37IAA7SO",
+     "CD4KCCJUGUGL5Y3IVNTBEA7RSGFWEMX4WN3QBYZVPTNPP7DPEGXFAIGD"
+    ],
+    "routes": {
+     "out": "Bfb855e6597fa_OUT",
+     "home": "Bfb855e6597fa_HOME"
+    },
+    "carrier": "GCAVMOCZZ7RCAAWLS7E3RDEPP3DEMUGC4UF37YZLMCWXTW76C642OTIS",
+    "treasury": "CA5ETMC2UJR2T6SZUELNRWETQ4BJ4VL6D2I7YU2W5SK76MZLCMB67CMG"
+   },
+   "answer": {
+    "answer": {
+     "round": "25874696-36f4-4000-833d-2683dc5b3b1c",
+     "verdict": "stopped",
+     "place": "Price 1",
+     "fault": "lies",
+     "short": null,
+     "says": "Price 1 is wrong. It says 1.05, while Price 2 and the pools say 1.00.",
+     "trip": {
+      "hash": "79968d9a8125c77da4ab799b939886eb63cb92b070847b793a45695884f189a1",
+      "ledger": 6471770,
+      "code": 13
+     },
+     "at": "2026-12-27T14:41:51.880Z"
+    },
+    "digest": "34a1e1983c42cca144ad4d45d036895813ae237e02785e74c6ec836827a728af",
+    "signature": "S6dQe1Hp4LhwwdQ37kZez8N1hBH/K+A9T9DQVtoLvhVcYyh0Rx92M4GTbWwostRxlPLOFenK5pi9xC45OWE3DA=="
+   },
+   "told": {
+    "hash": "62b412124695cff08558c1ee82c195cac586eda47a0be88ae6d360edbb963808",
+    "ledger": 6471772
+   },
+   "played": {
+    "hash": "71e74aa144c58affa5f50a6859a579f809d6b7a1ff928fdf8075bd39454923c8"
+   }
+  },
+  {
+   "id": "e6685c33-0cbe-4b91-bf7e-55e53202b8ac",
+   "takenAt": "2026-12-27T14:42:26.433Z",
+   "copy": {
+    "id": "e6685c33-0cbe-4b91-bf7e-55e53202b8ac",
+    "boss": "GA3OBOU35MQUWMWB2R3IIHZKXD435HMOLRHT3RDJ3MN4MFANJ6K2LAQK",
+    "coins": {
+     "eur": "CBCELIZCDGZCLDEEPCS443OMEP3375KFUO2N3O7IVY4HE2J4GADFUKRL",
+     "usd": "CC4FMPLFFIY5UZSO7SH57YFSYJCQ5SKG5SUUOBIEJYW752AX2CLOZHLS"
+    },
+    "guard": "CAZHWZAOMQT7ZSNBJYPG32IWLQ3SWCESHDZ3SDUBIRHYVVOV2TFBUNFB",
+    "payer": "GCIWHESGZAQ5I5G6ZQUMUMXCIVCBHJ3RXKSNQUUWZUAFAGROBC7AUQ57",
+    "pools": {
+     "A": "CAGGUNXEW2RDYTEHEEUAVCDIBJ3LIJHNAF73TKVJHYN2O5NYKQ64YH4X",
+     "C": "CCITE7OH46Q7LXYV4F2WBKJGXY25VSSZOFTDGARRIDPDJTWTCA5HQ7VL"
+    },
+    "policy": "CAMHTXSSV3WG6NN6RYEC6FFTOOVOHFZHDOMZBK2U3PJIXTFBJWX3HZVK",
+    "prices": [
+     "CBAB2KM3UPKEIG5OISFCI5NOT2NK6ZLCL7TTZJ3HDRNCGR5KTOYHRLUY",
+     "CB33BSSSYEMGJJ5HXZ3WQYLNUJKGCWLECKEIEJ2525GBWFF7LZ3XSWBV"
+    ],
+    "routes": {
+     "out": "Be839f99db04b_OUT",
+     "home": "Be839f99db04b_HOME"
+    },
+    "carrier": "GAUHNZVY22CMMHHV434ZUTJTCBVTT4T3MH7N3VEMRQXGNXZAXK6CBCU2",
+    "treasury": "CDUR6WAG5GFCCQMICTMMFFTWTMNDOCBSK2QZFX2A7EH4BHJMVXJKCSMB"
+   },
+   "answer": {
+    "answer": {
+     "round": "e6685c33-0cbe-4b91-bf7e-55e53202b8ac",
+     "verdict": "stopped",
+     "place": "Price 2",
+     "fault": "silent",
+     "short": null,
+     "says": "Price 2 has gone silent. Its last word is 2 days old, and the rule allows 24 hours.",
+     "trip": {
+      "hash": "078dba0343c4172a86e59729f5c6d6951f9e66240c087c4c99411262754030b2",
+      "ledger": 6471780,
+      "code": 12
+     },
+     "at": "2026-12-27T14:42:41.161Z"
+    },
+    "digest": "6946732c5d5754fb6f7c1b011d13203b87b6c2788a2695536094ae5b7184ff71",
+    "signature": "78XC+l9O2BEwtlgWpbE31ZdUGCXPvwvBIWiGOR19hxzr3YaIBlQNamL1k++bYdcC1cXQISL/imcboBmIH7DDAg=="
+   },
+   "told": {
+    "hash": "ad1d18b326b0822e88f3b908c29048466cd8b2fdb84569fa1a9ef7a30b4f30fb",
+    "ledger": 6471782
+   },
+   "played": {
+    "hash": "7ef607eeda1acad06dd74d100f3adfaa0fb397b2188e7c838153ec8220a847c5"
+   }
+  },
+  {
+   "id": "e5b69abd-e59c-4f7c-8510-736748e05a6b",
+   "takenAt": "2026-12-27T14:43:32.908Z",
+   "copy": {
+    "id": "e5b69abd-e59c-4f7c-8510-736748e05a6b",
+    "boss": "GB7RXQ27F7DT5IPSDS6J75TBFGNHSLUDRRK7735W6W4IOEIO4FOK3IWU",
+    "coins": {
+     "eur": "CB7C3NYNOYOFSL7OFQOPZXXCWIIJEQCLREYP34ZJGVI3DO2DLKCKZJFP",
+     "usd": "CCXFIXXRQLFWNGNOK5WE3AYWDWDWV6LJGF6K5O4DCFKCEZVOMIEUAW52"
+    },
+    "guard": "CBL5JO64ALXR37MPV67KBDKXVPVNZJEPISPI7GT5R5NVV2JHKW3KYO7B",
+    "payer": "GBH2UAY2H6EDLIGZNYYJRMBXK5LRKHJ7TZLW5BY5UK5FNRPQYRV4B4KN",
+    "pools": {
+     "A": "CDFY57ANDI22LVRC6UWZWZ5O7EBXBANVD7NRB3TLYJNBE6ODMP4ZMQ3R",
+     "C": "CBVQTV7GD37GHWEABONQXZQWD4MKRXXX4WSODIZGEJOJVJBR5DNAS6EY"
+    },
+    "policy": "CBBVQWJL3GPP25YJQOWTXXSLT35MWMOIJQWKJEJ4MUXOUPURJUC2XHYO",
+    "prices": [
+     "CAIHLOYEBUFZMB3MVHEI5BDZLVYTJQU3VVDRHOCGQICE4FCEGUSE5PAM",
+     "CBFCQIS3EOWC7OBRWS4644CKVA6KIR2SV4U5UY5SQ5CPWCOLXIIQL36X"
+    ],
+    "routes": {
+     "out": "Bb26ad226c6e1_OUT",
+     "home": "Bb26ad226c6e1_HOME"
+    },
+    "carrier": "GB7UK2MEI4WN24KCX3MYNO3FSD4BO3LF6HJUEVKHWRT7VFFCJ4XEIEI7",
+    "treasury": "CBGF6S7UU4HCUEE4WRPWET77YVJ2OIDLI2Q5U322RPWXGIHEI7EUJOMI"
+   },
+   "answer": {
+    "answer": {
+     "round": "e5b69abd-e59c-4f7c-8510-736748e05a6b",
+     "verdict": "stopped",
+     "place": "Pool A",
+     "fault": "frozen",
+     "short": null,
+     "says": "Pool A is frozen. The issuer of the dollar no longer lets it take or pay any.",
+     "trip": {
+      "hash": "aaaf111aa890ec5c03ad30c9a5ec0f185860a788ebaeafb32264d15cdd351633",
+      "ledger": 6471793,
+      "code": 11
+     },
+     "at": "2026-12-27T14:43:46.951Z"
+    },
+    "digest": "d5b3336c967b76e98599794d263e125619de1e76c329d4b089a589769a58bef6",
+    "signature": "M3Sfn1ekkWIQUFBWBBvYrIgJHfFfhQhAM3QH4olKOVFI14a1oNDSh4a/zJG3zD1//PyWLVAzIL7/O+kkvobsDw=="
+   },
+   "told": {
+    "hash": "9854293f63c47cd603a2e7cd394f27124d7c5e9f76b798a4feb88ebc45ad6bb6",
+    "ledger": 6471795
+   },
+   "played": {
+    "hash": "3100987e48704f9cb9f16e1178106664cf65696519036ed8507dac82dc0f0b2f"
+   }
+  },
+  {
+   "id": "7e0f0975-0363-473c-a1d3-6fe6ee4d74fb",
+   "takenAt": "2026-12-27T14:44:05.575Z",
+   "copy": {
+    "id": "7e0f0975-0363-473c-a1d3-6fe6ee4d74fb",
+    "boss": "GC2LAM6P5FM54MVPNEFFOBKPHINXJNC22V54NY5CNVEFXI4XEZKF2C4R",
+    "coins": {
+     "eur": "CCXAZYKVXIICJK2SS5IDQJK32PYBDTTSUL6GNLRKDYVQSROUEMWGRPFP",
+     "usd": "CBSSHG7YGU2EN5R3YKD2ZRTQ365CPTUK64WFCEYEBNUYNXBZN65OKYDC"
+    },
+    "guard": "CBKV32UPFQHPELQNFBUX2JDBR3VJKIEKYQU64EVSVBQCOENYWCXDWZJN",
+    "payer": "GCC7GDSXWQPQMRIBMBXKYUQRDNI6AB44T7WSEQJRLIBD6RI2SWPHRE5G",
+    "pools": {
+     "A": "CAYKWUTPZH2YTUDATRBUFDVDNX2PKANEMRFMJM6KRMKYCWZC4XK6UA6Z",
+     "C": "CAOG7YKITGMAX674W67ASRF3E4DLURMXR5A4QODWCG6US4LUJ54BXYSC"
+    },
+    "policy": "CCRIDQ32QF5OA3GMOTA6N64D3QCMPHUHGY2QYRZH7APH577W4IVW3AYF",
+    "prices": [
+     "CBXZKKAYAOSIMQBBLMKLI5V7V5QBI2ULWBZGSXFHZE6HIBZEXZJ77HGG",
+     "CAANR25KQYTRWKFATD3NDCBNBT3FCILHRBT2J2G4YX7TN4OOMWGICOIE"
+    ],
+    "routes": {
+     "out": "Bd6768765c1cc_OUT",
+     "home": "Bd6768765c1cc_HOME"
+    },
+    "carrier": "GCHFN6O67HJ5CU2KXIO2DPTRP5M4VL6WGDNZJRXQKSCNXVWUZSFZH5E7",
+    "treasury": "CCNXJXUJT672XOFMPGWWOPAJDSC24OFDZLTMSNTPKLBJUEAX7KU6SW2V"
+   },
+   "answer": {
+    "answer": {
+     "round": "7e0f0975-0363-473c-a1d3-6fe6ee4d74fb",
+     "verdict": "stopped",
+     "place": "Price 2",
+     "fault": "silent",
+     "short": null,
+     "says": "Price 2 has gone silent. Its last word is 2 days old, and the rule allows 24 hours.",
+     "trip": {
+      "hash": "ce62d0dd83af009ab4c7879ee5a4e354e895e7edb79e4b088fa4d0305360323a",
+      "ledger": 6471799,
+      "code": 12
+     },
+     "at": "2026-12-27T14:44:16.742Z"
+    },
+    "digest": "3535505289089c3a2fe3fc7ba33f00f4b6a47ab950e23c21327ab8663b2c6a2e",
+    "signature": "OQ6rEN6w96WDAWTgdomsJtNwimGXASIeF5Np+ediOPOzkxzyEnyUU7SQmVq9Yg3h3TvYhDausYcN4zLgyrkSDA=="
+   },
+   "told": {
+    "hash": "4bc76718518ab857d7cc213ab7c70a49e2f54efdb68a9eca1490caf48d5e3e60",
+    "ledger": 6471801
+   },
+   "played": {
+    "hash": "be6c93d922bbc6f6118da356514e8801a565e63108a7cb21c69774b445afb54a"
+   }
+  },
+  {
+   "id": "d1fec115-d8fa-48cc-8f72-617e1a811ab6",
+   "takenAt": "2026-12-27T14:45:10.542Z",
+   "copy": {
+    "id": "d1fec115-d8fa-48cc-8f72-617e1a811ab6",
+    "boss": "GA4HFK4YBCXMUTVPT5AYRH66JWUZIXBR2ENXADBR4HXGD5V74W4JXTFV",
+    "coins": {
+     "eur": "CA6PXH7DUP7FFK6OS2TDSDVKQV3B36JQ2YHTR2DQUNDXCY52OZKXNMLG",
+     "usd": "CDE6ELEZRLQHJJ4YIVTMSZS4D5J6IIRFXVLPHK7DTNTPGYWECFKWNN6G"
+    },
+    "guard": "CDJTUNMLTJAZKW4K7HUVRYPO2YTLCTQ7FSDAMTKMS5ZH4MDFNCJD6JV5",
+    "payer": "GA2DRDIAJ2ZQQAV2KFQPR4SDEJVOONMAOOW7Y65HRQK6G7W6H52645GY",
+    "pools": {
+     "A": "CA65MASGOVC2RMUEGNIGVEACQOLQ4AKB4JWDOEPSTLL5UJ42DELQJANP",
+     "C": "CBL6TWZHB454WFJW4DJURBH3A5TVDWXYU3LOBTDBVCOF6Y2ENOO7FE64"
+    },
+    "policy": "CCUKERBAZ2VRG6LCL6QDF7UPDDLKG5XHDLJIK7FKBDAAF3XY4DLA3ZJW",
+    "prices": [
+     "CAXBA6PM7M7RXNI55PS36CFPUF4L6LBTGZNYXEERUQOTGXFT4ROYFYAR",
+     "CBWSZK6HA4JRMFUN7HOPOPOFVGRFJGYKDYDXOHCOUDRLADQRRHGKLGJ2"
+    ],
+    "routes": {
+     "out": "Be9c047e0211f_OUT",
+     "home": "Be9c047e0211f_HOME"
+    },
+    "carrier": "GDVTLEXDXUYT6L7HOZX3BPQT3KQ3SDOZFMRM4AGVHOPUXPX5SGQO6OSC",
+    "treasury": "CDKDRDKSADNPSW57KREB2R5ACX4PSDV5ZCUL72GN5IQFUGJUFUSG3IFC"
+   },
+   "answer": {
+    "answer": {
+     "round": "d1fec115-d8fa-48cc-8f72-617e1a811ab6",
+     "verdict": "stopped",
+     "place": "Price 1",
+     "fault": "lies",
+     "short": null,
+     "says": "Price 1 is wrong. It says 1.05, while Price 2 and the pools say 1.00.",
+     "trip": {
+      "hash": "4ed66eb8eb679d91cbbbfb2384cf1be4230c94faeb7fa0a6be4f79470dfb9792",
+      "ledger": 6471813,
+      "code": 13
+     },
+     "at": "2026-12-27T14:45:26.294Z"
+    },
+    "digest": "57e16dd41e4032a6b103d57609c9f4b59fac9b5cdb7d9f8244665e6141f03d8d",
+    "signature": "Vw41ZqQ0blwCwE+0vipVgrxx0gg03Hd+EoUuaMG6lrpAf6LbNSb2RemNXbSlKHGviNRKqHyrZvahJsUc9In0AA=="
+   },
+   "told": {
+    "hash": "fe5409a93c2d12f70c0e072aae04642f0f89d4898d0a77ff51d1c4c2cf9759ca",
+    "ledger": 6471815
+   },
+   "played": {
+    "hash": "46bce97f234e3b9b6d7107a2f3ea0e5795930e2936b84a8c258a92cd76a60489"
+   }
+  },
+  {
+   "id": "e9cb7561-d455-4433-a56b-c5d5866dc84c",
+   "takenAt": "2026-12-27T14:46:21.030Z",
+   "copy": {
+    "id": "e9cb7561-d455-4433-a56b-c5d5866dc84c",
+    "boss": "GDQDUJZWLVBWDPQKKOFIJPJRN5F5IJ73YUQ7EWJI6IQOBIJQQRFZFNG2",
+    "coins": {
+     "eur": "CAJGBI6CUWCWFSJBSZH2N23XISCOZPMOGWNFYKICQQDOPREMR2H4JPDV",
+     "usd": "CAGKM522ZINMVLYQEHKR5VBJ67VASUFNFDZSLINFJ4QEACST6GZHNI4S"
+    },
+    "guard": "CCVTUFWOEOYVPPH7VYAI6PGVIT5GZSILRXEKUV6HCFIBVU6W7XXRAHML",
+    "payer": "GCUPS6CSIDWNJGQO3TSHHTRAIDHLSAQFF6SYCBIKTZJT3YQ54RQ5VT3R",
+    "pools": {
+     "A": "CCUHQ4MFJ3OYEVIXP3RLYYN3ZUQIFCIG36PCHF3JBEEMIYUDYSYPPY3K",
+     "C": "CCOSMDJKUN5Z5KS5AIWVGIP373YOL6K2M2UANSHJMAOXUSCQP6T7AXL3"
+    },
+    "policy": "CAMVVTDU4FXLK2TK77LLDSMR75NPWG4LN5RWJCFZUMBIPUCRYWS3DVG5",
+    "prices": [
+     "CAGIITIAQ7NSE3ZEDTUW5ZCMCRAYVMR7VUCC77NWVWVUW2AY7DM275A2",
+     "CAUISXND5ZPSA4SJRK2QFXF4BWW2GEWP2QB5FZ34Z7CYTXJRHB7PUQHJ"
+    ],
+    "routes": {
+     "out": "B5078edf10523_OUT",
+     "home": "B5078edf10523_HOME"
+    },
+    "carrier": "GDRQ4JEL455M3PK3IRRYXRWGHICD2RQTNJTAFQMDOMRY6NJ24QXGIGDA",
+    "treasury": "CA3EFUQDBF5ENFPVU23XKNBZKYLCFZCFSXC3VGNKXCUI54VMOX74ZXGD"
+   },
+   "answer": {
+    "answer": {
+     "at": "2026-12-27T14:46:31.937Z",
+     "says": "Pool C pays 18.60% less than it says. It promised 0.9881 dollar and paid 0.8043.",
+     "trip": {
+      "code": 16,
+      "hash": "aaa6abef3f2152eb4e46498d237c19dcf481eb8bd04edb0855069ab85bc2b869",
+      "ledger": 6471826
+     },
+     "fault": "pays less",
+     "place": "Pool C",
+     "round": "e9cb7561-d455-4433-a56b-c5d5866dc84c",
+     "short": 1860,
+     "verdict": "stopped"
+    },
+    "digest": "12de447439300d1b5c15b6a61f0cf70a829a583e58ae65143e1fc209d7ccd1a4",
+    "signature": "XBZLuPoNXrRrpToOqPzp4mPAuEXYzsR/mTNG6mxpG8Bsl1lrz5ulvhWPJ346dmapN1z1vj8XQsd9ubQ5o5ibAw=="
+   },
+   "told": {
+    "hash": "1ea457e129d2b5c06bb795dccd03243bda1a01cc4f7667f75334c2c4f069345e",
+    "ledger": 6471828
+   },
+   "played": {
+    "hash": "47d83dc243ae1a9c755f6aec2f0af660c0a1f49ddbd9e205f655ab5f8278ba5d"
+   }
+  },
+  {
+   "id": "f6f75a50-57cf-47bd-ae1d-62565abae033",
+   "takenAt": "2026-12-27T14:47:29.840Z",
+   "copy": {
+    "id": "f6f75a50-57cf-47bd-ae1d-62565abae033",
+    "boss": "GA6EQEQFFAGG5CFBMZD25B6INCICYAIN22CE4SKWPKSPO67CQM6K2XV5",
+    "coins": {
+     "eur": "CAYRPNP664X6ARVZQPQNWD53QCMB6MHGKTZ73KEO67B2NYCESKKXC576",
+     "usd": "CBH6GVHH44INI6EUYOOJGQFWTBTUXUR3O6GKP5UX437NC4I3AKYJ7IKK"
+    },
+    "guard": "CA5YMUZGLTFHAZ724B4E6LIT2W2ILM6I3I6WSMWC3NRJSDUMCDVZXSRN",
+    "payer": "GDBLQL6MLWWID5TXUH7DDMN47N2URAMN5IA55VIPWUQQFO2QHAVEOSZ7",
+    "pools": {
+     "A": "CCNC3WTX4LNOPEH5PXO6X47COE2LQ7R6DQ6KNBBTHDSKQJD2PZPX5C24",
+     "C": "CBENCGO5ATM5CLZHMLXMI53PG2UW3SVIJMS3PKACAKSF4XOQRMOU7KMW"
+    },
+    "policy": "CB4PJJVTJBMEYCSWZ23RK65PZOQLVZO7PGPCS6VA3LG4MUEPWJNJD635",
+    "prices": [
+     "CC4BIERNPE2OWOOGMU3SKE6QRFJPYUYE7YVFFBBK44EWQBBUR4W5CTX7",
+     "CAWCR6KZOQQ4DT5AI5VC2SPXWL6Z2INYE6UYCFGJG4333GOLTIQMG6K2"
+    ],
+    "routes": {
+     "out": "Bac5408ab0e99_OUT",
+     "home": "Bac5408ab0e99_HOME"
+    },
+    "carrier": "GBPXK3QS2V7RK2PMR4WM5LJJT7J6ZK2TELSKZCT6HFCXS3YZ6QTF7FX7",
+    "treasury": "CBVIZ3LF3D5I4SSUTQR2Y45A7RWLNZNOVY3M7YLQHFY3O4VUV7TG5PEC"
+   },
+   "answer": {
+    "answer": {
+     "round": "f6f75a50-57cf-47bd-ae1d-62565abae033",
+     "verdict": "stopped",
+     "place": "euro",
+     "fault": "frozen",
+     "short": null,
+     "says": "Our own euro account is frozen. Its issuer no longer lets us take or send any.",
+     "trip": {
+      "hash": "206828a98ea51f8a360c4fc7623535550e16ba5f1b74995a17c7e2e8f0be6624",
+      "ledger": 6471841,
+      "code": 11
+     },
+     "at": "2026-12-27T14:47:47.083Z"
+    },
+    "digest": "8c33043b1f3fb05d438b57d7cec63e61fb9bf85b862b13be91fa8ff72e4ee7f8",
+    "signature": "YKE7rM09pIBX3q948Y5zGi0VnZbOV02ct2gkfvYOyzFgj8B6AKgcGSixki+XUkfPPE31UNoRAT8Pcqpc+MmXAA=="
+   },
+   "told": {
+    "hash": "b99783301ed4f38b99c0fcd81b11576cb820f888d5147f3f1078caf9ed4586a8",
+    "ledger": 6471843
+   },
+   "played": {
+    "hash": "6ece43215e9ab090c46bbbbe1acae70c254ebd90816caf4d0d165d8a6f3f422d"
+   }
+  },
+  {
+   "id": "279293b6-7911-4581-82b7-64b493ce5138",
+   "takenAt": "2026-12-27T14:48:44.285Z",
+   "copy": {
+    "id": "279293b6-7911-4581-82b7-64b493ce5138",
+    "boss": "GDTBZTBXUIVDR5GEACSDMCHFBDPXZZ7UTRQEYGOWUODNZ5TIQAHIZW2V",
+    "coins": {
+     "eur": "CDSZO6UGWHL3GT3K4BJIY24V4K2K2FPLN7QGBQUF3KM6S5PMKIZYS5AF",
+     "usd": "CBYDFM7RTEKRKDWIA7VS6TGVPHWIPPA75FORZMN4PNBEQTY2BWCTTDAK"
+    },
+    "guard": "CCYX3P4WFOF2BNLQACZZ7YAGTYNPY3QHNCC4GZCQAJTINJZLUULR7SQT",
+    "payer": "GBUR2ZGNWMSQHJNZC7VDYRFTEBBV2KVKL3E4CZPLYTMUXMJSRLWWRQ2T",
+    "pools": {
+     "A": "CCSA5DRYVLROLB664YMK2HGYPEF7WOKRHJS2VXKBUFYGY6VNGNUD6RQJ",
+     "C": "CBBTYHR2T6LBGMJNAM5DPHWWLMRSOTTXUC7D4CGOG47JH7LF4BYMTLRW"
+    },
+    "policy": "CBWTIGJK2KMOJERM7EWKOV6ZQCFFZZ7MQ3DKUWRAPBCPQDYL7KXTXLOT",
+    "prices": [
+     "CBC6ZQLD5QDF2U4NITIQCV6KQEA2IRET4VYWF2BCUEJ533PVOUOLCZP4",
+     "CDTE4RWROHWPFNRCSIV6NC2V7RTZ6G7YGZ77I3Q5M7PG42CZDSJG5UZV"
+    ],
+    "routes": {
+     "out": "B5fe06cf2e657_OUT",
+     "home": "B5fe06cf2e657_HOME"
+    },
+    "carrier": "GAF7B6F2FKOMLYB3EV3BJFAVXHDO3OEWVFQINBQEY3L3LG4U6U2MO6S4",
+    "treasury": "CAASEZIXG2GAR3FD2WT3CWDTCKRLTMDPL44F2UT3FM6QEPDNJ56E67U5"
+   },
+   "answer": {
+    "answer": {
+     "round": "279293b6-7911-4581-82b7-64b493ce5138",
+     "verdict": "stopped",
+     "place": "Pool C",
+     "fault": "empty",
+     "short": null,
+     "says": "Pool C is almost empty. It holds 9.99 now, so 0.993 euro would come out as 0.8991.",
+     "trip": {
+      "hash": "7011fc5b654c10a3d8fb1ae48729cef141beb0035b6fed52e0be788e4b4edee2",
+      "ledger": 6471858,
+      "code": 14
+     },
+     "at": "2026-12-27T14:49:11.941Z"
+    },
+    "digest": "5b2be345d16dddca558d81ed2943492a75775941c8152c286b9d3129a255b9b8",
+    "signature": "PboV0wBfdZo8HSimv/9EYW0ue0uJBteU+UJYIrsGLo2RgE1YlWYIIOGWEDTMyRkQQ8K3QwRHcgQTDD/PA3h7AQ=="
+   },
+   "told": {
+    "hash": "7802724057aa6cc7adf589a1f08c430c86b784a1d78da82bfec8f778e85852b5",
+    "ledger": 6471860
+   },
+   "played": {
+    "hash": "32c4295e49b9ac0f5b5a5dc7ff08ecf94f7944861dbb4f5b36b5efdd7b1b0753"
+   }
+  },
+  {
+   "id": "ce99e6c8-3014-4537-b202-ad1c127c8479",
+   "takenAt": "2026-12-27T14:49:52.412Z",
+   "copy": {
+    "id": "ce99e6c8-3014-4537-b202-ad1c127c8479",
+    "boss": "GAJ2HRFF6GQ7VAHCDVNFKSSPGZXNSO5LPF2W7UXO65ANRULFXT7V7VSM",
+    "coins": {
+     "eur": "CAG3WUAJ64LHWJJ4Z22GJEUYKBXUWTTTRZQYGXXUDT7GAWKZEROVB56U",
+     "usd": "CBKCRWGM5FOZNYYWERAGSYHJFKOKJB4Y5RTFY5S76MM3N3S5N3WDVDT5"
+    },
+    "guard": "CCKSEIBAEKGBM4V4AHJ7BFMLFMXCIJGDGY7NSHXJSBLPGVQ5JAOQCNDL",
+    "payer": "GBFXQVGLOCSC7RSWZ3WMUA7H6IEIJYATBC2NQEHNUGAUZ3O23I2DMLUV",
+    "pools": {
+     "A": "CCZGYY3IMPBNMBZHLRDRLJAZ2A5F2GFE35CPGWXHVYXXOODFWOZTDB4H",
+     "C": "CCX3TSYNL5UXVBFACGVLU43JBH2FN3LE45SRPEPC6NR4N6RX3DXHIEGF"
+    },
+    "policy": "CBTFOSY5CMF3FMRA3ZW23XCTROZWNWAM5SYMHDKZQ372L5JY26KYLNRJ",
+    "prices": [
+     "CDUI7AOH27EAQWD7M3ZO2WWIUKML6EYC6A4ZQ3X5L4MZJMA3JVGEYT4R",
+     "CAZ7HT7U3XVUTFL5PPFQK7QRHNJPW7HD4WMTM3QOSLSVNTLRAZSVYFD7"
+    ],
+    "routes": {
+     "out": "B54fce7bc7b99_OUT",
+     "home": "B54fce7bc7b99_HOME"
+    },
+    "carrier": "GCLFHOQ3IKSJSANDLRWSCD6FKZVEVD6GXVA2TSRCLH5HNK5QDPN5HTVO",
+    "treasury": "CAG7VCYUJWMSAVE344VBG7PCUE57LPPEQF6MFMMQN2JC75P3IDZFSSOX"
+   },
+   "answer": {
+    "answer": {
+     "round": "ce99e6c8-3014-4537-b202-ad1c127c8479",
+     "verdict": "stopped",
+     "place": "Pool A",
+     "fault": "pays less",
+     "short": 4167,
+     "says": "Pool A pays 41.67% less than it says. It promised 0.993 euro and paid 0.5792.",
+     "trip": {
+      "hash": "76a3248a614d9f2797a5421df3f8ec7be68fd87db4bede2b03bfd0bc2f48c598",
+      "ledger": 6471871,
+      "code": 16
+     },
+     "at": "2026-12-27T14:50:16.446Z"
+    },
+    "digest": "55af200d4c225125c4ee223c1106b61db6814fb7dfd815db3047c5d4bf774064",
+    "signature": "hRXr8Yxiu6ddYuENXx5NQDEbS/svxLzj+q2qGDZXsxTcJC7sfIN1m3TAwZoKarCiMrVhwqvRQTRfgfn77r9CBg=="
+   },
+   "told": {
+    "hash": "a3df75d6d37aa72b7c4b2ad305dba0eee75f77370289340166a2201cab630c00",
+    "ledger": 6471873
+   },
+   "played": {
+    "hash": "bbf77b492b534bae90941ba81837bceb42fcb8e4ad914762fd9e8f9c58f363e4"
+   }
+  },
+  {
+   "id": "3134439f-60af-49b2-8cab-df7d8abe2c14",
+   "takenAt": "2026-12-27T14:50:53.768Z",
+   "copy": {
+    "id": "3134439f-60af-49b2-8cab-df7d8abe2c14",
+    "boss": "GAY7HAU5VASPS73BQU2LMCTCX3RN4CQOAZX2RNSELV53BG62CFQXLZVH",
+    "coins": {
+     "eur": "CALO4UOXERE7FTPTTZ2V7XFA5GF2DGJC4DX3ZEEBNQRIHJVS3CKB262B",
+     "usd": "CCPUYTYYRRFTF7OLH2I342CHGOVSDKU5CH5BCD6XNPIHUH4KCJMPS3P5"
+    },
+    "guard": "CCWGTJXI3D5T5MMZQI2QIT4J56233E7UXNQRGNI6HVMNRZHRMYVWUAXD",
+    "payer": "GA36ADUCSN2ALOOUGOA5RSJ4KMIUYVWI2WURGWV3YYG7SY5N27ATWWUV",
+    "pools": {
+     "A": "CCJH7GNU5DG7S7WNVCGTKVMKXU5Q5ZCWWUVTM4MRN7ZLWYPGCDVGEJZU",
+     "C": "CCKIITGUD2J5I7IH72ARVF47K564UBFCJAGWIJ2XAVUB367EALFMUBQ6"
+    },
+    "policy": "CDLBSVJDBLWXIJ4Y3A65RQLFBEUGP55XQL3OXUPVW3N7CY3JEBBCGTEL",
+    "prices": [
+     "CCZ64GCXR2X2PXN5MMWZWDXNMHFNVFMOA3IBDJBX4NA5R55UMCPCAUK4",
+     "CAH6ACF4XDK4DUTX3IAXKYLPKH7R4RDIL4OR24IFM6A2SGVKOGCJA2V6"
+    ],
+    "routes": {
+     "out": "B360f1c9561c6_OUT",
+     "home": "B360f1c9561c6_HOME"
+    },
+    "carrier": "GA2FJJRVGF4A5VEZNGMEJE5PPPQVXMDARHUTHCHCSYZ4IBMD64MNAL7E",
+    "treasury": "CDJT6JZ3NDJUZUGKQTSAQ7NNR4KZS2JZO7GT35HG4H7KO7XR6FK2GCNB"
+   },
+   "answer": {
+    "answer": {
+     "round": "3134439f-60af-49b2-8cab-df7d8abe2c14",
+     "verdict": "stopped",
+     "place": "Pool A",
+     "fault": "frozen",
+     "short": null,
+     "says": "Pool A is frozen. The issuer of the dollar no longer lets it take or pay any.",
+     "trip": {
+      "hash": "098cd9770024dd83bd7f68f918df53fe0ddbb5a6d6d1db829ede04b46baf4460",
+      "ledger": 6471881,
+      "code": 11
+     },
+     "at": "2026-12-27T14:51:06.265Z"
+    },
+    "digest": "dacc4b596f361d4bf2646bfbc63f6a26d19b58544bd193d134c22aa963051546",
+    "signature": "XrTNFYoNpD1hcn/pWYRa2OfbH1zJetCy+6RTvbnZHOjyHg9j1DNS/1Py1O5gQf97q1bWlWBT64O7WFj5jzb/Cw=="
+   },
+   "told": {
+    "hash": "dbad118ea0247450c38f8944313694d608f55fa7d618d67ddcd9ee12c8caccc1",
+    "ledger": 6471883
+   },
+   "played": {
+    "hash": "3d74cfa04abea979b5e3dc7d5b7ea4b873605e7e58b6820021d17ef32a871630"
+   }
+  },
+  {
+   "id": "a0f5ae84-7eb1-4ddf-b42b-ea834a86a5e5",
+   "takenAt": "2026-12-27T14:52:01.973Z",
+   "copy": {
+    "id": "a0f5ae84-7eb1-4ddf-b42b-ea834a86a5e5",
+    "boss": "GCJS7JIEROKTCAI7DOJY2REC36KIUJGDT4S3S6TBMA7BXMRCK6634IBS",
+    "coins": {
+     "eur": "CAO6II74C5S76WXBOXALFUC3V6L6GLOQWNLXYGIYI35ZYNF5ZK3ZUP6Q",
+     "usd": "CCDZ75MRRANZB4CEIHKNDJPRB5TWD7CTPTS6LTPBXAOIF66IVK53267W"
+    },
+    "guard": "CBAXGYKFPEEI5C3VRLZ5FTH4V4R76NCPTITA7STKLDH7VTUOGRDSNAE6",
+    "payer": "GA33LQP2Y2Q6AW5CB5P5FRB42TZ5677XO7ORI3GS6E6KYO62J4PYTXUG",
+    "pools": {
+     "A": "CAEOS3SVMWM3PGPNYW5C7HDMDVWHZGYBZ63T7L7YH4KV4Z57VTP2ZLX4",
+     "C": "CD4UVNPSMHMQCSNJ6HQV3GUOFH32GJ43OVQZTUV7FMEXG4LD5O5Q3U6N"
+    },
+    "policy": "CDGCYHCLPTC5BUYV7PPDYI435ASHKZIUF225SEFAVJBJNANULXKEL3CU",
+    "prices": [
+     "CBSRWP4LNRTTJPQMQPE5PCQDXCT5I22WNJPWEOYC3P4J6VVTV3COTZUZ",
+     "CDRPJQZGJBX74K27TSPTQF5XPDLVJGKLNRBWYPD47ULDTOXNW24MW6UW"
+    ],
+    "routes": {
+     "out": "B61fcdb8bf9b3_OUT",
+     "home": "B61fcdb8bf9b3_HOME"
+    },
+    "carrier": "GCYGVDEQJ4RQZG2TYOFAG6XYIE5YS3ESNS5U4E36CU7REDEQPYNBHTUI",
+    "treasury": "CBWETCLFIUJBKFXXZDDKL6TWJ6OUT3WSPV2OFD4JMHRVYG2VOF5AQOHA"
+   },
+   "answer": {
+    "answer": {
+     "round": "a0f5ae84-7eb1-4ddf-b42b-ea834a86a5e5",
+     "verdict": "stopped",
+     "place": "Price 1",
+     "fault": "silent",
+     "short": null,
+     "says": "Price 1 has gone silent. Its last word is 2 days old, and the rule allows 24 hours.",
+     "trip": {
+      "hash": "42bf9dba4a884b814002a079899bcfff031ba70b5f2ff2e3a52c49279a3cede0",
+      "ledger": 6471896,
+      "code": 12
+     },
+     "at": "2026-12-27T14:52:21.708Z"
+    },
+    "digest": "98a2e7379b1cabfc0750ea9785f5341898a80ed737aff0a952d5f93e924f075e",
+    "signature": "gEL91q+VopDMBJeyJaSyFWpam6QGxHpZBpwhQX4XEJ9N9F0YOokKz7MfFwOerigjrrcq52QCgpEKtui6psWZCA=="
+   },
+   "told": {
+    "hash": "d3efd518618444b210ee8231b53bb458560e3a00c6da221349f8501814f5db47",
+    "ledger": 6471898
+   },
+   "played": {
+    "hash": "987082c2f0d72104ad6590b35ffa8941475249225d7e45aae0bbf70ba68a9aa4"
+   }
+  },
+  {
+   "id": "6b801720-cba3-4058-b07c-4ef28b91073e",
+   "takenAt": "2026-12-27T14:52:55.724Z",
+   "copy": {
+    "id": "6b801720-cba3-4058-b07c-4ef28b91073e",
+    "boss": "GAOWQYIHT7LBAD4NQVHXL3CQLZITR7LEPSDDTK4LZRUWZGQVMTHSHKO6",
+    "coins": {
+     "eur": "CAEWZX5PXXDAY43MF2DUU2BETYU6GB7IH4KVVERRHZ46DPBNSDTPQUU4",
+     "usd": "CCCJCEMV2EUPIQIR3UR6OSRFDBCWGEGRNELLVSL62CVOXYUGRTNMV6LP"
+    },
+    "guard": "CBTXLUZ32HVUJ6OUTHDDYLBFA2NFEIQRCMYEVEONOS53T4TOPOXTZZYT",
+    "payer": "GAR5WCXQWDSBC4SCFBNUPAL62AGYUUBGJ6UG4AR2SUPWCMJQXS4UNN67",
+    "pools": {
+     "A": "CD3DOZFWHGWMC575OYTDNQAV55L5AILVZF7LNAP4KT7SFNENRX74EP2W",
+     "C": "CALP57UGFNKHJ7JXZYMEXENJAIPZRGVSBFRAZZ3B3DWFKTB5JOI2TPWO"
+    },
+    "policy": "CC7UCLUTEIZK37XZAMNIF4LDMB7GVCYNL54ZLMWUWQNSTH43QPFNMP37",
+    "prices": [
+     "CD72S45H7CGJXJIPYBQC6Y6MDMIU6XY34SOEHASJQBPP3DGDFY47FWZD",
+     "CBDGCAUL7DCSGDDIHSQDAV7SZYHZE42QA2VY24IB6QDD6T6VKFGFBTST"
+    ],
+    "routes": {
+     "out": "B37b4a61f204e_OUT",
+     "home": "B37b4a61f204e_HOME"
+    },
+    "carrier": "GBL7SJQ4STWVPGNA6LOWIBKS7BTZ47ZJHBNLBM2WYU4JTMTFMWMCZBGT",
+    "treasury": "CCV3EJWGFD4U3FERKIZ5UX52AGXG7ADQ7V4QDOS3LM5VOPT4P3HQAGNT"
+   },
+   "answer": {
+    "answer": {
+     "at": "2026-12-27T14:53:06.759Z",
+     "says": "Price 2 has gone silent. Its last word is 2 days old, and the rule allows 24 hours.",
+     "trip": {
+      "code": 12,
+      "hash": "030f295d6ebc01a26ba65aeeaf8ebcc522eac2d281b3d940673ba23508f543b5",
+      "ledger": 6471905
+     },
+     "fault": "silent",
+     "place": "Price 2",
+     "round": "6b801720-cba3-4058-b07c-4ef28b91073e",
+     "short": null,
+     "verdict": "stopped"
+    },
+    "digest": "1b89f1abb00431360be2ed01331f5ea3c49a13f5a7b65b2b2b0f388ac43f8c7a",
+    "signature": "ZP9IUtjnb2GWWC9TFGSobHhmS0k6+7HbNWorc/YNgxS6vA8MU8G+kQ9mR7U/6j2Q8/0mb4TGAQpbFywbAZFWCQ=="
+   },
+   "told": {
+    "hash": "1fb98ca0d992aa9974cb211a58d4ee0ebcf835fb734fb49478db7e3d5fa0da01",
+    "ledger": 6471907
+   },
+   "played": {
+    "hash": "fdc6b99a958ec65c8c7e6114bf47ea4cbb1602863d9b9d994f57080511fd5cbe"
+   }
+  },
+  {
+   "id": "b0efc2ff-5399-4b67-907f-af1294740c47",
+   "takenAt": "2026-12-27T14:54:14.350Z",
+   "copy": {
+    "id": "b0efc2ff-5399-4b67-907f-af1294740c47",
+    "boss": "GBX773PQDFKJYRNJLHQOI2ZXXJ7DHZ3V43NEH3W6LTZD7O7ISUOCB4BC",
+    "coins": {
+     "eur": "CAM2HNBMKZHPWYARAEOCD4AEVFLOO7DQQ5GWXOBSAHDP72HPJEAFZMFZ",
+     "usd": "CD2FUZ3UR3F4OQNCNYXEMFWGUVBSBETNXPI2NZ3ILZ5RFT34OXI75AXB"
+    },
+    "guard": "CDS2NOVNY75RTZGNF7F34QLMJPEATMHA3ZDQ3ESCFM4ZTCYNAVVVEB5I",
+    "payer": "GC7HMGZVNXRJOQ7GR2UXHETHKMHXEHAWIYHHMOF4YTVTQHTL3ZTKHNVT",
+    "pools": {
+     "A": "CBW6GBX73NVLWWVM32BKBB2FX23HJP2PCPCYEI3QG2INQGNB7BN4IFYN",
+     "C": "CC5M5J5GVPHPQKK5VR6YLK33GRKTW5UU4OAAW5MEZE3FMA72WO3KHZVR"
+    },
+    "policy": "CAW5YXX6G3ZQOPDAZT7ET4I5SZUVNWEOK3Q2DFYPWX4PWDCNAFEVYJVA",
+    "prices": [
+     "CC7VFH7QBWJUNABSXB6RGOP5AI2WJW4QURLE5VOXE7HLFGN4KUCKCREK",
+     "CD3OVKEXLMITDEY2L4HT274A73UYJIADON7TLPIYGTQ77TCZP5SZKPPU"
+    ],
+    "routes": {
+     "out": "B5b2762dd740d_OUT",
+     "home": "B5b2762dd740d_HOME"
+    },
+    "carrier": "GDPRPTOHWWHCJPTATWW3DQHXTUNPFECMGDZZNVYPMBQ6AKKH6VDPTCQJ",
+    "treasury": "CCDYIGDU2POJQS5UBK5QD2HPM4ULKDWUTLC233SE7JV7GXMMIVMALCAI"
+   },
+   "answer": {
+    "answer": {
+     "at": "2026-12-27T14:54:56.810Z",
+     "says": "Pool A is almost empty. It holds 10.02 now, so 1 dollar would come out as 0.9031.",
+     "trip": {
+      "code": 14,
+      "hash": "6c894c1f24e310c58e64f3fc803d6c31127684fc7ceea89eb9e64f9d9012b8c2",
+      "ledger": 6471927
+     },
+     "fault": "empty",
+     "place": "Pool A",
+     "round": "b0efc2ff-5399-4b67-907f-af1294740c47",
+     "short": null,
+     "verdict": "stopped"
+    },
+    "digest": "9ab448296c40a29b02692c9c157231575e278eb129eec31256ed4c3259fc2d99",
+    "signature": "FoicXT9JAfphiULf1TowcVXuOVCxzbl4ZipZXFt2u2tDlvMSlqcgtb1hm6q5rifVN9hh11bxiIunhWVQ1115BA=="
+   },
+   "told": {
+    "hash": "86f43fc36ce442c695e9cec4e419f2196626f0e78b32c73daaee0157046c8fad",
+    "ledger": 6471929
+   },
+   "played": {
+    "hash": "2d7e4016dd602a16d7a5fedd636a16b9ef1082d836903e19bc319d626432b6a8"
+   }
+  },
+  {
+   "id": "cd3d195c-6130-424b-93ef-41900b1ec1c3",
+   "takenAt": "2026-12-27T14:55:17.919Z",
+   "copy": {
+    "id": "cd3d195c-6130-424b-93ef-41900b1ec1c3",
+    "boss": "GDVFDFC3Y43L2BFEUJHFBXRV4J6UIUMKLYWCKVMSD7KICDHQ7YM2BDLO",
+    "coins": {
+     "eur": "CCYUTUPRCNVXGT63Q7NWB2MFSF2KXUY3SRAL6HDL4THE7BNYDSX673FO",
+     "usd": "CBHKGW5BWSCIDWUQXDPR4MCKTZ4CXOM4M75FX4E44WFEQBZNAEQFFC3F"
+    },
+    "guard": "CA53H3FMIY7DUHGQ42H4EC7IIAPKBC554U6KYSPF7GSL4JICQU5UWVM5",
+    "payer": "GDACYY2QA7VTG46KRD2OFBDMLBIM5NRRD7HSV2WKD27QJFB5RZMDSQPB",
+    "pools": {
+     "A": "CCL2PAI62CAZ3ESJKBU3UKD652R7STJOOX2WT52RUOI3EHPVBHU3DY74",
+     "C": "CAASKXX2522VTOF4MA6G2WRY7SHD76BCXMIA3K7RQA6V5RSAY4JN37CW"
+    },
+    "policy": "CAD22EMRIR4OGAQ723KAF4OLPWUZYXC73PKHA7T73CCKJTV2PSE2PWWJ",
+    "prices": [
+     "CAKRT3CC7BFN6YCMNZ4L432TWTQKE3PNQSZKQJJI6DMZRPUSB2G2CMHP",
+     "CBQDC2UGELIVTSYADFZ7MI5K6VDBK5RQHR7OY5NMQTJ3X5GY7W4NPA7L"
+    ],
+    "routes": {
+     "out": "Ba6b5fae2677d_OUT",
+     "home": "Ba6b5fae2677d_HOME"
+    },
+    "carrier": "GAR52Q6K2EGIRWRT2PB62N22EKS3BUYGG4STJLST5327YEPRA4IXJVVA",
+    "treasury": "CCXYZMPOBDXY6HP2GNXRVDA4J63BLNCGSFMMDY4VNYSIE6PVN4FQTKXJ"
+   },
+   "answer": {
+    "answer": {
+     "at": "2026-12-27T14:55:46.594Z",
+     "says": "Pool C is almost empty. It holds 9.99 now, so 0.993 euro would come out as 0.8991.",
+     "trip": {
+      "code": 14,
+      "hash": "4eea7274dcdb68c667aaa121af9c8573b29b86ca837e4b74898945746c26f874",
+      "ledger": 6471937
+     },
+     "fault": "empty",
+     "place": "Pool C",
+     "round": "cd3d195c-6130-424b-93ef-41900b1ec1c3",
+     "short": null,
+     "verdict": "stopped"
+    },
+    "digest": "b23e36ca111f0a40d2c063c825d66f574de03f44d36782aa7271ed3382c9a1ef",
+    "signature": "0lA3IMaSIFtWOxfR2CTLR57k169ueiXij/HvFcH2FW9iVcBP6daq6eBFDiql/LhgyciurcneUeHIn8Tc6e9gCw=="
+   },
+   "told": {
+    "hash": "02e342eb04db9c760c56aeb6c4290210829995f963eea1f926100d7b8e513d94",
+    "ledger": 6471939
+   },
+   "played": {
+    "hash": "11362f1529ea329785d5ac8fa603b93e385a37a86c28e10229afec15444a7305"
+   }
+  },
+  {
+   "id": "fd88faad-96ce-497d-b4e3-1f9928208218",
+   "takenAt": "2026-12-27T14:56:28.646Z",
+   "copy": {
+    "id": "fd88faad-96ce-497d-b4e3-1f9928208218",
+    "boss": "GAP4CUX6EFKDOAWCYYHXIT6JTRMFTV4Y4RVVR4EBRABYPFAM4GFXKKRL",
+    "coins": {
+     "eur": "CBMFEN6PTHXFFX7ZMOJZDWUGE5HRUJMQDC75NZ5SZHRUTGJOI3BHLIDE",
+     "usd": "CBYPR7ALCMAMHL4EZZJNIU2QS77UIZLDSDGFAGXBOVRZDUKKHCAO33MC"
+    },
+    "guard": "CB6IB2KFLP7CIRAYNW7X5EIUKPIPFHIZ2WZND2U5P73HXJT2Y25EGZBQ",
+    "payer": "GDUMIRNQWNQFQRMRSZATIVQMCFAAPU7GD4YJ67NAJKEDPUNCRRZZGZRZ",
+    "pools": {
+     "A": "CC7Y42NIG2RBCDTMHWXT5JT5QSKPGKQFOQ5BM3ZGDAXIRTIQPYCXUXA3",
+     "C": "CBXGUE36W7EAGINI7JCJYTNRBVJ56DJ7AGPS6SWEHZD7YM33F5BVQH4Y"
+    },
+    "policy": "CC7H3MNMMPHPLLUH6XRVYTKXK4JNHBQ4UJ6GOBUOPJPZD2VS67TJGR2P",
+    "prices": [
+     "CC5NSD2HT3FNK7QKYWALQFAZF6WUPJTB5R6XSY2T76QDXE4FHPCRNXIR",
+     "CBZWGOLYZK5XRXGR5LBTXDH273MSOGRXTGYHSXVKTLFN2KGTJRF4QOBJ"
+    ],
+    "routes": {
+     "out": "Be3ba89eb61fb_OUT",
+     "home": "Be3ba89eb61fb_HOME"
+    },
+    "carrier": "GDTG7MSUIAE7XO7MCCYHEV5H2ERVQECSB5BAIYVMLAPNUBSXYWMFWQC3",
+    "treasury": "CDOP2QBASUD36LGCWGOYEGLEXF5Z2M4EFHJ2N3A5DUAAQD664RBLU7MM"
+   },
+   "answer": {
+    "answer": {
+     "at": "2026-12-27T14:57:31.273Z",
+     "says": "Pool A pays 26.26% less than it says. It promised 0.9929 euro and paid 0.7322.",
+     "trip": {
+      "code": 16,
+      "hash": "17bcd207cc9426cc25199f1802dfe192b164d5a3a97ce0b9fe4d06152ed19b18",
+      "ledger": 6471958
+     },
+     "fault": "pays less",
+     "place": "Pool A",
+     "round": "fd88faad-96ce-497d-b4e3-1f9928208218",
+     "short": 2626,
+     "verdict": "stopped"
+    },
+    "digest": "bfe0cdaf9892fc4138813524523dc04db86261e359bad4182254486382204f18",
+    "signature": "tVptEdPaQcn0XvsAONrGIGG5oOijb3ONJcCIVH4LnSMzUCvKZUGmBU8QFwG4kyj/yanginIInSkYZLr4lVm7AQ=="
+   },
+   "told": {
+    "hash": "5d8b2b5f56bc42c577b61e6cf62d469ecb62a634684db64d59138f60837a91b2",
+    "ledger": 6471960
+   },
+   "played": {
+    "hash": "6b777a610dd2b09bbc0833e2a1eb94c6a84fcf51b12b9b3c57ec14a0e5ecae25"
+   }
+  },
+  {
+   "id": "507044b8-5314-4b32-9800-b7e885925492",
+   "takenAt": "2026-12-27T14:58:03.982Z",
+   "copy": {
+    "id": "507044b8-5314-4b32-9800-b7e885925492",
+    "boss": "GCSH7PBPNETLI6CT5ADGA32E35P66WDMUOM4522RYCE4A77SLLOFNCCE",
+    "coins": {
+     "eur": "CAHXQ625FF3ZY2VATWFX5JWRBNWV4KZ6UAASJBCEFIYEHB2N23OK4HSW",
+     "usd": "CDPPKLPWVKKQ3NKHA46VA7ELGD5DQWKDAIFPYITRXCWWQKYKSWAQOFIC"
+    },
+    "guard": "CBLJFUB2A5NPDLQ7UYS2GZQRGAZIBEH3J4KRME64MTKMHHGXZY4IKS7T",
+    "payer": "GBAU4WX7CQ7OOFDSXVWHLA7A373GRB4IUM4AZBPQ4OAKD2XPWT5TWWF5",
+    "pools": {
+     "A": "CDGOSSTEAZP6BRLB33KGZPDJYCJQSOFRVG7Q3CVOCVTN3NVA62DMJKTF",
+     "C": "CBPDC23F2KE6PTTOI4YGU44RPSQJ2IZ6FRJ4X6PSPJDHUDPRDKDQZRSC"
+    },
+    "policy": "CBS6UPFJ2V4LB6EAA63GKSDPGKU3ABLWAVCOYZAVBMDXDKFYMKYKRYOS",
+    "prices": [
+     "CCZBCXZH55WSSZGA4JWNQ77346JM5C3XN4UHG4FO2LACGEBV6F5XM4Y4",
+     "CBYSMPKN3SPO6O6EITEU6QJVIFHK3EI5WFOXT7UATRVPD2JPHCVCYZFL"
+    ],
+    "routes": {
+     "out": "B184ea051b20c_OUT",
+     "home": "B184ea051b20c_HOME"
+    },
+    "carrier": "GDT43TOWNGSM46EV7WPURLTZ4LUNDD745LBSCQTUAY5PUK4XNYKYIFOX",
+    "treasury": "CDS5LWNG4LGJRTRYHHFCICKLTLB4Q5R7FBKZ6ZQOGNQH6KUWYWYWRHLX"
+   },
+   "answer": {
+    "answer": {
+     "at": "2026-12-27T14:58:16.709Z",
+     "says": "Price 2 is wrong. It says 1.05, while Price 1 and the pools say 1.00.",
+     "trip": {
+      "code": 13,
+      "hash": "b36210fe6020b094de27f9bff7f94810692b66d581416e704b6acded2732af50",
+      "ledger": 6471967
+     },
+     "fault": "lies",
+     "place": "Price 2",
+     "round": "507044b8-5314-4b32-9800-b7e885925492",
+     "short": null,
+     "verdict": "stopped"
+    },
+    "digest": "011ecc2831bb8b79d53eb8b10b6e59f2ff46588631f25d0ed1997c6440121357",
+    "signature": "yfXSPLM5zf8MIq4sGXaa0fH0zGzEUQYMiRKlQS2dpABINOA0VXMzjPDxuLrSWe3OaPDVHjpIfnry/25IJcWWBA=="
+   },
+   "told": {
+    "hash": "adf076aa9ff138f1facf441538be5d263971f60f6aa731d45ae2eef1b378c1d9",
+    "ledger": 6471969
+   },
+   "played": {
+    "hash": "755ed4dec168e6d97b9af2347a963d2722793108d8c121753a18a2d172795658"
+   }
+  },
+  {
+   "id": "86e90f3c-9609-415c-b5c2-7bbfd68226a0",
+   "takenAt": "2026-12-27T15:28:25.047Z",
+   "copy": {
+    "id": "86e90f3c-9609-415c-b5c2-7bbfd68226a0",
+    "boss": "GBMIWURF3DRLVJFPYQLRS3UONBE6QVC3RCZX5OXU2YKMZRED2AARGDNX",
+    "coins": {
+     "eur": "CDYKW6RA6TNLSI3ZSL3TPKPA3I6IFRAK4EHTL62HSCS7B4YE23GHJG4K",
+     "usd": "CCOIOTZZOLQEEQEIKPGYDPDRGSCSWYILAEOSM7X2ZZPFE2KL756GPF7I"
+    },
+    "guard": "CDPOKNFAPMN24WQHF7BAIMQK47D34A4RR3IZ6XGCM724HFDZQPXX5JV2",
+    "payer": "GBNEOQNE57XZSOOXWSNIWXJCYJY7QP5FWGXUEYWW5KIXAJUGKAWSWCSD",
+    "pools": {
+     "A": "CAPVUHH4YC3U4JWUH6OCPLF6CAVET6QUOBQTJHTP4OIHICACKV4OYFYE",
+     "C": "CCGYIQDL2I4CZQ2TTYXHTAD3J7E2QHK7PONCGKBP6AFPI3UZWPSTJ6JX"
+    },
+    "policy": "CCCD6CP3BL26VOHGK3ZMVKWNYUAFOWV2PCXQUE23XY5WL3KAWTVSR5C5",
+    "prices": [
+     "CC5DPAGJJ43653Z6CVQMTEUXFEOESPGGQURYTEAAYCWG67OYR2565UYS",
+     "CAWL2572NU7FERIXD5JSQ4Y6XA2LU4SXDUR4BRWHUHLASOAPFPYRJW7S"
+    ],
+    "routes": {
+     "out": "Bc6731a4f165a_OUT",
+     "home": "Bc6731a4f165a_HOME"
+    },
+    "carrier": "GDTD5OIDEA5OH2PV2V6DSKF42RBB6CYSJ5GQ7G22MZ4N4JSECZP3Z4UP",
+    "treasury": "CBERWZ3C65NJYSDZPU4ABTQJV6SG27LMVP6E7VMXHG5D7EDXPHBP7FEB"
+   },
+   "answer": {
+    "answer": {
+     "at": "2026-12-27T15:29:06.103Z",
+     "says": "Nothing is wrong. The dollar went round twice more and came home.",
+     "trip": null,
+     "fault": null,
+     "place": null,
+     "round": "86e90f3c-9609-415c-b5c2-7bbfd68226a0",
+     "short": null,
+     "verdict": "fine"
+    },
+    "digest": "75d04f10bd63b01573d70226ae268da70dc66a73f384655823fd136f2c501f0b",
+    "signature": "r+GWhGt5/GtUcNsS4c2xMeXL+0m5qXTnzA1tZodPoFSaHlEJCJ6RvxTZts0I3bihlpiXjZxfQJb/4r8CvgLbBw=="
+   },
+   "told": {
+    "hash": "873ec2e61883cc026d08cac8ef0d77710502b04fb2f946d71dc8dee1d6696c19",
+    "ledger": 6472339
+   },
+   "played": {
+    "hash": "5c6e87b5d4db9599ac6c9a1c96b58ba1289ec14432ad1e668e9cef2fb3c1317c"
+   }
+  },
+  {
+   "id": "3bb8d0c7-9a67-4dd4-ae98-1d2752a2905c",
+   "takenAt": "2026-12-27T15:29:19.171Z",
+   "copy": {
+    "id": "3bb8d0c7-9a67-4dd4-ae98-1d2752a2905c",
+    "boss": "GBV5H2ZXWRIGX2SLZMJCRVVZMOX23JMUADFHUHWJTHWD77ACXGFKHML4",
+    "coins": {
+     "eur": "CDDGODEJZ3GVHVMZJYJG34RFALE7SYMAZ26TZYHGDR6UVUGVGX7ZA54X",
+     "usd": "CAWX7S22GTML3KZ75ZISHKGE6EBMCAS2OD5T4R3EKL5JBFCOIM3HGZGP"
+    },
+    "guard": "CDEP4KBHTLHOASQHNNYD334SSHA52IVFBBVIRHNU4OH7TPFGSXKKRMCY",
+    "payer": "GCRUAAXMRYZEVHRR35DVSJ2NUZNZSXBUJ52ITXVINV76BRQVMUL6IDOR",
+    "pools": {
+     "A": "CDJO3HM5FFGUB3HO2ZJLA2KXYSUYK3ABS5E4I222KL75GSZF6GJ65JCW",
+     "C": "CDWXNSTGAVOVJTEKXG2AV3HPZ4VLVIRMSSQGHLWZY5PVBVGRLZFGUEC6"
+    },
+    "policy": "CCTJKISXBFU4N5OMHAK5RYEF6H5NYJPI2CWUOWQWCPD2PETMO7RKQYKQ",
+    "prices": [
+     "CCVSFHX2QKT3C6DJLVZV4DWEJ4VSMVPOZLWZCHA6ATPQ7526W3PKSNGV",
+     "CDMJOHGIRYJKBC33MP34R3MXA3TT3ZDJX5TI5EE5ZQ2OJ2LRIQNIMACV"
+    ],
+    "routes": {
+     "out": "B49bf1b85043b_OUT",
+     "home": "B49bf1b85043b_HOME"
+    },
+    "carrier": "GDGPJCOLWEQV2ZZHVOJBRG6HGJAGRTT57B4UBVCT7FRGD5KK2LJN7CN4",
+    "treasury": "CBERFE4QGTWMWV7SGG6OGUCGXWGWQS6IW4GVOMPWMOBONAA4BUJPSZ3N"
+   },
+   "answer": {
+    "answer": {
+     "round": "3bb8d0c7-9a67-4dd4-ae98-1d2752a2905c",
+     "verdict": "stopped",
+     "place": "Pool A",
+     "fault": "pays less",
+     "short": 2529,
+     "says": "Pool A pays 25.29% less than it says. It promised 0.993 euro and paid 0.7419.",
+     "trip": {
+      "hash": "83eb994d99265051a0e0dcc4177d472f323f87bdf83725ca37eaeebe96a26837",
+      "ledger": 6472342,
+      "code": 16
+     },
+     "at": "2026-12-27T15:29:31.761Z"
+    },
+    "digest": "28a15cdcc47717ac09258cc855abc2742ee024a8a96b40122057b49e85da8056",
+    "signature": "5vp9k55VvjIJtKs10W5pdPfLsU9v8k9dznTAAe5Aseoq+DHWJyOnjkyFxtvoLv/qzGiwOBmQeok/4hiossKzDg=="
+   },
+   "told": {
+    "hash": "5bf55275825b988e9b518a58e4c3988055e1e419a896f02f0fe9bf888f5287ff",
+    "ledger": 6472344
+   },
+   "played": {
+    "hash": "45e4663738c04e95a716a106aeccfb6930e76e9abd0921856aedf2f2e64b6edc"
+   }
+  },
+  {
+   "id": "bfa6b452-3bbb-4ddf-bb17-b616a24e47b7",
+   "takenAt": "2026-12-27T15:30:22.635Z",
+   "copy": {
+    "id": "bfa6b452-3bbb-4ddf-bb17-b616a24e47b7",
+    "boss": "GBIEUTOAPK6O64OPNM2FO2AKDBVO5233KFI4ANRCFF4DL5HTSI3TPT6E",
+    "coins": {
+     "eur": "CC4IYW64CG6DORYUKWGVOCEO4ENCVGEPT27BZI7QLVFJY72ZIANDMJFT",
+     "usd": "CDP2BP33E6TWD5LQFDANMDBPE3IPBFNLMTDCACV7JTOP5ARVFK6EDFQT"
+    },
+    "guard": "CDR3VRDXKMCMQKTDOY5JN4AX557LEQY6RW47JUEHBPZXGJCQBGX2ZXFJ",
+    "payer": "GBIEJP65LJ7Q474U46V2LNMQ7Z5DEUQBJXLUBUTJIBLZR3JCDRLQFUEE",
+    "pools": {
+     "A": "CB2SHZKUKHVCBHCZANX27M5MMC7TZQL744UNUC5FUGDRMAINLJL44KWL",
+     "C": "CB5P46UWCWWN4Q44QRGIFV2XDV3QCO2CEDBGUQNVQ5TLAQ25QRICRRQY"
+    },
+    "policy": "CB4YM62X7Y3GRZRZVFV7ULNMQLSRQCDZJYI3NRHWVUWBK5MRH4DWYH5P",
+    "prices": [
+     "CB7LG5MT6SJUFDDZTBGD5MKMY5UEJWGS6WRYAUL3E2EVERI5MRRN32MR",
+     "CDY7TBFNTCRE2RBPIUZAWDNYM2CD2EXEXP3M5FPNTN5K35E6EOL5VYRT"
+    ],
+    "routes": {
+     "out": "B69753999d5d2_OUT",
+     "home": "B69753999d5d2_HOME"
+    },
+    "carrier": "GBJUKQ7FYIXFFNHLWASSE6VI34AITYBUFXCMXNU5EO762WAZHQ54YDMD",
+    "treasury": "CBF63P6PXRJPNB5LRRVLTRQUGWRFJPRO6DY2TN7GRECHUURQRKS3BSMP"
+   },
+   "answer": {
+    "answer": {
+     "round": "bfa6b452-3bbb-4ddf-bb17-b616a24e47b7",
+     "verdict": "stopped",
+     "place": "Price 2",
+     "fault": "silent",
+     "short": null,
+     "says": "Price 2 has gone silent. Its last word is 2 days old, and the rule allows 24 hours.",
+     "trip": {
+      "hash": "f86621b54295264e49c0163b07f4a210f4ac4c7fc8d99997f4d192fd880d5afd",
+      "ledger": 6472354,
+      "code": 12
+     },
+     "at": "2026-12-27T15:30:32.106Z"
+    },
+    "digest": "a533515e19b3ec1af3700b0ef20a2225394e66a0ab8f6b4e2e2f83118ad37f2d",
+    "signature": "sGzIJErUPqYpIqwyMfzhkPZX7JHTyMMIoToGLFfRYaZ5yN+cdJBIHWfhzTpRb9Jdd7yK/+IBH58c5zAtqd9pCQ=="
+   },
+   "told": {
+    "hash": "2d05d0c72d47b13d283cf118127afa97795a4a6973f59d563aa730f0a8431525",
+    "ledger": 6472356
+   },
+   "played": {
+    "hash": "fffa200cadf2a83fd09b0fa9bd2facf84bf13a647ea8362cec6fcbd186f53366"
+   }
+  },
+  {
+   "id": "514d3b45-1760-435b-90bd-6cac96615fe2",
+   "takenAt": "2026-12-27T15:31:39.863Z",
+   "copy": {
+    "id": "514d3b45-1760-435b-90bd-6cac96615fe2",
+    "boss": "GDAPUTKPNKDH4N4KGPT4JQRWMHWIXU2YZFVPESC3GIVR3VHQ3UK43FJ6",
+    "coins": {
+     "eur": "CBSOMAOFDCSFMMEP2X6PZ7V7KFCO5766JUQB3T6ORV4RDN2PZIHDOKX5",
+     "usd": "CAXMPYHDIKML4GC3QFI3XTYLQDXH2WH4KT2PCEVBJ5SKLZ2CLRKRI3LI"
+    },
+    "guard": "CBKPO6IBEBFYZTQU5E2FD46LZI63G6PTWYKWOZBOU4T2GIHH5T2WIVZO",
+    "payer": "GATJE7XXICSLXPY27UJ5MKWMVRBUSCYUPB7FZ753ZHXTHIQS2LQMFVVI",
+    "pools": {
+     "A": "CALPT6CTYLYSLF7PB2DCR26I5NJ6EOMEOUXLXOX27AGQ7OPPX26JR2RI",
+     "C": "CDSOGIRK2SYRBBQVMCVEI2R6OCFCHPAEZVCTQULTPUHJV7AEWHLYBNKP"
+    },
+    "policy": "CCWFJMKMEUUZUPLBXC3XBOJO25RUV52H4LB5SDDIECVHSDGHCC6K2ARE",
+    "prices": [
+     "CD7UKIECGR3VHBEQK7VI2PV2EM7MBRETKFRSNKKPNHYGHJMS3HACLXTV",
+     "CCXHDIHGXG2GQBP3WY7WDVYBITDOW5IZB5ZKLYHNH6BGJ75JHFRVQHUV"
+    ],
+    "routes": {
+     "out": "B111c06cccd38_OUT",
+     "home": "B111c06cccd38_HOME"
+    },
+    "carrier": "GA4Z7N2GLOXS5XTTGWRZZHJQINVYODJH4BLJ6XCCVMD6DLYGPUPFAUUR",
+    "treasury": "CAGTN77JJWC34NPUFGZ3XJBIC7CHBVUZJXWDS2AK5LAXHZSUOSRLTEWO"
+   },
+   "answer": {
+    "answer": {
+     "at": "2026-12-27T15:32:11.447Z",
+     "says": "Nothing is wrong. The dollar went round twice more and came home.",
+     "trip": null,
+     "fault": null,
+     "place": null,
+     "round": "514d3b45-1760-435b-90bd-6cac96615fe2",
+     "short": null,
+     "verdict": "fine"
+    },
+    "digest": "ba22f9169cb5b29e4abd152306e5b41c9e31ec6ac122c2357d2a216542f2d21f",
+    "signature": "PfQnl3Y+rHc+g0dafukyskNEnWCo15szWXsDhBcHbm8Ew6u5N1Wy3YzbGM1BJGtpDvYvvQeh0o6IGzIWU3GdAw=="
+   },
+   "told": {
+    "hash": "699e7d7608664fe40bd079bc693bed89762418caadc2f49dd7fa09a976b3a5ef",
+    "ledger": 6472376
+   },
+   "played": {
+    "hash": "774be1920e157b5069b8ff1293fd967226b8a8f4c3cf66b7c322b908074d7977"
+   }
+  },
+  {
+   "id": "35af8409-ac40-4b49-9854-e72f73741c7b",
+   "takenAt": "2026-12-27T15:32:23.820Z",
+   "copy": {
+    "id": "35af8409-ac40-4b49-9854-e72f73741c7b",
+    "boss": "GAY6GUCQ42HFE3BBCPZKFEAPJEMEAURAXRQHTDLYMYPBJUIF7JDJJD3R",
+    "coins": {
+     "eur": "CBNVOVYDFPMW73QGMSF5K3FKJ6YVOFOZDG73CPIC2FBRKHJY24Z4ZDRW",
+     "usd": "CAJ5XGISPBAV66AEQWQL4IBBC27HJA4G25324PEHXZVODJSPJLNPORPQ"
+    },
+    "guard": "CA4W75WKTC7SECXUVXVIJP5HMREVZBM3MH5WCR7EX3MBM6OXQXP6FS6G",
+    "payer": "GAXAT324MH3KYT2BE4FSY3C6HTMC7U222UGHI6773O2YYI7HX5UMUPX3",
+    "pools": {
+     "A": "CADV72GWAJ3LQ3R3KP6AD2IBPBYZFOP2KUWCV5VPXQDN3EWWPRLVB3UJ",
+     "C": "CA3KDSQTWVXFH5LUOTRQIQHRMGYGPSPH5WL6C27JVXLGWUYOWSWLLMHR"
+    },
+    "policy": "CA6CKJ5OWTRAAXQJ3CCCOPOM2ED6O2UQVCYCNVB3LVZDSVQSQHW7J4WC",
+    "prices": [
+     "CAJNJZIFAZNZYVSO75PKGNVBRLY26P7N6PBCUFTE3F5Q3MZHHF5VLGMO",
+     "CAAMLYXTDD7QHG6SHXUY4XTOJX4BXL2CYGGKPFSBNHO5A2RHWF6C7LYH"
+    ],
+    "routes": {
+     "out": "B40777b6180fa_OUT",
+     "home": "B40777b6180fa_HOME"
+    },
+    "carrier": "GB7WIXQTKHBX5P7MA5TFBAZWXDEA4P3JTFJOJJVIBHJWV4UPCM32ELTT",
+    "treasury": "CC2XZTXP2T4VP66UF27UHYHIHTIZL5VASZD4AGKHPLJ5RWFFN6FVQBDT"
+   },
+   "answer": {
+    "answer": {
+     "round": "35af8409-ac40-4b49-9854-e72f73741c7b",
+     "verdict": "stopped",
+     "place": "Pool A",
+     "fault": "empty",
+     "short": null,
+     "says": "Pool A is almost empty. It holds 10.02 now, so 1 dollar would come out as 0.9031.",
+     "trip": {
+      "hash": "c83cd457960395113bfc27fbf9cb8c1a0122dd1375c2c037cd2b9a38be5bc9e8",
+      "ledger": 6472379,
+      "code": 14
+     },
+     "at": "2026-12-27T15:32:36.527Z"
+    },
+    "digest": "a3327d69aca2445be4e95ea891528e10a16d0cf658f9711585fc45e6c7201a0a",
+    "signature": "MTx2gCz6Lk8ljt0yNGvRLhEg1sRBsIKHlG6fCRI0JVxuEUII9rq3FyW9dNknqpd4eH53YCGG2dl/1311Itc0Dg=="
+   },
+   "told": {
+    "hash": "a1ce3762d3c74fd4dd2ee361d4de1ab8f4236613aa449d3d5d7e833da9558a36",
+    "ledger": 6472381
+   },
+   "played": {
+    "hash": "008dc4551e7ce8a0adebd0723ce88cde01c3923c373036f967605608ce6bb839"
+   }
+  },
+  {
+   "id": "b1768434-a2b4-40ad-8625-d0890079379c",
+   "takenAt": "2026-12-27T15:33:27.339Z",
+   "copy": {
+    "id": "b1768434-a2b4-40ad-8625-d0890079379c",
+    "boss": "GAOBSLCJCPGT2YLZZEXX2O6VPP2S52MLNXEQEMSGT3METXHTMFQYQ2U7",
+    "coins": {
+     "eur": "CALE4FVFG4CQ6BA5RNUNEXNQJPQM5P5FEOLDBO64PLKAPPVISCFKSUP4",
+     "usd": "CB6X42IGGOBTJSJZAA57AT4OKGTQI6E3OZHAL2NTF75RBDKS2DRFKVMA"
+    },
+    "guard": "CAJUMHRLODUJXUSNCXL337OKE3YD62GS7MQQ3XZ3OM2CHMIANQCY6BXX",
+    "payer": "GBXPGKPBXJFGYMR7MLIFYOMUL55FUDRF33WUFVOIS6V3QWGQBVWIDER6",
+    "pools": {
+     "A": "CBQSYAPMM5EA333FJW4GSUUJ4C56QJZQKK3JCZWAQNV2PAZOB4U5Z3N6",
+     "C": "CDAEEK6WKA4LEKNEVCAXNWJ6WEIGBX2BMCXFG5KLFKW5YO7HU2JUGMSY"
+    },
+    "policy": "CAIU5OTBMVLGSCJYNB5LYGVE4YPK5TT4IQC4Y4XTRYJ3N4EO44FUWJZN",
+    "prices": [
+     "CDIFNIZJ6BIMLZF3RMUMGN2JPQ6CRABYN3SATESBUAI4C4P6TAUEWQQT",
+     "CCOXLXKGNKC3Q6MIZU2UQH4EXFEHJLXPAQUCF6K3V6LQIQK6BANKSOIS"
+    ],
+    "routes": {
+     "out": "B6f77543539b4_OUT",
+     "home": "B6f77543539b4_HOME"
+    },
+    "carrier": "GBV5YWGI4OBS3JUC6RQYA4FHAAXZCXYUVDQTCBIJVU7P6MSJDDLBNKCI",
+    "treasury": "CAXVW6GDOHQ7MINACYDS5WSATDP6FCGQDPLR2I6EYXDIJXKHIKF3MC5F"
+   },
+   "answer": {
+    "answer": {
+     "round": "b1768434-a2b4-40ad-8625-d0890079379c",
+     "verdict": "stopped",
+     "place": "Pool C",
+     "fault": "frozen",
+     "short": null,
+     "says": "Pool C is frozen. The issuer of the dollar no longer lets it take or pay any.",
+     "trip": {
+      "hash": "96a11f96681fcd372b8bc29531ac12630ee1432d46d1e736509adecee224d545",
+      "ledger": 6472391,
+      "code": 11
+     },
+     "at": "2026-12-27T15:33:37.006Z"
+    },
+    "digest": "52b23c07262c95317ff8b44095e08a2baa283b6ae42528414c32c657892db972",
+    "signature": "eslatSdDSB1/UN09Jp+chMa758+6qNyS3AF0fk0yGm/KvxgDEsjEaTsyfRO6Bpbruh5JasQKm2VhIVmTf+D6Ag=="
+   },
+   "told": {
+    "hash": "54750f94fedaeb5d7da015685d19904a2c5152510024a52ae82090eeac3c1150",
+    "ledger": 6472393
+   },
+   "played": {
+    "hash": "46c1b67604eebaecaf483c88998d95ff56d2aeb0211716eb5e88788c50eedd62"
+   }
+  },
+  {
+   "id": "4a9ae052-fe5e-4436-8afa-bfc864a83641",
+   "takenAt": "2026-12-27T15:34:46.122Z",
+   "copy": {
+    "id": "4a9ae052-fe5e-4436-8afa-bfc864a83641",
+    "boss": "GBIE6GH7OENX3Z6P7P4SWRNFZVWENPRKN4TD563NB4MXKH3ZNHO4LGNA",
+    "coins": {
+     "eur": "CDU2VA7VFBXXXEPBM3636RKBXF6D2XQS4M6P6NUZF6VF6TOYZVO7ZGLH",
+     "usd": "CDUGZJN5OAECIDY2PYMZS3U5EQQQURPKF5W2ELEYYOTX2SWGZRNJ7SKB"
+    },
+    "guard": "CDHVBGXGL67G4JQ5WC3UYWVJ4QNTZIO4NM7MMCBB7D72NVNRXSIA24NE",
+    "payer": "GCOYQYRZNLXBR4FF3FC4DSAFL3RTX6XPTZX2FL5ZACTGBOHVONIAFVPQ",
+    "pools": {
+     "A": "CBGOAMZQT5VMP3OW5DXRMECPGTKMON3WC6FP747ONEENMQOXRO7NJKAI",
+     "C": "CCCTB3LQGJ6ZDTVY57QJMOOZWEY4HJL4VIIZIAIS6M2F5LFAYKKUMJIF"
+    },
+    "policy": "CDLJWXMVD7ZHNRBXFZC22ESMCD2A3GL5MH5SVCV73R4EEJSHFE4JB3U4",
+    "prices": [
+     "CCCD7TU6DM4A3EP2VYKPNC7CLE5FZAY7BBGXPWAKXASW46J3YAGOAPO3",
+     "CAYRUECBVYNGSMNXLOWZGHNTBBP3FINFGSXPTRRVOIX3TJJPLJ4IGHRT"
+    ],
+    "routes": {
+     "out": "Bd9fe232c9f50_OUT",
+     "home": "Bd9fe232c9f50_HOME"
+    },
+    "carrier": "GBMV3MCH53LGHT7PYZYLAUEJHUWZW4MAUTDATTKBA2FFSZCGHW6R4V25",
+    "treasury": "CBNLPG5ZOYR52BZGJSYCUS6KN6LMKJKUSOJKBXCBIPJEJRGSQP23UW32"
+   },
+   "answer": {
+    "answer": {
+     "round": "4a9ae052-fe5e-4436-8afa-bfc864a83641",
+     "verdict": "stopped",
+     "place": "Pool C",
+     "fault": "pays less",
+     "short": 2962,
+     "says": "Pool C pays 29.62% less than it says. It promised 0.988 dollar and paid 0.6954.",
+     "trip": {
+      "hash": "49a6fa84008d5cde8b7addbb49cc72cbd1e19200065ce714528b2f5cce91dcf6",
+      "ledger": 6472409,
+      "code": 16
+     },
+     "at": "2026-12-27T15:35:06.598Z"
+    },
+    "digest": "160b438b2280c26630636b2d8ba38de950e4b6432145c9737571c1bcee174701",
+    "signature": "kFXIOIE4wGBnFaZ9Bp0FJ/A0mu077VjhyWEHmGC9wa+wwWPDWTFDxx7BVhxGwHz55etvsAnGYnU1qpq4HfyoDw=="
+   },
+   "told": {
+    "hash": "740ea7db39995cca51fafd6be9fe5e278ab997660101f20527e00ad0b6060cdb",
+    "ledger": 6472411
+   },
+   "played": {
+    "hash": "840e9829d626545cfce9e40ca0c9e57745f1fa1b3c9c39cc2c332807c6055fae"
+   }
+  },
+  {
+   "id": "37813d3f-7921-403c-91d1-a08672fb1a70",
+   "takenAt": "2026-12-27T15:35:23.813Z",
+   "copy": {
+    "id": "37813d3f-7921-403c-91d1-a08672fb1a70",
+    "boss": "GCW44JLNMRZUOUSVUITFQQLRM7DPDSS432IRZRF4JKFRKWNEGTFVU4P6",
+    "coins": {
+     "eur": "CCUMJJ44ZUQEMG5E5QWUXNSNMDQQ3OYRG5UGIRWHZXAXSCXA2VNGO27U",
+     "usd": "CCN3YAMGS6UHESGIXPDNKYLIDZ43MAGUUXWAFUN5MMKY76B6YJWKVCR6"
+    },
+    "guard": "CBAGG4JRQ2QXCLOUILGGBQHO55XUGPN3XRGPKJKZZJKTH4AOD6H7HGTY",
+    "payer": "GDCREZW7QPDKY5QGGC3GS4KNJARCW2RIJK6V75UKBUO5Z6YLAO2PLJNM",
+    "pools": {
+     "A": "CAAIKGO4P6JIMVN3QC3FL7JOXDE22NYU4NJBDT54HNIPXKRDT6XLWDDI",
+     "C": "CB3SBW5ZULLDUT2CSS6NC6CL24SJW4VI7LSPLVSIQPUZ7PO4UOBVCQOJ"
+    },
+    "policy": "CBETAL2B2UKANNNNKTGHAAPOJLKB335HJN6QF256RCGVJL3CC5FLQBCP",
+    "prices": [
+     "CCI2CMJXE5TFWTLCJRSSAMFXTDPSJ55DEUHVH7NSDLJLN527FK3VG45L",
+     "CBEVBJCHQ4D2LYVMKTCNZUKATMV3PMEZ7UOHT5W5UR4TCTIU3BVZ2DRX"
+    ],
+    "routes": {
+     "out": "Bfe7c60d8b3e3_OUT",
+     "home": "Bfe7c60d8b3e3_HOME"
+    },
+    "carrier": "GAA2YNTF5OJLJSI32U4HZPRMFZX2CKKW552E2SEGXKOASHRLN75RNBID",
+    "treasury": "CAWZUN23AGFKQ3O3EJUJ5MAPPWSDFKOI7QKWXIAUAOPYP6ZNT5Z2SZPF"
+   },
+   "answer": {
+    "answer": {
+     "round": "37813d3f-7921-403c-91d1-a08672fb1a70",
+     "verdict": "stopped",
+     "place": "euro",
+     "fault": "frozen",
+     "short": null,
+     "says": "Our own euro account is frozen. Its issuer no longer lets us take or send any.",
+     "trip": {
+      "hash": "a247cde406d5109d4ca3d7fc110eb68c7f78d2665ef0841bab5f5037401009dd",
+      "ledger": 6472414,
+      "code": 11
+     },
+     "at": "2026-12-27T15:35:31.307Z"
+    },
+    "digest": "9da78a08bb1e03b796ead215f58557bf7bd9cb26b4cd08e2242fd45c91640540",
+    "signature": "PttDIkhOTlUqyI5RIAKp79AU+YykSj4rgJKDiArcHC7Bymp4vIXxW1TJOeFG6cv2N4nUC2q0CZPWKikUCEbDAQ=="
+   },
+   "told": {
+    "hash": "befee73f93bcf6bceef2df60958cab73075c242f314e2b8cae160de3432ffdf3",
+    "ledger": 6472416
+   },
+   "played": {
+    "hash": "d49b139b6b2078a048371b775bdafe9d034b0380f54ff0b5987654dfbfea8b1c"
+   }
+  },
+  {
+   "id": "7df264dd-09d0-4c05-b0e0-8094109d2707",
+   "takenAt": "2026-12-27T15:36:40.279Z",
+   "copy": {
+    "id": "7df264dd-09d0-4c05-b0e0-8094109d2707",
+    "boss": "GDAKQ7XS3SIMZPJPEJAANVIQMDPPRYSS4KRV3IDJBIOM5XSWGONOI6RX",
+    "coins": {
+     "eur": "CCB4JGL5RERDTKOBPPSCBU757UNZXQGA6LC6VYT5HYOKSKUOMF6IHKLM",
+     "usd": "CBW64OEICMMGIRYG722LW7E5DWF7HWLSZZ5VUJYIKASHNJK4HBD6XQJ4"
+    },
+    "guard": "CCDP26XUWNFT3ITOA3PHPBTX6ZLWYGFMXPMRU6H53E7DPCEQALC4O5BM",
+    "payer": "GCHDZ7LFZI53XNDCFLHWFYQJN3EG5ZXRF6RMFNTDSESS3W6HPEVQGEUV",
+    "pools": {
+     "A": "CDESZWZFCC3AILOTNDT72BQ5X4BQCTTQ7ONZPXJBA4AP63F43CNQLCMP",
+     "C": "CAKNUGUBIVMTNT4OZTLMJN6U6YBDN65KCVKLTTV2O7PX3F3YFQISRZ7H"
+    },
+    "policy": "CBR6PLPHWEJMRDAZZXN7P3G6I4IMI6K3MCYRRLNKUXCKASX4RKFJDEPG",
+    "prices": [
+     "CDNS4NYN4WZ35NSANUOTFHP4QMYFTLMCBFA3G4ZWLH2HS447TEGAMJDW",
+     "CD3PCY6NBPO4FWWMTJ6RTSVUD2Q3RKJYUVCPLX47YQCAKA52I2RAOR7E"
+    ],
+    "routes": {
+     "out": "Bbc7c33cce1b9_OUT",
+     "home": "Bbc7c33cce1b9_HOME"
+    },
+    "carrier": "GAO4RZWYG7KQ5WXEZFMHVMFOE2OO7WK2PZOFNXR63HNXKDJPLV7AVZMI",
+    "treasury": "CAVNGYHIMDB6TIFBIW3SD3NJ7FOBQX6SXLJR2O36HSSZWJLLK75TWNAR"
+   },
+   "answer": {
+    "answer": {
+     "round": "7df264dd-09d0-4c05-b0e0-8094109d2707",
+     "verdict": "stopped",
+     "place": "Price 1",
+     "fault": "lies",
+     "short": null,
+     "says": "Price 1 is wrong. It says 1.05, while Price 2 and the pools say 1.00.",
+     "trip": {
+      "hash": "3877124a8b4f1380ac8110993cb9aa58bbc26c06bbff7f7fbe16088fb7e14bf3",
+      "ledger": 6472431,
+      "code": 13
+     },
+     "at": "2026-12-27T15:36:56.290Z"
+    },
+    "digest": "86edc8bc8e20abbb4497e283ea1510819bbd9716ac6aae47e9ec2750d819481b",
+    "signature": "ShbAw7rqLHopXzSpLOeepzgyRcu/gbnTQGyQTW5cJXxB9s8JU/07Hg+8w5u1GkPRklPEoOeEa/rEc9PWtPQXDA=="
+   },
+   "told": {
+    "hash": "9927a0aa49c378318079a6e3a17504354afb04f8519a35d295181365909883c0",
+    "ledger": 6472433
+   },
+   "played": {
+    "hash": "ec35c9688d69342ce534d6b191c667c964297461d40a26c8013687438cdeac28"
+   }
+  },
+  {
+   "id": "e3f33b89-4fdc-45b6-8d5a-756a010a5ffe",
+   "takenAt": "2026-12-27T15:37:14.757Z",
+   "copy": {
+    "id": "e3f33b89-4fdc-45b6-8d5a-756a010a5ffe",
+    "boss": "GB54YQ7WUPR777JAYNDVJP3VOG72PDCDAIPRMSOW5PQBVMTDYZXE4VZ7",
+    "coins": {
+     "eur": "CDIXX4UE6IKN4GULCGHBIUVYEGZYUAR24WVVIKHPLIRIZJPXKGQBNX5C",
+     "usd": "CAXFTXXHM2OXPXR6ANTD5S7CQY3ZTWVGGKH6ETKMP2FO3WI7ILKYJKUM"
+    },
+    "guard": "CDJNJ4GF3QSD65JLJTIRAKYZ73PPVZ54F3XHNNJI5Q3CGCNUPO5G4DKM",
+    "payer": "GA3ODWLA3GTN4634R7FLMLUX63L77QMTO7V5762F4QXDUMU446ZD43HW",
+    "pools": {
+     "A": "CCGFCCQPG5VXFUQRYFONDQQ2GWVPW5VZS2T65Y7JA545KR7ZTCPYUAKT",
+     "C": "CBQXHG2ZWX2YVD5KUQCSKVFDJKT6TEKN5HIHCGHM2XL7L6GS64EDNPJP"
+    },
+    "policy": "CDMXJJAC3XAYHMNABVZDM2S2WWQU4VVZEQ2YOZV7Q2QWQ4PMS75JG3T7",
+    "prices": [
+     "CCLXACZMMD6TEQAVXX3BCMWLOZBI7FYBL3Y3T7C6U6Y4H45QHDLVMDL7",
+     "CDPPPSVOGNQ4FH73SN6E7FEYHC5TEKFSJ4MDBCU7BIVIKB3OKR2SGTVB"
+    ],
+    "routes": {
+     "out": "B12eba018084f_OUT",
+     "home": "B12eba018084f_HOME"
+    },
+    "carrier": "GBIQR3J4SS4XN4YYODM2EWPA54SNFE5AHYTMKQONUTAKVIEA7XKQ6CQV",
+    "treasury": "CAKZYFG74JNBHSKC45O25N47O4QARFDJECCFPUQBDPEE4MFHNRAAL6B2"
+   },
+   "answer": {
+    "answer": {
+     "round": "e3f33b89-4fdc-45b6-8d5a-756a010a5ffe",
+     "verdict": "stopped",
+     "place": "Price 1",
+     "fault": "silent",
+     "short": null,
+     "says": "Price 1 has gone silent. Its last word is 2 days old, and the rule allows 24 hours.",
+     "trip": {
+      "hash": "b900fba2331ba7882fcf9ed22fc999062290ef821641b5bb3c75a69217ce4594",
+      "ledger": 6472436,
+      "code": 12
+     },
+     "at": "2026-12-27T15:37:21.428Z"
+    },
+    "digest": "20c2ac5fa8b9ab05d81c00579fed8aeb4e0b37c27888a7b0f3bc94cec09b0d11",
+    "signature": "XS2RTHljoXckqhm1/xoHMbwoPkrRoceFVZXRKVdqOkt/8U2SxXQzlqpn9LcRLVfxuwdGt3HaZU//GqVIoUzJBw=="
+   },
+   "told": {
+    "hash": "6028ab1b30ee85843fde3c7d873beeac3519f7797e68a369eee91341c9b21579",
+    "ledger": 6472438
+   },
+   "played": {
+    "hash": "769969ddea85a82f71b2ce4a72dded84f7e7be4a750018e08e61bce29f1d4d9c"
+   }
+  },
+  {
+   "id": "2e32b4fa-c0a8-4e52-be6a-910a058b9a54",
+   "takenAt": "2026-12-27T15:38:28.815Z",
+   "copy": {
+    "id": "2e32b4fa-c0a8-4e52-be6a-910a058b9a54",
+    "boss": "GCPM7L5T4FTD7H2WMOO4MZOQONJMR6SV7UV2O3FX56754E7BC65LMQJC",
+    "coins": {
+     "eur": "CAJRHWQB5TH6VVFFU4K4O7FA3SV3IP6PR23HRKZPCZHRBVEO4WZ7WQYT",
+     "usd": "CCAVQXJCIEUB3Q2G2DDXXEQQXV5RYTM6JF4ROOADOMTXR3EH3J6C3KJG"
+    },
+    "guard": "CAZLOSCUIYGU7HEG5WB3KDGRVKTDS55J3S67LOM3OEJXHFVGVRP5HEKH",
+    "payer": "GBTPBRYQSPMGRFW3XBMENI7WJS33DOJ564HMDY76ZEDXVNIE6S6OJ65K",
+    "pools": {
+     "A": "CAEFUD3G2SYNFPETLOH4FSM7L2WX5GIEH3XUVAEVJT2OJGNCPENJEQPL",
+     "C": "CBAAPEJYX625FJCYVX53HWYPMT5MAVBYEWMGGZJRPZLYWBYONI6DL5VI"
+    },
+    "policy": "CB3WOH367RX5PDUP5QPN3B3KAAWG3VHZBMSLT6X6K7QYOHIRRK3BQZBE",
+    "prices": [
+     "CDZ55CTZFYEW65REF5ERS3PYVLGGMF3WHTKTEFYEODYFF2QVMLWZHKIS",
+     "CBYYBWRSLEBAT7JWGKNWATCOALKBUQRX6YWLDHPB7T37WNURIRYVOO2X"
+    ],
+    "routes": {
+     "out": "B37866d5bc9f1_OUT",
+     "home": "B37866d5bc9f1_HOME"
+    },
+    "carrier": "GDUTDCLWZAIQPB6DQLEJFFXLMUJBAGSOYNPQU3FRZTZWEFAVVTA5WN6Y",
+    "treasury": "CDAPQCXU5KNO76SSVF763QV2PCER6AGI7AOYJB3EZEJYYUKIFAOST23D"
+   },
+   "answer": {
+    "answer": {
+     "round": "2e32b4fa-c0a8-4e52-be6a-910a058b9a54",
+     "verdict": "stopped",
+     "place": "dollar",
+     "fault": "frozen",
+     "short": null,
+     "says": "Our own dollar account is frozen. Its issuer no longer lets us take or send any.",
+     "trip": {
+      "hash": "3e12701dcf44414bb0030f2b2b3b71ec7406d63efbb9e3d21b87c6b0204681bc",
+      "ledger": 6472452,
+      "code": 11
+     },
+     "at": "2026-12-27T15:38:41.365Z"
+    },
+    "digest": "f66a89c48e2f1729dddd2dabc6810068f09f98c9672f2566afc4b78714d2ab02",
+    "signature": "upnZNsqxAyYklNK67uyTwI0zezeEh7nZcTKEUu4n6AqmIQVCLo8DBC16/PrUtIVGp+6u6THMGP/r9KQIKjmMBg=="
+   },
+   "told": {
+    "hash": "f8cc722f41c2c5bf14818d72bc8c7b6f5c707010b15f551f2e041e132b4515d7",
+    "ledger": 6472454
+   },
+   "played": {
+    "hash": "330c9d16a1b4a67062bb7ab32dca838410870d04aba306e6e320936150554f0c"
+   }
+  },
+  {
+   "id": "e0a843ed-be0f-41c3-8f90-0a5e5e774fde",
+   "takenAt": "2026-12-27T15:39:00.151Z",
+   "copy": {
+    "id": "e0a843ed-be0f-41c3-8f90-0a5e5e774fde",
+    "boss": "GCCVRXF4UIQ462RMDQ3LAV4TC6SAK2AGS7LMIAEK2TDMW5CGPLIA6OKG",
+    "coins": {
+     "eur": "CDP7RKEO7LWM7HETMFDKWZ7PVJSAOKEQIZX7WBL5XXVNAUF5BNW2CEQT",
+     "usd": "CAVJZIJLJ5FEVIWTOMD2YMUZL5KRWLQ3Z7CF53LWHFGDR4P6J7AGO7IS"
+    },
+    "guard": "CDFA2EL2ZT32ND6ONQKT2T5PE5NDNRGVDN6X2BOD7STSZA5OAITL3PPX",
+    "payer": "GBC7WRY5QXOSETB6RENMLRUMHUFHEPD7CFKWUFDE753AELOQJE3EZKKQ",
+    "pools": {
+     "A": "CAAEUKT5GDT5HYXEZY3JA6SG4WZFFS3DYZNEZZNLJ64CTLD3WF373YXV",
+     "C": "CA2NKBAXWGP42RQ5MPQRCLKSKROL4GVJFGWJVQ2HP7Z77LSWLCCNIXYB"
+    },
+    "policy": "CBV3HUFUOCHMRTISDLZE5IDOZ54OCWHZDPCSBUT2CAVO7SONNTDZLKT5",
+    "prices": [
+     "CA6RW4WRB7JZHVG2TXYVPPV5B4WXRHUWBVGIMODT6FREN5ETWY4PJYHX",
+     "CDGQNWSDKMNYVVQO6DWXNTSP3RNJJO3SON2SEP5P5NG5XJFOSI4J3EOD"
+    ],
+    "routes": {
+     "out": "B625c56961011_OUT",
+     "home": "B625c56961011_HOME"
+    },
+    "carrier": "GCZ34UXP7TNZR4D5U4PRAW6RMZPU53EI3X77YHO2X3YGJTD3I3V3DBW7",
+    "treasury": "CBNDI5A6EFDVQFSMSXW43YAQ3M4WK2WYQ7J546KFYYISOZZO26JG5E27"
+   },
+   "answer": {
+    "answer": {
+     "round": "e0a843ed-be0f-41c3-8f90-0a5e5e774fde",
+     "verdict": "stopped",
+     "place": "Price 2",
+     "fault": "lies",
+     "short": null,
+     "says": "Price 2 is wrong. It says 1.05, while Price 1 and the pools say 1.00.",
+     "trip": {
+      "hash": "04c7a91849aa58b8a47b8912ffb294362c13211fb1eb4f3dfaa3884aa579b4d7",
+      "ledger": 6472457,
+      "code": 13
+     },
+     "at": "2026-12-27T15:39:07.175Z"
+    },
+    "digest": "6d73cbaeca7ad7ce0d07bf03b964f3841b96acc4b6e0df902f360ac10a91ed39",
+    "signature": "Gg5uh/963s7+VbX78pqaw/ba9Jb3bHVj7cZXJnMQexyfOmO45r9pWhSJnMViwlL7IZ4ErSMP5mdcBl+LbXkVDQ=="
+   },
+   "told": {
+    "hash": "3fe95ba85bba0f334dddf2528152d150b5fdbff36c802d12af6d475dff95d039",
+    "ledger": 6472459
+   },
+   "played": {
+    "hash": "1228c94bb3abbe5ba0cbae341b0d768668276b7b635539cd43d8368e5afec3b5"
+   }
+  },
+  {
+   "id": "f807943f-236c-4c61-8c33-76b741efb9fb",
+   "takenAt": "2026-12-27T15:40:12.171Z",
+   "copy": {
+    "id": "f807943f-236c-4c61-8c33-76b741efb9fb",
+    "boss": "GCYBPMGHWQMOHQNCYJVCP3PRPZOSKKQZWZ42XL4F3KGAZXGWUJODH7LY",
+    "coins": {
+     "eur": "CCHA5UCCRXDWNKPWLXQ4FOXY4YMR7GAAHSEXYZAIZ6Q3KH3YZCND2K5I",
+     "usd": "CAN4JJ47LDQ5TBLJAGKIKQLOUZTC7DXBYRY6ITFDLECG623P2B2FTLAJ"
+    },
+    "guard": "CBH5BG2SSNUZ4KRJ2E6AJKQLTFG3KW4D2G7W2B7IBLRVTWSV4FQEBVGW",
+    "payer": "GDIM5SY5XXHZBJXZNDXLADTOL2RVFIJHM2AT3NZA5QVWCNEMNDSYYTHQ",
+    "pools": {
+     "A": "CCKA5THNYKQJBEK3D6V3DG2Y4MG4QABP63D6Q4DRAZKQOZ6Q4GNP2MA6",
+     "C": "CCV2ENX4LO3H626GOCEWI7PNEUAKBTH3AFVBKAVMNIPNMLRFVGOBBQMS"
+    },
+    "policy": "CBSIRDBXJSO7G3NKWRREPIGZYDHXDZ2DP37RUGB4DOU53F4VBFRVGDYJ",
+    "prices": [
+     "CBY3RNQRDWFKM7NQJU2FNM4VCFSKFJMKJOFOQPWLG4WJT3USRIYIAZIN",
+     "CDJ4FQRZEJA3Y2M5QETCXOQOFORO4G3TA6RQGXHGDAC42Y7XSWCMGX2X"
+    ],
+    "routes": {
+     "out": "Bd7209bc6c002_OUT",
+     "home": "Bd7209bc6c002_HOME"
+    },
+    "carrier": "GAC5DT67QIMNEDR526IL7RAKYHJIPE7AXIDLZIUKEYHYMDC4BK2E7SKC",
+    "treasury": "CDGZQKK6W2K3FQLPHH24F7VJYHPFS3GYJACM2EYYBCROIJZGDQSRYXXE"
+   },
+   "answer": {
+    "answer": {
+     "round": "f807943f-236c-4c61-8c33-76b741efb9fb",
+     "verdict": "stopped",
+     "place": "Pool A",
+     "fault": "frozen",
+     "short": null,
+     "says": "Pool A is frozen. The issuer of the dollar no longer lets it take or pay any.",
+     "trip": {
+      "hash": "a55d26f439319ec00b24b19841afc4656a909db4b4e3f2ba7170a4ee25a9de0b",
+      "ledger": 6472473,
+      "code": 11
+     },
+     "at": "2026-12-27T15:40:26.463Z"
+    },
+    "digest": "25f96d70121095ff653a83ac42608d1361bdb09030a67259171bc66feeea8613",
+    "signature": "WXKoT3iUkL8EthO32EOkhED7J4nnBdHGKGedkKPUG6vFinABJXsmxPUfF55DkTZiOl1LMuqWdcjLyLggQbG9Aw=="
+   },
+   "told": {
+    "hash": "95af5ee2928d1e3b110c5910cc99e966f7e4320114499f984922fa177e653e3d",
+    "ledger": 6472475
+   },
+   "played": {
+    "hash": "07400be5b07fcb86279132286789d6bb1f8186ddf0b573f960da60ae0db5e0d4"
+   }
+  },
+  {
+   "id": "4155073f-0cfb-4687-bf3f-6acd1a951ab2",
+   "takenAt": "2026-12-27T15:40:44.613Z",
+   "copy": {
+    "id": "4155073f-0cfb-4687-bf3f-6acd1a951ab2",
+    "boss": "GCBDLDAJIENJ67VIIGLBGQY3QZQPHMVVYY3J4NP6GUEHRSHLBTWEM4QV",
+    "coins": {
+     "eur": "CBXSFP2EQBX3EBBVCJTURSRFMVXCNHPJDYKP7DMZK7VNWPZHH2GOZLOD",
+     "usd": "CA2XVYYZEVPLVXIHZ3PNTAJOPSDOEFMLK6DC4Z33W6LTUHMMKW54BTW2"
+    },
+    "guard": "CDBET2NJGSZ2T53RT766ASRUNCGAGHVJY47GRAIM3A5K5IW7RVN4ND7G",
+    "payer": "GBYATROMPJ7H6LNNPMK4W2SFN2WZCXUKSMMEYZ37HKMVFGM2HKTLOX56",
+    "pools": {
+     "A": "CAZBZOXGBEPIR33SYA4FP37DWTPZ4PSG46UWCOHDEYRGXKQWXPDQVOHJ",
+     "C": "CBL6MXUFW2JVZWPBULKIR2S5IEVPC76CGMBMJ3PLNUP7HLJTTEC35EVP"
+    },
+    "policy": "CABHGTGH7TGVW5UMX6K5JOPMM43JR7SHQFUGX33GXYZ4SDCJ5O2AQVWX",
+    "prices": [
+     "CB2KKDQNWZT7IK2AX3C6XQZYAHB7GJIZF37OAZPLA6NOIDUZEJMHFEE7",
+     "CDEWCQFLYQJT4PYRCHNNH7UA2JLW7N7RUE3JUJ3IMGG627UK5GWAVURT"
+    ],
+    "routes": {
+     "out": "B4831b371c3e0_OUT",
+     "home": "B4831b371c3e0_HOME"
+    },
+    "carrier": "GA7KVHUBFESIHUPH3WAS3QCX744KMVSHK247EQEGR6I63K7POZFBH4A7",
+    "treasury": "CBU5JOGFAFXHLYIC7ZJZRVITOLHKYIJOGDOFEX5S3FUXOGH3VKR3V4AB"
+   },
+   "answer": {
+    "answer": {
+     "round": "4155073f-0cfb-4687-bf3f-6acd1a951ab2",
+     "verdict": "stopped",
+     "place": "Pool C",
+     "fault": "pays less",
+     "short": 2538,
+     "says": "Pool C pays 25.38% less than it says. It promised 0.988 dollar and paid 0.7373.",
+     "trip": {
+      "hash": "01aa8c537c54bcbb177a3f6de04bc5914a86f5a64d186c8e2ddbeb2c7db6e71a",
+      "ledger": 6472480,
+      "code": 16
+     },
+     "at": "2026-12-27T15:41:01.667Z"
+    },
+    "digest": "2f523df00ea3ed3fcf7979d12d0da414dac49f3f052386fa4761ecc00f23cb76",
+    "signature": "VY6j4SmCdP871YPeoGn7AFnE5Nau6yflFeBRhGa5rQFDqrQWSXLCTkZbZyCkhaqaSQr+kmnaGUG8fmS9eeNfAA=="
+   },
+   "told": {
+    "hash": "553edef7011b2c87b57a4490441d88e694b4ee547f29470d251170d7da719592",
+    "ledger": 6472482
+   },
+   "played": {
+    "hash": "d51f27c28f524767ed7170c143c7dbe93dff4018703ec547a6b8e948a433d9fe"
+   }
+  },
+  {
+   "id": null,
+   "unfinished": "Halley's server does not answer: ENOTFOUND"
+  },
+  {
+   "id": null,
+   "unfinished": "Halley's server does not answer: ENOTFOUND"
+  },
+  {
+   "id": null,
+   "unfinished": "Halley's server does not answer: ENOTFOUND"
+  },
+  {
+   "id": null,
+   "unfinished": "Halley's server does not answer: ENOTFOUND"
+  },
+  {
+   "id": null,
+   "unfinished": "Halley's server does not answer: ENOTFOUND"
+  },
+  {
+   "id": null,
+   "unfinished": "Halley's server does not answer: ENOTFOUND"
+  },
+  {
+   "id": null,
+   "unfinished": "Halley's server does not answer: ENOTFOUND"
+  },
+  {
+   "id": null,
+   "unfinished": "Halley's server does not answer: ENOTFOUND"
+  },
+  {
+   "id": null,
+   "unfinished": "Halley's server does not answer: ENOTFOUND"
+  },
+  {
+   "id": null,
+   "unfinished": "Halley's server does not answer: ENOTFOUND"
+  },
+  {
+   "id": null,
+   "unfinished": "Halley's server does not answer: ENOTFOUND"
+  },
+  {
+   "id": null,
+   "unfinished": "Halley's server does not answer: ENOTFOUND"
+  },
+  {
+   "id": null,
+   "unfinished": "Halley's server does not answer: ENOTFOUND"
+  },
+  {
+   "id": null,
+   "unfinished": "Halley's server does not answer: ENOTFOUND"
+  },
+  {
+   "id": null,
+   "unfinished": "Halley's server does not answer: ENOTFOUND"
+  },
+  {
+   "id": null,
+   "unfinished": "Halley's server does not answer: ENOTFOUND"
+  },
+  {
+   "id": null,
+   "unfinished": "Halley's server does not answer: ENOTFOUND"
+  },
+  {
+   "id": null,
+   "unfinished": "Halley's server does not answer: ENOTFOUND"
+  },
+  {
+   "id": null,
+   "unfinished": "Halley's server does not answer: ENOTFOUND"
+  },
+  {
+   "id": null,
+   "unfinished": "Halley's server does not answer: ENOTFOUND"
+  },
+  {
+   "id": null,
+   "unfinished": "Halley's server does not answer: ENOTFOUND"
+  },
+  {
+   "id": null,
+   "unfinished": "Halley's server does not answer: ENOTFOUND"
+  },
+  {
+   "id": null,
+   "unfinished": "Halley's server does not answer: ENOTFOUND"
+  },
+  {
+   "id": null,
+   "unfinished": "Halley's server does not answer: ENOTFOUND"
+  },
+  {
+   "id": null,
+   "unfinished": "Halley's server does not answer: ENOTFOUND"
+  },
+  {
+   "id": null,
+   "unfinished": "Halley's server does not answer: ENOTFOUND"
+  },
+  {
+   "id": null,
+   "unfinished": "Halley's server does not answer: ENOTFOUND"
+  },
+  {
+   "id": null,
+   "unfinished": "Halley's server does not answer: ENOTFOUND"
+  },
+  {
+   "id": null,
+   "unfinished": "Halley's server does not answer: ENOTFOUND"
+  },
+  {
+   "id": null,
+   "unfinished": "Halley's server does not answer: ENOTFOUND"
+  },
+  {
+   "id": null,
+   "unfinished": "Halley's server does not answer: ENOTFOUND"
+  }
+ ]
+}

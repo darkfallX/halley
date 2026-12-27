@@ -156,6 +156,7 @@ node exam.mjs --recheck evidence/exam/announced-65.json     # all 65, including 
 |---|---|---|
 | [One of each case](evidence/exam/every-break.json) | 13 right out of 13 | Twelve faults and one healthy route. This is the short check. |
 | [Schedule announced in advance](evidence/exam/README.md) | 56 right out of 65, 0 wrong, 9 unfinished | We got 53 faults and 3 healthy controls right. In eight rounds we couldn’t get a copy. In another we lost contact after making the change. Median time from change to answer was six seconds among completed rounds. |
+| [Repeat on 27 December](evidence/exam/README.md#the-repeat-on-27-december) | 34 right, 0 wrong, 31 unfinished | Our connection failed. In a separate run of the 31 cases we couldn’t start, we got 30 right and one timed out. Both files are available. |
 
 The recheck returns `0` if everything passed, `1` for a wrong result and `2` for incomplete evidence. **Expect exit 2 on the original 65.** We ran these tests ourselves. A fresh round on your own machine is a good way to check our work.
 

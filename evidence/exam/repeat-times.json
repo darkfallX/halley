@@ -1,0 +1,34 @@
+{
+  "server": "https://orbitapi-production-374bf4ee.up.railway.app",
+  "plan": "announced-65.txt",
+  "planSha256": "b54d04651ac98dc7b79adf7d9f98810b769a4266c2040a8e07ea68ca7493a523",
+  "initial": {
+    "from": "2026-12-27T14:37:41.5918078Z",
+    "to": "2026-12-27T15:46:39.5343490Z",
+    "elapsedSeconds": 4138,
+    "scheduled": 65,
+    "attempted": 65,
+    "scheduledHealthy": 5,
+    "answers": 34,
+    "answeredHealthy": 3,
+    "right": 34,
+    "wrong": 0,
+    "unfinished": 31,
+    "medianSecondsForCorrectAnswers": 6.5
+  },
+  "recovery": {
+    "from": "2026-12-27T16:52:24.2955296Z",
+    "to": "2026-12-27T17:36:54.0484406Z",
+    "elapsedSeconds": 2670,
+    "scheduled": 31,
+    "attempted": 31,
+    "scheduledHealthy": 2,
+    "answers": 30,
+    "answeredHealthy": 2,
+    "right": 30,
+    "wrong": 0,
+    "unfinished": 1,
+    "medianSecondsForCorrectAnswers": 6.45
+  },
+  "elapsedWithInterruptionSeconds": 10752
+}
