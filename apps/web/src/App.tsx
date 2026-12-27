@@ -1,22 +1,71 @@
-import { type ReactNode, Suspense, lazy, useEffect } from 'react'
+import { type ComponentType, type ReactNode, Suspense, lazy, useEffect, useState } from 'react'
 import { Route, Routes, useLocation } from 'react-router'
 import { StatusContext, halley, useLoad } from './lib/api.ts'
 import { startAt } from './lib/arrive.ts'
+import { glide } from './lib/motion.ts'
 import { Home } from './pages/Home.tsx'
 import { Bar } from './parts/Bar.tsx'
 import { Foot } from './parts/Foot.tsx'
 import { Waiting } from './parts/States.tsx'
 import { PITCH } from './words.ts'
 
-const Fly = lazy(() => import('./pages/Fly.tsx'))
-const Size = lazy(() => import('./pages/Size.tsx'))
-const Plan = lazy(() => import('./pages/Plan.tsx'))
-const Break = lazy(() => import('./pages/Break.tsx'))
-const Round = lazy(() => import('./pages/Round.tsx'))
-const Receipt = lazy(() => import('./pages/Receipt.tsx'))
-const Incidents = lazy(() => import('./pages/Incidents.tsx'))
-const Build = lazy(() => import('./pages/Build.tsx'))
-const Lost = lazy(() => import('./pages/Lost.tsx'))
+/** Each page comes when somebody first asks for it. */
+const page = (load: () => Promise<{ default: ComponentType }>) => Object.assign(lazy(load), { load })
+const Fly = page(() => import('./pages/Fly.tsx'))
+const Size = page(() => import('./pages/Size.tsx'))
+const Plan = page(() => import('./pages/Plan.tsx'))
+const Break = page(() => import('./pages/Break.tsx'))
+const Round = page(() => import('./pages/Round.tsx'))
+const Receipt = page(() => import('./pages/Receipt.tsx'))
+const Incidents = page(() => import('./pages/Incidents.tsx'))
+const Build = page(() => import('./pages/Build.tsx'))
+const Lost = page(() => import('./pages/Lost.tsx'))
+const PAGES: Record<string, { load: () => Promise<unknown> }> = {
+  fly: Fly,
+  size: Size,
+  plan: Plan,
+  break: Break,
+  round: Round,
+  receipt: Receipt,
+  incidents: Incidents,
+  build: Build,
+}
+
+/** Where most people go next. It is here before they press. */
+const NEXT = [Break, Round, Fly, Size]
+function useNext() {
+  useEffect(() => {
+    const soon = setTimeout(async () => {
+      // One after the other, so that nothing on the page has to wait for it. If one cannot be fetched now, it comes when it is asked for.
+      for (const { load } of NEXT) await load().catch(() => {})
+    }, 2_500)
+    return () => clearTimeout(soon)
+  }, [])
+}
+
+/** The address that the page shows. It follows the browser's once the next page is here, and the old one glides into it. */
+function useGlide() {
+  const wanted = useLocation()
+  const [shown, setShown] = useState(wanted)
+  useEffect(() => {
+    if (wanted === shown) return
+    if (wanted.pathname === shown.pathname) return setShown(wanted)
+    let gone = false
+    const next = PAGES[wanted.pathname.split('/')[1]!]?.load() ?? Promise.resolve()
+    // If it cannot be fetched, the page itself says so.
+    void next
+      .catch(() => {})
+      .then(() => {
+        if (gone) return
+        document.documentElement.dataset.moved = 'yes'
+        glide(() => setShown(wanted))
+      })
+    return () => {
+      gone = true
+    }
+  }, [wanted])
+  return shown
+}
 
 /** What the browser calls the front page. */
 export const TITLE = `Halley: ${PITCH.replace(/\.$/, '')}`
@@ -63,6 +112,8 @@ function Page({ name, children }: { name: string | null; children: ReactNode }) 
 
 export function App() {
   const status = useLoad(halley.status, 5_000)
+  const shown = useGlide()
+  useNext()
   return (
     <StatusContext value={status}>
       <a className="skip" href="#content">
@@ -71,7 +122,7 @@ export function App() {
       <Bar />
       <div id="content">
         <Suspense fallback={<Waiting>Opening the page</Waiting>}>
-          <Routes>
+          <Routes location={shown}>
             <Route
               path="/"
               element={
