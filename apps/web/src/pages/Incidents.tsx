@@ -2,7 +2,7 @@ import type { Incident, Loss, Replay, RuleReplay } from '@orbit/sdk'
 import { memo, useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { halley, plainly, sentence, useLoad, useNow } from '../lib/api.ts'
-import { ago, clock, coins, howLong } from '../lib/format.ts'
+import { ago, clock, coins, howLong, short } from '../lib/format.ts'
 import { homeAs, lostBy, sayingAt } from '../lib/playback.ts'
 import { reasonOf, watched } from '../lib/watching.ts'
 import { Trouble, Tx, Waiting } from '../parts/States.tsx'
@@ -337,11 +337,10 @@ function Now() {
   const { data: mirror, error: blind } = useLoad(halley.mirror, 30_000)
   const open = data?.filter(i => !i.ended && i.network === 'mainnet').length ?? 0
   const now = useNow(true, 10_000)
-  const [most, setMost] = useState(6)
+  const [most, setMost] = useState(3)
   return (
     <section className="sheet">
       <h2>What we see now</h2>
-      <p>What has stopped, what would stop, and when we lost sight ourselves.</p>
       {error && <Trouble again={again}>{error}</Trouble>}
       {!data && !error && <Waiting>Getting the list</Waiting>}
       {blind && <Trouble>We could not find out how old our last look at the real network is.</Trouble>}
@@ -358,7 +357,7 @@ function Now() {
                   </>
                 ) : (
                   <>
-                    <h3>{i.title}</h3>
+                    <h3>{i.title.replace(/[0-9a-f]{64}/g, id => short(id))}</h3>
                     <Reason of={i} />
                   </>
                 )}
@@ -405,11 +404,14 @@ function Sources({ name }: { name: string }) {
             {of.ledgers.count.toLocaleString('en-US')} of Stellar's own ledgers, from {of.ledgers.first} to {of.ledgers.last}, taken from
             its public archive. Anyone can fetch them again and compare.
           </p>
-          <ul className="notes">
-            {of.notes.map(n => (
-              <li key={n}>{n}</li>
-            ))}
-          </ul>
+          <details>
+            <summary>What it cannot show</summary>
+            <ul className="notes">
+              {of.notes.map(n => (
+                <li key={n}>{n}</li>
+              ))}
+            </ul>
+          </details>
         </>
       )}
     </section>
