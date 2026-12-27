@@ -1,8 +1,7 @@
 /** A payout program that asks first. Run: node examples/payout/pay.ts --amount 2500 [--from USDC --to EURC] [--maxLoss 0.5] [--server URL]
  *  Without --server it asks the public copy, so it runs without starting anything. */
 import { parseArgs } from 'node:util'
-import { Halley } from '@orbit/sdk'
-import { mayPay } from './ask.ts'
+import { Halley, mayPay } from '@orbit/sdk'
 
 const { values } = parseArgs({
   options: {

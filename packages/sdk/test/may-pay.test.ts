@@ -1,6 +1,5 @@
-import type { MaySend } from '@orbit/sdk'
 import { expect, it } from 'vitest'
-import { mayPay } from './ask.ts'
+import { type MaySend, mayPay } from '../src/index.ts'
 
 const at = Date.parse('2026-12-26T12:00:00.000Z')
 const now = () => at + 5_000

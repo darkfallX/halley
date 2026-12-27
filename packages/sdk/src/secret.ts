@@ -1,4 +1,4 @@
-import type { PreparedCard } from '@orbit/sdk'
+import type { PreparedCard } from './index.ts'
 
 /**
  * For whoever breaks a private copy of the route: makes a key, signs one prepared break, and sends it to Stellar. Everything here
