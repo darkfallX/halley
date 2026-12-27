@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-27T02:28:13.060Z",
+  "at": "2026-12-27T22:02:24.671Z",
   "computer": "darwin 25.6.0 arm64, 3 processors, Node 22.24.0",
   "passed": 8,
   "of": 8,
@@ -7,7 +7,7 @@
     {
       "what": "The website opens",
       "ok": true,
-      "seconds": 9,
+      "seconds": 8,
       "said": [
         ""
       ]
@@ -15,7 +15,7 @@
     {
       "what": "It makes its own accounts and pools",
       "ok": true,
-      "seconds": 99,
+      "seconds": 101,
       "said": [
         ""
       ]
@@ -23,55 +23,55 @@
     {
       "what": "Two strangers with an empty browser each send a dollar, and see its receipt",
       "ok": true,
-      "seconds": 114,
+      "seconds": 99,
       "said": [
-        "│ first words             │ 2        │ 0.2             │ 0.5            │ 0.5       │",
+        "│ first words             │ 2        │ 0.3             │ 0.5            │ 0.5       │",
         "│ live news               │ 2        │ 0.7             │ 0.8            │ 0.8       │",
-        "│ buttons work            │ 2        │ 0.6             │ 0.7            │ 0.7       │",
+        "│ buttons work            │ 2        │ 0.7             │ 0.7            │ 0.7       │",
         "│ first words, slow line  │ 0        │                 │                │           │",
         "│ live news, slow line    │ 0        │                 │                │           │",
         "│ buttons work, slow line │ 0        │                 │                │           │",
         "│ answer to \"Send it\"     │ 2        │ 0.1             │ 0.1            │ 0.1       │",
-        "│ sent to home            │ 2        │ 22.9            │ 29.9           │ 29.9      │",
-        "│ receipt                 │ 2        │ 0.8             │ 1.2            │ 1.2       │",
+        "│ sent to home            │ 2        │ 18.2            │ 20.8           │ 20.8      │",
+        "│ receipt                 │ 2        │ 0.9             │ 1              │ 1         │",
         "└─────────────────────────┴──────────┴─────────────────┴────────────────┴───────────┘",
-        "The front page fetched at most 165 KB, of 200 allowed.",
+        "The front page fetched at most 167 KB, of 200 allowed.",
         "2 of 2 visitors saw their dollar come home and opened its receipt."
       ]
     },
     {
       "what": "One lap from the command line",
       "ok": true,
-      "seconds": 21,
+      "seconds": 20,
       "said": [
-        " 14.6s  step 2  OBSERVED  Pool A",
-        " 15.4s  step 2  QUOTED  ",
-        " 15.8s  step 2  SIMULATED  ",
-        " 15.8s  step 2  POLICY_CHECKED  ",
-        " 15.8s  step 2  RESERVED  ",
-        " 15.8s  step 2  AUTHORIZED  ",
-        " 15.8s  step 2  SUBMITTED  ",
-        " 19.2s  step 2  CONFIRMED  ",
-        " 19.5s  step 2  RECONCILED  refused with code 14",
-        " 19.5s  lap     RECONCILING  ",
-        " 19.7s  lap     COMPLETED  ",
-        "COMPLETED. Returned 0.9939107 of 1.0000000. Receipt: evidence/f2b22156-b136-47b6-a9c0-c3f0d52df61a"
+        " 12.5s  step 2  OBSERVED  Pool A",
+        " 12.9s  step 2  QUOTED  ",
+        " 13.3s  step 2  SIMULATED  ",
+        " 13.3s  step 2  POLICY_CHECKED  ",
+        " 13.3s  step 2  RESERVED  ",
+        " 13.3s  step 2  AUTHORIZED  ",
+        " 13.3s  step 2  SUBMITTED  ",
+        " 17.6s  step 2  CONFIRMED  ",
+        " 17.7s  step 2  RECONCILED  refused with code 14",
+        " 17.7s  lap     RECONCILING  ",
+        " 17.8s  lap     COMPLETED  ",
+        "COMPLETED. Returned 0.9939325 of 1.0000000. Receipt: evidence/25ac0081-800f-450b-9524-a0d247734472"
       ]
     },
     {
       "what": "Its receipt is checked against Stellar's public records",
       "ok": true,
-      "seconds": 4,
+      "seconds": 2,
       "said": [
         "ok  signer",
         "ok  events.ndjson",
         "ok  report.json",
         "ok  route.json",
         "ok  verify.md",
-        "ok  out 505ae5c1",
-        "ok  home ae8f7ff4",
-        "ok  refusal 25711396",
-        "ok  refusal 25711396, code 14",
+        "ok  out 23e00966",
+        "ok  home 6a5e3b12",
+        "ok  refusal 525176d0",
+        "ok  refusal 525176d0, code 14",
         "ok  refused for losing too much",
         "ok  sums add up",
         "12 of 12 confirmed"
@@ -82,9 +82,9 @@
       "ok": true,
       "seconds": 134,
       "said": [
-        "02:18:10  halley    The signed trade: the network ran it and undid it",
-        "02:18:16  lab       REPAIR: The pool is honest again",
-        "02:18:31  halley    A new order, once the pool is honest: sent 100, received 99.6006981",
+        "21:49:07  halley    The signed trade: the network ran it and undid it",
+        "21:49:16  lab       REPAIR: The pool is honest again",
+        "21:49:31  halley    A new order, once the pool is honest: sent 100, received 99.6006981",
         "",
         "halley    The short payment was undone and the 100 stayed put. After the repair, received 99.6006981",
         "control   Sent 100, received 99.6006981",
@@ -99,16 +99,16 @@
     {
       "what": "A dollar goes through a real app, Soroswap",
       "ok": true,
-      "seconds": 63,
+      "seconds": 60,
       "said": [
-        "    testnet 230f224f89c8256e648a8fa7a5b6f5df86498f20324780006422a21c3137ec2b",
+        "    testnet 34927a93c9353f2b210350cf811d9c6c8b16e517f4a14350e4bf66955401cf2c",
         "Change all the XLM back into dollars",
         "    The place that was allowed: done",
         "    Protected by: Our guard. It measures what arrives, and undoes everything if that is too little",
-        "    testnet 3fb6cc3e28b347cd0e8476f334b627c155408d8ad85ac593739d4cd466251461",
+        "    testnet acec224179e8ac5f22d3ab3d45a5b825ff43d7cfb07abbdca6cb4ac35f1f5ee7",
         "",
         "COMPLETED. 12 of 12 checks passed.",
-        "Note: Test prices are not real prices. This dollar came back as 3.4372415, which says nothing about profit.",
+        "Note: Test prices are not real prices. This dollar came back as 3.3709037, which says nothing about profit.",
         "Note: The guard compares with real prices, from two companies, but we run both feeds that carry them. That makes them a test setup, not two independent parties.",
         "Note: Our guard only covers the trade through Soroswap. On Stellar's own exchange the limit is inside the transaction, and the network enforces it.",
         "",
@@ -118,20 +118,20 @@
     {
       "what": "Every page works with a keyboard, a small screen and both colours",
       "ok": true,
-      "seconds": 517,
+      "seconds": 712,
       "said": [
-        "/fly (phone, light): 40 rules passed, 0 broken, 24 stops with the Tab key",
-        "/size (phone, light): 47 rules passed, 0 broken, 17 stops with the Tab key",
-        "/break (phone, light): 36 rules passed, 0 broken, 34 stops with the Tab key",
-        "/incidents (phone, light): 41 rules passed, 0 broken, 22 stops with the Tab key",
-        "/build (phone, light): 38 rules passed, 0 broken, 36 stops with the Tab key",
-        "/receipt/… (phone, light): 34 rules passed, 0 broken, 15 stops with the Tab key",
-        "/break/… (phone, light): 34 rules passed, 0 broken, 28 stops with the Tab key",
-        "/fly/… (phone, light): 35 rules passed, 0 broken, 27 stops with the Tab key",
-        "/nowhere (phone, light): 31 rules passed, 0 broken, 10 stops with the Tab key",
+        "/fly (phone, light): 41 rules passed, 0 broken, 24 stops with the Tab key",
+        "/size (phone, light): 48 rules passed, 0 broken, 16 stops with the Tab key",
+        "/break (phone, light): 37 rules passed, 0 broken, 35 stops with the Tab key",
+        "/incidents (phone, light): 42 rules passed, 0 broken, 20 stops with the Tab key",
+        "/build (phone, light): 39 rules passed, 0 broken, 37 stops with the Tab key",
+        "/receipt/… (phone, light): 35 rules passed, 0 broken, 15 stops with the Tab key",
+        "/break/… (phone, light): 35 rules passed, 0 broken, 28 stops with the Tab key",
+        "/fly/… (phone, light): 36 rules passed, 0 broken, 27 stops with the Tab key",
+        "/nowhere (phone, light): 32 rules passed, 0 broken, 10 stops with the Tab key",
         "",
-        "Words over something drawn: 56 measured, lowest contrast 6.3.",
-        "2497 checks, 0 different problem(s)."
+        "Words over something drawn: 76 measured, lowest contrast 6.3.",
+        "2836 checks, 0 different problem(s)."
       ]
     }
   ]
