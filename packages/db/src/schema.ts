@@ -297,4 +297,14 @@ export const MIGRATIONS = [
   create index rounds_ready on rounds (made_at) where taken_at is null;
   create index rounds_taken on rounds (taken_at) where taken_at is not null;
   `,
+  `
+  -- Receipts that the notary contract on Stellar has stamped. The hash is saved before the transaction is sent.
+  create table stamps (
+    run_id text primary key references runs(id),
+    receipt text not null,
+    tx text,
+    valid_until bigint,
+    ledger int
+  );
+  `,
 ]

@@ -17,7 +17,7 @@ let store: Store
 beforeAll(async () => void (store = await openStore()), 60_000)
 beforeEach(() =>
   store.db.exec(
-    'truncate rounds, experiments, crossings, runs, steps, attempts, events, outbox, leases, sessions, observations, chain_events, event_progress, event_gaps, vouchers, closed_tabs, payment_memory',
+    'truncate rounds, experiments, crossings, stamps, runs, steps, attempts, events, outbox, leases, sessions, observations, chain_events, event_progress, event_gaps, vouchers, closed_tabs, payment_memory',
   ),
 )
 afterAll(() => store.close())

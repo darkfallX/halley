@@ -7,7 +7,7 @@ import { finishCrossings } from '../src/index.ts'
 let store: Store
 beforeAll(async () => void (store = await openStore()), 60_000)
 afterAll(() => store.close())
-beforeEach(() => store.db.exec('truncate experiments, runs, steps, attempts, events, outbox, leases, crossings'))
+beforeEach(() => store.db.exec('truncate experiments, stamps, runs, steps, attempts, events, outbox, leases, crossings'))
 afterEach(() => vi.unstubAllGlobals())
 const me = Keypair.random().publicKey()
 
@@ -39,7 +39,7 @@ it('forgets a dollar for Arc only when Stellar says that it never left', async (
     const { done, asked, row } = await toArc(async () => ({ status }))
     expect(done).toEqual([{ left: 'left', direction: 'to-arc', arrived: 'it never left, so nothing is missing' }])
     expect([asked, row]).toEqual([[], undefined])
-    await store.db.exec('truncate experiments, runs, steps, attempts, events, outbox, leases, crossings')
+    await store.db.exec('truncate experiments, stamps, runs, steps, attempts, events, outbox, leases, crossings')
   }
 })
 

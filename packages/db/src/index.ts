@@ -11,12 +11,14 @@ import { type Packed, type Step, opened, packedIn, unpack } from './packed.ts'
 import { Plans } from './plans.ts'
 import { RoundsStore } from './rounds.ts'
 import { MIGRATIONS } from './schema.ts'
+import { StampsStore } from './stamps.ts'
 import { SMALL_LOG, tidy } from './tidy.ts'
 
 export { Conflict, LimitReached } from './common.ts'
 export { type AlertRow, type Delivery, type DeliveryRow, shown as shownAlert } from './alerts.ts'
 export type { PlanRow } from './plans.ts'
 export type { RoundEnd, RoundRow } from './rounds.ts'
+export type { StampRow } from './stamps.ts'
 export { backups, restore } from './backup.ts'
 export { type OperationsReport, type Times, times } from './operations.ts'
 
@@ -107,6 +109,7 @@ export class Store {
   readonly plans: Plans
   readonly alerts: Alerts
   readonly rounds: RoundsStore
+  readonly stamps: StampsStore
   readonly #letGo: () => void
   readonly #folder: string | undefined
   constructor(db: PGlite, letGo = () => {}, folder?: string) {
@@ -116,6 +119,7 @@ export class Store {
     this.plans = new Plans(db)
     this.alerts = new Alerts(db)
     this.rounds = new RoundsStore(db)
+    this.stamps = new StampsStore(db)
   }
   async close() {
     await this.db.close()

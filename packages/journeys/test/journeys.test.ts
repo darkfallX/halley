@@ -12,7 +12,7 @@ import { Trip } from '../src/trip.ts'
 let store: Store
 beforeAll(async () => void (store = await openStore()), 60_000)
 afterAll(() => store.close())
-beforeEach(() => store.db.exec('truncate experiments, runs, steps, attempts, events, outbox, leases, crossings'))
+beforeEach(() => store.db.exec('truncate experiments, stamps, runs, steps, attempts, events, outbox, leases, crossings'))
 afterEach(() => vi.unstubAllGlobals())
 const me = Keypair.random().publicKey()
 const answer = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })

@@ -28,7 +28,7 @@ beforeAll(async () => void (store = await openStore()), 60_000)
 afterAll(() => store.close())
 beforeEach(async () => {
   await store.db.exec(
-    'truncate rounds, deliveries, seen_alerts, subscriptions, alerts, crossings, runs, steps, attempts, events, outbox, leases, sessions, observations, capacity_reports, experiments',
+    'truncate rounds, deliveries, seen_alerts, subscriptions, alerts, crossings, stamps, runs, steps, attempts, events, outbox, leases, sessions, observations, capacity_reports, experiments',
   )
   woken = measured = 0
   lab = JSON.parse(await readFile('config/testnet/manifest.json', 'utf8'))

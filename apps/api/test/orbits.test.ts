@@ -15,7 +15,7 @@ import { statusOf } from '../src/status.ts'
 
 let store: Store
 beforeAll(async () => void (store = await openStore()), 60_000)
-beforeEach(() => store.db.exec('truncate experiments, crossings, runs, steps, attempts, events, outbox, leases, sessions'))
+beforeEach(() => store.db.exec('truncate experiments, crossings, stamps, runs, steps, attempts, events, outbox, leases, sessions'))
 afterAll(() => store.close())
 
 const manifest = JSON.parse(await readFile('config/testnet/manifest.json', 'utf8'))
