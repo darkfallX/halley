@@ -6,13 +6,14 @@ import { standing } from '../lib/limits.ts'
 import { Count } from '../parts/Count.tsx'
 import { Losses } from '../parts/Losses.tsx'
 import { Tx } from '../parts/States.tsx'
-import { Story } from '../parts/Story.tsx'
+import { Hero, Story } from '../parts/Story.tsx'
 import { Verdict } from '../parts/Verdict.tsx'
 import { PROOF } from '../words.ts'
 
 export function Home() {
   return (
     <main className="home">
+      <Hero />
       <Story />
       <Losses />
       <Send />
@@ -97,7 +98,7 @@ function Send() {
       </form>
       <Verdict said={answer} may={may} now={now} atoms={amount ? atomsOf(amount) : 0n} asking={asking} error={error} />
       <p className="hint">
-        Asked on the real network. We only look, and send nothing.{' '}
+        Real quotes. Nothing is sent.{' '}
         <Link className="tx" to={`/size?from=USDC&to=${to}${amount ? `&amount=${amount}` : ''}`}>
           See every way
         </Link>

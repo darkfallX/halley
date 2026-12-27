@@ -34,7 +34,7 @@ it('the planted mistakes are the ones in our own table', () => {
   expect(planted.number.replaceAll(',', '')).toBe(`${caught} of ${all}`)
 })
 it('the story breaks one part of the ring, and ends with the dollar at home', () => {
-  expect(STORY.map(s => s.broken)).toEqual([null, null, 3, 3, null])
+  expect(STORY.map(s => s.broken)).toEqual([null, 3, 3, null])
   expect(STORY.at(-1)!.at).toBe(5)
 })
 it('the example receipt is a Full Orbit that came home', () => {

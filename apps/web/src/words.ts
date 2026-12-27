@@ -4,38 +4,12 @@ export const PROMISE = 'If it stops, you know exactly where.'
 /** What that means, for somebody who has never heard of any of this. */
 export const PLAINLY = 'Paying out euros? Check a live quote.'
 
-/** The front page's story. `at` is where the dollar is on the ring by then, and `broken` the part that stopped it. */
-export const STORY: { at: number; broken: number | null; title: string; text: string }[] = [
-  {
-    at: 0.5,
-    broken: null,
-    title: 'They want euros. You hold dollars.',
-    text: 'You check the rate and sign. What if the pool changes before your trade goes through?',
-  },
-  {
-    at: 2.5,
-    broken: null,
-    title: 'Try it with a test dollar.',
-    text: 'Every five minutes on Stellar testnet, Pool A turns it into euros. Pool C turns it back.',
-  },
-  {
-    at: 3,
-    broken: 3,
-    title: 'Make Pool C pay less.',
-    text: 'In your copy, the pool still quotes the full amount. You change what it actually pays.',
-  },
-  {
-    at: 3,
-    broken: 3,
-    title: 'The dollar stops here.',
-    text: 'Halley spots the shortfall at Pool C and records its answer on Stellar.',
-  },
-  {
-    at: 5,
-    broken: null,
-    title: 'The guard checks the balance.',
-    text: 'If too little arrives, Stellar undoes the trade. Try it with test money.',
-  },
+/** The front page's story. `at` is where the dollar is on the ring by then, `broken` the part that stopped it, `inside` what the ring says. */
+export const STORY: { at: number; broken: number | null; title: string; inside: string }[] = [
+  { at: 2.5, broken: null, title: 'A test dollar goes round every five minutes.', inside: 'On its way' },
+  { at: 3, broken: 3, title: 'You make Pool C pay 25% less than it says.', inside: 'Pool C' },
+  { at: 3, broken: 3, title: 'The dollar stops there. Halley names the pool.', inside: '25% short' },
+  { at: 5, broken: null, title: 'Our guard cancels the payment.', inside: 'Money kept' },
 ]
 
 /** A completed test that opens without starting another round. */
@@ -47,25 +21,25 @@ export const ORBIT = '84cb8513-02fb-4ffa-9d6f-6151034ec746'
 export const PROOF: { number: string; means: string; say: string; to: string }[] = [
   {
     number: '288 of 288',
-    means: 'scheduled test dollars came home in 24 hours on December 25 and 26.',
+    means: 'test dollars came home in 24 hours.',
     say: 'Watch the next one',
     to: '/fly',
   },
   {
     number: '56 of 65',
-    means: 'trials gave the right answer on December 26. Nine never finished. No wrong answers.',
+    means: 'secret trials right, none wrong. Nine never finished.',
     say: 'See the latest rounds',
     to: '/break#score',
   },
   {
     number: '$0.0099',
-    means: 'is what a dollar would have come home as, for 79 seconds in February. This is a replay.',
+    means: 'is all a dollar would have brought home, for 79 seconds in February. A replay.',
     say: 'Play it back',
     to: '/incidents',
   },
   {
     number: '1,588 of 1,590',
-    means: 'mistakes that we planted in our own code were caught by our tests.',
+    means: 'planted mistakes caught by our own tests.',
     say: 'See how it is built',
     to: '/build',
   },
