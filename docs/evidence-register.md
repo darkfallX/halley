@@ -604,3 +604,16 @@ We kept [one complete test](../evidence/exam/pool-c.json) from our own public co
 | What did a real payout quote look like? | On [26 December at 14:37 UTC](../evidence/mainnet/2026-12-26-send-go.json), the best of three offers for 1,000 USDC was 936.5104638 EURC and the lowest 831.4625058 EURC. The spread was 105.047958 EURC. These are expired mainnet quotes. No money moved. |
 
 The website now labels the 25 December three-currency alert as our calculation error. The original record is unchanged. A missing quote is left out of the spread and shown separately.
+
+### Starting a clean copy, 27 Dec 2026
+
+We made a local Git clone of commit `0853994` on Windows with no Halley data. Node 22.21.0 and pnpm 10.24.0 installed the locked dependencies, built the site and client, and ran 27 focused tests. All 27 passed. The package cache was warm. The source was private, so we didn’t test an anonymous GitHub clone.
+
+We ran the doctor and started the API on 127.0.0.1 port 8894 at 16:54:04 UTC. We left five-minute laps on and turned off hourly trips, ready copies, the mainnet watch and backups for this test. Setup finished at 16:57:16 UTC. We checked the status every 20 seconds and saw the first completed lap at 16:58:05 UTC.
+
+| Testnet leg | Ledger | Amount received |
+|---|---|---|
+| [Out](https://stellar.expert/explorer/testnet/tx/e8aebacc1ac2f16ada753084eec1e484e3fa3634f4a529906c8256f5a05bf78c) | 6473399 | 0.9969900 ODEUR |
+| [Home](https://stellar.expert/explorer/testnet/tx/1c81ecc5fd4ce288b61377113e0383ee55eaa87d489f862a8fcb92a84938ac75) | 6473400 | 0.9939980 ODUSD |
+
+Amounts come from the local receipt for run `d24b7720-5f24-4887-8fb4-0bc58e019527`. Stellar confirmed both transactions and ledger numbers. The starting amount was 1 ODUSD. A lap counts as home when the return meets the route’s limits.

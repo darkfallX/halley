@@ -1892,8 +1892,8 @@ footer p {
 }
 @keyframes come {
   from {
-    opacity: 0;
-    transform: translateY(56px);
+    /* A visitor can stop scrolling halfway. Keep the words readable there too. */
+    transform: translateY(24px);
   }
 }
 

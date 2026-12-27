@@ -346,7 +346,7 @@ pnpm install --frozen-lockfile
 ```sh
 pnpm demo
 ```
-On its first start your copy makes its own accounts, coins, pools and contracts on the test network, with free test money. That takes a minute or two, and the page shows how far it is. After that it flies by itself, like the public one.
+On the first run Halley makes accounts, lab tokens, pools and contracts on testnet. Give it a few minutes. On [a clean Windows checkout](docs/evidence-register.md#starting-a-clean-copy-27-dec-2026), we saw the first dollar home about four minutes after starting the server. You can [check the recorded test](#judging-start-here) while it sets up.
 
 **3. Break yours.** With the server running, in a second terminal:
 ```sh
