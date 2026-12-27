@@ -212,11 +212,11 @@ for (const look of LOOKS) {
     // The first visit fetches the page's code, which takes as long as the connection is slow.
     const moved = await browser.until(onTheTitle, 20).catch(() => null)
     if (moved === null) report('After a link inside the site, the keyboard stays where it was', 'every page')
-    // The page of a round has no title before its answer is there.
+    // The page of a round has no title before its answer is there. The recorded one is in every copy, also a new one.
     if (PAGES.some(p => p.startsWith('/round/'))) {
       await browser.run(`document.querySelector('.bar nav a[href="/break"]').click()`)
-      await browser.until(`document.querySelector('.rows a[href^="/round/"]')`, 30)
-      await browser.run(`document.querySelector('.rows a[href^="/round/"]').click()`)
+      await browser.until(`document.querySelector('#content a[href="/round/${EXAMPLE}"]')`, 30)
+      await browser.run(`document.querySelector('#content a[href="/round/${EXAMPLE}"]').click()`)
       await browser.until(`location.pathname.startsWith('/round/') && document.querySelector('#content .ring h1')`, 30)
       await browser.run('new Promise(done => setTimeout(done, 500))')
       checks++
