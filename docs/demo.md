@@ -1,19 +1,34 @@
-# The demo, in three minutes
+# Try Halley
 
-Open [the public copy](https://orbitapi-production-374bf4ee.up.railway.app), where the dollar has been flying all along. Or start your own a few minutes before (`pnpm start`), so that a lap or two has come home. Everything below is live, with test money, except where it says **recorded**. If a test-network server is slow, say so and open a receipt from `evidence/`: never call an old run a live one.
+Open [the saved Pool C test](https://orbitapi-production-374bf4ee.up.railway.app/round/7c3646d2-5147-44c5-a341-89d16b0f069e). You can start here even if a new test is taking a while. No sign-in or wallet needed.
 
-| Time | Do | Say |
-|---|---|---|
-| 0:00 | Open `/`, then **Break it in secret** | One dollar goes round Stellar and has to come home. I will break its route, and I will not tell it how |
-| 0:15 | Choose one of the 12 faults, or nothing, and how large. **Break it** | These pools, prices and coins are a copy just for me. My browser made the only key that can change them. It tells Stellar what I did, and tells Halley nothing |
-| 0:40 | Watch the dollar | It keeps flying. The moment it cannot come home, Halley has to say where, why and by how much |
-| 1:00 | The answer. Scroll down for the proof | Halley wrote the fingerprint of its answer on Stellar before it looked at what I did. A guess is right 1 time in 13 |
-| 1:20 | The money | A payment that was checked, signed and then sent loses. The same one through the guard is undone. When ordinary protection would have been enough, the page says that too |
-| 1:40 | In a terminal: `node exam.mjs` | The same test without our website and without our code. One file, nothing to install, marked on Stellar's own records |
-| 2:05 | **Send**. 1,000 USDC to EURC, then 1,000,000 | Go, or wait, for exactly this amount. Real prices from the real network, right now. We only look. Nothing is sent |
-| 2:25 | [The incidents](https://orbitapi-production-374bf4ee.up.railway.app/incidents), 22 February, **First loss** | **Recorded**, from the original ledgers. The usual price check said fine before all three loans. "Would a dollar come home?" said stop before all three. Halley did not exist then: this is what its rules would have said |
-| 2:45 | **Proof**, then *Ask from an app* | This is the product. A wallet, a treasury or a contract asks one question before it moves money: did the dollar come home? |
+## What happened to the money?
 
-A copy is usually waiting. If three people took one just before, a new one takes a minute or two to build, and the page says so.
+Follow the broken ring to Pool C. That’s where the test dollar stopped. Press **Compare the two payments**.
 
-No internet in the room? `pnpm demo:offline` shows the three sizes, the February incident, our contracts and every saved receipt, and says of each what it is.
+For 100 test euros the pool quoted 99.40 test dollars. We signed two orders and then made our own test pool pay 25% less. The direct swap succeeded with just 74.55 delivered. The guard checked the balances during the other swap and Stellar reversed it. The payer kept all 100 test euros.
+
+Open both transactions. The failed one is the guarded swap. A separate treasury saw that the test dollar hadn’t come home and declined its next trade.
+
+## What would an ordinary check have caught?
+
+Scroll to the five checks. A simulation that counted the money caught the problem once it was there. The earlier quote couldn’t tell us what would change after signing. A native strict-send path payment already enforces its minimum. This experiment is about a contract that checks its own quote and then pays less.
+
+[Try a new test](https://orbitapi-production-374bf4ee.up.railway.app/break). Choose the amount of the shortfall or leave everything healthy. Your browser submits the change to Stellar. Compare the time of the change, the attempted lap and the recorded answer.
+
+## What can I use for a payout today?
+
+[Ask about 1,000 USDC](https://orbitapi-production-374bf4ee.up.railway.app/size?from=USDC&to=EURC&amount=1000). Try 1,000,000 next. Notice which route Halley suggests, what it would pay and the minimum. Prices move, so the answer may change. If you see **Cannot tell** or **No answer**, hold off. [Here’s a dated example](../evidence/mainnet/2026-12-26-send-go.json) if you want to see the fields.
+
+Halley reads mainnet quotes. The guard and our deliberately faulty pools run on Stellar testnet. No real payment is sent.
+
+## Check it yourself
+
+From the repository root with Node 22.18 or newer, run these against Stellar’s public testnet records.
+
+```sh
+node exam.mjs --recheck evidence/exam/pool-c.json
+node exam.mjs --recheck evidence/exam/every-break.json
+```
+
+[Read the six transactions](../README.md#the-pool-c-test-on-stellar) or [run your own copy](../README.md#run-it-yourself).

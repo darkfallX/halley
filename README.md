@@ -2,139 +2,121 @@
 
 # Halley
 
-### One dollar, in permanent orbit around Stellar.<br>If it stops, you know exactly where.
-
-For companies that hold dollars and pay out euros over Stellar.<br>**A test dollar takes the trip first, so their payment does not have to.**
+**Check a Stellar payout before you send it.**
 
 [![Checks](https://github.com/darkfallX/halley/actions/workflows/checks.yml/badge.svg)](https://github.com/darkfallX/halley/actions/workflows/checks.yml)
 [![Exam](https://github.com/darkfallX/halley/actions/workflows/exam.yml/badge.svg)](https://github.com/darkfallX/halley/actions/workflows/exam.yml)
 [![Stellar, Protocol 30](https://img.shields.io/badge/Stellar-Protocol_30-ffb800)](#what-it-uses-of-stellar)
 [![MIT](https://img.shields.io/badge/licence-MIT-0a0d14)](LICENSE)
 
-**[Open Halley](https://orbitapi-production-374bf4ee.up.railway.app)** · **[Break it in secret](https://orbitapi-production-374bf4ee.up.railway.app/break)** · **[Judging? Start here](#judging-start-here)** · **[Walk through it](#a-walk-through-everything)** · **[Run it](#run-it-yourself)**
-
-No wallet. No account. No key. Free test money.
-
-<a href="https://orbitapi-production-374bf4ee.up.railway.app/#losses"><img src="https://orbitapi-production-374bf4ee.up.railway.app/v1/losses.svg" width="820" alt="A live picture: what $1,000 loses right now on each way into euros on the real Stellar network"></a>
-
-*This picture is live. Our server draws it from its last look at the real network.*
+[See the recorded test](https://orbitapi-production-374bf4ee.up.railway.app/round/7c3646d2-5147-44c5-a341-89d16b0f069e) · [Try your own](https://orbitapi-production-374bf4ee.up.railway.app/break) · [Check a quote](https://orbitapi-production-374bf4ee.up.railway.app/size?from=USDC&to=EURC&amount=1000) · [Run locally](#run-it-yourself)
 
 </div>
 
-## In plain words
-You run a payout service. You hold dollars, and the person you pay wants euros. So on the way, every payment passes a money changer that is not yours. On Stellar, that is called a pool.
+You’ve got USDC. Someone’s waiting for euros. How many will they actually get?
 
-Ask three places for the same $1,000 and you get three answers. On 27 December the worst one cost about $112. **Nothing fails and nothing turns red.** The trade goes through, and there is just less at the end.
+On [26 December](evidence/mainnet/2026-12-26-send-go.json) we asked three places on Stellar for the same 1,000 USDC. The best quote was **936.51 EURC**. The lowest was **831.46 EURC**. That's a difference of about 105 euros on one payout. We only asked for quotes. No money changed hands.
 
-Halley is how you know before you pay:
+Halley compares the routes for your amount and gives you a minimum to put in the payment. If prices disagree or the information is too old, you don’t get a go.
 
-1. **A test dollar goes first.** Every 5 minutes, on Stellar's test network, it turns into euros, turns back into dollars, and has to come home. On the real network Halley asks each place, once a minute, what would come back.
-2. **If it stops, Halley says where.** It names the place, the reason and the missing amount, and writes that on Stellar, where nobody can change it.
-3. **You ask before you pay.** One link, `may 1,000 USDC go out as EURC now?` The answer is `go`, `wait` or `cannot tell`, for the real Stellar network. A contract can ask too, and refuse to move money while the dollar is stuck.
+Then there’s the question that made us build the guard. What if the pool agrees to your minimum and pays you less anyway?
 
-> A price check asks what a dollar **should** be worth. Halley asks what **came back**.
+## One pool, two payments
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/break-dark.webp">
-  <img src="docs/pictures/break-light.webp" width="900" alt="A visitor opens Halley, makes Pool C pay 25% less in secret, and Halley's dollar stops at a red gap in the ring. Halley says: Pool C pays 25.00% less than it says">
-</picture>
+We built a pool on **Stellar testnet** that can do exactly that. It quoted 99.40 test dollars for 100 test euros. We signed two orders with the same minimum, then changed the pool so it would pay 25% less.
 
-*Real time, nothing cut. A visitor secretly makes Pool C pay 25% less and tells nobody. Halley's dollar flies on, does not come home, and Halley says where, what and by how much.*
-
-### What it saw on the real network
-Halley looks once a minute, with five amounts from $1 to $10,000, and sends no real money.
-
-| When, in UTC | What would have happened |
+| What we sent | What happened |
 |---|---|
-| **Since 25 December, 01:54** | $1,000 and $10,000 through Soroswap's pool of dollars and euros would not get home. On 27 December the first would lose 11%, the second 56%. The pool is too small for them. Stellar's own exchange takes both and loses nothing |
-| **25 December, 13:26 to 13:29** | $10 would not get home through three currencies on Stellar's exchange. Three minutes later it would again |
+| [Straight to Pool C](https://stellar.expert/explorer/testnet/tx/e8c0ba1b711b029793e1ab463e644ed81642b9f87f2fe9a2fe65e9ae5f11252b) | Stellar recorded a successful swap. Only **74.55 test dollars** arrived. |
+| [Through Halley’s guard](https://stellar.expert/explorer/testnet/tx/46e873a31b64db8499e79765f26375b45d12ef69b795f89879151647f4ffffe6) | The guard checked the balances inside the transaction. Stellar undid the swap. The payer kept **all 100 test euros**. |
+| [A treasury checking the route](https://stellar.expert/explorer/testnet/tx/7462e7a37ad687cf32a7172574f67418aaeaf00610e746e23c9ecb83a3301f4a) | Halley’s test dollar had stopped at Pool C. The treasury read that result on Stellar and held off on its next trade. |
 
-[Every stop, with its place, its reason and the look that shows it](https://orbitapi-production-374bf4ee.up.railway.app/incidents) · [Any amount, right now](https://orbitapi-production-374bf4ee.up.railway.app/size?from=USDC&to=EURC&amount=1000)
+[![Halley identifies the short payment at Pool C in a recorded Stellar testnet round](docs/pictures/verdict.webp)](https://orbitapi-production-374bf4ee.up.railway.app/round/7c3646d2-5147-44c5-a341-89d16b0f069e)
 
-### What is proven
-| | | See for yourself |
-|---|---|---|
-| **288 of 288** | dollars came home in the last day, one every 5 minutes, by themselves. The day before: 288 of 288 | `node exam.mjs --laps` counts them on Stellar, without asking us |
-| **56 of 56** | answers to secret breaks were right. We announced 65 breaks beforehand, 56 ran to the end, and [every round is published](evidence/exam/README.md) | `node exam.mjs` makes a new one |
-| **6 seconds** | is how long half of those answers took, from the secret change to the named fault | [The public score](https://orbitapi-production-374bf4ee.up.railway.app/break#score) |
-| **3 of 3** | bad loans of 22 February 2026, over $1 million in USDC, get a "stop" beforehand when we play back Stellar's original ledgers. The usual price check says "fine" to all three | [Play it](https://orbitapi-production-374bf4ee.up.railway.app/incidents) |
-| **1,588 of 1,590** | mistakes that we planted in our own code were caught by our own tests | [The list](docs/planted-mistakes.md) |
+### Wouldn’t a minimum already cover this?
 
-Built on what Stellar can do this year: contracts that check a quantum-safe signature (Protocol 30), its exchange, Soroswap, Blend, Circle's bridge, x402 payments, confidential tokens and smart accounts. [What each one does here](#what-it-uses-of-stellar).
+For a Stellar strict-send path payment, yes. Set `destMin`. A router can also find you a better quote. The issue here is trusting a contract to deliver what it quotes. [Our test pool](contracts/lab-pool/src/lib.rs) checks the minimum against the quote, then sends less. Simulating balance changes catches it if the fault is already there. [The guard](contracts/orbit-guard/src/lib.rs) checks what actually left and arrived when the swap runs.
+
+We use our own lab tokens, ODEUR and ODUSD, for this test. **Mainnet is read-only.** A test lap tells you what happened on that test route. For a real payout, Halley checks live quotes separately and your payment has to enforce the minimum.
 
 ## Judging? Start here
-Nothing to sign up for, and no wallet. The links open right now. The two commands need only Node 22.
 
-| Time | Do this | What you see |
-|---|---|---|
-| **1 minute** | Open **[Break it in secret](https://orbitapi-production-374bf4ee.up.railway.app/break)**, choose what to break, press the button | Halley names your secret. You get the Stellar transactions of your change, of our dollar's refusal and of our answer, in that order |
-| **1 minute** | `curl -O https://orbitapi-production-374bf4ee.up.railway.app/exam.mjs && node exam.mjs` | The same without our website and without our code. One file marks us on Stellar's own records, and ends with 1 if we are wrong |
-| **30 seconds** | [Ask about real money](https://orbitapi-production-374bf4ee.up.railway.app/size?from=USDC&to=EURC&amount=1000) | May 1,000 USDC go out as EURC now? An answer from today's real Stellar network |
-| **30 seconds** | [Open a receipt](https://orbitapi-production-374bf4ee.up.railway.app/receipt/84cb8513-02fb-4ffa-9d6f-6151034ec746) and press **Try to cheat** | Your own browser checks 13 signatures, 37 files and 88 transactions. Then it changes one digit, and the check notices |
-| **3 minutes** | `git clone https://github.com/darkfallX/halley && cd halley && corepack enable && pnpm install && pnpm demo` | Your own Halley, with its own pools and its own dollar. No key, no settings, no Rust |
+No wallet, account or key needed. The saved checks need Node 22.18 or newer and access to Stellar testnet. They don’t need a running Halley server.
 
-Against the four things that are scored:
+1. **[Open the recorded test](https://orbitapi-production-374bf4ee.up.railway.app/round/7c3646d2-5147-44c5-a341-89d16b0f069e)** and press **Compare the two payments**. [All six transactions](#the-pool-c-test-on-stellar) are below.
+2. **[Break a fresh route](https://orbitapi-production-374bf4ee.up.railway.app/break)**. Pick a pool or leave everything working. Watch where the dollar stops. You can also [change one digit in a receipt](https://orbitapi-production-374bf4ee.up.railway.app/receipt/84cb8513-02fb-4ffa-9d6f-6151034ec746) and see what the browser catches.
+3. **[Ask about 1,000 USDC](https://orbitapi-production-374bf4ee.up.railway.app/size?from=USDC&to=EURC&amount=1000)**. Change it to [1,000,000](https://orbitapi-production-374bf4ee.up.railway.app/size?from=USDC&to=EURC&amount=1000000). Compare what each route offers and whether it meets your limit. [Try it in code](#use-it-in-your-app).
+4. **Check the evidence** from the repository root. No package install needed for these two commands.
 
-| | What there is | Where |
-|---|---|---|
-| **Working product** | It has flown in public since 25 December without anybody pressing a button. Every 5 minutes through the pools, and every hour through Stellar's exchange, Soroswap, Blend and Circle's bridge to Arc and back | [Live](https://orbitapi-production-374bf4ee.up.railway.app/fly), [its first full day](docs/first-public-day.md), [every feature with its proof](docs/what-works.md) |
-| **Innovation** | Instead of asking a system if it is well, Halley sends money through it and looks at what comes back. The result lives on Stellar, so a contract can use it. The receipt of your dollar, and of every hourly trip, is stamped by a contract that checks a **quantum-safe signature**, which Stellar can do since Protocol 30 in November 2026 | [How it works](#how-it-works), [the notary](contracts/receipt-notary/src/lib.rs) |
-| **Market fit** | A payout service that turns dollars into euros has this question before every payment, and on 27 December the wrong answer cost about $112 of $1,000. One link answers it, and `npm install` brings the client | [What it costs right now](https://orbitapi-production-374bf4ee.up.railway.app/#losses), [use it](#use-it-in-your-app) |
-| **Code quality** | 883 automated tests, 88 of them for the contracts, strict types, no known flaw in a library, and one command that checks every claim. It also runs from nothing on Linux, macOS and Windows | [What was checked, claim by claim](docs/checks.md), [planted mistakes](docs/planted-mistakes.md) |
+```sh
+node exam.mjs --recheck evidence/exam/pool-c.json
+node exam.mjs --recheck evidence/exam/every-break.json
+```
+
+| What to look for | Where to check |
+|---|---|
+| Working product | [The public dollar](https://orbitapi-production-374bf4ee.up.railway.app/fly) goes out every five minutes. In [one 24-hour run](docs/first-public-day.md) starting 25 December at 15:55 UTC, all 288 scheduled test dollars came home. [The hourly trip](#one-long-trip-over-the-bridge-and-back) also uses Stellar’s exchange, Soroswap, Blend and Circle’s bridge. |
+| Innovation | A payment checks balances in the same transaction. A [separate contract](contracts/orbit-consumer/src/lib.rs) can decline the next trade based on a fresh [lap record](contracts/orbit-registry/src/lib.rs). Two of three reporters we run must sign that record. |
+| Market fit | A payout team can keep its router and compare the same payment against [a second quote and a minimum](examples/payout/pay.ts). Here are actual responses for [go](evidence/mainnet/2026-12-26-send-go.json), [wait](evidence/mainnet/2026-12-26-send-wait.json) and [cannot tell](evidence/mainnet/2026-12-26-send-cannot-tell.json). |
+| Code quality | [Tests by claim and commit](docs/checks.md), [contract verification](#contracts), [clean installs on three systems](docs/fresh-copies), and [what each feature does today](docs/what-works.md). |
 
 ## A walk through everything
-Follow it on the [public link](https://orbitapi-production-374bf4ee.up.railway.app), on a laptop or a phone. Ten steps, about five minutes.
 
 ### 1. See the dollar in orbit
-Open the front page. The ring is the route, the gold dot is the dollar. Below it you read when the last one came home. Scroll down, and the page tells the whole story: you hold dollars, they want euros, a test dollar goes first, a pool cheats, and you know where. Then it shows what the wrong way costs **right now** on the real network. Try $100, $1,000 and $10,000.
 
-![What does the wrong way cost? $112 lost, if $1,000 goes the wrong way. Stellar's own exchange loses nothing, the Aquarius pool $3.90, the Soroswap pool $112](docs/pictures/loss.webp)
+[Open Halley](https://orbitapi-production-374bf4ee.up.railway.app). The gold dot is the dollar. A full ring means it came home. A gap shows where it stopped. Scroll down to compare quotes for $100, $1,000 and $10,000.
 
-### 2. Take a private copy, and break it
-Press **Break it in secret**. You get your own copy of the whole route, with its own pools, prices and coins. **Your browser makes the only key that can change it**, and Stellar shows that ours has lost its power. Choose one of 12 breaks, or nothing at all, and how large it should be.
+<a href="https://orbitapi-production-374bf4ee.up.railway.app/#losses"><img src="https://orbitapi-production-374bf4ee.up.railway.app/v1/losses.svg" width="820" alt="Latest Stellar mainnet USDC to EURC quotes and the estimated shortfall against the reference price"></a>
 
-| Choose what | Choose how much |
+*The server draws this from its latest look at mainnet. Check the time on the picture. The dollar amounts estimate the gap from the reference price. They’re separate from the difference between two quotes.*
+
+### 2. Change a pool
+
+Press **Break it in secret**. You get a separate copy of the test route. Your browser creates the key that can change it. Pick one of 12 faults or leave the route healthy.
+
+| Choose what to change | Set how much |
 |---|---|
-| ![A ring with the question: Break what? Prices, Pool A, the euro, Pool C, the dollar, or nothing](docs/pictures/choose.webp) | ![Pool C pays 10% less than it says, with a slider and the button Break it](docs/pictures/size.webp) |
+| ![The ring lets you pick a pool, a price, a token or nothing](docs/pictures/choose.webp) | ![Choosing a shortfall on Pool C](docs/pictures/size.webp) |
 
-Your change goes from your browser straight to Stellar. We are not told.
+### 3. Follow the test dollar
 
-### 3. Halley says what you did
-Our dollar flies on through your copy. If it is refused, Halley has to find the place, the kind of fault and the size, and writes the fingerprint of its answer on Stellar before our program reads your change.
+Your browser submits the change directly to Stellar. On a healthy route, Pool A turns a test dollar into euros and Pool C turns it back. In [the saved round](https://orbitapi-production-374bf4ee.up.railway.app/round/7c3646d2-5147-44c5-a341-89d16b0f069e), Halley identified Pool C and the 25% shortfall about seven seconds after the change. That time excludes setup.
 
-![A broken ring, with the gold dot stopped at a red gap. Pool C pays 10.00% less than it says. It promised 0.9881 dollar and paid 0.8893](docs/pictures/verdict.webp)
+### 4. Compare the payments
 
-### 4. See what it would have done to 100 dollars
-Below the answer, three payers go through your broken copy. One checked first and then sent. One sent the same payment through Halley's guard. One is a treasury that asks if the dollar is home.
+Below the ring you can see what happened to the two orders for 100 test euros and what the treasury did next.
 
-![Checked, then sent: 89.46 arrived, 9.94 less than promised. The same through Halley's guard: undone in the same moment, the payer still has all 100. A treasury that asks first keeps its money](docs/pictures/money.webp)
+![The direct swap delivered 74.55 test dollars. The guard reversed the other swap. The treasury sat this one out.](docs/pictures/money.webp)
 
-### 5. Compare it with the checks everybody has
-Is everything up? Are the prices right? Is the offer fair? Would the trade go through? For a pool that quietly pays less, four of five ordinary checks say yes.
+### 5. See which checks caught it
 
-![Four ordinary checks say yes. Only the one that counts the coins that would arrive says no: Pool C promises 0.9950, and 0.8955 would arrive](docs/pictures/checks.webp)
+After the change, the pool was up, prices agreed, the offer looked fair and the call could succeed. Only the simulation that counted what would arrive raised the alarm.
+
+![Four checks missed the shortfall. The balance simulation caught it.](docs/pictures/checks.webp)
 
 ### 6. Check the order on Stellar
-Your change, our refusal, our answer. Each is a transaction that you can open, and nobody can move it.
 
-![Our own key lost its power over this copy, the change, our dollar was refused, our answer written down for good. Each with a link to Stellar](docs/pictures/order.webp)
+The transactions establish when the change, refusal and answer landed. Once the change lands it’s public. A ledger can’t tell you when a server first read it.
 
-### 7. Ask about real money
-Press **Send**. Type an amount, choose the coins, and Halley asks every place on the real Stellar network for exactly that amount. It tells you go or wait, what would arrive, and the least you should accept. Further down it shows what would happen to 1, 10, 100, 1,000 and 10,000 real dollars on every route it watches. It only looks. Nothing is sent.
+![The handover, the change, the refused lap and the answer each link to a Stellar transaction](docs/pictures/order.webp)
 
-| Can I send this now? | What would happen to real dollars |
+### 7. Check a payout
+
+Press **Send** to ask about an amount. Halley only reads mainnet. A **go** gives you the route, expected amount and the smallest amount to accept. **Wait** means there’s a reason to hold off. **Cannot tell** means we couldn’t establish an answer.
+
+| The quote on 27 December | The three offers for that payout |
 |---|---|
-| ![1000 USDC to EURC: Go. About 936 EURC would arrive, through the Stellar DEX](docs/pictures/send.webp) | ![Five amounts on several routes of the real network, each with: would come home, or too small for this size](docs/pictures/real.webp) |
+| ![A 1,000 USDC quote with the exact EURC minimum](docs/pictures/send.webp) | ![The highest and lowest offers differed by just over 106 EURC](docs/pictures/example.webp) |
 
 ### 8. Send a dollar of your own
-[Send one](https://orbitapi-production-374bf4ee.up.railway.app/fly) and watch it live. It is usually home in 20 seconds. On the same page you see the public dollar's last 50 laps, and the long trips through real apps.
+[Send one](https://orbitapi-production-374bf4ee.up.railway.app/fly) and watch it live. How long it takes depends on the test network. On the same page you see the public dollar's last 50 laps, and the long trips through real apps.
 
 | Your dollar, home | The public dollar |
 |---|---|
 | ![Your dollar is home](docs/pictures/back.webp) | ![The public dollar, with a gold dot for each of its last 50 laps](docs/pictures/public.webp) |
 
 ### 9. Try to cheat a receipt
-Every trip leaves signed files. **Your browser checks them, not our server.** Press *Try to cheat*: it changes one digit, and the ring breaks. Your dollar's receipt is also stamped on Stellar a few seconds later, by a contract that checks a quantum-safe signature.
+Every trip leaves signed files. Your browser checks them. Press **Try to cheat** and it changes one digit. Watch the ring break. Your dollar's receipt is also stamped on Stellar a few seconds later, by a contract that checks a quantum-safe signature.
 
 | It all adds up | One digit changed | Stamped on Stellar |
 |---|---|---|
@@ -153,39 +135,46 @@ Every trip leaves signed files. **Your browser checks them, not our server.** Pr
 <img src="docs/pictures/phone-send.webp" width="24%" alt="Asking about a real payment on a phone">
 </p>
 
-Light and dark, laptop and phone, by the keyboard and by the accessibility rules: 3,635 checks, no problem found. A first visit fetches less than 200 KB.
+We check the first visit on a phone, a desktop and a slow connection. The budget is 200 KB. [See the timed visits](docs/visits.json).
 
-## Check us without trusting us
-`exam.mjs` is one file. It uses none of our code and needs only Node 22. It takes a private copy, makes its own key, breaks one of 12 things or nothing at random, and then marks our answer on Stellar's own servers. This is what it printed on 27 December:
+## Check the evidence
 
-![The terminal output of node exam.mjs. My secret: Price 1 lies. Halley: Price 1 is wrong, it says 1.05, while Price 2 and the pools say 1.00. PASS in 6.3 seconds](docs/pictures/exam.webp)
-
-![The terminal output of node exam.mjs --laps: 288 laps were written down, 288 came home, 0 did not](docs/pictures/laps.webp)
+`exam.mjs` is a standalone Node script in this repository. It can run a new test or check saved results against Stellar’s public records. It checks the order within a ledger too.
 
 ```sh
-curl -O https://orbitapi-production-374bf4ee.up.railway.app/exam.mjs   # or use the one in this repository
-
-node exam.mjs                                               # one secret break, marked on Stellar
-node exam.mjs --rounds 5                                    # five of them
-node exam.mjs --laps                                        # the last 24 hours of the public dollar
-node exam.mjs --recheck evidence/exam/announced-65.json     # our 65 announced breaks, marked again without our server
+node exam.mjs                                              # one new round on the public copy
+node exam.mjs --laps                                       # rolling 24 hours of test laps
+node exam.mjs --recheck evidence/exam/announced-65.json     # all 65, including unfinished rounds
 ```
 
-Halley speaks up when more than half a percent goes missing, which is what a wallet usually lets you lose on a trade. You can set your own margin in every question: `&maxLoss=0.2`.
+| Test | Result | How to read it |
+|---|---|---|
+| [One of each case](evidence/exam/every-break.json) | 13 right out of 13 | Twelve faults and one healthy route. This is the short check. |
+| [Schedule announced in advance](evidence/exam/README.md) | 56 right out of 65, 0 wrong, 9 unfinished | We got 53 faults and 3 healthy controls right. In eight rounds we couldn’t get a copy. In another we lost contact after making the change. Median time from change to answer was six seconds among completed rounds. |
 
-## Why a price is not enough
-**22 February 2026.** Somebody bought up a nearly empty market on Stellar and set a false price. Three loans were paid out against it: 1,014,197 USDC and 61,249,278 XLM. We play back the original ledgers, with only what was public at each second:
+The recheck returns `0` if everything passed, `1` for a wrong result and `2` for incomplete evidence. **Expect exit 2 on the original 65.** We ran these tests ourselves. A fresh round on your own machine is a good way to check our work.
 
-| Question | Before the first loan | Before the second | Before the third |
-|---|---|---|---|
-| Is the newest price fine? (what most apps ask) | fine | fine | fine |
-| **Would a dollar come home?** (Halley) | **stop** | **stop** | **stop** |
+![A standalone check identifying which price changed](docs/pictures/exam.webp)
 
-Asked at every ledger, the second question first says stop at 00:10:14 UTC, **10 minutes and 36 seconds before the first loan**. At the worst moment, a dollar that went into that market came back as $0.0099.
+![A 24-hour check on 26 December counted 288 test laps home](docs/pictures/laps.webp)
 
-**6 December 2026.** Six pools were emptied one after another. In the playback, a watch that looks once a minute begins its second bad look at the first pool 2 minutes and 41 seconds before the second pool is emptied. In the other five there was still 24,546 USDC, 25,917 USDT0, 0.3052 BTC, 246.18 SOL and 10.04 ETH.
+### One alert we got wrong
 
-These are replays, made from every original ledger of those minutes. Play them on [the website](https://orbitapi-production-374bf4ee.up.railway.app/incidents) or with `pnpm orbit replay --dataset december`. [All three incidents, August included, rule by rule](docs/evidence-register.md#replaying-the-2026-incidents-23-dec-2026).
+At 13:26 UTC on 25 December, Halley flagged a $10 round trip through three currencies on the Stellar DEX. We’d skipped a route because it used the same trade twice. That was our pricing mistake. We now price the second trade and check smaller amounts against larger ones. [What happened and how we fixed it](docs/evidence-register.md#counting-ourselves-and-what-went-wrong-26-dec-2026).
+
+### What a replay can tell us
+
+On 22 February 2026, three loans went out against a distorted price. We replayed the original Stellar ledgers using only information available at each step.
+
+| Rule evaluated at the relevant ledgers | Loans it would have stopped |
+|---|---|
+| Accept the latest price from one feed | 0 of 3 |
+| Require two sources to agree within 1.5% | 3 of 3 |
+| Check whether a dollar would come home | 3 of 3 |
+
+The lap rule first called for a stop 10 minutes and 36 seconds before the first loan. In one 79-second stretch, a dollar would have come back as $0.0099. A five-minute schedule would have sampled that stretch for only 26% of possible start times. Timing matters. This was a replay.
+
+[Play February, August or December](https://orbitapi-production-374bf4ee.up.railway.app/incidents). We designed some rules after we knew what happened. [The register labels each rule and compares the results](docs/evidence-register.md#replaying-the-2026-incidents-23-dec-2026).
 
 ## How it works
 ```mermaid
@@ -213,11 +202,11 @@ flowchart LR
   M --> AL[Signed alerts]
 ```
 
-1. **The guard** makes each trade by written rules. It compares two prices, checks the amount, the budget, the age of the request and the fingerprint of the pool's code, makes the swap, and then **counts what arrived**. If a single coin is missing, Stellar undoes the whole trade.
-2. **The lap record** keeps if the dollar came home, and until which ledger that answer is fresh. Two of our three reporters must sign before it changes.
+1. **The guard** makes each trade by written rules. It compares two prices, checks the amount, the budget, the age of the request and the fingerprint of the pool's code, makes the swap, and then **counts what arrived**. If the balance changes fall outside the order’s limits, Stellar undoes the swap.
+2. **The lap record** says whether the dollar came home and when that answer expires. Two of our three reporters must sign before it changes.
 3. **Your contract** asks the record. No answer, an old answer or a bad one is a no.
 4. **When something stops**, Halley compares what was promised, what was paid and what the prices say, and names the one place that explains it.
-5. **After a crash** nothing is paid twice and nothing is forgotten. The hash of a transaction is saved before it is sent, and a new one is made only when the old one is proven dead. A dollar that was away is fetched home.
+5. **After a crash**, Halley checks the transaction hash it saved before sending. It waits for proof the first payment can no longer land before trying another.
 6. **The notary** takes the fingerprint of a receipt, yours or an hourly trip's, and a second signature, ML-DSA-65, which is made to hold against quantum computers. The contract checks it and writes down when. It has no owner, so any project on Stellar can use it.
 
 ### What it uses of Stellar
@@ -243,13 +232,13 @@ The same check, for other kinds of money.
 [All the trips, each with its signed receipt](docs/what-works.md#the-trips).
 
 ## Use it in your app
-**With a link.** No key, no account, from any website or server:
+Ask about a payment with one read-only request. No key needed.
 
 ```sh
 curl "https://orbitapi-production-374bf4ee.up.railway.app/v1/send?from=USDC&to=EURC&amount=1000"
 ```
 
-**With our client.** 20 KB, and it needs no other library:
+The client has no runtime dependencies.
 
 ```sh
 npm install https://orbitapi-production-374bf4ee.up.railway.app/halley-sdk.tgz
@@ -261,13 +250,22 @@ import { Halley, mayPay } from 'halley-sdk'
 const halley = new Halley('https://orbitapi-production-374bf4ee.up.railway.app')
 const answer = await mayPay(halley, { from: 'USDC', to: 'EURC', amount: '1000' })
 
-if (answer.pay) send(answer.path, answer.atLeast) // your own payment code
+if (answer.pay) console.log(answer.place, answer.path, answer.atLeast, answer.contract)
 else console.log('Not now.', answer.why)
 ```
 
-`mayPay` says yes only to a fresh "go" that fits your question. Silence, an old answer or one that makes no sense is a no. [A small payout program that uses it](examples/payout/pay.ts).
+[`mayPay`](examples/payout/pay.ts) accepts a fresh go for the amount and pair you asked about. The example only prints the result. For a strict-send path payment use `atLeast` as `destMin`. If you see a contract address, check the venue and how it enforces your minimum. A native path payment won’t call that contract.
 
-**From a contract.** Three lines before you move money:
+Try the same amounts with your own router. Compare the venue, the amount that would arrive, the minimum and whether you would send. The default limit is 0.5% below the reference price. Ask the two services close together so the price has less time to move.
+
+```sh
+node examples/payout/pay.ts --amount 1000 --maxLoss 0.5
+node examples/payout/pay.ts --amount 1000000 --maxLoss 0.5
+```
+
+This example exits with 0 for a go or 2 for a hold. Neither command sends a payment.
+
+A Soroban contract on the test route can check the latest lap before it trades.
 
 ```rust
 let lap = registry.latest(&symbol_short!("OUT")).ok_or(Reason::NoObservation)?;
@@ -280,7 +278,7 @@ if lap.health != Health::Returned { return Err(Reason::RouteUnhealthy); }       
 **Be told.** Give Halley an address, and it sends a signed message when a route stops and when it opens again. [A listener in one small file](examples/alerts/listen.ts).
 
 ## Contracts
-On Stellar's test network. The code on Stellar is the code in this repository, and `pnpm testnet:verify` compares them.
+These are the public copy’s Stellar testnet addresses. Run `pnpm testnet:verify` to compare both [the public deployment](config/testnet/public.json) and the original one with the saved contract code. After a fresh `pnpm contracts:build`, use `pnpm testnet:verify --built` to check the build against those files.
 
 | Contract | What it does | On Stellar |
 |---|---|---|
@@ -292,17 +290,20 @@ On Stellar's test network. The code on Stellar is the code in this repository, a
 | [Soroswap adapter](contracts/soroswap-venue) | Lets the guard trade on Soroswap | [`CDUN…RRKB`](https://stellar.expert/explorer/testnet/contract/CDUNB37M5BRCPVIIHQDPK22ZNOLXWOD7E5RYD6TRWLY4Q5WYAFR6RRKB) |
 | [Agent's limit](contracts/agent-limit) | A daily spending limit for a program with a smart account | [`CC54…EONG`](https://stellar.expert/explorer/testnet/contract/CC54SNEHMV34MHDLQEYVHJN57RJOO3XNU5VZVGIYIMQNZUYTN6U5EONG) |
 
-### One secret break, from start to end
-The round in the pictures above, in the order Stellar wrote it down. The whole of it took 15 seconds.
+### The Pool C test on Stellar
 
-| Ledger | What happened | On Stellar |
+[Recorded on 27 December 2026](evidence/exam/pool-c.json). The quote for 100 ODEUR was a simulation of 99.4029833 ODUSD. Both orders specified a minimum of **98.9059684 ODUSD**. The amounts here are lab tokens on testnet.
+
+| Ledger | What happened | Transaction |
 |---|---|---|
-| 6,461,809 | A browser's key makes Pool C pay 10% less. Nobody is told | [the change](https://stellar.expert/explorer/testnet/tx/419327fbb056be4e7cfabe07e630b42fd7c9c7b274c79a87a6b5f8d69ae9a3cc) |
-| 6,461,809 | Halley's dollar gets through Pool A, and is refused at Pool C | [refused](https://stellar.expert/explorer/testnet/tx/6f81dcceca08bc60c8821faf0d0c6c065fc29f080e8669955d6ff1b4deea5ba3) |
-| 6,461,810 | A payment of 100 goes through the guard: undone, the payer keeps all 100 | [held back](https://stellar.expert/explorer/testnet/tx/dadbb9e1b332ce2db447a5cc5307596940c6d3093db76bd26f3fd23e354b061f) |
-| 6,461,811 | The same payment without the guard: 89.46 arrives, 9.94 less than promised | [short](https://stellar.expert/explorer/testnet/tx/02081e438908e59737bfd9a4b65449d3976ab1f083cae8d4bc687bd63ba919ac) |
-| 6,461,811 | Halley writes down the fingerprint of its answer: *Pool C pays 10.00% less than it says* | [the answer](https://stellar.expert/explorer/testnet/tx/641d4b9ec23d225742fa78ef35745f0f3b57ea9d3a77131f1538ee48d5d9a0bb) |
-| 6,461,812 | The treasury asks if the dollar is home, and keeps its money | [no trade](https://stellar.expert/explorer/testnet/tx/a450fc707eccd0c5489da5a56e2099cfa4382f26485136ad309846c453ce077b) |
+| 6,465,219 | We set Pool C to pay 25% less. | [Change](https://stellar.expert/explorer/testnet/tx/b353467e9502d8946448dd31793c732561020f5cf95a3aa0e8bf61f5e18079dc) |
+| 6,465,220 | The test dollar stopped at Pool C. | [Lap](https://stellar.expert/explorer/testnet/tx/9bf751ed2d11d7163c4138e4becba8a59951fb5e0ad25248f2c9908816aeb728) |
+| 6,465,221 | The guarded swap failed and the payer kept the input tokens. | [Guard](https://stellar.expert/explorer/testnet/tx/46e873a31b64db8499e79765f26375b45d12ef69b795f89879151647f4ffffe6) |
+| 6,465,222 | Halley recorded the fingerprint of the answer naming Pool C and 25%. | [Answer](https://stellar.expert/explorer/testnet/tx/59d624c109b5ed18d739880907c2c528d46153b0655355f663d6f38e2a5ab675) |
+| 6,465,222 | The direct swap succeeded and paid 74.5507613 ODUSD. | [Transfers](https://horizon-testnet.stellar.org/transactions/e8c0ba1b711b029793e1ab463e644ed81642b9f87f2fe9a2fe65e9ae5f11252b/operations) |
+| 6,465,223 | The treasury declined the next trade. | [Treasury](https://stellar.expert/explorer/testnet/tx/7462e7a37ad687cf32a7172574f67418aaeaf00610e746e23c9ecb83a3301f4a) |
+
+Two entries share a ledger. Stellar’s transaction order puts the answer first. Run `node exam.mjs --recheck evidence/exam/pool-c.json` to check that order, the two minimums and the direct transfers. The [saved Horizon extracts](packages/blind/test/pool-c-horizon.json) also let the regression test run offline.
 
 ### One long trip, over the bridge and back
 27 December, 02:04 UTC. The hourly trip crossed to another network and came home in 38 seconds. Nobody pressed a button.
@@ -319,7 +320,7 @@ The round in the pictures above, in the order Stellar wrote it down. The whole o
 | It goes back to the account it came from | [given back](https://stellar.expert/explorer/testnet/tx/35c63a3457857261b4a795c5b5b0ed6a2dd38fdc2723bcd61f4508a8c7bfb812) |
 
 ### More transactions worth opening
-A refusal by our guard is a normal transaction that moved nothing. A trade that Stellar had to undo shows as failed. Both are what should happen.
+A refusal before a swap can appear as a successful call that moved nothing. When the guard stops a swap after checking balances, Stellar records a failed transaction.
 
 | What happened | On Stellar |
 |---|---|
@@ -331,14 +332,14 @@ A refusal by our guard is a normal transaction that moved nothing. A trade that 
 | The exam's own secret break, and Halley's dollar refused right after | [the break](https://stellar.expert/explorer/testnet/tx/f3c37554e296367accf839f618be17f44595e3f43550acff5bac945e4ba176b4), [refused](https://stellar.expert/explorer/testnet/tx/8e13bc6b418777efee72cb4391df24143e54e9ff83bd697bbf0325757e3480a5) |
 
 ## Run it yourself
-You need git and [Node](https://nodejs.org) 22.18 or newer. No Rust, no wallet, no key, no settings.
+You need git and [Node](https://nodejs.org) 22.18 or newer. The demo creates its own test keys and works with the default settings. You can leave [the environment file](.env.example) alone.
 
 **1. Get it.**
 ```sh
 git clone https://github.com/darkfallX/halley
 cd halley
 corepack enable      # gives you pnpm 10
-pnpm install
+pnpm install --frozen-lockfile
 ```
 
 **2. Start it.** It checks your computer, starts, and opens http://127.0.0.1:8787 in your browser.
@@ -362,13 +363,13 @@ pnpm orbit mirror                                # what would happen to a real d
 pnpm orbit replay --dataset february             # the February incident, second by second
 ```
 
-**5. Check every claim.**
+**5. Check the evidence and tests.**
 ```sh
 pnpm check                                       # every test, every claim, every receipt. --quick leaves out the internet
 pnpm check:mistakes                              # plants small mistakes in a copy of our code: do our tests notice?
 ```
 
-No internet in the room? `pnpm demo:offline` shows what can be shown without it. With Docker: `docker build -t halley . && docker run -p 8787:8787 halley`. To change the contracts you need Rust 1.99.1 and Stellar CLI 30: `pnpm test:contracts`, `pnpm contracts:build`, `pnpm testnet:deploy`. [All commands](docs/commands.md).
+After installing, `pnpm demo:offline` checks signed receipts and replays February without internet. It runs the contract tests too if Rust and the required crates are cached. A skipped section is labelled partial. With Docker: `docker build -t halley . && docker run -p 8787:8787 halley`. To change the contracts you need Rust 1.99.1 and Stellar CLI 30: `pnpm test:contracts`, `pnpm contracts:build`, `pnpm testnet:deploy`. [All commands](docs/commands.md).
 
 <details>
 <summary><b>If something does not start</b></summary>
@@ -380,18 +381,12 @@ No internet in the room? `pnpm demo:offline` shows what can be shown without it.
 
 </details>
 
-## Tested like money depends on it
-| | |
-|---|---|
-| **883 automated tests** | 795 for the program and 88 for the contracts. All pass. [The full table, claim by claim](docs/checks.md) |
-| **1,590 planted mistakes** | One at a time, in a copy of our code. Our tests caught 1,588 of them. [See them](docs/planted-mistakes.md) |
-| **35 signed receipts** | Every one in this repository is looked up again on Stellar by `pnpm check` |
-| **13 of 13** | kinds of secret break, each tried live. [The rounds](evidence/exam/README.md) |
-| **Three systems** | Linux, macOS and Windows, each from nothing, 8 of 8 steps. [Their reports](docs/fresh-copies) |
-| **20 of 20** | full visits to the public link from GitHub's computers, as phone and laptop, four of them on a slow line. Half saw the first words after 0.2 seconds, and nobody waited longer than 0.5. All 20 dollars came home. [Timed](docs/visits.json) |
-| **3,635 accessibility checks** | Every page, light and dark, phone and laptop, by keyboard. No problem found |
-| **The live link runs this code** | [It names its commit](https://orbitapi-production-374bf4ee.up.railway.app/v1/version). Compare it with this repository |
-| **Every push** | runs types, tests, contracts, secrets and claims on GitHub. [Checks](.github/workflows/checks.yml) |
+## How we test it
+
+- [The check report](docs/checks.md) names the commit, the test results and which claims they cover. [GitHub checks](.github/workflows/checks.yml) run on pushes.
+- We changed one thing at a time in a copy of the code. [The tests caught 1,588 of 1,590 changes](docs/planted-mistakes.md).
+- [Timed visits](docs/visits.json) follow test dollars from a fresh browser to their receipts. These are automated runs.
+- [The public server reports its version](https://orbitapi-production-374bf4ee.up.railway.app/v1/version). You can compare it to the checkout you’re running.
 
 ## What is in here
 ```
@@ -408,6 +403,6 @@ exam.mjs          the exam. One file, no dependencies
 
 Halley's own money is test money, on Stellar's test network. That is what lets anybody break it, as often as they like, for free. The pools of the short laps are ours, so that you can break them. The long trips go through the test-network contracts of Soroswap, Blend, Circle, x402, OpenZeppelin and Stellar's exchange. The question before a payment reads the real network.
 
-[What works, piece by piece](docs/what-works.md) · [Everything we measured, and how](docs/evidence-register.md) · [The demo in three minutes](docs/demo.md) · [Running Halley for others](docs/running-halley.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [What changed](CHANGELOG.md)
+[What works, piece by piece](docs/what-works.md) · [Everything we measured, and how](docs/evidence-register.md) · [Short walkthrough](docs/demo.md) · [Running Halley for others](docs/running-halley.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [What changed](CHANGELOG.md)
 
 Built for [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail). [MIT licence](LICENSE).

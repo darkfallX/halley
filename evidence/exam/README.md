@@ -1,6 +1,19 @@
 # Saved exams
 
-`every-break.json` is one round of each of the 13 breaks, from 26 December 2026.
+These are our own tests. The verifier needs Node 22.18 or newer and Stellar’s public testnet records. Run it from the repository root.
+
+## One payment, two outcomes
+
+[Pool C](pool-c.json) is a separate round from 27 December. We set a test pool to underpay by 25%. The direct order and the guarded order both specified 100 ODEUR in and at least 98.9059684 ODUSD out. The direct swap delivered 74.5507613 ODUSD. The guard call failed. These are lab tokens.
+
+```sh
+node exam.mjs --recheck evidence/exam/pool-c.json
+node exam.mjs --recheck evidence/exam/every-break.json
+```
+
+The first check reads the two orders, actual transfers and transaction order from Horizon. The original quote of 99.4029833 ODUSD comes from a simulation. The second check covers each of twelve faults and one healthy control on December 26. These are separate from the 65 rounds below.
+
+Exit 0 means every check passed. Exit 1 means a result was wrong. Exit 2 means there was incomplete evidence. The original 65 return 2.
 
 ## A long exam, announced before it began
 65 rounds against [our public copy](https://orbitapi-production-374bf4ee.up.railway.app) on 26 December 2026: each of the 12 breaks five times, and five times nothing. The order and the sizes were drawn at random. [This file](announced-65.txt) held them. Before the first round we published only its sha256:
@@ -20,4 +33,4 @@
 
 Mark them again without our server: `node exam.mjs --recheck evidence/exam/announced-65.json`. Every round is in [that file](announced-65.json).
 
-We play against our own server, so this tells how often Halley is right. It does not tell that nobody helped it. For that, [play a round yourself](https://orbitapi-production-374bf4ee.up.railway.app/break).
+The ledger shows when we published the answer. It cannot show when someone first read a public transaction. [Play a round yourself](https://orbitapi-production-374bf4ee.up.railway.app/break) to choose a change on your own device.

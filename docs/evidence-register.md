@@ -589,3 +589,18 @@ Protocol 30 lets a contract check ML-DSA-65, a signature made to hold against qu
 | A signature made by our JavaScript, checked by the contract | It is taken. One changed bit, another receipt or another key, and it is refused | `cargo test -p contract-tests --test notary` |
 | A dollar sent by a visitor on this computer | Stamped 11 seconds after it was home, in ledger 6461627 | Receipt `c01e39bd-19fa-4c51-b055-d458b203f372`, transaction `6e9fc3a93c322dbe0befbec9352263aa966f5d11d6f13c5d3a7597633d53aaed` |
 | What one stamp costs | 0.0111093 test XLM | The first eight in a row, on the public record |
+
+### Checking a payout, 27 Dec 2026
+
+We kept [one complete test](../evidence/exam/pool-c.json) from our own public copy. It is separate from the scheduled trials. Pool C pays less by design. ODEUR and ODUSD are our test tokens.
+
+| Question | Evidence |
+|---|---|
+| What was quoted? | The simulated output for 100 ODEUR was 99.4029833 ODUSD. The two calls have the same 98.9059684 ODUSD minimum. |
+| What happened? | The guarded swap failed. The direct swap transferred 100 ODEUR to Pool C and 74.5507613 ODUSD to the payer. The treasury recorded no trade. [Six transaction links](../README.md#the-pool-c-test-on-stellar). |
+| When did Halley answer? | The change closed at 05:35:55 UTC. The saved answer is timestamped 05:36:01.653 UTC by the server. The answer fingerprint and direct swap are in ledger 6465222, in that order. These times measure the diagnosis, excluding setup. Stellar shows publication order. The server’s first read of the change is unknowable from the ledger. |
+| Which other check caught it? | Of five checks after the change, only the simulation that counted balances raised the alarm. A native strict-send payment also enforces its own minimum. |
+| How do I check it? | `node exam.mjs --recheck evidence/exam/pool-c.json` checks the change, refused lap, recorded answer, swap inputs and transfers against testnet. The amount quoted before the change and the guard error code come from the saved run. |
+| What did a real payout quote look like? | On [26 December at 14:37 UTC](../evidence/mainnet/2026-12-26-send-go.json), the best of three offers for 1,000 USDC was 936.5104638 EURC and the lowest 831.4625058 EURC. The spread was 105.047958 EURC. These are expired mainnet quotes. No money moved. |
+
+The website now labels the 25 December three-currency alert as our calculation error. The original record is unchanged. A missing quote is left out of the spread and shown separately.

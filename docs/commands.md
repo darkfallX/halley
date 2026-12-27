@@ -8,7 +8,7 @@ A command that needs a running server asks the one on this computer. Add `--serv
 | `pnpm demo` | Checks this computer, starts Halley and opens it in your browser |
 | `pnpm demo:offline` | What can be seen without internet. It blocks its own internet, so nothing can slip through |
 | `pnpm run doctor` | Can this computer run Halley? Changes nothing. (`pnpm doctor` alone is a command of pnpm's own) |
-| `pnpm testnet:verify [--built]` | Is the code on Stellar the code in this repository? `--built` compares a fresh build instead |
+| `pnpm testnet:verify [--built]` | Compare the original and public testnet deployments against the saved code. `--built` checks a fresh build against the saved files offline |
 | `pnpm release:check` | Do the guides match the program? Every link, path and command in them, and that real money is off |
 | `pnpm lint`, `pnpm lint:contracts`, `pnpm format` | Style and common mistakes, for the program and for the contracts. `format` fixes the style |
 | `node apps/cli/src/fresh.ts` | Tries a copy that was never started: its first start, two visitors, a receipt, a broken pool, a real app and every page |
