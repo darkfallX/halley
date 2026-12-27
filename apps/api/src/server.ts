@@ -23,6 +23,7 @@ import { SCENARIOS, infoOf } from '@orbit/lab'
 import { LEGS } from '@orbit/full-orbit'
 import { evidenceRoutes } from './evidence.ts'
 import { Recorded } from './recorded.ts'
+import { lossesPicture } from './picture.ts'
 import { shared } from './shared.ts'
 import { isPage, siteRoutes } from './site.ts'
 import { planRoutes } from './plans.ts'
@@ -239,10 +240,17 @@ export async function buildServer(o: ServerOptions) {
       return o.addresses() ?? refuse(reply, 503, 'SETTING_UP', 'this copy is still making its own test pools')
     },
   )
+  const mirror = shared(limits.mirrorMs, () => mirrorOf(o))
+  app.get('/v1/mirror', { schema: { summary: 'What would happen to a real dollar right now? Read-only: nothing is ever sent.' } }, mirror)
   app.get(
-    '/v1/mirror',
-    { schema: { summary: 'What would happen to a real dollar right now? Read-only: nothing is ever sent.' } },
-    shared(limits.mirrorMs, () => mirrorOf(o)),
+    '/v1/losses.svg',
+    { schema: { summary: 'A picture for a README: what $1,000 would lose right now on each way into euros' } },
+    // Whoever shows it keeps no old one: GitHub asks again when we say so.
+    async (_request, reply) =>
+      reply
+        .type('image/svg+xml')
+        .header('cache-control', 'no-cache, max-age=0')
+        .send(lossesPicture(await mirror())),
   )
   app.get<{ Params: { digest: string } }>(
     '/v1/mirror/looks/:digest',

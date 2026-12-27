@@ -378,6 +378,7 @@ it('publishes its own description and hides nothing behind it', async () => {
     '/v1/experiments/{id}/evidence',
     '/v1/incidents',
     '/v1/journeys',
+    '/v1/losses.svg',
     '/v1/mirror',
     '/v1/mirror/looks/{digest}',
     '/v1/operations',
