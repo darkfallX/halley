@@ -1,0 +1,31 @@
+# What changed
+
+## 1.0.0, 27 December 2026
+The first release. Built between 23 and 27 December 2026.
+
+**27 December**
+- A finished receipt gets a quantum-safe signature, and a contract on Stellar checks it and stamps it. It uses what Protocol 30 brought.
+- `halley-sdk`, a client that other projects install with one command. `mayPay` answers one question: may this payment go out now?
+- The page moves: the dollar leaves a trail, the ring draws itself, numbers count up. Who asks for less motion gets none.
+- The README is a walk through everything, with pictures.
+
+**26 December**
+- **Break it in secret.** Anyone takes a private copy of the route, breaks one of 12 things with a key that only their browser has, and Halley says what it was.
+- `exam.mjs` marks our answers on Stellar's own records, in one file, without our code.
+- A new look: one ring, one dollar. The first visit fetches less than 200 KB.
+- "Can I send this now?" for the real network, with the least you should accept.
+- The incident of 6 December, played back beside those of February and August.
+- Planted mistakes: do our tests notice when the code is wrong?
+
+**25 December**
+- The public link. Since then a dollar leaves every 5 minutes, by itself, and a long trip every hour.
+- A server that hangs ends itself and starts again. A dollar that was away is fetched home.
+- Signed alerts when a route stops and when it opens again.
+
+**24 December**
+- Long trips through Stellar's exchange, Soroswap, Blend, Circle's bridge, x402, MPP, confidential tokens and smart accounts.
+- The website, the guides, one command that checks every claim, and automatic checks on Linux, macOS and Windows.
+
+**23 December**
+- The first dollar went out on Stellar's test network and came home.
+- The guard, the rules, the lap record and the treasury that asks first.
