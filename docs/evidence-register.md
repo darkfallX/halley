@@ -554,7 +554,8 @@ The website was made again from nothing: one ring in place of the sky, the Earth
 | A tap on the button before the page's program has arrived | It is kept: the visitor gets a copy | By hand, on the public copy |
 
 **Limits**
-- 20 whole visits on 26 December, 23:28 to 23:44 UTC, phone and laptop, four of them on a slow line: all 20 dollars came home. First words within 0.5 s for half and 1.2 s for 95 of 100, buttons ready after 1.7 s and 2.1 s, home after 28 s and 36 s, the slowest after 55 s. `docs/visits.json`, by `pnpm check:visits`. An earlier try was stopped after five visits, because our line had become too slow.
+- 20 whole visits on 26 December, 23:28 to 23:44 UTC, phone and laptop, four of them on a slow line: all 20 dollars came home. First words within 0.5 s for half and 1.2 s for 95 of 100, buttons ready after 1.7 s and 2.1 s, home after 28 s and 36 s, the slowest after 55 s. By `pnpm check:visits`. An earlier try was stopped after five visits, because our line had become too slow.
+- 20 whole visits to the public link on 27 December, 02:55 to 03:05 UTC, with the moving page, phone and laptop, four of them on a slow line: all 20 dollars came home and all 20 receipts opened. First words within 1.6 s for half and 2 s for 95 of 100, buttons ready after 2.7 s and 3.2 s, home after 19 s and 22 s, the slowest after 23 s. `docs/visits.json`.
 
 ### Broken in secret, 26 Dec 2026
 

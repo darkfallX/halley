@@ -357,7 +357,7 @@ No internet in the room? `pnpm demo:offline` shows what can be shown without it.
 | **35 signed receipts** | Every one in this repository is looked up again on Stellar by `pnpm check` |
 | **13 of 13** | kinds of secret break, each tried live. [The rounds](evidence/exam/README.md) |
 | **Three systems** | Linux, macOS and Windows, each from nothing, 8 of 8 steps. [Their reports](docs/fresh-copies) |
-| **20 of 20** | full visits on phone and laptop, four of them on a slow line, ended with a dollar home. [Timed](docs/visits.json) |
+| **20 of 20** | full visits to the public link, as phone and laptop, four of them on a slow line, ended with a dollar home. Half of them within 19 seconds. [Timed](docs/visits.json) |
 | **3,402 accessibility checks** | Every page, light and dark, phone and laptop, by keyboard. No problem found |
 | **Every push** | runs types, tests, contracts, secrets and claims on GitHub. [Checks](.github/workflows/checks.yml) |
 
