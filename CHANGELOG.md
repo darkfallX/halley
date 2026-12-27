@@ -1,5 +1,10 @@
 # What changed
 
+## 1.0.3, 27 December 2026
+- The front page and the README open with the same line again: one dollar, in permanent orbit around Stellar. If it stops, you know exactly where.
+- In the table of routes, two answers next to each other no longer touch in a narrow window.
+- On a phone, every link on the front page is at least 44 pixels high.
+
 ## 1.0.2, 27 December 2026
 - Open a saved Pool C test from the front page. Compare both orders, then check the minimums, transfers and transaction order against Stellar.
 - See each venue’s quote for the amount you entered. An expired example is available if the live check has no answer.
