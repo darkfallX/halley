@@ -225,7 +225,7 @@ const CLAIMS: [string, string[]][] = [
     ],
   ],
   [
-    'A finished receipt gets a quantum-safe signature, a contract on Stellar checks it, and it is stamped once',
+    'The receipt of a trip gets a quantum-safe signature, a contract on Stellar checks it, and it is stamped once',
     [
       'a_signed_receipt_is_stamped_without_any_other_permission',
       'the_first_stamp_stays',

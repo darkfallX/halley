@@ -19,6 +19,7 @@ A command that needs a running server asks the one on this computer. Add `--serv
 | `pnpm check:mistakes [--only contracts,canary] [--part 2/8] [--show 123] [--out file.md]` | Would our tests notice a mistake? Plants one small mistake at a time in a throw-away copy of our code and says which test catches it. With `--part` it tries only some of them, and the table says so. `--join folder` puts the `.json` files of several runs into one table. Needs no key and no internet, but Rust for the contracts. All of it takes the better part of an hour. The result is in [planted-mistakes.md](planted-mistakes.md) |
 | `pnpm test` | Money, records and receipt tests |
 | `pnpm typecheck` | Strict type check |
+| `node packages/sdk/pack.ts <folder>` | Packs our client as `halley-sdk.tgz`, which other projects install. `pnpm build` does it too, and the server hands it out at `/halley-sdk.tgz` |
 | `pnpm build` | Builds the website only. A running server shows it at once |
 | `pnpm --filter @orbit/web dev` | The website with instant reload, on port 5173. Needs a running server |
 | `pnpm test:contracts` | Contract tests |

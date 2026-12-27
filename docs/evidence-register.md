@@ -577,9 +577,9 @@ Somebody takes a private copy of the route and breaks one of 12 things in it, or
 - The copies are ours, and so are the coins in them. A visitor chooses from our list and cannot invent a fault of their own.
 - A real pool can cheat in ways that are not on the list.
 
-### A quantum-safe stamp for every receipt, 27 Dec 2026
+### A quantum-safe stamp for receipts, 27 Dec 2026
 
-Protocol 30 lets a contract check ML-DSA-65, a signature made to hold against quantum computers. Halley signs each finished receipt with such a key as well, and the contract [`receipt-notary`](../contracts/receipt-notary/src/lib.rs) checks it and writes down when. It has no owner, and any other project can use it.
+Protocol 30 lets a contract check ML-DSA-65, a signature made to hold against quantum computers. Halley signs the receipts of visitors' dollars and of the hourly trips with such a key as well, and the contract [`receipt-notary`](../contracts/receipt-notary/src/lib.rs) checks it and writes down when. It has no owner, and any other project can use it.
 
 | Check | Found | How |
 |---|---|---|

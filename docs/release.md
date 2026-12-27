@@ -11,17 +11,9 @@ One dollar, in permanent orbit around Stellar. Made for Stellar Hacks: Full Orbi
 | **Worked out, not done** | What would happen to a real dollar, at any size. It is a quote at one moment, not a trade |
 | **Recorded** | The February, August and December 2026 incidents, from the original ledgers |
 | **Stand-ins of ours** | The dollar, the euro, the exchanges, price feeds, vault, bridge and shop in the laps and the experiments |
-| **Real money** | Never switched on, never signed for, never sent. This version cannot send it. [What is missing](real-money.md) |
+| **Real money** | Never switched on, never signed for, never sent. This version cannot send it. [How it is kept off](real-money.md) |
 
 Tried on computers that had never seen it, on 24 December 2026: Linux, macOS and Windows. Each started from nothing, made its own accounts in under two minutes, sent dollars home, checked a receipt, broke a pool, went through Soroswap, and passed every page check. 8 of 8 steps on all three. [Their reports](fresh-copies). [The trial](../.github/workflows/fresh-copy.yml) can be run again by hand.
-
-## What is missing
-- **A long public record.** The public copy began on 25 December 2026. It has [one full day](first-public-day.md) without a failure, which is still short. It is one server, on a trial plan.
-- **A real outage.** We broke things on purpose, also in secret. No real one has been caught on the test network.
-- **Outside voices.** No wallet team or treasury has tried it yet, so whether they want it is our belief, not a finding.
-- **Independent reporters.** We run all three, so together they are one party.
-- **An audit.** Nobody outside has checked the contracts.
-- **A phone passkey.** The smart-account trip uses passkeys made in software.
 
 ## After an update
 Open [`/v1/send?from=USDC&to=EURC&amount=1000`](https://orbitapi-production-374bf4ee.up.railway.app/v1/send?from=USDC&to=EURC&amount=1000) and run `node examples/payout/pay.ts --amount 1000`. Both must give an answer of today. Then `node exam.mjs`, and `pnpm orbit laps`.
