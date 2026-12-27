@@ -128,7 +128,7 @@ Every trip leaves signed files. **Your browser checks them, not our server.** Pr
 <img src="docs/pictures/phone-send.webp" width="24%" alt="Asking about a real payment on a phone">
 </p>
 
-Light and dark, laptop and phone, by the keyboard and by the accessibility rules: 3,381 checks, no problem found. A first visit fetches less than 200 KB.
+Light and dark, laptop and phone, by the keyboard and by the accessibility rules: 3,402 checks, no problem found. A first visit fetches less than 200 KB.
 
 ## Check us without trusting us
 `exam.mjs` is one file. It uses none of our code and needs only Node 22. It takes a private copy, makes its own key, breaks one of 12 things or nothing at random, and then marks our answer on Stellar's own servers. This is what it printed on 27 December:
@@ -344,7 +344,7 @@ No internet in the room? `pnpm demo:offline` shows what can be shown without it.
 | **13 of 13** | kinds of secret break, each tried live. [The rounds](evidence/exam/README.md) |
 | **Three systems** | Linux, macOS and Windows, each from nothing, 8 of 8 steps. [Their reports](docs/fresh-copies) |
 | **20 of 20** | full visits on phone and laptop, four of them on a slow line, ended with a dollar home. [Timed](docs/visits.json) |
-| **3,381 accessibility checks** | Every page, light and dark, phone and laptop, by keyboard. No problem found |
+| **3,402 accessibility checks** | Every page, light and dark, phone and laptop, by keyboard. No problem found |
 | **Every push** | runs types, tests, contracts, secrets and claims on GitHub. [Checks](.github/workflows/checks.yml) |
 
 ## What is in here
