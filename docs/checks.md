@@ -1,13 +1,13 @@
 # What was checked
 
-Made by `pnpm check` on 2026-12-27 02:38 UTC, at commit `11851ad`. Run it yourself: it needs no server, key or account.
+Made by `pnpm check` on 2026-12-27 03:24 UTC, at commit `c9125be`. Run it yourself: it needs no server, key or account.
 
 | Check | Result | |
 |---|---|---|
 | Types | passed | No errors in strict mode |
-| Tests | passed | 785 of 785 |
+| Tests | passed | 787 of 787 |
 | Contract tests | passed | 88 passed |
-| Keys and passwords in the history | passed | Nothing found in 84,120 added lines. |
+| Keys and passwords in the history | passed | Nothing found in 84,371 added lines. |
 | Known flaws in the libraries | passed | No known vulnerabilities found |
 | Every receipt in this copy, against public records (a few minutes) | passed | 35 of 35 check out |
 | Our answers about secret breaks, against Stellar alone | passed | 13 right, 0 wrong, 0 not finished. |
