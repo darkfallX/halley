@@ -273,6 +273,20 @@ The round in the pictures above, in the order Stellar wrote it down. The whole o
 | 6,461,811 | Halley writes down the fingerprint of its answer: *Pool C pays 10.00% less than it says* | [the answer](https://stellar.expert/explorer/testnet/tx/641d4b9ec23d225742fa78ef35745f0f3b57ea9d3a77131f1538ee48d5d9a0bb) |
 | 6,461,812 | The treasury asks if the dollar is home, and keeps its money | [no trade](https://stellar.expert/explorer/testnet/tx/a450fc707eccd0c5489da5a56e2099cfa4382f26485136ad309846c453ce077b) |
 
+### One long trip, over the bridge and back
+27 December, 02:04 UTC. The hourly trip crossed to another network and came home in 38 seconds. Nobody pressed a button.
+
+| What happened | Look it up |
+|---|---|
+| A dollar sets out | [out](https://stellar.expert/explorer/testnet/tx/b9e458797de9f2396614d3dcf03862bb2c33353ac842939da85217603ade65b7) |
+| The bridge may take exactly this dollar, and no more | [allowed](https://stellar.expert/explorer/testnet/tx/fe270ae8baeefc041a9666f1070c1585e72fb26571959ef12d91d84c47a55570) |
+| It leaves Stellar | [left](https://stellar.expert/explorer/testnet/tx/ca690ef59167ebffdc89f8cb5dc0c192ac891a15e787ac278331a94296934070) |
+| Circle delivers it to Arc, another network | [on Arc](https://testnet.arcscan.app/tx/0x5807911968a5c645e89a98c0178d4398d5698c87ff04c716d4608af5bc55d8b7) |
+| It leaves Arc again | [left Arc](https://testnet.arcscan.app/tx/0x0005c126f1b234aef2e6cd634f7ea46be23104cb563c54bb4852d84edc79da4c) |
+| We try to change the name on the way, and to deliver it a second time | Circle's contracts say no to both |
+| It is back on Stellar: 0.88 of the dollar. 0.07 paid Circle's delivery, 0.05 stayed on Arc for fees | [home](https://stellar.expert/explorer/testnet/tx/872a65709e2f5bae62ee45c46b0e49e95a9efdea0a2d732fa93d0318c215fe18) |
+| It goes back to the account it came from | [given back](https://stellar.expert/explorer/testnet/tx/35c63a3457857261b4a795c5b5b0ed6a2dd38fdc2723bcd61f4508a8c7bfb812) |
+
 ### More transactions worth opening
 A refusal by our guard is a normal transaction that moved nothing. A trade that Stellar had to undo shows as failed. Both are what should happen.
 
