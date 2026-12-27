@@ -349,8 +349,7 @@ function Proof({ r, mine }: { r: Data; mine: Mine | null }) {
     <section className="sheet">
       <h2>How do you know we did not peek?</h2>
       <p>
-        You cannot know it for certain: a ledger is public. But you can see the order of events, and you can look for what a peeking program
-        would never get wrong. Send a cheat of 0.3%, and Halley misses it.
+        The order is on Stellar, where nobody can change it. First your change, then our dollar's refusal, then our answer. Open each one.
       </p>
       <ol className="rows">
         {steps
