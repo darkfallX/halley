@@ -414,25 +414,16 @@ input[aria-invalid="true"] {
   inset: 0;
   will-change: transform;
 }
-/* The comet's tail: hot at the dollar, and gone a quarter of the way back. The ring's middle is at 86.4% of this circle. */
-.turn::before,
-.turn::after {
+/* The comet's tail: hot at the dollar, and gone a third of the way back. A small picture, because a gradient of this size costs a weak
+   computer almost a second. The ring's middle is at 86.4% of its circle. */
+.turn::before {
   content: "";
   position: absolute;
   inset: 0;
-  border-radius: 50%;
-  background: conic-gradient(transparent 62%, color-mix(in srgb, var(--gold) 45%, transparent) 86%, var(--gold));
-  mask: radial-gradient(closest-side, transparent 84.2%, #000 84.6%, #000 88.2%, transparent 88.6%);
+  background: url("./tail.webp") 0 0 / 100% 100%;
   transition: opacity 0.5s;
 }
-.turn::after {
-  opacity: 0.32;
-  /* The glow is wider than the dot, so it fades before it gets there. */
-  background: conic-gradient(transparent 62%, color-mix(in srgb, var(--gold) 45%, transparent) 86%, var(--gold) 96%, transparent);
-  mask: radial-gradient(closest-side, transparent 74%, #000 86.4%, transparent 98%);
-}
-.still .turn::before,
-.still .turn::after {
+.still .turn::before {
   opacity: 0;
 }
 .turn i {
