@@ -40,7 +40,7 @@ It used 190 to 400 MB of memory here. Half a gigabyte of memory and of disk are 
 
 4. Settings, Networking, Generate Domain, with port 8787.
 5. Look at Settings, Deploy, Restart Policy. It should say "On Failure", which is Railway's own default. On the trial plan it starts a failed program again at most 10 times.
-6. Nothing to do for Watch Paths: `railway.json` lists everything that goes into the container, so a push that only changes a document does not restart the server. Left alone, Railway watched only `apps/api`, and changes to the website never arrived.
+6. Look at Settings, Watch Paths. It should hold the list from `railway.json`: everything that goes into the container, so that a push that only changes a document does not restart the server. Our service went on watching only `apps/api`. Then copy the list there by hand, or press Deploy after a change to the website.
 7. The disk now holds the only copy of its keys. Save its addresses in this repository, so that every other copy knows its receipts: `curl <address>/v1/addresses > config/testnet/public.json`. Do the same again if that disk is ever lost.
 
 What to expect, measured there on 25 December 2026:
