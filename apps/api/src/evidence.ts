@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify'
 import type { Store } from '@orbit/db'
 import { sha256 } from '@orbit/domain'
 import type { Evidence } from '@orbit/sdk'
+import { stampOf } from './notary.ts'
 import type { Recorded } from './recorded.ts'
 import { ID } from './server.ts'
 
@@ -14,6 +15,7 @@ export function evidenceRoutes(
   store: Store,
   refuse: (reply: FastifyReply, status: number, code: string, message: string) => unknown,
   recorded?: Recorded,
+  notary?: () => { contract: string; signer: string } | null,
 ) {
   const find = async (id: string): Promise<{ about: Evidence; files: Files | null } | null> => {
     const run = await store.run(id)
@@ -25,6 +27,7 @@ export function evidenceRoutes(
         name: run.route,
         state: run.state,
         signed: signed(files),
+        stamp: stampOf(await store.stamps.of(id), notary?.() ?? null),
         parts: parts.map(p => ({ id: p.id, kind: p.kind, name: p.name, state: p.state, signed: signed(p.bundle), parts: [] })),
       }
       return {

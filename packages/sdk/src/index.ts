@@ -317,6 +317,19 @@ export type Evidence = {
   state: string
   signed: string | null
   parts: Evidence[]
+  /** Not every kind of receipt goes to the notary, and a new one waits a few seconds for its turn. */
+  stamp?: Stamp | null
+}
+/** The notary contract checked a quantum-safe signature (ML-DSA-65) of a receipt, and wrote on Stellar that it did. */
+export type Stamp = {
+  contract: string
+  /** The sha256 of the public key that signed. */
+  signer: string
+  /** The sha256 of the receipt's manifest.json. */
+  receipt: string
+  /** Null when somebody else had brought the same receipt to the notary first. */
+  tx: string | null
+  ledger: number
 }
 /** Signed files that came with this copy of Halley. */
 export type RecordedEvidence = Pick<Evidence, 'id' | 'kind' | 'name'>

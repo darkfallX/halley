@@ -3,12 +3,14 @@ import { openStore } from '@orbit/db'
 import { loadKeys, publicKeyOf } from '@orbit/keys'
 import { type Kit, Looks, PaidReports, XLM, loadLibraries } from '@orbit/journeys'
 import { type KnownCoin, ReadOnlyNetwork, type Watch, capacity } from '@orbit/mirror'
+import { lastingKey } from '@orbit/evidence'
 import { type Manifest, labCapacity } from '@orbit/routes'
 import type { Observation, Status } from '@orbit/sdk'
-import { OWN, STEPS, isOurs, readManifest, setAside, setUp, wasWiped } from '@orbit/setup'
+import { OWN, STEPS, findNotary, isOurs, readManifest, setAside, setUp, wasWiped } from '@orbit/setup'
 import { TESTNET, connect, ending, patient } from '@orbit/stellar'
 import { Alerter } from './alerts.ts'
 import { Engine } from './engine.ts'
+import { Notary } from './notary.ts'
 import { sender } from './send.ts'
 import { buildServer } from './server.ts'
 import { readSettings } from './settings.ts'
@@ -78,6 +80,9 @@ const written = await readManifest()
 let manifest: Manifest | null = isOurs(written, keys) && (await chain.code(written.guard)) ? written : null
 let engine: Engine | null = null
 let shelf: Shelf | null = null
+const lasting = lastingKey(keys.evidence)
+let notaryAt: string | null = null
+let notary: Notary | null = null
 let watchdog: ReturnType<typeof watchOver> | null = null
 let settingUp: Status['settingUp'] = null
 const alerts = { key: keys.evidence, allow: { local: settings.localAlerts } }
@@ -108,6 +113,7 @@ const app = await buildServer({
   watchSeconds,
   trustProxy: settings.trustProxy,
   visitorHeader: settings.visitorHeader,
+  notary: () => (notaryAt ? { contract: notaryAt, signer: lasting.id } : null),
   site: 'apps/web/dist',
   evidence: 'evidence',
   funds: async () => ({ account: keys.admin.publicKey(), xlm: (await chain.balance(XLM.contract, keys.admin.publicKey())).toString() }),
@@ -144,7 +150,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     console.log('Finishing the laps in progress, then stopping.')
     await watchdog?.stop()
     await app.close()
-    await Promise.all([engine?.stop(), shelf?.stop(), watcher?.stop(), alerter.stop()])
+    await Promise.all([notary?.stop(), engine?.stop(), shelf?.stop(), watcher?.stop(), alerter.stop()])
     await store.close()
     process.exit(0)
   })
@@ -195,4 +201,15 @@ if (settings.readyCopies) {
     target: settings.readyCopies,
   })
   shelf.start()
+}
+// Its account may be newer than this copy, and it is never in the way: without a notary everything else works as before.
+try {
+  notaryAt = await findNotary(labChain)
+  if (notaryAt) {
+    await chain.fund(keys.notary.publicKey())
+    notary = new Notary({ store, chain: labChain, contract: notaryAt, key: lasting, payer: keys.notary })
+    notary.start()
+  } else console.log('The notary for receipts is not on this test network any more.')
+} catch (error) {
+  console.error('notary:', (error as Error).message)
 }

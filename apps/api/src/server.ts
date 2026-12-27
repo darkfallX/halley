@@ -81,6 +81,8 @@ export type ServerOptions = {
   site?: string
   /** The folder with the signed files that came with this copy. */
   evidence?: string
+  /** Where receipts are stamped, and the key that signs them. Null while that is not known. */
+  notary?: () => { contract: string; signer: string } | null
   /** Set only behind a proxy we control. Otherwise visitors could fake their address. */
   trustProxy?: boolean
   /** The header in which that proxy writes the visitor's own address. */
@@ -684,7 +686,7 @@ export async function buildServer(o: ServerOptions) {
   if (o.alerts) alertRoutes(app, { ...o.alerts, store, limits, refuse, sessionOf, visitor })
   sendRoutes(app, { store, send: o.send, limits, refuse, visitor })
   operationsRoutes(app, o)
-  evidenceRoutes(app, store, refuse, o.evidence ? new Recorded(o.evidence) : undefined)
+  evidenceRoutes(app, store, refuse, o.evidence ? new Recorded(o.evidence) : undefined, o.notary)
   planRoutes(app, { store, limits, refuse, sessionOf, record, wake: o.wake })
   const player = (request: FastifyRequest, ours: boolean) => `${visitor(request)}${ours ? ' testing' : ''}`
   const turnsOf = (who: string) => played.get(who) ?? 0
