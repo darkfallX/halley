@@ -149,7 +149,20 @@ for (const look of LOOKS) {
   for (const page of PAGES) {
     const where = `${page.replace(/[0-9a-f-]{36}/, '…')} (${look.name})`
     await browser.go(values.server + page)
-    await browser.until(`${STARTED} && !document.querySelector('.state .dot')`, 60).catch((error: Error) => report(error.message, where))
+    const ready = () =>
+      browser.until(`${STARTED} && !document.querySelector('.state .dot')`, 60).catch((error: Error) => report(error.message, where))
+    await ready()
+    // Some parts ask for their news only when somebody is on the way to them. So go past all of them once.
+    await browser.run(`(async () => {
+      document.documentElement.style.scrollBehavior = 'auto'
+      for (let y = 0; y < document.body.scrollHeight; y += innerHeight / 2) {
+        scrollTo(0, y)
+        await new Promise(done => setTimeout(done, 120))
+      }
+      scrollTo(0, 0)
+      document.documentElement.style.scrollBehavior = ''
+    })()`)
+    await ready()
     await browser.run('new Promise(done => setTimeout(done, 1200))')
     // Faults put in on purpose, to show that this check can find them.
     if (values.sabotage)
