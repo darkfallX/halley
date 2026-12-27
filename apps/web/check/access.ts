@@ -61,8 +61,9 @@ async function walk(browser: Browser, where: string) {
   for (let presses = 0; presses < 150; presses++) {
     await browser.key('Tab')
     const stop = await browser.run<{ key: string; name: string; problem: string | null } | null>(`(async () => {
-      // The page may glide to it. Where it comes to rest is what counts.
-      for (let still = 0, at = -1, tries = 0; still < 6 && tries < 180; tries++) {
+      // The page may glide to it, and a slow computer starts that late. Where it comes to rest is what counts.
+      const onScreen = () => { const r = document.activeElement.getBoundingClientRect(); return r.bottom >= 0 && r.top <= innerHeight }
+      for (let still = 0, at = -1, tries = 0; (still < 6 || !onScreen()) && tries < 180; tries++) {
         await new Promise(requestAnimationFrame)
         still = scrollY === at ? still + 1 : 0
         at = scrollY
