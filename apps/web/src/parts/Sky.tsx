@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { isCalm } from '../lib/motion.ts'
 
-export type Look = 'float' | 'wash'
 type View = {
   w: number
   h: number
@@ -82,85 +81,20 @@ function float(c: CanvasRenderingContext2D): Painter {
   }
 }
 
-const POINT = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'
-/** A quiet sky: warm light that drifts, with fine grain, and squares of light that come and go at two corners. */
-const WASH = `precision highp float;
-uniform vec2 size,mouse;uniform float time,dark,k;
-float rnd(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*43.7);}
-float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);
-return mix(mix(rnd(i),rnd(i+vec2(1,0)),f.x),mix(rnd(i+vec2(0,1)),rnd(i+vec2(1,1)),f.x),f.y);}
-void main(){
-vec2 g=vec2(gl_FragCoord.x,size.y-gl_FragCoord.y),u=g/size;
-float wide=size.x/size.y;vec2 q=vec2(u.x*min(wide,1.7),u.y);
-vec2 m=vec2(mouse.x/size.x*min(wide,1.7),mouse.y/size.y);
-float s=time*.05;
-q+=.22*vec2(noise(q*1.3+s)-.5,noise(q*1.2-s+7.)-.5)+(m-q)*.10*exp(-dot(q-m,q-m)*3.);
-float x=q.x/min(wide,1.7);
-float a=smoothstep(.15,1.05,x*.72+q.y*.42+.30*noise(q*1.1+vec2(s*1.3,-s)));
-float b=smoothstep(.55,1.25,x*.5+q.y*.75+.35*noise(q*1.4-vec2(s,s*.7)+3.));
-float light=smoothstep(.75,0.,distance(q,vec2(min(wide,1.7)*.1,.42)));
-vec3 day=mix(vec3(1.,.985,.94),vec3(1.,.945,.79),a);day=mix(day,vec3(1.,.855,.56),b*.5);day=mix(day,vec3(1.),light*.75);
-vec3 night=mix(vec3(.031,.035,.047),vec3(.125,.09,.03),a*.8);night=mix(night,vec3(.30,.20,.03),b*.5);
-vec3 c=mix(day,night,dark);
-vec2 cell=floor(g/(9.*k)),in_=fract(g/(9.*k))-.5;
-float corner=max(smoothstep(.62,1.1,u.x+(1.-u.y)*.62-.4),smoothstep(.55,1.05,(1.-u.x)*.8+u.y*.8-.45));
-float on=smoothstep(.45,.95,noise(cell*.16+vec2(time*.22,-time*.16)))*corner*(.55+.45*rnd(cell));
-c+=on*(1.-smoothstep(.16,.24,length(in_)))*mix(.42,.10,dark)*mix(vec3(1.),vec3(1.,.75,.2),dark);
-c+=(rnd(g)-.5)*mix(.035,.03,dark);
-gl_FragColor=vec4(c,1.);}`
-function wash(canvas: HTMLCanvasElement): Painter | null {
-  const g = canvas.getContext('webgl', { antialias: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: true })
-  const program = g?.createProgram()
-  if (!g || !program) return null
-  for (const [kind, text] of [
-    [g.VERTEX_SHADER, POINT],
-    [g.FRAGMENT_SHADER, WASH],
-  ] as const) {
-    const part = g.createShader(kind)
-    if (!part) return null
-    g.shaderSource(part, text)
-    g.compileShader(part)
-    g.attachShader(program, part)
-  }
-  g.linkProgram(program)
-  if (!g.getProgramParameter(program, g.LINK_STATUS)) return null
-  g.useProgram(program)
-  g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer())
-  g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW)
-  const p = g.getAttribLocation(program, 'p')
-  g.enableVertexAttribArray(p)
-  g.vertexAttribPointer(p, 2, g.FLOAT, false, 0, 0)
-  const at = Object.fromEntries(['size', 'mouse', 'time', 'dark', 'k'].map(n => [n, g.getUniformLocation(program, n)]))
-  const seen = { x: 0, y: 0 }
-  return ({ w, x, y, mouse, dark }, time, passed) => {
-    const k = canvas.width / w
-    const follow = 1 - Math.exp(-passed * 1.6)
-    seen.x += ((mouse?.x ?? x) - seen.x) * follow
-    seen.y += ((mouse?.y ?? y) - seen.y) * follow
-    g.viewport(0, 0, canvas.width, canvas.height)
-    g.uniform2f(at.size!, canvas.width, canvas.height)
-    g.uniform2f(at.mouse!, seen.x * k, seen.y * k)
-    g.uniform1f(at.time!, time)
-    g.uniform1f(at.dark!, dark ? 1 : 0)
-    g.uniform1f(at.k!, k)
-    g.drawArrays(g.TRIANGLES, 0, 3)
-  }
-}
-
 /** What lies behind the first screen. Only a decoration: it says nothing that is not also said in words. */
-export function Sky({ look }: { look: Look }) {
+export function Sky() {
   const canvas = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const e = canvas.current!
     const box = e.closest('section')!
-    const c = look === 'float' ? e.getContext('2d') : null
-    const draw = look === 'wash' ? wash(e) : c && float(c)
-    if (!draw) return
+    const c = e.getContext('2d')
+    if (!c) return
+    const draw = float(c)
     const view: View = { w: 0, h: 0, x: 0, y: 0, r: 0, words: { top: 0, half: 0 }, mouse: null, dark: false }
     let calm = isCalm()
     let time = 4
     const paint = (passed: number) => {
-      c?.clearRect(0, 0, view.w, view.h)
+      c.clearRect(0, 0, view.w, view.h)
       draw(view, time, passed)
     }
     const measure = () => {
@@ -169,10 +103,10 @@ export function Sky({ look }: { look: Look }) {
       const words = { top: below!.top - o!.top, half: Math.min(below!.width / 2, 190) }
       Object.assign(view, { w: o!.width, h: o!.height, r, x: ring!.left - o!.left + r, y: ring!.top - o!.top + r, words })
       view.dark = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim().startsWith('#f')
-      const sharp = Math.min(devicePixelRatio || 1, look === 'float' ? 2 : 1)
+      const sharp = Math.min(devicePixelRatio || 1, 2)
       e.width = Math.round(o!.width * sharp)
       e.height = Math.round(o!.height * sharp)
-      c?.setTransform(sharp, 0, 0, sharp, 0, 0)
+      c.setTransform(sharp, 0, 0, sharp, 0, 0)
       paint(0)
     }
     let frame = 0
@@ -218,10 +152,10 @@ export function Sky({ look }: { look: Look }) {
       box.removeEventListener('pointermove', move)
       box.removeEventListener('pointerleave', leave)
     }
-  }, [look])
+  }, [])
   return (
     <div className="sky" aria-hidden="true">
-      <canvas key={look} className={look} ref={canvas} />
+      <canvas ref={canvas} />
     </div>
   )
 }
