@@ -182,6 +182,7 @@ const way = (o: Partial<RouteWatch>): RouteWatch => ({
   amount: '10000000',
   ...fine,
   limit: false,
+  hoursTooMuch: 0,
   ...o,
 })
 const good = (s: Status, m: Mirror, upSeconds = 10_000) =>

@@ -161,7 +161,8 @@ export async function mirrorOf(o: Settings): Promise<Mirror> {
     lastSight: newest.find(s => couldTell(s.body))?.observed_at.toISOString() ?? null,
     routes: ways.map(way => {
       const less = ways.filter(w => w.route === way.route && BigInt(w.amount) < BigInt(way.amount)).map(w => w.confirmed)
-      return { ...way, limit: limitOf(way, less, day.get(key(way))) }
+      const lastDay = day.get(key(way))
+      return { ...way, limit: limitOf(way, less, lastDay), hoursTooMuch: lastDay?.hours.size ?? 0 }
     }),
     dollar: about(pegOf),
     stellar: about(ledgersOf),

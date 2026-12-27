@@ -266,6 +266,11 @@ it('closes an incident as a limit after a day in which that much never got home'
   expect(await incidents()).toEqual([])
   const [ended] = await incidents(false)
   expect(ended).toMatchObject({ size: '100000000', detail: { limit: true, ...FELL } })
+  // The website says for how much of the day it was so. Less than that got home all the time.
+  const [ten, hundred] = (await watching()).routes
+  expect(ten!.hoursTooMuch).toBe(0)
+  expect(hundred!.hoursTooMuch).toBeGreaterThanOrEqual(20)
+  expect(hundred!.hoursTooMuch).toBeLessThanOrEqual(24)
   // Whoever hears that it is closed also hears that it did not get better, and nothing about "always": it was fine before.
   expect(ended!.detail.outcome).toMatch(/^this did not get better. We have not seen \$10 get home this way for a whole day/)
 })

@@ -492,6 +492,8 @@ export type RouteWatch = Watched & {
    * Null means that it would stop, and that we cannot say yet if that is new.
    */
   limit: boolean | null
+  /** In how many of the last 24 hours a look said that this much would lose too much this way, or not fit. */
+  hoursTooMuch: number
 }
 /** One "no": when, where and why. `observation` is the digest of the look that saw it. */
 export type BadLook = { at: string; observation: string } & Omit<Verdict, 'state'>
