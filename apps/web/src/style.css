@@ -1687,6 +1687,21 @@ footer p {
 }
 
 @media (max-width: 820px) {
+  /* A thumb needs 44 pixels. The padding of a link inside a sentence does not move the lines. */
+  .hint .tx,
+  .proof dd .tx {
+    padding-block: 12px;
+  }
+  .example,
+  .story .last,
+  footer nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .story .last {
+    gap: 0.3em;
+  }
   .rows li {
     flex-direction: column;
     align-items: flex-start;
