@@ -63,7 +63,9 @@ export async function siteRoutes(app: FastifyInstance, folder: string) {
     setHeaders(reply, path) {
       const named = path.replaceAll('\\', '/').replace(/\.(br|gz)$/, '')
       // Built files carry a fingerprint in their name, so they never change.
-      reply.header('cache-control', named.includes('/assets/') ? 'public, max-age=31536000, immutable' : 'public, max-age=86400')
+      // The client keeps its address when it changes, so whoever installs it asks for the newest.
+      const keep = named.endsWith('.tgz') ? 'no-cache' : 'public, max-age=86400'
+      reply.header('cache-control', named.includes('/assets/') ? 'public, max-age=31536000, immutable' : keep)
       if (named.endsWith('.html')) reply.header('content-security-policy', POLICY)
     },
   })
