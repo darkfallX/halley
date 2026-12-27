@@ -1,6 +1,8 @@
 import { createPublicKey, sign, verify, type KeyObject } from 'node:crypto'
 import { canonical, digest, sha256 } from '@orbit/domain'
 
+export { type LastingKey, isSignedForGood, lastingKey, signForGood } from './lasting.ts'
+
 export type Bundle = Record<string, string>
 /** `forgotten`: nobody can look this up any more. That says nothing against the receipt. */
 export type Verdict = 'verified' | 'mismatch' | 'missing' | 'unsupported' | 'forgotten'
