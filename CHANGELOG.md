@@ -1,5 +1,10 @@
 # What changed
 
+## 1.0.5, 28 December 2026
+- The front page scrolls like any other. The story of a pool that cheats plays by itself beside the ring, and you can press any part of it.
+- Small pieces float behind the ring and make room for the mouse. They rest when nobody looks, and for people who ask for less motion.
+- Every page says less. Long lists open when you ask for them.
+
 ## 1.0.4, 27 December 2026
 - The Send page keeps still while slower answers arrive. What each place takes at most is behind one line, and expired quotes stay in view, marked as expired.
 - The payout example runs right after `git clone`, with nothing to install.
