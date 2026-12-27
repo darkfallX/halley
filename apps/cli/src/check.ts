@@ -64,7 +64,8 @@ await stage('Contract tests', async () => {
   if ((await run('cargo', ['--version'])).code) return { result: 'not run', detail: 'Needs Rust, which is not on this computer' }
   const { code, out } = await run('cargo', ['test', '--workspace'])
   let good = 0
-  for (const [, name, how] of out.matchAll(/^test (\S+) \.\.\. (ok|FAILED)$/gm)) {
+  // Cargo appends this label when a test expects the contract to panic.
+  for (const [, name, how] of out.matchAll(/^test (\S+)(?: - should panic)? \.\.\. (ok|FAILED)$/gm)) {
     tests.set(`contracts ${name}`, how === 'ok')
     if (how === 'ok') good++
   }
