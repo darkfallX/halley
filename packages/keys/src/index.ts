@@ -16,6 +16,7 @@ export const ROLES = [
   'sponsor',
   'seller',
   'traveller',
+  'notary',
 ] as const
 export type Role = (typeof ROLES)[number]
 
