@@ -10,6 +10,8 @@ export type Settings = {
   trustProxy: boolean
   visitorHeader: string | null
   localAlerts: boolean
+  /** The code that runs here, as its commit on GitHub. Railway writes it down by itself. */
+  commit: string | null
 }
 
 /** Reads the settings, and refuses to start on one that is wrong or unsafe. `.env.example` lists them all. */
@@ -38,6 +40,7 @@ export function readSettings(env: Record<string, string | undefined>): Settings 
     trustProxy: flag('TRUST_PROXY'),
     visitorHeader: env.VISITOR_HEADER?.trim().toLowerCase() || null,
     localAlerts: flag('LOCAL_ALERTS'),
+    commit: /^[0-9a-f]{40}$/.exec(env.RAILWAY_GIT_COMMIT_SHA ?? '')?.[0] ?? null,
   }
   if (settings.visitorHeader && !/^[a-z][a-z0-9-]*$/.test(settings.visitorHeader))
     throw new Error(`VISITOR_HEADER must be the name of a header, such as x-real-ip, and it is "${settings.visitorHeader}"`)

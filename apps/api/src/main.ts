@@ -113,6 +113,7 @@ const app = await buildServer({
   watchSeconds,
   trustProxy: settings.trustProxy,
   visitorHeader: settings.visitorHeader,
+  commit: settings.commit,
   notary: () => (notaryAt ? { contract: notaryAt, signer: lasting.id } : null),
   site: 'apps/web/dist',
   evidence: 'evidence',

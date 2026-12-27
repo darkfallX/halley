@@ -87,6 +87,8 @@ export type ServerOptions = {
   trustProxy?: boolean
   /** The header in which that proxy writes the visitor's own address. */
   visitorHeader?: string | null
+  /** The commit this server was built from, if whoever runs it said so. */
+  commit?: string | null
 }
 export type Limits = typeof LIMITS
 const LIMITS = {
@@ -140,6 +142,8 @@ const whoAsks =
 const MAX_UNITS = 1_000n * 10_000_000n
 export const ID = { type: 'object', required: ['id'], properties: { id: { type: 'string', format: 'uuid' } } } as const
 
+const VERSION = '1.0.0'
+
 export async function buildServer(o: ServerOptions) {
   const { store } = o
   const limits = { ...LIMITS, ...o.limits }
@@ -156,7 +160,7 @@ export async function buildServer(o: ServerOptions) {
     openapi: {
       info: {
         title: 'Halley',
-        version: '1.0.0',
+        version: VERSION,
         description: 'One dollar, in permanent orbit around Stellar. If it stops, you know exactly where. Test network only.',
       },
     },
@@ -224,6 +228,10 @@ export async function buildServer(o: ServerOptions) {
     { schema: { summary: 'Is the dollar home, travelling or stopped?' } },
     shared(limits.statusMs, () => statusOf(o)),
   )
+  app.get('/v1/version', { schema: { summary: 'Which code runs here: its version, and its commit on GitHub' } }, async () => ({
+    version: VERSION,
+    commit: o.commit ?? null,
+  }))
   app.get(
     '/v1/addresses',
     { schema: { summary: 'The contracts this copy uses on the test network, and the key it signs receipts with' } },

@@ -18,9 +18,15 @@ it('needs no settings, and the example file holds exactly the defaults', async (
     trustProxy: false,
     visitorHeader: null,
     localAlerts: false,
+    commit: null,
   })
   const used = [...(await readFile('apps/api/src/settings.ts', 'utf8')).matchAll(/(?:env\.|number\('|flag\(')([A-Z_]+)/g)].map(m => m[1])
   expect(Object.keys(example).sort()).toEqual([...new Set(used)].sort())
+})
+it('takes the commit from the host, and only a real one', () => {
+  const sha = 'a1'.repeat(20)
+  expect(readSettings({ RAILWAY_GIT_COMMIT_SHA: sha }).commit).toBe(sha)
+  expect(readSettings({ RAILWAY_GIT_COMMIT_SHA: `${sha}<b>` }).commit).toBeNull()
 })
 it('turns parts off with a zero', () => {
   expect(

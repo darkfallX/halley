@@ -215,6 +215,11 @@ it('keeps only so many live pages open for one visitor, and frees the place when
   three.abort()
 })
 
+it('says which code runs here', async () => {
+  const { info } = (await app.inject('/v1/openapi.json')).json()
+  expect((await app.inject('/v1/version')).json()).toEqual({ version: info.version, commit: null })
+})
+
 it('tells browsers not to guess, on every kind of answer', async () => {
   for (const url of ['/v1/status', '/v1/nothing-here', '/v1/runs/not-an-id'])
     expect((await app.inject(url)).headers).toMatchObject({ 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' })
@@ -403,6 +408,7 @@ it('publishes its own description and hides nothing behind it', async () => {
     '/v1/subscriptions',
     '/v1/subscriptions/{id}',
     '/v1/subscriptions/{id}/seen',
+    '/v1/version',
   ])
   expect((await app.inject('/v1/runs/00000000-0000-4000-8000-000000000000/receipt')).statusCode).toBe(404)
   expect((await app.inject('/v1/runs/not-an-id')).statusCode).toBe(400)
