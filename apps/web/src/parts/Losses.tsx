@@ -22,7 +22,7 @@ export function Losses() {
   return (
     <section className="pay wrong" id="losses" ref={here}>
       <h2>What does the wrong way cost?</h2>
-      <p>Compare USDC to EURC quotes on Stellar mainnet. The dollar amounts show how far each quote falls below the reference price.</p>
+      <p>The same payment, dollars to euros, on the real Stellar network right now.</p>
       <div className="switch" role="group" aria-label="How much is sent">
         {AMOUNTS.map(a => (
           <button key={a} aria-pressed={a === amount} onClick={() => setAmount(a)}>
@@ -53,7 +53,7 @@ function Now({ amount }: { amount: string }) {
           <Lane key={w.route} way={w} amount={amount} />
         ))}
       </ul>
-      <p className="hint">Quoted {ago(data.latest!.at, now)}. We only look, and send no real money.</p>
+      <p className="hint">Quoted {ago(data.latest!.at, now)}. Nothing is sent.</p>
     </>
   )
 }
@@ -70,27 +70,22 @@ function Worst({ way: { name, lossBps }, amount }: { way: Way; amount: string })
   return (
     <div className="answer wait">
       <strong key={amount}>{gone(amount, lossBps!)}</strong>
-      <p>
-        below the reference price on {sent}. That’s the quote from {name.replace(/^The /, 'the ')}.
-      </p>
+      <p>less than the reference price, through {name.replace(/^The /, 'the ')}.</p>
     </div>
   )
 }
 
-function Lane({ way: { name, arrives, lossBps, refused }, amount }: { way: Way; amount: string }) {
+function Lane({ way: { name, lossBps, refused }, amount }: { way: Way; amount: string }) {
   const lost = lossBps !== null && lossBps >= A_LOSS
   return (
     <li>
       <b>{name}</b>
       <span className={lost ? 'alarm' : undefined}>
-        {lossBps === null ? (refused ? 'Refused' : 'Cannot tell') : lossBps === 0 ? 'At or above' : `${gone(amount, lossBps)} below`}
+        {lossBps === null ? (refused ? 'Refused' : 'Cannot tell') : lossBps === 0 ? 'No loss' : `${gone(amount, lossBps)} less`}
       </span>
       <i className={lossBps === null ? 'lane blank' : lost ? 'lane split' : 'lane'} aria-hidden="true">
         <i style={{ '--gone': (lossBps ?? 10_000) / 10_000 } as CSSProperties} />
       </i>
-      <small>
-        {arrives === null ? (refused ? 'Nothing would go through' : 'We could not find out') : `${coins(arrives, 2)} EURC quoted`}
-      </small>
     </li>
   )
 }
