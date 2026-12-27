@@ -9,28 +9,18 @@ import { Trouble, Tx, Waiting } from '../parts/States.tsx'
 const TRY: [what: string, about: string, to: string, say: string][] = [
   [
     'A pool paid 25% less',
-    'In this recorded test, the pool quoted 99.40 test dollars and delivered 74.55. See what the guard did.',
+    'The pool quoted 99.40 test dollars and delivered 74.55. See what the guard did.',
     `/round/${EXAMPLE}`,
     'See the result',
   ],
-  [
-    'Break it in secret',
-    'Your browser makes the key and signs the change. Halley has to say what you broke, and where.',
-    '/break',
-    'Break it',
-  ],
+  ['Break it in secret', 'You change one thing. Halley has to say what, and where.', '/break', 'Break it'],
   [
     'The Full Orbit',
-    "One dollar through Stellar's exchange, Soroswap, Blend and Circle's bridge to Arc, and home. Eight more trials fly beside it.",
+    "One test dollar through Stellar's exchange, Soroswap, Blend and Circle's bridge to Arc, and home.",
     '/fly',
     'Follow it',
   ],
-  [
-    'Check a receipt',
-    'Your browser checks every signature, file and transaction. Change one digit, and it notices.',
-    `/receipt/${ORBIT}`,
-    'Check it',
-  ],
+  ['Check a receipt', 'Your browser checks every signature. Change one digit, and it notices.', `/receipt/${ORBIT}`, 'Check it'],
   ['Three real incidents', "February, August and December of 2026, played back from Stellar's own records.", '/incidents', 'Play them'],
 ]
 
@@ -126,7 +116,7 @@ export default function Build() {
         </section>
         <section className="sheet" id="link">
           <h2>With a link</h2>
-          <p>May 1,000 USDC go out as EURC, on the real Stellar network, right now? Change the coins and the amount to yours.</p>
+          <p>May 1,000 USDC go out as EURC, on the real Stellar network, right now?</p>
           <Code text={SEND} name="Link" />
           <dl className="calls">
             {ANSWERS.map(([answer, means]) => (
@@ -137,8 +127,8 @@ export default function Build() {
             ))}
           </dl>
           <p>
-            By default, Halley looks for a quote no more than 0.5% below the reference price. Set your own limit with{' '}
-            <code>&maxLoss=0.2</code>. Your payment still needs to enforce the minimum.
+            The limit is 0.5% below the reference price. Set yours with <code>&maxLoss=0.2</code>. Your payment still needs to enforce the
+            minimum.
           </p>
           <div className="go">
             <a className="b two" href={SEND} target="_blank" rel="noreferrer">
@@ -149,8 +139,8 @@ export default function Build() {
         <section className="sheet" id="contract">
           <h2>From a contract</h2>
           <p>
-            On our test network, a contract asks one thing before it trades: did the dollar come home? This is what our own treasury does.
-            When the dollar was stuck, it stopped opening trades by itself, and withdrawals kept working.
+            Before it trades, a contract asks: did the dollar come home? Our own treasury does this. When the dollar was stuck, it stopped
+            trading by itself, and withdrawals kept working.
           </p>
           <Code text={CONTRACT} name="Rust" />
           {lab.error && <Trouble again={lab.again}>{lab.error}</Trouble>}
@@ -164,17 +154,17 @@ export default function Build() {
               ))}
             </ul>
           )}
-          <p className="hint">All on Stellar's test network. The money here is test money.</p>
+          <p className="hint">All on Stellar's test network, with test money.</p>
         </section>
         <section className="sheet" id="app">
           <h2>From an app</h2>
-          <p>No key and no account. Reading is free, also for a page on another website.</p>
+          <p>No key and no account.</p>
           <Code text={CURL} name="Terminal" />
-          <p>Or install our small client. It needs no other library, and takes silence and old answers for a no.</p>
+          <p>Or install our small client. It takes silence and old answers for a no.</p>
           <Code text={INSTALL} name="Terminal" />
           <Code text={CLIENT} name="TypeScript" />
           <h3>Hear about it</h3>
-          <p>Give us an address, and we send it a word to repeat. After that it hears when something stops, and when it is over.</p>
+          <p>Your address hears when something stops, and when it is over.</p>
           <Code text={ALERT} name="TypeScript" />
           {lab.data && (
             <p className="hint">
@@ -193,16 +183,23 @@ export default function Build() {
           </p>
           {error && <Trouble again={again}>We could not get the list just now.</Trouble>}
           {!data && !error && <Waiting>Getting the list</Waiting>}
-          <dl className="calls">
-            {data?.map(c => (
-              <div key={c.way + c.path}>
-                <dt>
-                  <b>{c.way}</b> {c.path}
-                </dt>
-                <dd>{c.summary}</dd>
-              </div>
-            ))}
-          </dl>
+          {data && (
+            <details>
+              <summary>
+                All {data.length} calls <span>open the list</span>
+              </summary>
+              <dl className="calls">
+                {data.map(c => (
+                  <div key={c.way + c.path}>
+                    <dt>
+                      <b>{c.way}</b> {c.path}
+                    </dt>
+                    <dd>{c.summary}</dd>
+                  </div>
+                ))}
+              </dl>
+            </details>
+          )}
         </section>
       </div>
     </main>
