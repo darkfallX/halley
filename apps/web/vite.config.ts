@@ -48,7 +48,13 @@ function firstWords(): Plugin {
         // The page starts the program only after its first picture. It can be on its way before that.
         const start = files.find(file => file.type === 'chunk' && file.name === 'start')
         if (!start) throw new Error('the program was not built as src/start.tsx')
-        const early = `<link rel="modulepreload" crossorigin href="/${start.fileName}">\n    </head>`
+        const needed = new Set([start.fileName])
+        for (const name of needed) {
+          const file = bundle?.[name]
+          if (file?.type === 'chunk') for (const more of file.imports) needed.add(more)
+        }
+        const links = [...needed].filter(name => !html.includes(name)).map(name => `<link rel="modulepreload" crossorigin href="/${name}">`)
+        const early = `${links.join('\n    ')}\n    </head>`
         return module
           .withFirstWords(html)
           .replace('</head>', () => early)
