@@ -156,7 +156,7 @@ Halley speaks up when more than half a percent goes missing, which is what a wal
 | Is the newest price fine? (what most apps ask) | fine | fine | fine |
 | **Would a dollar come home?** (Halley) | **stop** | **stop** | **stop** |
 
-The dollar would have raised the alarm at 00:10:14 UTC, **10 minutes and 36 seconds before the first loan**. At the worst moment, a dollar that went into that market came back as $0.0099.
+Asked at every ledger, the second question first says stop at 00:10:14 UTC, **10 minutes and 36 seconds before the first loan**. At the worst moment, a dollar that went into that market came back as $0.0099.
 
 **6 December 2026.** Six pools were emptied one after another. In the playback, a watch that looks once a minute begins its second bad look at the first pool 2 minutes and 41 seconds before the second pool is emptied. In the other five there was still 24,546 USDC, 25,917 USDT0, 0.3052 BTC, 246.18 SOL and 10.04 ETH.
 
@@ -350,6 +350,6 @@ exam.mjs          the exam. One file, no dependencies
 
 Halley's own money is test money, on Stellar's test network. That is what lets anybody break it, as often as they like, for free. The pools of the short laps are ours, so that you can break them. The long trips go through the test-network contracts of Soroswap, Blend, Circle, x402, OpenZeppelin and Stellar's exchange. The question before a payment reads the real network.
 
-[What works, piece by piece](docs/what-works.md) · [Everything we measured, and how](docs/evidence-register.md) · [The demo in three minutes](docs/demo.md) · [Running Halley for others](docs/running-halley.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+[What works, piece by piece](docs/what-works.md) · [Everything we measured, and how](docs/evidence-register.md) · [The demo in three minutes](docs/demo.md) · [Running Halley for others](docs/running-halley.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [What changed](CHANGELOG.md)
 
 Built for [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail). [MIT licence](LICENSE).
