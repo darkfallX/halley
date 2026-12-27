@@ -88,6 +88,8 @@ Follow it on the [public link](https://orbitapi-production-374bf4ee.up.railway.a
 ### 1. See the dollar in orbit
 Open the front page. The ring is the route, the gold dot is the dollar. Below it you read when the last one came home. Scroll down, and the page tells the whole story: you hold dollars, they want euros, a test dollar goes first, a pool cheats, and you know where. Then it shows what the wrong way costs **right now** on the real network. Try $100, $1,000 and $10,000.
 
+![What does the wrong way cost? $112 lost, if $1,000 goes the wrong way. Stellar's own exchange loses nothing, the Aquarius pool $3.90, the Soroswap pool $112](docs/pictures/loss.webp)
+
 ### 2. Take a private copy, and break it
 Press **Break it in secret**. You get your own copy of the whole route, with its own pools, prices and coins. **Your browser makes the only key that can change it**, and Stellar shows that ours has lost its power. Choose one of 12 breaks, or nothing at all, and how large it should be.
 
@@ -146,7 +148,7 @@ Every trip leaves signed files. **Your browser checks them, not our server.** Pr
 ### And on a phone
 <p>
 <img src="docs/pictures/phone-home.webp" width="24%" alt="The front page on a phone">
-<img src="docs/pictures/phone-size.webp" width="24%" alt="Choosing the size of a break on a phone">
+<img src="docs/pictures/phone-loss.webp" width="24%" alt="What the wrong way costs, on a phone">
 <img src="docs/pictures/phone-verdict.webp" width="24%" alt="Halley's answer on a phone">
 <img src="docs/pictures/phone-send.webp" width="24%" alt="Asking about a real payment on a phone">
 </p>
@@ -386,7 +388,7 @@ No internet in the room? `pnpm demo:offline` shows what can be shown without it.
 | **35 signed receipts** | Every one in this repository is looked up again on Stellar by `pnpm check` |
 | **13 of 13** | kinds of secret break, each tried live. [The rounds](evidence/exam/README.md) |
 | **Three systems** | Linux, macOS and Windows, each from nothing, 8 of 8 steps. [Their reports](docs/fresh-copies) |
-| **20 of 20** | full visits to the public link, as phone and laptop, four of them on a slow line, ended with a dollar home. Half of them within 19 seconds. [Timed](docs/visits.json) |
+| **20 of 20** | full visits to the public link from GitHub's computers, as phone and laptop, four of them on a slow line. Half saw the first words after 0.2 seconds, and nobody waited longer than 0.5. All 20 dollars came home. [Timed](docs/visits.json) |
 | **3,402 accessibility checks** | Every page, light and dark, phone and laptop, by keyboard. No problem found |
 | **The live link runs this code** | [It names its commit](https://orbitapi-production-374bf4ee.up.railway.app/v1/version). Compare it with this repository |
 | **Every push** | runs types, tests, contracts, secrets and claims on GitHub. [Checks](.github/workflows/checks.yml) |
