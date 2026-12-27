@@ -37,7 +37,7 @@ Halley knows, because it keeps sending one. A dollar leaves every 5 minutes, goe
 | **56 of 56** | answers to secret breaks were right. We announced 65 breaks beforehand, 56 ran to the end, and [every round is published](evidence/exam/README.md) | `node exam.mjs` makes a new one |
 | **6 seconds** | is how long half of those answers took, from the secret change to the named fault | [The public score](https://orbitapi-production-374bf4ee.up.railway.app/break#score) |
 | **3 of 3** | bad loans of 22 February 2026, over $1 million in USDC, get a "stop" beforehand when we play back Stellar's original ledgers. The usual price check says "fine" to all three | [Play it](https://orbitapi-production-374bf4ee.up.railway.app/incidents) |
-| **1,576 of 1,578** | mistakes that we planted in our own code were caught by our own tests | [The list](docs/planted-mistakes.md) |
+| **1,588 of 1,590** | mistakes that we planted in our own code were caught by our own tests | [The list](docs/planted-mistakes.md) |
 
 ## Judging? Start here
 Nothing to sign up for, and no wallet. The links open right now. The two commands need only Node 22.
@@ -353,7 +353,7 @@ No internet in the room? `pnpm demo:offline` shows what can be shown without it.
 | | |
 |---|---|
 | **873 automated tests** | 785 for the program and 88 for the contracts. All pass. [The full table, claim by claim](docs/checks.md) |
-| **1,578 planted mistakes** | One at a time, in a copy of our code. Our tests caught 1,576 of them. [See them](docs/planted-mistakes.md) |
+| **1,590 planted mistakes** | One at a time, in a copy of our code. Our tests caught 1,588 of them. [See them](docs/planted-mistakes.md) |
 | **35 signed receipts** | Every one in this repository is looked up again on Stellar by `pnpm check` |
 | **13 of 13** | kinds of secret break, each tried live. [The rounds](evidence/exam/README.md) |
 | **Three systems** | Linux, macOS and Windows, each from nothing, 8 of 8 steps. [Their reports](docs/fresh-copies) |
