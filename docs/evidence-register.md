@@ -605,6 +605,8 @@ We kept [one complete test](../evidence/exam/pool-c.json) from our own public co
 
 The website now labels the 25 December three-currency alert as our calculation error. The original record is unchanged. A missing quote is left out of the spread and shown separately.
 
+**Two sizes, same second.** We asked the public service for [two USDC to EURC quotes](../evidence/mainnet/2026-12-27-payouts.json) at 17:16:38 UTC on 27 December. Both replies name 66220063 as the oldest ledger and use a 0.5% limit below the reference price. For 1,000 USDC the best offer was 936.5874955 EURC on the Stellar DEX. The minimum returned was 929.9454699 EURC. For 1,000,000 USDC the best of the three offers was 195189.0099493 EURC on Aquarius, outside the limit. We asked for quotes only. This was our own comparison.
+
 ### Starting a clean copy, 27 Dec 2026
 
 We made a local Git clone of commit `0853994` on Windows with no Halley data. Node 22.21.0 and pnpm 10.24.0 installed the locked dependencies, built the site and client, and ran 27 focused tests. All 27 passed. The package cache was warm. The source was private, so we didn’t test an anonymous GitHub clone.

@@ -15,11 +15,16 @@
 
 You’ve got USDC. Someone’s waiting for euros. How many will they actually get?
 
-On [26 December](evidence/mainnet/2026-12-26-send-go.json) we asked three places on Stellar for the same 1,000 USDC. The best quote was **936.51 EURC**. The lowest was **831.46 EURC**. That's a difference of about 105 euros on one payout. We only asked for quotes. No money changed hands.
+On 27 December at 17:16 UTC we asked Halley about [two payouts in the same second](evidence/mainnet/2026-12-27-payouts.json). Same currencies, same three places, same limit of 0.5% below the reference price.
 
-Halley compares the routes for your amount and gives you a minimum to put in the payment. If prices disagree or the information is too old, you don’t get a go.
+| Amount | Best quote we got | Halley’s answer |
+|---|---|---|
+| 1,000 USDC | 936.59 EURC on the Stellar DEX | **Go.** The minimum was 929.9454699 EURC. |
+| 1,000,000 USDC | 195,189.01 EURC on Aquarius | **Wait.** None of the three routes met our limit. |
 
-Then there’s the question that made us build the guard. What if the pool agrees to your minimum and pays you less anyway?
+Those mainnet quotes have expired. No money changed hands. [Check your amount now](https://orbitapi-production-374bf4ee.up.railway.app/size).
+
+Comparing quotes got us to a second question. What if a pool agrees to your minimum and pays you less anyway?
 
 ## One pool, two payments
 

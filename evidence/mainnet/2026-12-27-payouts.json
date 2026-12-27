@@ -1,0 +1,175 @@
+[
+  {
+    "network": "mainnet",
+    "question": {
+      "from": "USDC",
+      "to": "EURC",
+      "amount": "1000.0000000",
+      "maxLoss": 0.5
+    },
+    "answer": "go",
+    "why": "Stellar DEX offers 936.58 EURC, 0.21% better than a fair price, as a quote and not a promise.",
+    "place": "Stellar DEX",
+    "contract": null,
+    "path": [
+      {
+        "code": "USDC",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      {
+        "code": "EURC",
+        "issuer": "GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2"
+      }
+    ],
+    "arrives": "936.5874955",
+    "atLeast": "929.9454699",
+    "loss": -0.21,
+    "at": "2026-12-27T17:16:38.181Z",
+    "validUntil": "2026-12-27T17:17:38.181Z",
+    "ledger": 66220063,
+    "places": [
+      {
+        "id": "dex",
+        "name": "Stellar DEX",
+        "answer": "yes",
+        "why": null,
+        "arrives": "936.5874955",
+        "loss": -0.21,
+        "path": [
+          {
+            "code": "USDC",
+            "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+          },
+          {
+            "code": "EURC",
+            "issuer": "GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2"
+          }
+        ],
+        "contract": null
+      },
+      {
+        "id": "aquarius",
+        "name": "Aquarius USDC/EURC pool",
+        "answer": "yes",
+        "why": null,
+        "arrives": "930.9262776",
+        "loss": 0.4,
+        "path": [
+          {
+            "code": "USDC",
+            "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+          },
+          {
+            "code": "EURC",
+            "issuer": "GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2"
+          }
+        ],
+        "contract": "CB37QM6EHVBDDNK7MAVQESV7WPLKV6G36TR7MHAOYWPZXLPQUWSDOK4E"
+      },
+      {
+        "id": "soroswap",
+        "name": "Soroswap USDC/EURC pool",
+        "answer": "no",
+        "why": "it would lose 10.88%",
+        "arrives": "832.9824639",
+        "loss": 10.88,
+        "path": [
+          {
+            "code": "USDC",
+            "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+          },
+          {
+            "code": "EURC",
+            "issuer": "GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2"
+          }
+        ],
+        "contract": "CAG5LRYQ5JVEUI5TEID72EYOVX44TTUJT5BQR2J6J77FH65PCCFAJDDH"
+      }
+    ],
+    "smaller": null
+  },
+  {
+    "network": "mainnet",
+    "question": {
+      "from": "USDC",
+      "to": "EURC",
+      "amount": "1000000.0000000",
+      "maxLoss": 0.5
+    },
+    "answer": "wait",
+    "why": "No place takes 1,000,000 USDC at a loss of 0.5% or less: at Aquarius USDC/EURC pool, which offers most, it would lose 79.12%. A smaller amount may fit.",
+    "place": null,
+    "contract": null,
+    "path": null,
+    "arrives": null,
+    "atLeast": null,
+    "loss": null,
+    "at": "2026-12-27T17:16:38.146Z",
+    "validUntil": "2026-12-27T17:17:38.146Z",
+    "ledger": 66220063,
+    "places": [
+      {
+        "id": "aquarius",
+        "name": "Aquarius USDC/EURC pool",
+        "answer": "no",
+        "why": "it would lose 79.12%",
+        "arrives": "195189.0099493",
+        "loss": 79.12,
+        "path": [
+          {
+            "code": "USDC",
+            "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+          },
+          {
+            "code": "EURC",
+            "issuer": "GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2"
+          }
+        ],
+        "contract": "CB37QM6EHVBDDNK7MAVQESV7WPLKV6G36TR7MHAOYWPZXLPQUWSDOK4E"
+      },
+      {
+        "id": "dex",
+        "name": "Stellar DEX",
+        "answer": "no",
+        "why": "it would lose 99.04%",
+        "arrives": "8989.5328285",
+        "loss": 99.04,
+        "path": [
+          {
+            "code": "USDC",
+            "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+          },
+          {
+            "code": "XLM",
+            "issuer": null
+          },
+          {
+            "code": "EURC",
+            "issuer": "GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2"
+          }
+        ],
+        "contract": null
+      },
+      {
+        "id": "soroswap",
+        "name": "Soroswap USDC/EURC pool",
+        "answer": "no",
+        "why": "it would lose 99.21%",
+        "arrives": "7404.1927986",
+        "loss": 99.21,
+        "path": [
+          {
+            "code": "USDC",
+            "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+          },
+          {
+            "code": "EURC",
+            "issuer": "GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2"
+          }
+        ],
+        "contract": "CAG5LRYQ5JVEUI5TEID72EYOVX44TTUJT5BQR2J6J77FH65PCCFAJDDH"
+      }
+    ],
+    "smaller": "/size?on=mainnet&from=USDC&to=EURC&amount=1000000"
+  }
+]
