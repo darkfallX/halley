@@ -8,7 +8,7 @@ import { Trouble } from './States.tsx'
 /** One very large word, and what it means below it. Only "wait" is red. */
 export const Big = ({ word, kind = '', children }: { word: string; kind?: 'go' | 'wait' | 'quiet' | ''; children?: ReactNode }) => (
   <div className={`answer ${kind}`} aria-live="polite">
-    <strong>{word}</strong>
+    <strong key={word}>{word}</strong>
     {children}
   </div>
 )

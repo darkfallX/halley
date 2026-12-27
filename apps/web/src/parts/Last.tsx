@@ -24,7 +24,7 @@ export function Last() {
   const { stopped, before, text } = words(useStatus(), useNow(true, 5_000))
   return (
     <Link className={stopped ? 'last alarm' : 'last'} to="/fly">
-      {before} <b>{text}</b>
+      {before} <b key={text}>{text}</b>
     </Link>
   )
 }

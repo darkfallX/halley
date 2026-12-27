@@ -7,6 +7,9 @@
   --card: #f4f6f9;
   --gold: #ffb800;
   --red: #d92a1c;
+  /* Quick off the mark, and soft at the end. */
+  --soft-end: cubic-bezier(0.16, 1, 0.3, 1);
+  --spring: linear(0, 0.36 9%, 0.84 20%, 1.06 30%, 1.09 38%, 1.03 52%, 0.99 68%, 1);
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -24,6 +27,7 @@
 html {
   background: var(--bg);
   scroll-behavior: smooth;
+  scroll-padding-top: 76px;
   overflow-anchor: none;
   -webkit-text-size-adjust: 100%;
 }
@@ -138,6 +142,11 @@ code {
 
 /* Along the top */
 .bar {
+  position: sticky;
+  z-index: 10;
+  top: 0;
+  background: var(--bg);
+  view-transition-name: bar;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -173,6 +182,12 @@ code {
   border-radius: 50%;
   background: var(--gold);
   box-shadow: 0 0 0 2px var(--bg);
+  /* Around the middle of the small ring. */
+  transform-origin: calc(50% - 7.5px) calc(50% + 8.5px);
+  transition: transform 1.2s var(--soft-end);
+}
+.logo:hover .logo-ring::after {
+  transform: rotate(360deg);
 }
 .bar nav {
   display: flex;
@@ -182,11 +197,21 @@ code {
   text-decoration: none;
   white-space: nowrap;
 }
-.bar nav a:hover,
-.bar nav a.active {
-  text-decoration: underline;
-  text-underline-offset: 6px;
-  text-decoration-thickness: 2px;
+.bar nav a::after {
+  content: "";
+  display: block;
+  height: 2px;
+  margin-top: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.45s var(--soft-end);
+}
+.bar nav a:hover::after,
+.bar nav a.active::after {
+  transform: none;
+  transform-origin: left;
 }
 .flip {
   display: grid;
@@ -221,15 +246,24 @@ code {
   color: var(--bg);
   font-weight: 800;
   text-decoration: none;
-  transition: transform 0.12s;
+  transition:
+    transform 0.5s var(--spring),
+    background-color 0.25s,
+    box-shadow 0.35s;
+}
+.b:hover {
+  transform: scale(1.035);
+  box-shadow: 0 10px 34px -10px color-mix(in srgb, var(--gold) 75%, transparent);
 }
 .b:active {
-  transform: scale(0.96);
+  transform: scale(0.95);
+  transition-duration: 0.12s;
 }
 .b:disabled {
   opacity: 0.55;
   cursor: default;
   transform: none;
+  box-shadow: none;
 }
 .b.two {
   background: none;
@@ -238,6 +272,7 @@ code {
 }
 .b.two:hover {
   background: var(--card);
+  box-shadow: inset 0 0 0 1.5px var(--soft);
 }
 .b.small {
   min-height: 44px;
@@ -335,6 +370,7 @@ input[aria-invalid="true"] {
   width: max(min(92vw, 66svh, 620px), 330px);
   max-width: 100%;
   aspect-ratio: 1;
+  view-transition-name: ring;
 }
 .ring svg {
   position: absolute;
@@ -349,6 +385,9 @@ input[aria-invalid="true"] {
   stroke-width: 9;
   stroke-linecap: round;
   opacity: 0.13;
+  transition:
+    opacity 0.45s,
+    stroke 0.3s;
 }
 .ring .on {
   opacity: 1;
@@ -356,24 +395,69 @@ input[aria-invalid="true"] {
 .ring .red {
   stroke: var(--red);
   opacity: 1;
+  animation: crack 0.6s var(--spring);
 }
-/* As thin as a line: a turning square would stick out of the page at its corners. */
-.arm {
+/* The blow, seen once. */
+@keyframes crack {
+  from {
+    stroke-width: 26;
+  }
+}
+/* Only its angle changes, and the graphics chip does that. A turning square sticks out at its corners, so the page cuts them off. */
+.orbit {
   position: absolute;
-  inset: 0 50%;
+  inset: -5%;
   pointer-events: none;
+}
+.turn {
+  position: absolute;
+  inset: 0;
   will-change: transform;
 }
-.arm i {
+/* The comet's tail: hot at the dollar, and gone a quarter of the way back. The ring's middle is at 86.4% of this circle. */
+.turn::before,
+.turn::after {
+  content: "";
   position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(transparent 62%, color-mix(in srgb, var(--gold) 45%, transparent) 86%, var(--gold));
+  mask: radial-gradient(closest-side, transparent 84.2%, #000 84.6%, #000 88.2%, transparent 88.6%);
+  transition: opacity 0.5s;
+}
+.turn::after {
+  opacity: 0.32;
+  /* The glow is wider than the dot, so it fades before it gets there. */
+  background: conic-gradient(transparent 62%, color-mix(in srgb, var(--gold) 45%, transparent) 86%, var(--gold) 96%, transparent);
+  mask: radial-gradient(closest-side, transparent 74%, #000 86.4%, transparent 98%);
+}
+.still .turn::before,
+.still .turn::after {
+  opacity: 0;
+}
+.turn i {
+  position: absolute;
+  z-index: 1;
   left: 50%;
-  top: 2.5%;
+  top: 6.8%;
   width: 30px;
   height: 30px;
   margin: -15px;
   border-radius: 50%;
   background: var(--gold);
+  box-shadow: 0 0 0 0 var(--bg);
+  transition: box-shadow 0.4s;
+}
+.still .turn i {
   box-shadow: 0 0 0 6px var(--bg);
+}
+.first .turn {
+  animation: orbit 24s linear infinite;
+}
+@keyframes orbit {
+  to {
+    transform: rotate(360deg);
+  }
 }
 /* In front of the ring, and yet not a frame of its own: trouble is placed by the ring. */
 .say {
@@ -499,6 +583,157 @@ input[aria-invalid="true"] {
   margin: 0;
 }
 
+/* The story: the ring stays, and the page moves on behind it. */
+.story {
+  position: relative;
+  --x: 0;
+  --y: 0;
+}
+.story .top {
+  position: sticky;
+  top: 68px;
+  height: calc(100svh - 68px);
+  min-height: 0;
+  overflow: clip;
+}
+.marks-of-story div {
+  height: 72svh;
+}
+.marks-of-story div:last-child {
+  height: 104svh;
+}
+/* The first part is on the screen already, and the last one leaves with the ring. */
+.marks-of-story div:first-child {
+  position: absolute;
+  top: 0;
+  height: 86svh;
+  width: 1px;
+}
+.marks-of-story div:nth-child(2) {
+  margin-top: -14svh;
+}
+.steps {
+  display: grid;
+  width: 100%;
+}
+.step {
+  grid-area: 1 / 1;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(-18px);
+  transition:
+    opacity 0.25s,
+    transform 0.35s,
+    visibility 0s 0.35s;
+}
+/* What is still to come waits below. */
+.step.now ~ .step {
+  transform: translateY(24px);
+}
+.step.now {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.6s 0.28s,
+    transform 0.9s 0.28s var(--soft-end),
+    visibility 0s 0.28s;
+}
+.step h2 {
+  font-size: clamp(25px, min(7vw, 5svh), 44px);
+}
+.story .ring {
+  translate: calc(var(--x) * -16px) calc(var(--y) * -16px);
+  transition: translate 1.2s var(--soft-end);
+}
+/* Wide paths around it, with other travellers on them, far away. */
+.paths {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: max(min(92vw, 66svh, 620px), 330px);
+  aspect-ratio: 1;
+  translate: calc(-50% + var(--x) * 26px) calc(-50% + var(--y) * 26px);
+  transition: translate 1.6s var(--soft-end);
+  pointer-events: none;
+}
+.paths i {
+  position: absolute;
+  inset: -21%;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+.paths i:nth-child(2) {
+  inset: -52%;
+}
+.paths i:nth-child(3) {
+  inset: -94%;
+}
+.paths i::before {
+  content: "";
+  position: absolute;
+  inset: -4px calc(50% - 4px);
+  background: radial-gradient(circle at 4px 4px, var(--soft) 3.4px, transparent 4px) no-repeat;
+  animation: orbit 46s linear infinite;
+}
+.paths i:nth-child(2)::before {
+  animation-duration: 78s;
+  animation-delay: -31s;
+  animation-direction: reverse;
+}
+.paths i:nth-child(3)::before {
+  animation-duration: 120s;
+  animation-delay: -84s;
+}
+.story .last {
+  z-index: 1;
+  background: var(--bg);
+  border-radius: 99px;
+  padding-inline: 16px;
+}
+.last b {
+  display: inline-block;
+  animation: rise 0.7s var(--soft-end);
+}
+.cue {
+  position: absolute;
+  bottom: max(6px, 1.4svh);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  transition: opacity 0.4s;
+}
+.cue i {
+  width: 11px;
+  height: 11px;
+  border: solid var(--soft);
+  border-width: 0 2.5px 2.5px 0;
+  animation: nod 2.2s infinite cubic-bezier(0.45, 0, 0.55, 1);
+}
+.cue.gone {
+  opacity: 0;
+  pointer-events: none;
+}
+@keyframes nod {
+  from,
+  to {
+    transform: translateY(-4px) rotate(45deg);
+  }
+  50% {
+    transform: translateY(5px) rotate(45deg);
+  }
+}
+@media (max-height: 700px) {
+  .cue {
+    display: none;
+  }
+}
+
 /* Can I send this now? */
 .pay {
   display: grid;
@@ -535,6 +770,7 @@ input[aria-invalid="true"] {
   font-size: clamp(52px, 9vw, 104px);
   letter-spacing: -0.055em;
   line-height: 1.05;
+  animation: land 0.75s var(--spring);
 }
 .answer.go strong,
 .answer.wait strong {
@@ -1432,7 +1668,133 @@ footer p {
     font-size: 15px;
   }
 }
+/* Words rise into their place, one after the other, once. The very first ones can be read from the start. */
+@keyframes lift {
+  from {
+    transform: translateY(22px);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+}
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+}
+.first .step.now > *,
+.page .lead > div > *,
+.page .top .say > *,
+.page .top .say > [role="status"] > *,
+.page .under > *,
+[data-moved] .home .step.now > * {
+  animation: rise 0.85s var(--soft-end) backwards;
+}
+.first .step.now > :nth-child(2),
+.page .lead > div > :nth-child(2),
+.page .top .say > :nth-child(2),
+.page .top .say > [role="status"] > :nth-child(2),
+[data-moved] .home .step.now > :nth-child(2) {
+  animation-delay: 0.09s;
+}
+.first .step.now > :nth-child(3),
+.page .lead > div > :nth-child(n + 3),
+.page .top .say > :nth-child(n + 3),
+[data-moved] .home .step.now > :nth-child(3) {
+  animation-delay: 0.18s;
+}
+.first .step.now > * {
+  animation-name: lift;
+}
+.picks button {
+  animation: land 0.5s var(--soft-end) backwards;
+  transition:
+    transform 0.4s var(--spring),
+    background-color 0.2s,
+    box-shadow 0.2s;
+}
+.picks button:nth-child(2) {
+  animation-delay: 0.05s;
+}
+.picks button:nth-child(3) {
+  animation-delay: 0.1s;
+}
+.picks button:nth-child(4) {
+  animation-delay: 0.15s;
+}
+.picks button:nth-child(5) {
+  animation-delay: 0.2s;
+}
+.picks button:nth-child(6) {
+  animation-delay: 0.25s;
+}
+.picks button:hover {
+  transform: translateY(-3px);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+/* The parts further down rise as somebody scrolls to them. The browser ties that to the scrolling itself, without any program. */
+@supports (animation-timeline: view()) {
+  .proof > h2,
+  .proof dl > div,
+  .proof > .b,
+  .home .pay > *,
+  .sheet > :not(.rows, .facts, .three, .setup),
+  .sheet .rows > li,
+  .sheet .facts > div,
+  .sheet .three > div {
+    animation: come 1ms linear both;
+    animation-timeline: view();
+    animation-range: entry 0px entry 190px;
+  }
+}
+@keyframes come {
+  from {
+    opacity: 0;
+    transform: translateY(56px);
+  }
+}
+
+/* One page glides into the next. The ring and the bar stay, and everything else changes places. */
+@keyframes leave {
+  to {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+@keyframes enter {
+  from {
+    opacity: 0;
+  }
+}
+::view-transition-old(root) {
+  animation: leave 0.22s ease-in both;
+}
+::view-transition-new(root) {
+  animation: enter 0.4s 0.12s both;
+}
+::view-transition-group(ring) {
+  animation-duration: 0.7s;
+  animation-timing-function: var(--soft-end);
+}
+/* The new colours lie over the old ones, and a circle uncovers them. */
+[data-flip] .ring,
+[data-flip] .bar {
+  view-transition-name: none;
+}
+[data-flip]::view-transition-old(root),
+[data-flip]::view-transition-new(root) {
+  animation: none;
+}
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
   html {
     scroll-behavior: auto;
   }
