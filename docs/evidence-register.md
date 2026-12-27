@@ -584,6 +584,6 @@ Protocol 30 lets a contract check ML-DSA-65, a signature made to hold against qu
 | Check | Found | How |
 |---|---|---|
 | The contract, on the test network | `CBBTLJGXWZ27Y3NNYDEG35VTFP3NCYTOHVSJ6DQGAEPMJ3HYGDBBELP4` runs the code in this repo | `pnpm testnet:verify` |
-| A signature made by our JavaScript, checked by the contract | It is taken. One changed bit, another receipt, another key or a missing context, and it is refused | `cargo test -p contract-tests --test notary` |
+| A signature made by our JavaScript, checked by the contract | It is taken. One changed bit, another receipt or another key, and it is refused | `cargo test -p contract-tests --test notary` |
 | A dollar sent by a visitor on this computer | Stamped 11 seconds after it was home, in ledger 6461627 | Receipt `c01e39bd-19fa-4c51-b055-d458b203f372`, transaction `6e9fc3a93c322dbe0befbec9352263aa966f5d11d6f13c5d3a7597633d53aaed` |
 | What one stamp costs | 0.0111093 test XLM | The first eight in a row, on the public record |
