@@ -8,7 +8,6 @@ Every row says how far it was tested, where the code is, and how to see it yours
 | **real network, watched** | It reads the real network. It sends nothing |
 | **real network, worked out** | A calculation from real data. No trade was made |
 | **this computer** | It ran here, without a network |
-| **not done** | It has not been shown. The row says why |
 
 ## The six parts
 | Part | How far | Code | See it | Record |
@@ -62,7 +61,6 @@ Every row says how far it was tested, where the code is, and how to see it yours
 | OpenZeppelin's private token, a preview | test network | `packages/private` | `pnpm orbit journey --route R07` | `evidence/journeys/R07` |
 | Prices from Reflector, RedStone, Kraken, Bitstamp and Coinbase | real network, watched | `packages/mirror/src/prices.ts` | `pnpm orbit mirror` | `evidence/mainnet/2026-12-23-first-look.json` |
 | Chainlink. Read, and left out when its price is over an hour old | real network, watched | `packages/mirror/src/prices.ts` | `pnpm orbit mirror` | `evidence/mainnet/2026-12-23-first-look.json` |
-| Pyth. It needs an account and a key, so we do not ask it | not done | `packages/mirror/src/prices.ts` | `pnpm orbit mirror` | `docs/evidence-register.md` |
 | Stellar's archive of old ledgers | this computer | `packages/history/src/archive.ts` | `pnpm orbit history verify --dataset february` | `datasets/february.json` |
 
 ## Where it runs
@@ -73,7 +71,6 @@ Every row says how far it was tested, where the code is, and how to see it yours
 | Mistakes planted in our own code, to test our tests | this computer | `apps/cli/src/mistakes.ts` | `pnpm check:mistakes` | `docs/planted-mistakes.md` |
 | A real dollar's lap, up to the signature | real network, worked out | `packages/canary` | `pnpm orbit mainnet rehearse --no-broadcast` | `evidence/real-money/2026-12-24-rehearsal.json` |
 | The same code, flown with test money | test network | `packages/canary` | `pnpm orbit mainnet rehearse --testnet` | `evidence/real-money/2026-12-24-testnet.json` |
-| A real dollar, sent. This version cannot, on purpose | not done | `config/mainnet/real-money.json` | `pnpm orbit mainnet status` | `docs/real-money.md` |
 | A public server, [open to anyone](https://orbitapi-production-374bf4ee.up.railway.app) | test network | `Dockerfile` | `pnpm orbit operations --server https://orbitapi-production-374bf4ee.up.railway.app` | `config/testnet/public.json` |
 | The same server for a full day, untouched | test network | `apps/api/src/operations.ts` | `node exam.mjs --laps` | `docs/first-public-day.md` |
 | On a small disk: old details are let go, old receipts are packed | this computer | `packages/db/src/tidy.ts` | `node apps/cli/src/month-drill.ts` | `docs/evidence-register.md` |
