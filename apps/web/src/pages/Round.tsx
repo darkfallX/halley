@@ -426,10 +426,10 @@ export function Score({ rounds }: { rounds: Rounds }) {
           </div>
         ))}
       </dl>
-      <p>We mark our own tests separately. Unmarked rounds can include our earlier tests. These counts are rounds, not people.</p>
+      <p>These are rounds, not people. Unmarked rounds can include our earlier tests.</p>
       {rounds.latest.length ? (
         <ul className="rows">
-          {rounds.latest.slice(0, 8).map(l => (
+          {rounds.latest.slice(0, 4).map(l => (
             <li key={l.id}>
               <div>
                 <h3>{l.played?.card ? `Somebody ${deed(l.played.card, l.played.short)}` : 'Nothing we could read'}</h3>

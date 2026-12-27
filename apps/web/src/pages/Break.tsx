@@ -20,6 +20,7 @@ function All() {
   const list = useLoad(halley.scenarios)
   const recorded = useLoad(halley.recorded)
   const go = useNavigate()
+  const [all, setAll] = useState(false)
   const [state, setState] = useState<{ busy: string | null; error: string | null }>({ busy: null, error: null })
   const start = async (scenario: string) => {
     setState({ busy: scenario, error: null })
@@ -51,14 +52,13 @@ function All() {
         <section className="sheet" id="more">
           <h2>Twelve longer trials</h2>
           <p>
-            Here we break something ourselves and send traders in: one to a healthy copy, one who only sets a limit, and one with Halley.
-            Only things made for the trial can break. Real apps and the public dollar are never touched.
+            We break something ourselves, then send three traders in: one to a healthy copy, one with only a limit, and one with Halley.
           </p>
           {state.error && <Trouble>{state.error}</Trouble>}
           {list.error && <Trouble again={list.again}>{list.error}</Trouble>}
           {!list.data && !list.error && <Waiting>Getting the list</Waiting>}
           <ul className="rows">
-            {list.data?.map(s => {
+            {list.data?.slice(0, all ? undefined : 3).map(s => {
               const old = recorded.data?.find(r => r.kind === 'experiment' && r.name === s.id)
               return (
                 <li key={s.id}>
@@ -84,6 +84,13 @@ function All() {
               )
             })}
           </ul>
+          {!all && list.data && list.data.length > 3 && (
+            <div className="go">
+              <button className="b two small" onClick={() => setAll(true)}>
+                Show all {list.data.length}
+              </button>
+            </div>
+          )}
         </section>
       </div>
     </main>
