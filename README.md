@@ -57,7 +57,7 @@ Against the four things that are scored:
 | **Working product** | It has flown in public since 25 December without anybody pressing a button. Every 5 minutes through the pools, and every hour through Stellar's exchange, Soroswap, Blend and Circle's bridge to Arc and back | [Live](https://orbitapi-production-374bf4ee.up.railway.app/fly), [its first full day](docs/first-public-day.md), [every feature with its proof](docs/what-works.md) |
 | **Innovation** | Instead of asking a system if it is well, Halley sends money through it and looks at what comes back. The result lives on Stellar, so a contract can use it. The receipt of your dollar, and of every hourly trip, is stamped by a contract that checks a **quantum-safe signature**, which Stellar can do since Protocol 30 in November 2026 | [How it works](#how-it-works), [the notary](contracts/receipt-notary/src/lib.rs) |
 | **Market fit** | Whoever sends stablecoins through somebody else's pool has this question before every payment. One link answers it, `npm install` brings the client, and three incidents of 2026 show what the missing question costs | [Why a price is not enough](#why-a-price-is-not-enough), [use it](#use-it-in-your-app) |
-| **Code quality** | 784 program tests and 87 contract tests, strict types, no known flaw in a library, and one command that checks every claim. It also runs from nothing on Linux, macOS and Windows | [What was checked, claim by claim](docs/checks.md), [planted mistakes](docs/planted-mistakes.md) |
+| **Code quality** | 871 automated tests, 87 of them for the contracts, strict types, no known flaw in a library, and one command that checks every claim. It also runs from nothing on Linux, macOS and Windows | [What was checked, claim by claim](docs/checks.md), [planted mistakes](docs/planted-mistakes.md) |
 
 ## A walk through everything
 Follow it on the [public link](https://orbitapi-production-374bf4ee.up.railway.app), on a laptop or a phone. Ten steps, about five minutes.
@@ -261,7 +261,19 @@ On Stellar's test network. The code on Stellar is the code in this repository, a
 | [Soroswap adapter](contracts/soroswap-venue) | Lets the guard trade on Soroswap | [`CDUN…RRKB`](https://stellar.expert/explorer/testnet/contract/CDUNB37M5BRCPVIIHQDPK22ZNOLXWOD7E5RYD6TRWLY4Q5WYAFR6RRKB) |
 | [Agent's limit](contracts/agent-limit) | A daily spending limit for a program with a smart account | [`CC54…EONG`](https://stellar.expert/explorer/testnet/contract/CC54SNEHMV34MHDLQEYVHJN57RJOO3XNU5VZVGIYIMQNZUYTN6U5EONG) |
 
-### Transactions worth opening
+### One secret break, from start to end
+The round in the pictures above, in the order Stellar wrote it down. The whole of it took 15 seconds.
+
+| Ledger | What happened | On Stellar |
+|---|---|---|
+| 6,461,809 | A browser's key makes Pool C pay 10% less. Nobody is told | [the change](https://stellar.expert/explorer/testnet/tx/419327fbb056be4e7cfabe07e630b42fd7c9c7b274c79a87a6b5f8d69ae9a3cc) |
+| 6,461,809 | Halley's dollar gets through Pool A, and is refused at Pool C | [refused](https://stellar.expert/explorer/testnet/tx/6f81dcceca08bc60c8821faf0d0c6c065fc29f080e8669955d6ff1b4deea5ba3) |
+| 6,461,810 | A payment of 100 goes through the guard: undone, the payer keeps all 100 | [held back](https://stellar.expert/explorer/testnet/tx/dadbb9e1b332ce2db447a5cc5307596940c6d3093db76bd26f3fd23e354b061f) |
+| 6,461,811 | The same payment without the guard: 89.46 arrives, 9.94 less than promised | [short](https://stellar.expert/explorer/testnet/tx/02081e438908e59737bfd9a4b65449d3976ab1f083cae8d4bc687bd63ba919ac) |
+| 6,461,811 | Halley writes down the fingerprint of its answer: *Pool C pays 10.00% less than it says* | [the answer](https://stellar.expert/explorer/testnet/tx/641d4b9ec23d225742fa78ef35745f0f3b57ea9d3a77131f1538ee48d5d9a0bb) |
+| 6,461,812 | The treasury asks if the dollar is home, and keeps its money | [no trade](https://stellar.expert/explorer/testnet/tx/a450fc707eccd0c5489da5a56e2099cfa4382f26485136ad309846c453ce077b) |
+
+### More transactions worth opening
 A refusal by our guard is a normal transaction that moved nothing. A trade that Stellar had to undo shows as failed. Both are what should happen.
 
 | What happened | On Stellar |
@@ -326,7 +338,7 @@ No internet in the room? `pnpm demo:offline` shows what can be shown without it.
 ## Tested like money depends on it
 | | |
 |---|---|
-| **784 program tests, 87 contract tests** | All pass. [The full table, claim by claim](docs/checks.md) |
+| **871 automated tests** | 784 for the program and 87 for the contracts. All pass. [The full table, claim by claim](docs/checks.md) |
 | **1,578 planted mistakes** | One at a time, in a copy of our code. Our tests caught 1,576 of them. [See them](docs/planted-mistakes.md) |
 | **35 signed receipts** | Every one in this repository is looked up again on Stellar by `pnpm check` |
 | **13 of 13** | kinds of secret break, each tried live. [The rounds](evidence/exam/README.md) |
