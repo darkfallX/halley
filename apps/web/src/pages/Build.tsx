@@ -45,14 +45,14 @@ const ANSWERS = [
   ['cannot tell', 'We could not find out. Never take it for a yes.'],
 ]
 const CURL = `curl ${location.origin}/v1/status`
-const CLIENT = `import { Halley } from '@orbit/sdk'
+const INSTALL = `npm install ${location.origin}/halley-sdk.tgz`
+const CLIENT = `import { Halley, mayPay } from 'halley-sdk'
 
 const halley = new Halley('${location.origin}')
-const { dollar, lastLap } = await halley.status()
+const answer = await mayPay(halley, { from: 'USDC', to: 'EURC', amount: '1000' })
 
-if (dollar === 'stopped') {
-  console.log(lastLap?.report?.stoppedAt?.venueName)
-}`
+if (answer.pay) send(answer.path, answer.atLeast) // your own payment code
+else console.log('Not now.', answer.why)`
 const ALERT = `await halley.subscribe('https://your.app/halley', 'mainnet')
 
 // Every message is signed. Check it before you trust it.
@@ -158,15 +158,14 @@ export default function Build() {
               ))}
             </ul>
           )}
-          <p className="hint">All on Stellar's test network. The money here is test money, and nobody outside has audited this code.</p>
+          <p className="hint">All on Stellar's test network. The money here is test money.</p>
         </section>
         <section className="sheet" id="app">
           <h2>From an app</h2>
           <p>No key and no account. Reading is free, also for a page on another website.</p>
           <Code text={CURL} name="Terminal" />
-          <p>
-            In TypeScript, our own small library does it for you and needs no other. It is in our source code, in the folder packages/sdk.
-          </p>
+          <p>Or install our small client. It needs no other library, and takes silence and old answers for a no.</p>
+          <Code text={INSTALL} name="Terminal" />
           <Code text={CLIENT} name="TypeScript" />
           <h3>Hear about it</h3>
           <p>Give us an address, and we send it a word to repeat. After that it hears when something stops, and when it is over.</p>
