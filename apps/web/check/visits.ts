@@ -8,7 +8,7 @@
 import { writeFile } from 'node:fs/promises'
 import { parseArgs } from 'node:util'
 import { Browser, type Look, STARTED } from './browser.ts'
-import { MOST_KB, weightFault } from './judge.ts'
+import { MOST_KB, waitFault, weightFault } from './judge.ts'
 
 const { values } = parseArgs({
   options: {
@@ -125,7 +125,7 @@ console.table(table)
 const home = visits.filter(v => v.ended === 'Home.' && v.receipt !== undefined).length
 const done = values.look ? visits.filter(v => v.ended === 'only looked').length : home
 const heaviest = Math.max(...visits.map(v => v.kb ?? 0))
-const fault = weightFault(visits)
+const fault = weightFault(visits) ?? waitFault(visits)
 console.log(fault ?? `The front page fetched at most ${heaviest} KB, of ${MOST_KB} allowed.`)
 if (!values.look) console.log(`${home} of ${visits.length} visitors saw their dollar come home and opened its receipt.`)
 if (values.out)
