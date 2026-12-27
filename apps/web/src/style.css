@@ -1288,7 +1288,7 @@ td b {
 /* A name above each row leaves the whole width to the answers. */
 .ways {
   table-layout: fixed;
-  min-width: 860px;
+  min-width: 950px;
 }
 .ways tbody th {
   padding-bottom: 0;
