@@ -1,24 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { useStatus } from '../lib/api.ts'
 import { isCalm } from '../lib/motion.ts'
 import { EXAMPLE, PITCH, PLAINLY, PROMISE, STORY } from '../words.ts'
 import { Last } from './Last.tsx'
 import { Ring } from './Ring.tsx'
+import { Sky } from './Sky.tsx'
 import { Start } from './Start.tsx'
 
-/** The first screen: the ring, and around it one dot for each of the last dollars that we sent. */
+/** The first screen. A comet goes by behind the ring. */
 export function Hero() {
   return (
     <section className="top hero">
-      <div className="round">
-        <Dollars />
-        <Ring>
-          <h1>{PITCH}</h1>
-          <p>{PROMISE}</p>
-          <Start>Break it in secret</Start>
-        </Ring>
-      </div>
+      <Sky />
+      <Ring>
+        <h1>{PITCH}</h1>
+        <p>{PROMISE}</p>
+        <Start>Break it in secret</Start>
+      </Ring>
       <div className="below">
         <Link className="plainly" to="/size?from=USDC&to=EURC&amount=1000">
           {PLAINLY}
@@ -26,22 +24,6 @@ export function Hero() {
         <Last />
       </div>
     </section>
-  )
-}
-
-/** Real laps, newest at the top. Gold came home and red did not. A lap that we dropped ourselves is faint, and is no news about the route. */
-function Dollars() {
-  const { data } = useStatus()
-  const laps = data?.laps.filter(l => l.how !== 'flying') ?? []
-  return (
-    <svg className={laps.length ? 'dollars here' : 'dollars'} viewBox="-100 -100 200 200" aria-hidden="true">
-      {laps.map(({ id, how }, nth) => {
-        const angle = (-2 * Math.PI * nth) / laps.length
-        return (
-          <circle key={id} className={how === 'our fault' ? 'ours' : how} cx={98 * Math.sin(angle)} cy={-98 * Math.cos(angle)} r="1.15" />
-        )
-      })}
-    </svg>
   )
 }
 
