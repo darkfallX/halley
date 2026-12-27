@@ -4,7 +4,7 @@
 The first release. Built between 23 and 27 December 2026.
 
 **27 December**
-- A finished receipt gets a quantum-safe signature, and a contract on Stellar checks it and stamps it. It uses what Protocol 30 brought.
+- The receipts of visitors' dollars and of the long trips get a quantum-safe signature. A contract on Stellar checks it and stamps them. It uses what Protocol 30 brought.
 - `halley-sdk`, a client that other projects install with one command. `mayPay` answers one question: may this payment go out now?
 - The page moves: the dollar leaves a trail, the ring draws itself, numbers count up. Who asks for less motion gets none.
 - The README is a walk through everything, with pictures.
