@@ -271,7 +271,7 @@ node examples/payout/pay.ts --amount 1000 --maxLoss 0.5
 node examples/payout/pay.ts --amount 1000000 --maxLoss 0.5
 ```
 
-This example exits with 0 for a go or 2 for a hold. Neither command sends a payment.
+Both run right after `git clone`, with nothing to install. This example exits with 0 for a go or 2 for a hold. Neither command sends a payment.
 
 A Soroban contract on the test route can check the latest lap before it trades.
 

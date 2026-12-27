@@ -1,7 +1,8 @@
 /** A payout program that asks first. Run: node examples/payout/pay.ts --amount 2500 [--from USDC --to EURC] [--maxLoss 0.5] [--server URL]
  *  Without --server it asks the public copy, so it runs without starting anything. */
 import { parseArgs } from 'node:util'
-import { Halley, mayPay } from '@orbit/sdk'
+// In your own app: import { Halley, mayPay } from 'halley-sdk'. Loaded from its file here, this runs right after git clone.
+import { Halley, mayPay } from '../../packages/sdk/src/index.ts'
 
 const { values } = parseArgs({
   options: {
