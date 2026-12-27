@@ -20,6 +20,7 @@ Every row says how far it was tested, where the code is, and how to see it yours
 | The real network beside it | real network, watched | `packages/mirror` | `pnpm orbit mirror` | `evidence/mainnet/2026-12-23-first-look.json` |
 | Incidents on the real network, each with its place, its reason and the look that shows it | real network, watched | `packages/alerts` | `pnpm orbit incidents` | `apps/api/test/mirror.test.ts` |
 | Warnings when Stellar closes no ledgers, when USDC is more than 1% away from a dollar, and when a contract we watch runs new code. Tried with made-up answers only | real network, watched | `packages/mirror/src/signs.ts` | `pnpm orbit mirror` | `packages/mirror/test/mirror.test.ts` |
+| A quantum-safe stamp on Stellar for every finished receipt (Protocol 30, ML-DSA-65 checked by a contract) | test network | `contracts/receipt-notary` | `pnpm test apps/api/test/notary.test.ts` | `evidence/c01e39bd-19fa-4c51-b055-d458b203f372` |
 | How much can go, on our pools | test network | `packages/market` | `pnpm orbit capacity --lab` | `evidence/capacity/depth-v1.json` |
 | How much can go, for real dollars | real network, worked out | `packages/market` | `pnpm orbit capacity --from USDC --to EURC` | `evidence/mainnet/2026-12-23-limits.json` |
 | Replay of February and August 2026 | this computer | `packages/history` | `pnpm orbit replay --dataset february` | `datasets/february.json` |

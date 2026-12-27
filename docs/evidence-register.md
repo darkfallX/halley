@@ -576,3 +576,14 @@ Somebody takes a private copy of the route and breaks one of 12 things in it, or
 - On the public score, round `e53d4b77` of 26 December stands under visitors. It was our own test of the new website. Since then our browsers say that they are ours.
 - The copies are ours, and so are the coins in them. A visitor chooses from our list and cannot invent a fault of their own.
 - A real pool can cheat in ways that are not on the list.
+
+### A quantum-safe stamp for every receipt, 27 Dec 2026
+
+Protocol 30 lets a contract check ML-DSA-65, a signature made to hold against quantum computers. Halley signs each finished receipt with such a key as well, and the contract [`receipt-notary`](../contracts/receipt-notary/src/lib.rs) checks it and writes down when. It has no owner, and any other project can use it.
+
+| Check | Found | How |
+|---|---|---|
+| The contract, on the test network | `CBBTLJGXWZ27Y3NNYDEG35VTFP3NCYTOHVSJ6DQGAEPMJ3HYGDBBELP4` runs the code in this repo | `pnpm testnet:verify` |
+| A signature made by our JavaScript, checked by the contract | It is taken. One changed bit, another receipt, another key or a missing context, and it is refused | `cargo test -p contract-tests --test notary` |
+| A dollar sent by a visitor on this computer | Stamped 11 seconds after it was home, in ledger 6461627 | Receipt `c01e39bd-19fa-4c51-b055-d458b203f372`, transaction `6e9fc3a93c322dbe0befbec9352263aa966f5d11d6f13c5d3a7597633d53aaed` |
+| What one stamp costs | 0.0111093 test XLM | The first eight in a row, on the public record |
