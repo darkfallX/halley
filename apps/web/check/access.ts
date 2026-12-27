@@ -107,10 +107,9 @@ async function overAnything(browser: Browser, targets: string[], where: string) 
       const r = range.getBoundingClientRect(), s = getComputedStyle(e), size = parseFloat(s.fontSize), color = s.color
       for (let up = e; up; up = up.parentElement) if (parseFloat(getComputedStyle(up).opacity) < 0.98) return null // still fading in or out
       if (r.width < 4 || r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.right > innerWidth) return null
-      e.dataset.was = e.style.cssText
-      e.style.setProperty('color', 'transparent', 'important')
-      e.style.setProperty('text-shadow', 'none', 'important')
-      e.style.setProperty('transition', 'none', 'important')
+      // The words inside it go too: a big number beside a small label is not what lies behind the label.
+      e.insertAdjacentHTML('afterbegin', '<style id="wordless">[data-wordless], [data-wordless] * { color: transparent !important; text-shadow: none !important; transition: none !important }</style>')
+      e.dataset.wordless = ''
       // On a busy computer the letters are still in the picture until the page has drawn itself again.
       for (let frames = 0; frames < 3; frames++) await new Promise(requestAnimationFrame)
       await new Promise(done => setTimeout(done, 120))
@@ -121,7 +120,8 @@ async function overAnything(browser: Browser, targets: string[], where: string) 
     const { data } = await browser.send<{ data: string }>('Page.captureScreenshot', { format: 'png' })
     const contrast = await browser.run<number>(`(async () => {
       const e = document.querySelector(${JSON.stringify(target)})
-      e.style.cssText = e.dataset.was
+      delete e.dataset.wordless
+      document.querySelector('#wordless').remove()
       const image = new Image()
       image.src = 'data:image/png;base64,${data}'
       await image.decode()
