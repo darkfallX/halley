@@ -202,14 +202,17 @@ if (settings.readyCopies) {
   })
   shelf.start()
 }
-// Its account may be newer than this copy, and it is never in the way: without a notary everything else works as before.
-try {
-  notaryAt = await findNotary(labChain)
-  if (notaryAt) {
-    await chain.fund(keys.notary.publicKey())
+// Never in the way: without a notary everything else works as before.
+const openNotary = async () => {
+  try {
+    notaryAt = await findNotary(labChain)
+    if (!notaryAt) return console.log('The notary for receipts is not on this test network any more.')
+    await chain.fund(keys.notary.publicKey()) // its account may be newer than this copy
     notary = new Notary({ store, chain: labChain, contract: notaryAt, key: lasting, payer: keys.notary })
     notary.start()
-  } else console.log('The notary for receipts is not on this test network any more.')
-} catch (error) {
-  console.error('notary:', (error as Error).message)
+  } catch (error) {
+    console.error('notary:', (error as Error).message)
+    setTimeout(openNotary, 60_000).unref()
+  }
 }
+await openNotary()
