@@ -7,6 +7,7 @@ on:
       computer:
         description: Which kind of computer
         type: choice
+        default: ubuntu-latest
         options: [ubuntu-latest, windows-latest, macos-latest]
 permissions:
   contents: read
