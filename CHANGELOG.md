@@ -1,5 +1,10 @@
 # What changed
 
+## 1.0.1, 27 December 2026
+- The front page and the README tell the story to one person: somebody who holds dollars and pays out euros.
+- What the wrong way costs right now on the real network, for $100, $1,000 and $10,000. Also as a live picture for a README: `/v1/losses.svg`.
+- `waysToEuros` in the client, and in `/v1/mirror` the hours of the last day in which a way lost too much.
+
 ## 1.0.0, 27 December 2026
 The first release. Built between 23 and 27 December 2026.
 
