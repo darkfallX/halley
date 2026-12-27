@@ -12,8 +12,16 @@ export { STEPS, setUp } from './setup.ts'
 export const ORIGINAL = 'config/testnet/manifest.json'
 /** The addresses of the copy behind our public link. It made its own, and signs with its own key. */
 export const PUBLIC = 'config/testnet/public.json'
+/** The notary for receipts. It has no owner, so every copy uses the same one. */
+export const NOTARY = 'config/testnet/notary.json'
 /** The addresses of a copy that somebody else runs. Our keys are not in the code, so every copy makes its own test pools. */
 export const OWN = '.data/lab.json'
+
+/** Null when Stellar has wiped its test network since, and the notary with it. */
+export async function findNotary(chain: Chain): Promise<string | null> {
+  const { contract, code } = JSON.parse(await readFile(NOTARY, 'utf8')) as { contract: string; code: string }
+  return (await chain.code(contract)) === code ? contract : null
+}
 
 const read = async (file: string): Promise<Manifest> => JSON.parse(await readFile(file, 'utf8'))
 const own = (file = OWN) =>
