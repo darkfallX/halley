@@ -40,11 +40,13 @@ export class Notary {
     await this.#working
   }
   async #round() {
-    let pause = this.#o.pause ?? PAUSE
-    await this.stampNext().catch((error: Error) => {
-      pause = AFTER_TROUBLE
-      console.error('notary:', error.message)
-    })
+    const pause = await this.stampNext().then(
+      more => (more ? 0 : (this.#o.pause ?? PAUSE)),
+      (error: Error) => {
+        console.error('notary:', error.message)
+        return AFTER_TROUBLE
+      },
+    )
     if (!this.#stopping) this.#timer = setTimeout(() => (this.#working = this.#round()), pause)
   }
 

@@ -69,6 +69,15 @@ describe('the notary', () => {
     await store.createRun(randomUUID(), { network: 'testnet', actor: 'a', idempotencyKey: 'x', route: 'R01', params: {}, steps: ['out'] })
     expect(await notary(stellar()).stampNext()).toBe(false)
   })
+  it('takes the newest first, because somebody may be waiting for it', async () => {
+    const old = await finished('somebody')
+    await store.db.query(`update runs set created_at = now() - interval '1 hour' where id = $1`, [old.id])
+    const fresh = await finished('somebody')
+    const chain = stellar()
+    await notary(chain).stampNext()
+    await notary(chain).stampNext()
+    expect(chain.sent.map(s => s.args[1]!.toString('hex'))).toEqual([fresh.receipt, old.receipt])
+  })
   it('sends nothing for a receipt that is stamped already', async () => {
     const { id } = await finished('somebody')
     const chain = stellar({ known: 123 })

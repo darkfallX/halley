@@ -11,7 +11,7 @@ export class StampsStore {
   }
 
   /**
-   * The oldest receipt that waits for its stamp: of a trip somebody asked for, or of a whole orbit. Our own five-minute laps are on
+   * The newest receipt that waits for its stamp, because somebody may be looking at it: of a trip somebody asked for, or of a whole orbit. Our own five-minute laps are on
    * Stellar already, reported by three signers, so they do not wait here. `except` is whose they are.
    */
   async next(except: string): Promise<StampRow | null> {
@@ -19,7 +19,7 @@ export class StampsStore {
       await this.#db.query<{ id: string; manifest: string }>(
         `select r.id, r.bundle->>'manifest.json' manifest from runs r left join stamps s on s.run_id = r.id
          where r.bundle is not null and r.parent_id is null and r.actor <> $1 and s.ledger is null and r.created_at > now() - interval '1 day'
-         order by r.created_at limit 1`,
+         order by r.created_at desc limit 1`,
         [except],
       )
     ).rows[0]
