@@ -13,6 +13,10 @@ Check a Stellar payout before you send it.
 
 [See the recorded test](https://orbitapi-production-374bf4ee.up.railway.app/round/7c3646d2-5147-44c5-a341-89d16b0f069e) · [Try your own](https://orbitapi-production-374bf4ee.up.railway.app/break) · [Check a quote](https://orbitapi-production-374bf4ee.up.railway.app/size?from=USDC&to=EURC&amount=1000) · [Run locally](#run-it-yourself)
 
+[![Halley identifies the short payment at Pool C in a recorded Stellar testnet round](docs/pictures/verdict.webp)](https://orbitapi-production-374bf4ee.up.railway.app/round/7c3646d2-5147-44c5-a341-89d16b0f069e)
+
+<sub>We told a test pool to pay 25% less than it quotes. The dollar stopped there, and Halley named the pool and the amount.</sub>
+
 </div>
 
 You’ve got USDC. Someone’s waiting for euros. How many will they actually get?
@@ -37,8 +41,6 @@ We built a pool on **Stellar testnet** that can do exactly that. It quoted 99.40
 | [Straight to Pool C](https://stellar.expert/explorer/testnet/tx/e8c0ba1b711b029793e1ab463e644ed81642b9f87f2fe9a2fe65e9ae5f11252b) | Stellar recorded a successful swap. Only **74.55 test dollars** arrived. |
 | [Through Halley’s guard](https://stellar.expert/explorer/testnet/tx/46e873a31b64db8499e79765f26375b45d12ef69b795f89879151647f4ffffe6) | The guard checked the balances inside the transaction. Stellar undid the swap. The payer kept **all 100 test euros**. |
 | [A treasury checking the route](https://stellar.expert/explorer/testnet/tx/7462e7a37ad687cf32a7172574f67418aaeaf00610e746e23c9ecb83a3301f4a) | Halley’s test dollar had stopped at Pool C. The treasury read that result on Stellar and held off on its next trade. |
-
-[![Halley identifies the short payment at Pool C in a recorded Stellar testnet round](docs/pictures/verdict.webp)](https://orbitapi-production-374bf4ee.up.railway.app/round/7c3646d2-5147-44c5-a341-89d16b0f069e)
 
 ### Wouldn’t a minimum already cover this?
 
