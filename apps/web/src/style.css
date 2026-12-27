@@ -835,7 +835,8 @@ main {
   align-content: start;
   gap: 30px;
   width: min(100%, 720px);
-  min-height: 560px;
+  /* What is below it stays where it is when the answer comes. */
+  min-height: 690px;
 }
 .wrong .answer {
   min-height: 0;

@@ -30,7 +30,7 @@ export function Losses() {
           </button>
         ))}
       </div>
-      <div className="cost">{near ? <Now amount={amount} /> : <Waiting>Looking at the real network</Waiting>}</div>
+      <div className="cost">{near ? <Now amount={amount} /> : <p className="state">Looking at the real network</p>}</div>
     </section>
   )
 }
