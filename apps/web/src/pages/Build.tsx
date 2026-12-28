@@ -3,25 +3,19 @@ import type { Addresses } from '@orbit/sdk'
 import { halley, useLoad } from '../lib/api.ts'
 import { Link } from 'react-router'
 import { explorer, short } from '../lib/format.ts'
-import { EXAMPLE, ORBIT } from '../words.ts'
+import { AGAIN, ORBIT } from '../words.ts'
 import { Trouble, Tx, Waiting } from '../parts/States.tsx'
 
 const TRY: [what: string, about: string, to: string, say: string][] = [
   [
-    'A pool paid 25% less',
-    'The pool quoted 99.40 test dollars and delivered 74.55. See what the guard did.',
-    `/round/${EXAMPLE}`,
-    'See the result',
+    'A real swap, run again',
+    'On 24 December somebody lost $21.28 in one swap. We ran it again with test money: once as they did, once through Halley.',
+    `/break/${AGAIN}`,
+    'See both',
   ],
   ['Break it in secret', 'You change one thing. Halley has to say what, and where.', '/break', 'Break it'],
-  [
-    'The Full Orbit',
-    "One test dollar through Stellar's exchange, Soroswap, Blend and Circle's bridge to Arc, and home.",
-    '/fly',
-    'Follow it',
-  ],
+  ["This week's real swaps", 'Read from Stellar and checked against its own exchange, while you watch.', '/swaps', 'See them'],
   ['Check a receipt', 'Your browser checks every signature. Change one digit, and it notices.', `/receipt/${ORBIT}`, 'Check it'],
-  ['Three real incidents', "February, August and December of 2026, played back from Stellar's own records.", '/incidents', 'Play them'],
 ]
 
 const CONTRACT = `let lap = RegistryClient::new(&env, &registry)
@@ -99,7 +93,7 @@ export default function Build() {
       <div className="sheets">
         <section className="sheet" id="judges">
           <h2>If you are judging</h2>
-          <p>Start with the recorded test or run your own. You won’t need a wallet.</p>
+          <p>Start with the real swap, then break it yourself. You won’t need a wallet.</p>
           <ul className="rows">
             {TRY.map(([what, about, to, say]) => (
               <li key={to}>
@@ -174,13 +168,7 @@ export default function Build() {
         </section>
         <section className="sheet">
           <h2>Everything it answers</h2>
-          <p>
-            Programs can also pay for a signed report with x402, or keep a running tab with MPP, in test USDC. Look at{' '}
-            <a className="tx" href="/v1/paid">
-              /v1/paid
-            </a>{' '}
-            for prices.
-          </p>
+          <p>Some answers are signed reports that a program can pay for in test USDC. The list has them all.</p>
           {error && <Trouble again={again}>We could not get the list just now.</Trouble>}
           {!data && !error && <Waiting>Getting the list</Waiting>}
           {data && (
