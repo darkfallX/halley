@@ -611,7 +611,7 @@ We kept [one complete test](../evidence/exam/pool-c.json) from our own public co
 | Question | Evidence |
 |---|---|
 | What was quoted? | The simulated output for 100 ODEUR was 99.4029833 ODUSD. The two calls have the same 98.9059684 ODUSD minimum. |
-| What happened? | The guarded swap failed. The direct swap transferred 100 ODEUR to Pool C and 74.5507613 ODUSD to the payer. The treasury recorded no trade. [Six transaction links](../README.md#the-pool-c-test-on-stellar). |
+| What happened? | The guarded swap failed. The direct swap transferred 100 ODEUR to Pool C and 74.5507613 ODUSD to the payer. The treasury recorded no trade. [Six transaction links](proof.md#the-pool-c-test-on-stellar). |
 | When did Halley answer? | The change closed at 05:35:55 UTC. The saved answer is timestamped 05:36:01.653 UTC by the server. The answer fingerprint and direct swap are in ledger 6465222, in that order. These times measure the diagnosis, excluding setup. Stellar shows publication order. The server’s first read of the change is unknowable from the ledger. |
 | Which other check caught it? | Of five checks after the change, only the simulation that counted balances raised the alarm. A native strict-send payment also enforces its own minimum. |
 | How do I check it? | `node exam.mjs --recheck evidence/exam/pool-c.json` checks the change, refused lap, recorded answer, swap inputs and transfers against testnet. The amount quoted before the change and the guard error code come from the saved run. |

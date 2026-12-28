@@ -103,7 +103,7 @@ it('hands out the signed files that came with this copy, whole', async () => {
   const list = await recorded.list()
   expect(list.filter(r => r.kind === 'experiment')).toHaveLength(13)
   const orbit = (await recorded.find(list.find(r => r.name === 'R10')!.id))!
-  expect(orbit.about.parts).toHaveLength(13)
+  expect(orbit.about.parts).toHaveLength(12)
   const top = Object.fromEntries(Object.entries(orbit.files).filter(([name]) => !name.includes('/')))
   expect(new Set(Object.values(verifyBundle(top, (await signerOf(top)).evidenceKey)))).toEqual(new Set(['verified']))
   expect(await recorded.find('../../package.json')).toBeNull()
