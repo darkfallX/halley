@@ -1,5 +1,9 @@
 # What changed
 
+## 1.0.6, 28 December 2026
+- The graphics chip moves the floating pieces, so the front page stays smooth on a weak computer too.
+- New pictures of the front page in the README.
+
 ## 1.0.5, 28 December 2026
 - The front page scrolls like any other. The story of a pool that cheats plays by itself beside the ring, and you can press any part of it.
 - Small pieces float behind the ring and make room for the mouse. They rest when nobody looks, and for people who ask for less motion.
