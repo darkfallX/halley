@@ -1,0 +1,214 @@
+{
+  "what": "One real swap on the real Stellar network, as Stellar's own servers told it. It is not ours. We only read it.",
+  "readOn": "2026-12-28T18:47:03.403Z",
+  "network": "Public Global Stellar Network ; September 2015",
+  "transaction": {
+    "hash": "63f6a405df8d59937b33b7ef613c71f753fb83422da3de7178669c6d2d8431d0",
+    "ledger": 66171357,
+    "created_at": "2026-12-24T21:36:57Z",
+    "successful": true,
+    "envelope_xdr": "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",
+    "from": "https://horizon.stellar.org/transactions/63f6a405df8d59937b33b7ef613c71f753fb83422da3de7178669c6d2d8431d0"
+  },
+  "router": [
+    {
+      "id": "0284203814248079360-0000000004",
+      "ledger": 66171357,
+      "ledgerClosedAt": "2026-12-24T21:36:57Z",
+      "contractId": "CAG5LRYQ5JVEUI5TEID72EYOVX44TTUJT5BQR2J6J77FH65PCCFAJDDH",
+      "txHash": "63f6a405df8d59937b33b7ef613c71f753fb83422da3de7178669c6d2d8431d0",
+      "topic": [
+        "AAAADgAAAA5Tb3Jvc3dhcFJvdXRlcgAA",
+        "AAAADwAAAARzd2Fw"
+      ],
+      "value": "AAAAEQAAAAEAAAADAAAADwAAAAdhbW91bnRzAAAAABAAAAABAAAAAgAAAAoAAAAAAAAAAAAAAADkxTg0AAAACgAAAAAAAAAAAAAAAOd5ikgAAAAPAAAABHBhdGgAAAAQAAAAAQAAAAIAAAASAAAAAean2et1IwBqRpqnSDrREHJHRDwNguYnY95nCEjE6XyQAAAAEgAAAAGt785ZruUpaPdgYdSUwlJbdWWfpClqZfSZ7ynlZHfklgAAAA8AAAACdG8AAAAAABIAAAAAAAAAAFpm7WSJXC5BSd4VTMThMUmMr7cVuNhIK9GiauoIyEnK"
+    }
+  ],
+  "pool": [
+    {
+      "id": "0284198325280083968-0000000002",
+      "ledger": 66170079,
+      "ledgerClosedAt": "2026-12-24T19:50:25Z",
+      "contractId": "CC7CDFY2VGDODJ7WPO3JIK2MXLOAXL4LRQCC43UJDBAIJ4SVFO3HNPOC",
+      "txHash": "df85d69ebd97e5babdbe549234c699bdb877e22bf27d0f83766ffa7624116471",
+      "topic": [
+        "AAAADgAAAAxTb3Jvc3dhcFBhaXI=",
+        "AAAADwAAAARzeW5j"
+      ],
+      "value": "AAAAEQAAAAEAAAACAAAADwAAAA1uZXdfcmVzZXJ2ZV8wAAAAAAAACgAAAAAAAAAAAAAAEoDrhqcAAAAPAAAADW5ld19yZXNlcnZlXzEAAAAAAAAKAAAAAAAAAAAAAAARV3LXFA=="
+    },
+    {
+      "id": "0284198325280083968-0000000003",
+      "ledger": 66170079,
+      "ledgerClosedAt": "2026-12-24T19:50:25Z",
+      "contractId": "CC7CDFY2VGDODJ7WPO3JIK2MXLOAXL4LRQCC43UJDBAIJ4SVFO3HNPOC",
+      "txHash": "df85d69ebd97e5babdbe549234c699bdb877e22bf27d0f83766ffa7624116471",
+      "topic": [
+        "AAAADgAAAAxTb3Jvc3dhcFBhaXI=",
+        "AAAADwAAAARzd2Fw"
+      ],
+      "value": "AAAAEQAAAAEAAAAFAAAADwAAAAthbW91bnRfMF9pbgAAAAAKAAAAAAAAAAAAAAAABxUEmgAAAA8AAAAMYW1vdW50XzBfb3V0AAAACgAAAAAAAAAAAAAAAAAAAAAAAAAPAAAAC2Ftb3VudF8xX2luAAAAAAoAAAAAAAAAAAAAAAAAAAAAAAAADwAAAAxhbW91bnRfMV9vdXQAAAAKAAAAAAAAAAAAAAAABqCaLQAAAA8AAAACdG8AAAAAABIAAAAAAAAAAA/lHBAOXmJQ4a7v7AxVVQWukbcui+227pWadolJu2hP"
+    },
+    {
+      "id": "0284203814248079360-0000000002",
+      "ledger": 66171357,
+      "ledgerClosedAt": "2026-12-24T21:36:57Z",
+      "contractId": "CC7CDFY2VGDODJ7WPO3JIK2MXLOAXL4LRQCC43UJDBAIJ4SVFO3HNPOC",
+      "txHash": "63f6a405df8d59937b33b7ef613c71f753fb83422da3de7178669c6d2d8431d0",
+      "topic": [
+        "AAAADgAAAAxTb3Jvc3dhcFBhaXI=",
+        "AAAADwAAAARzeW5j"
+      ],
+      "value": "AAAAEQAAAAEAAAACAAAADwAAAA1uZXdfcmVzZXJ2ZV8wAAAAAAAACgAAAAAAAAAAAAAAEZlx/F8AAAAPAAAADW5ld19yZXNlcnZlXzEAAAAAAAAKAAAAAAAAAAAAAAASPDgPSA=="
+    },
+    {
+      "id": "0284203814248079360-0000000003",
+      "ledger": 66171357,
+      "ledgerClosedAt": "2026-12-24T21:36:57Z",
+      "contractId": "CC7CDFY2VGDODJ7WPO3JIK2MXLOAXL4LRQCC43UJDBAIJ4SVFO3HNPOC",
+      "txHash": "63f6a405df8d59937b33b7ef613c71f753fb83422da3de7178669c6d2d8431d0",
+      "topic": [
+        "AAAADgAAAAxTb3Jvc3dhcFBhaXI=",
+        "AAAADwAAAARzd2Fw"
+      ],
+      "value": "AAAAEQAAAAEAAAAFAAAADwAAAAthbW91bnRfMF9pbgAAAAAKAAAAAAAAAAAAAAAAAAAAAAAAAA8AAAAMYW1vdW50XzBfb3V0AAAACgAAAAAAAAAAAAAAAOd5ikgAAAAPAAAAC2Ftb3VudF8xX2luAAAAAAoAAAAAAAAAAAAAAADkxTg0AAAADwAAAAxhbW91bnRfMV9vdXQAAAAKAAAAAAAAAAAAAAAAAAAAAAAAAA8AAAACdG8AAAAAABIAAAAAAAAAAFpm7WSJXC5BSd4VTMThMUmMr7cVuNhIK9GiauoIyEnK"
+    }
+  ],
+  "next": {
+    "about": "The next transaction in the same ledger. Somebody else bought most of those euros from the pool and sold them on.",
+    "hash": "6c1a3a9104d4b2256652fc5c9fb8daf8f8672c4fcc7ce10ce358508cdabfbc8b",
+    "ledger": 66171357,
+    "created_at": "2026-12-24T21:36:57Z",
+    "from": "https://horizon.stellar.org/transactions/6c1a3a9104d4b2256652fc5c9fb8daf8f8672c4fcc7ce10ce358508cdabfbc8b/operations",
+    "moved": [
+      {
+        "coin": "USDC",
+        "amount": "375.6461199",
+        "from": "GBX2LKHYUNPL7YMNFDCQUM4SAI77J6GKPCC7HPIIPG6O6F7OUMRP2FBB",
+        "to": "CC7CDFY2VGDODJ7WPO3JIK2MXLOAXL4LRQCC43UJDBAIJ4SVFO3HNPOC"
+      },
+      {
+        "coin": "EURC",
+        "amount": "369.7308763",
+        "from": "CC7CDFY2VGDODJ7WPO3JIK2MXLOAXL4LRQCC43UJDBAIJ4SVFO3HNPOC",
+        "to": "CA3TBPYQ5VNOOREPAOBC4M7DI5QOCNXFTB2FXINIRRVU2DHHSQVAFD4J"
+      },
+      {
+        "coin": "EURC",
+        "amount": "369.7308763",
+        "from": "CA3TBPYQ5VNOOREPAOBC4M7DI5QOCNXFTB2FXINIRRVU2DHHSQVAFD4J",
+        "to": "CCPN4NNSQKL3LLPTSPTFKYKXR3FBL37AULE6PTZH3QD24MPHXQCN5O3U"
+      },
+      {
+        "coin": "sUSD",
+        "amount": "397.9316444",
+        "from": "CCPN4NNSQKL3LLPTSPTFKYKXR3FBL37AULE6PTZH3QD24MPHXQCN5O3U",
+        "to": "CA3TBPYQ5VNOOREPAOBC4M7DI5QOCNXFTB2FXINIRRVU2DHHSQVAFD4J"
+      },
+      {
+        "coin": "sUSD",
+        "amount": "397.9316444",
+        "from": "CA3TBPYQ5VNOOREPAOBC4M7DI5QOCNXFTB2FXINIRRVU2DHHSQVAFD4J",
+        "to": "CBV6LZABOAJRXHLIEKILTWBPC2AXLYVR4CGGPKZQ3PWJ5QFTPIWSWGWQ"
+      },
+      {
+        "coin": "USDC",
+        "amount": "394.3223755",
+        "from": "CBV6LZABOAJRXHLIEKILTWBPC2AXLYVR4CGGPKZQ3PWJ5QFTPIWSWGWQ",
+        "to": "CA3TBPYQ5VNOOREPAOBC4M7DI5QOCNXFTB2FXINIRRVU2DHHSQVAFD4J"
+      },
+      {
+        "coin": "USDC",
+        "amount": "394.3223755",
+        "from": "CA3TBPYQ5VNOOREPAOBC4M7DI5QOCNXFTB2FXINIRRVU2DHHSQVAFD4J",
+        "to": "GBX2LKHYUNPL7YMNFDCQUM4SAI77J6GKPCC7HPIIPG6O6F7OUMRP2FBB"
+      }
+    ]
+  },
+  "prices": {
+    "from": "https://horizon.stellar.org/trade_aggregations?base_asset_type=credit_alphanum4&base_asset_code=EURC&base_asset_issuer=GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2&counter_asset_type=credit_alphanum4&counter_asset_code=USDC&counter_asset_issuer=GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN&start_time=1798147800000&end_time=1798148700000&resolution=300000&order=asc&limit=200",
+    "records": [
+      {
+        "timestamp": "1798147800000",
+        "trade_count": "25",
+        "base_volume": "163.4099166",
+        "counter_volume": "174.5468577",
+        "avg": "1.0681534",
+        "high": "1.0683495",
+        "low": "1.0672778"
+      },
+      {
+        "timestamp": "1798148100000",
+        "trade_count": "5",
+        "base_volume": "157.3894195",
+        "counter_volume": "167.9747679",
+        "avg": "1.0672558",
+        "high": "1.0673100",
+        "low": "1.0672474"
+      },
+      {
+        "timestamp": "1798148400000",
+        "trade_count": "4",
+        "base_volume": "45.7753519",
+        "counter_volume": "48.8973288",
+        "avg": "1.0682021",
+        "high": "1.0682070",
+        "low": "1.0672715"
+      }
+    ]
+  },
+  "trades": {
+    "from": "https://horizon.stellar.org/trades?base_asset_type=credit_alphanum4&base_asset_code=EURC&base_asset_issuer=GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2&counter_asset_type=credit_alphanum4&counter_asset_code=USDC&counter_asset_issuer=GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN&cursor=284203711167725568&order=asc&limit=200",
+    "about": "Everything that was traded between the same two coins on Stellar's own exchange in the two minutes before and after",
+    "records": [
+      {
+        "id": "284203711168520193-2",
+        "at": "2026-12-24T21:34:56Z",
+        "type": "orderbook",
+        "base_amount": "14.2009570",
+        "counter_amount": "15.1698131",
+        "base_is_seller": true
+      },
+      {
+        "id": "284203732642856961-0",
+        "at": "2026-12-24T21:35:21Z",
+        "type": "orderbook",
+        "base_amount": "0.9369349",
+        "counter_amount": "1.0000000",
+        "base_is_seller": false
+      },
+      {
+        "id": "284203732642856961-1",
+        "at": "2026-12-24T21:35:21Z",
+        "type": "orderbook",
+        "base_amount": "4.8857701",
+        "counter_amount": "5.2146308",
+        "base_is_seller": false
+      },
+      {
+        "id": "284203732642856961-2",
+        "at": "2026-12-24T21:35:21Z",
+        "type": "orderbook",
+        "base_amount": "92.6772950",
+        "counter_amount": "98.9105535",
+        "base_is_seller": false
+      },
+      {
+        "id": "284203831427203073-2",
+        "at": "2026-12-24T21:37:17Z",
+        "type": "orderbook",
+        "base_amount": "32.3159034",
+        "counter_amount": "34.4890676",
+        "base_is_seller": false
+      },
+      {
+        "id": "284203874376658945-2",
+        "at": "2026-12-24T21:38:07Z",
+        "type": "orderbook",
+        "base_amount": "26.5735161",
+        "counter_amount": "28.3605160",
+        "base_is_seller": false
+      }
+    ]
+  }
+}
