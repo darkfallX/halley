@@ -1,5 +1,9 @@
 # What changed
 
+## 1.1.1, 28 December 2026
+- A saved trial opens at once, also from `/v1/experiments/{id}`.
+- On a phone, the count of this week's swaps stays on one line.
+
 ## 1.1.0, 28 December 2026
 - Real swaps, checked. Halley reads what people really swapped on Soroswap and Aquarius in the last seven days, and says which got 0.5% or more too little. On the new page **Swaps**, at `/v1/swaps`, and with `pnpm orbit swaps`.
 - The front page tells one of them: 24 December, $21.28 gone.
