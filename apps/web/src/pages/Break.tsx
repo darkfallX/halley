@@ -50,10 +50,8 @@ function All() {
       <div className="sheets">
         {rounds.data && <Score rounds={rounds.data} />}
         <section className="sheet" id="more">
-          <h2>Twelve longer trials</h2>
-          <p>
-            We break something ourselves, then send three traders in: one to a healthy copy, one with only a limit, and one with Halley.
-          </p>
+          <h2>Thirteen longer trials</h2>
+          <p>Each sends in three traders: one where nothing is wrong, one with only a limit, and one with Halley.</p>
           {state.error && <Trouble>{state.error}</Trouble>}
           {list.error && <Trouble again={list.again}>{list.error}</Trouble>}
           {!list.data && !list.error && <Waiting>Getting the list</Waiting>}
@@ -78,7 +76,7 @@ function All() {
                     </small>
                   </div>
                   <button className="b two" disabled={state.busy !== null} onClick={() => start(s.id)}>
-                    {state.busy === s.id ? 'Starting' : 'Break it'}
+                    {state.busy === s.id ? 'Starting' : s.id === 'real-swap' ? 'Run it' : 'Break it'}
                   </button>
                 </li>
               )
@@ -114,6 +112,12 @@ const ARMS: [Arm, string][] = [
   ['control', 'The healthy copy'],
   ['careless', 'With a limit only'],
   ['halley', 'With Halley'],
+]
+/** The real loss again: nothing is broken in it, so its three traders are others. */
+const REAL: [Arm, string][] = [
+  ['careless', 'As it happened'],
+  ['halley', 'With Halley'],
+  ['control', 'One euro only'],
 ]
 function One({ id }: { id: string }) {
   const [finished, setFinished] = useState(false)
@@ -185,9 +189,11 @@ function Outcome({ e, info }: { e: Experiment; info: ScenarioInfo | undefined })
   const r = e.report!
   const good = r.checks.filter(c => c.ok).length
   const words =
-    { 'as expected': 'Halley held.', 'not as expected': 'Halley did not hold.', 'could not finish': 'It could not finish.' }[
-      r.state as string
-    ] ?? 'Finished.'
+    {
+      'as expected': e.scenario === 'real-swap' ? 'Halley refused it.' : 'Halley held.',
+      'not as expected': 'Halley did not hold.',
+      'could not finish': 'It could not finish.',
+    }[r.state as string] ?? 'Finished.'
   return (
     <div aria-live="polite">
       <h1 className={r.state === 'not as expected' ? 'alarm' : ''}>{words}</h1>
@@ -201,7 +207,7 @@ function Outcome({ e, info }: { e: Experiment; info: ScenarioInfo | undefined })
           See the receipt
         </Link>
         <Link className="b two" to="/break">
-          Break something else
+          {e.scenario === 'real-swap' ? 'Now break one yourself' : 'Break something else'}
         </Link>
       </div>
     </div>
@@ -212,12 +218,14 @@ const Shown = ({ report: r }: { report: ExperimentReport }) => (
   <section className="sheet">
     <h2>What each trader got</h2>
     <div className="three">
-      {ARMS.filter(([a]) => r.outcome[a]).map(([a, name]) => (
-        <div key={a} className={a}>
-          <h3>{name}</h3>
-          <p>{sentence(r.outcome[a]!)}</p>
-        </div>
-      ))}
+      {(r.scenario === 'real-swap' ? REAL : ARMS)
+        .filter(([a]) => r.outcome[a])
+        .map(([a, name]) => (
+          <div key={a} className={a}>
+            <h3>{name}</h3>
+            <p>{sentence(r.outcome[a]!)}</p>
+          </div>
+        ))}
     </div>
     {r.limits.length > 0 && (
       <>
