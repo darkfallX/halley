@@ -14,13 +14,14 @@ const NOW = Date.parse('2026-12-24T21:40:00Z')
 const cursor = (ledger: number) => `${BigInt(ledger) << 32n}-0`
 
 /** A small Stellar: pages of events, an empty one when there is no more, and Horizon as it was that evening. */
-function world(pages: (ChainEvent[] | Error)[]) {
+function world(pages: (ChainEvent[] | Error)[], prices = { there: true }) {
   const asked: { startLedger?: number; pagination: { cursor?: string } }[] = []
   const looked: string[] = []
   let page = 0
   const network = new ReadOnlyNetwork(watch, (async (url: string) => {
     looked.push(url)
     if (url.includes('/transactions/')) return new Response(JSON.stringify(kept.transaction))
+    if (!prices.there) return new Response('busy', { status: 503 })
     return new Response(JSON.stringify({ _embedded: { records: url.includes('EURC') ? kept.prices.records : [] } }))
   }) as typeof fetch)
   network.provider = async () => ({ provider: { url: 'x', ledger: 500_000, ledgerAge: 1, oldest: 400_000 }, skipped: [] })
@@ -62,6 +63,16 @@ it('finds the real loss among honest swaps, with the limit the payer had set', a
   expect(seen.latest).toHaveLength(2)
   // Once nothing new comes any more, it stops vouching for it.
   expect(w.report(NOW + 11 * 60_000).current).toBe(false)
+})
+
+it('never says that nobody lost anything while the prices are still missing', async () => {
+  const prices = { there: false }
+  const { watch: w } = world([kept.router], prices)
+  await expect(w.look(NOW)).rejects.toThrow()
+  expect(w.report(NOW)).toMatchObject({ current: false, until: null, read: 1, lost: 0, notChecked: { noPrice: 1 } })
+  prices.there = true
+  await w.look(NOW)
+  expect(w.report(NOW)).toMatchObject({ current: true, lost: 1 })
 })
 
 it('never judges one step of a longer trade', async () => {

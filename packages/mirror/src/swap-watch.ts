@@ -26,6 +26,8 @@ export class SwapWatch {
   #cursor: string | null = null
   /** The time of the last ledger up to which everything was read. */
   #until = 0
+  /** The last time that every swap also had its price. Before that, no loss found may only mean not looked at yet. */
+  #whole = 0
   #swaps: RealSwap[] = []
   /** Every swap we saw, by the hour, and why we could not check it. */
   readonly #hours = new Map<number, { read: number; otherCoins: number; partOfMore: number }>()
@@ -63,6 +65,8 @@ export class SwapWatch {
     await this.#readSwaps(provider, now)
     for (const coin of ['XLM', 'EURC'] as const) await this.#readRates(coin, now)
     this.#forget(now)
+    if (this.#stopped) return
+    this.#whole = now
     for (const { tx } of this.#checked().filter(lostMoney)) {
       if (this.#minimum.has(tx) || this.#stopped) continue
       await nap(this.#pause)
@@ -90,7 +94,7 @@ export class SwapWatch {
 
   #startAgain() {
     this.#cursor = this.#last = null
-    this.#until = 0
+    this.#until = this.#whole = 0
     this.#swaps = []
     this.#hours.clear()
   }
@@ -151,9 +155,9 @@ export class SwapWatch {
     const at = (place: SwapPlace) => (s: CheckedSwap) => s.place === place
     const since = this.#hours.size ? Math.max(Math.min(...this.#hours.keys()) * HOUR, now - WEEK) : null
     return {
-      current: this.#until > 0 && now - this.#until < TOO_QUIET,
+      current: this.#whole > 0 && now - this.#whole < TOO_QUIET,
       since: since === null ? null : new Date(since).toISOString(),
-      until: this.#until ? new Date(this.#until).toISOString() : null,
+      until: this.#whole ? new Date(this.#whole).toISOString() : null,
       read: sum('read'),
       places: (Object.keys(this.#network.watch.swaps) as SwapPlace[]).map(place => ({
         place,

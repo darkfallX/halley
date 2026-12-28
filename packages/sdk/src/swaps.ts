@@ -21,7 +21,7 @@ export type CheckedSwap = RealSwap & {
 
 /** The last seven days of real swaps, read from Stellar's own records. */
 export type RealSwaps = {
-  /** False while we are still reading the week, or when we have not heard from Stellar for a while. */
+  /** False while we are still reading the week or its prices, or when we have not heard from Stellar for a while. */
   current: boolean
   since: string | null
   until: string | null
