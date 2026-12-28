@@ -315,6 +315,20 @@ Each trip ran through our server, as a visitor would run it, on the test network
 - We never bought or held the real funds in R09. Selling on an exchange is not the same as the fund paying you back.
 - For PYUSD, YLDS and BENJI we have only the issuer's own word for who they are.
 
+### Real swaps, and one of them run again, 28 Dec 2026
+
+We read the swaps of seven days from Stellar's own records, and compared each with what the same money was worth on Stellar's own exchange in the three nearest five minutes that had a price, taking the lowest. They are other people's swaps. We sent nothing.
+
+| Question | Answer | How |
+|---|---|---|
+| How many swaps were there? | 33,781 at Soroswap and Aquarius between 21 and 28 December. 26,599 were steps of longer trades, and 5,473 of coins we do not follow. The other 1,709 were checked | `evidence/swaps/2026-12-28-week.json` |
+| How many lost 0.5% or more, and at least ten cents? | 15 of 928 at Soroswap, none of 781 at Aquarius. $40.94 together. The 12 largest, $40.18, were all sent from one account | The same file, and each transaction's sender on Horizon |
+| The largest | 24 December, 21:36:57 UTC. 383.8130228 EURC brought 388.3502152 USDC, and were worth 409.6266746. $21.28 or 5.19% less. The payer's own minimum was 387.1851606 | `pnpm orbit swaps verify`: 7 of 7 confirmed |
+| Was the better price really to be had? | Yes. In the same ledger another account bought 369.73 EURC for 375.6461199 USDC and sold them for 394.3223755 USDC in one transaction | `evidence/swaps/2026-12-24.json` |
+| Our first rule was wrong | It took the middle of three prices. While XLM was moving, that called an honest swap at Aquarius a loss of $15. Now the lowest of the three counts | `packages/mirror/test/swaps.test.ts` |
+| The same swap with test money | Soroswap's own code with the same amounts in it paid 388.3502152 again. The minimum let it through. Our guard refused it with code 14, and the place next door paid 408.241538. 7 of 7 checks, 20 of 20 look-ups on Stellar | `evidence/experiments/real-swap` |
+| What is ours in it | The coins, both price feeds and the place next door, set to what Stellar's own exchange paid in those minutes | The report says so too |
+
 ## Open prerequisites
 - None on 23 December but hosting. That was settled [two days later](#on-a-public-server-25-dec-2026).
 

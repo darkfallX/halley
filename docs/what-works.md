@@ -27,6 +27,9 @@ Every row says how far it was tested, where the code is, and how to see it yours
 | The moments of both incidents, in front of our contracts | test network | `apps/cli/src/incident-drill.ts` | `pnpm orbit replay --dataset august` | `evidence/incidents/testnet.json` |
 | Break a private copy in secret, thirteen ways | test network | `packages/blind` | `node exam.mjs` | `evidence/exam/README.md` |
 | Pause a saved list after repeated connection failures | this computer | `exam.mjs` | `pnpm test packages/blind` | `packages/blind/test/exam.test.ts` |
+| Real swaps of the last seven days, each next to what it was worth on Stellar's own exchange | real network, watched | `packages/mirror/src/swap-watch.ts` | `pnpm orbit swaps` | `evidence/swaps/2026-12-28-week.json` |
+| The real loss of 24 December, worked out again from Stellar's own records | real network, worked out | `packages/mirror/src/swaps.ts` | `pnpm orbit swaps verify` | `evidence/swaps/2026-12-24.json` |
+| The same swap once more, with Soroswap's own code and the same amounts | test network | `packages/lab/src/real-swap.ts` | `pnpm orbit experiment --scenario real-swap` | `evidence/experiments/real-swap` |
 | The Failure Lab, twelve faults | test network | `packages/lab` | `pnpm orbit experiment --scenario poor-execution` | `evidence/experiments/poor-execution` |
 | The guard, the rules and the treasury that asks first | test network | `contracts/orbit-guard` | `pnpm test:contracts` | `config/testnet/manifest.json` |
 | May this much go now? Go, wait or cannot tell | real network, worked out | `packages/mirror/src/send.ts` | `GET /v1/send?from=USDC&to=EURC&amount=1000` | `evidence/mainnet/2026-12-26-send-go.json` |

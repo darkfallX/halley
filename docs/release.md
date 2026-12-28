@@ -5,10 +5,11 @@ One dollar, in permanent orbit around Stellar. Made for Stellar Hacks: Full Orbi
 ## What really ran, and what did not
 | | |
 |---|---|
-| **Ran on Stellar's test network** | The laps, the guard and its refusals, the treasury, the twelve experiments, the eight trips through real apps and the Full Orbit. Transactions are in every receipt under `evidence/`. On a public server since 25 December 2026 |
+| **Ran on Stellar's test network** | The laps, the guard and its refusals, the treasury, the thirteen experiments, the eight trips through real apps and the Full Orbit. Transactions are in every receipt under `evidence/`. On a public server since 25 December 2026 |
 | **Ran on another test network** | A dollar that went to Arc and back over Circle's bridge |
-| **Only looked at** | The real Stellar network: prices, pools, issuers and contract events |
+| **Only looked at** | The real Stellar network: prices, pools, issuers, contract events and other people's swaps |
 | **Worked out, not done** | What would happen to a real dollar, at any size. It is a quote at one moment, not a trade |
+| **Run again** | The swap of 24 December 2026, with the real amounts and Soroswap's own code, in test coins |
 | **Recorded** | The February, August and December 2026 incidents, from the original ledgers |
 | **Stand-ins of ours** | The dollar, the euro, the exchanges, price feeds, vault, bridge and shop in the laps and the experiments |
 | **Real money** | Never switched on, never signed for, never sent. This version cannot send it. [How it is kept off](real-money.md) |

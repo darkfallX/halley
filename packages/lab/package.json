@@ -1,6 +1,6 @@
 {
   "name": "@orbit/lab",
-  "description": "Twelve experiments that break what they made themselves",
+  "description": "Thirteen experiments that break what they made themselves",
   "version": "0.1.0",
   "private": true,
   "type": "module",
