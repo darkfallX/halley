@@ -73,7 +73,9 @@ node exam.mjs --recheck evidence/exam/every-break.json
 
 ### 1. See the dollar in orbit
 
-[Open Halley](https://orbitapi-production-374bf4ee.up.railway.app). The gold dot is the dollar. A full ring means it came home. A gap shows where it stopped. Scroll down to compare quotes for $100, $1,000 and $10,000.
+[Open Halley](https://orbitapi-production-374bf4ee.up.railway.app). The gold dot is the dollar. A full ring means it came home. A gap shows where it stopped. Scroll down to watch what happens when a pool cheats, and to compare quotes for $100, $1,000 and $10,000.
+
+[![The front page: one dollar, in permanent orbit around Stellar](docs/pictures/home.webp)](https://orbitapi-production-374bf4ee.up.railway.app)
 
 <a href="https://orbitapi-production-374bf4ee.up.railway.app/#losses"><img src="https://orbitapi-production-374bf4ee.up.railway.app/v1/losses.svg" width="820" alt="Latest Stellar mainnet USDC to EURC quotes and the estimated shortfall against the reference price"></a>
 
