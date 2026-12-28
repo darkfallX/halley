@@ -1,5 +1,8 @@
 # What changed
 
+## 1.0.7, 28 December 2026
+- The front page says which 24 hours its count of 288 laps is from.
+
 ## 1.0.6, 28 December 2026
 - The graphics chip moves the floating pieces, so the front page stays smooth on a weak computer too.
 - New pictures of the front page in the README.
