@@ -1,5 +1,7 @@
 # Try Halley
 
+Start with [the real swap of 24 December](https://orbitapi-production-374bf4ee.up.railway.app/#real), and [the same swap with test money](https://orbitapi-production-374bf4ee.up.railway.app/break/ad416415-8445-4073-bc17-96698573582a). That one was an honest pool that was too small. The next one is a pool that cheats.
+
 Open [the saved Pool C test](https://orbitapi-production-374bf4ee.up.railway.app/round/7c3646d2-5147-44c5-a341-89d16b0f069e). You can start here even if a new test is taking a while. No sign-in or wallet needed.
 
 ## What happened to the money?
@@ -31,4 +33,4 @@ node exam.mjs --recheck evidence/exam/pool-c.json
 node exam.mjs --recheck evidence/exam/every-break.json
 ```
 
-[Read the six transactions](../README.md#the-pool-c-test-on-stellar) or [run your own copy](../README.md#run-it-yourself).
+[Read the six transactions](proof.md#the-pool-c-test-on-stellar) or [run your own copy](../README.md#run-it-yourself).
