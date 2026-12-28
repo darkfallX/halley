@@ -44,6 +44,7 @@ import {
   type CapacityQuestion,
   type CapacityReport,
   type Experiment,
+  type ExperimentReport,
   FINISHED,
   type Observation,
   type RouteHistory,
@@ -146,7 +147,7 @@ const whoAsks =
 const MAX_UNITS = 1_000n * 10_000_000n
 export const ID = { type: 'object', required: ['id'], properties: { id: { type: 'string', format: 'uuid' } } } as const
 
-const VERSION = '1.1.0'
+const VERSION = '1.1.1'
 
 export async function buildServer(o: ServerOptions) {
   const { store } = o
@@ -689,12 +690,20 @@ export async function buildServer(o: ServerOptions) {
     },
   )
 
+  const recorded = o.evidence ? new Recorded(o.evidence) : undefined
   app.get<{ Params: { id: string } }>(
     '/v1/experiments/:id',
     { schema: { summary: 'What has happened so far, and what it showed', params: ID } },
     async (request, reply) => {
       const found = await store.experiment(request.params.id)
-      if (!found) return refuse(reply, 404, 'NO_SUCH_EXPERIMENT', 'there is no such experiment')
+      if (!found) {
+        // One whose signed files came with this copy is as good as one that ran here.
+        const kept = await recorded?.find(request.params.id)
+        if (kept?.about.kind !== 'experiment') return refuse(reply, 404, 'NO_SUCH_EXPERIMENT', 'there is no such experiment')
+        const report = JSON.parse(kept.files['experiment.json']!) as ExperimentReport
+        const { scenario, state, startedAt, timeline } = report
+        return { id: request.params.id, scenario, state, createdAt: startedAt, timeline, report } as Experiment
+      }
       const { id, scenario, state, created_at, timeline, report } = found
       return { id, scenario, state, createdAt: created_at.toISOString(), timeline, report } as Experiment
     },
@@ -711,7 +720,7 @@ export async function buildServer(o: ServerOptions) {
   if (o.alerts) alertRoutes(app, { ...o.alerts, store, limits, refuse, sessionOf, visitor })
   sendRoutes(app, { store, send: o.send, limits, refuse, visitor })
   operationsRoutes(app, o)
-  evidenceRoutes(app, store, refuse, o.evidence ? new Recorded(o.evidence) : undefined, o.notary)
+  evidenceRoutes(app, store, refuse, recorded, o.notary)
   planRoutes(app, { store, limits, refuse, sessionOf, record, wake: o.wake })
   const player = (request: FastifyRequest, ours: boolean) => `${visitor(request)}${ours ? ' testing' : ''}`
   const turnsOf = (who: string) => played.get(who) ?? 0

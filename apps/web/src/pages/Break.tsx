@@ -96,18 +96,6 @@ function All() {
 }
 
 const ended = (e: Experiment | null) => !!e?.report && e.state !== 'running' && e.state !== 'waiting'
-/** A live experiment, or one whose signed files came with this copy. */
-async function find(id: string): Promise<Experiment> {
-  try {
-    return await halley.experiment(id)
-  } catch (error) {
-    const kept = await halley.evidenceFiles(id).catch(() => null)
-    if (!kept?.['experiment.json']) throw error
-    const report = JSON.parse(kept['experiment.json']) as ExperimentReport
-    return { id, scenario: report.scenario, state: report.state, createdAt: report.startedAt, timeline: report.timeline, report }
-  }
-}
-
 const ARMS: [Arm, string][] = [
   ['control', 'The healthy copy'],
   ['careless', 'With a limit only'],
@@ -123,7 +111,7 @@ function One({ id }: { id: string }) {
   const [finished, setFinished] = useState(false)
   const load = useLoad(
     async () => {
-      const found = await find(id)
+      const found = await halley.experiment(id)
       setFinished(ended(found))
       return found
     },

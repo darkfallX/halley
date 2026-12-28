@@ -432,6 +432,21 @@ it('tells about real swaps only when it watches the real network', async () => {
   await other.close()
 })
 
+it('answers about a trial whose signed files came with this copy like about one of its own', async () => {
+  const other = await buildServer({
+    store,
+    addresses: () => null,
+    wake: () => {},
+    readyAccounts: () => 0,
+    everyMinutes: null,
+    evidence: 'evidence',
+  })
+  const kept = await other.inject('/v1/experiments/ad416415-8445-4073-bc17-96698573582a')
+  expect([kept.statusCode, kept.json().scenario, kept.json().report.checks.length]).toEqual([200, 'real-swap', 7])
+  expect((await other.inject('/v1/experiments/00000000-0000-4000-8000-000000000000')).statusCode).toBe(404)
+  await other.close()
+})
+
 it('shows what the watcher saw, and stops vouching for it once it is old', async () => {
   const mirror = async () => (await app.inject('/v1/mirror')).json()
   expect(await mirror()).toMatchObject({ latest: null, current: false, routes: [], looks: 0 })
