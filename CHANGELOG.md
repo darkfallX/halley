@@ -1,5 +1,9 @@
 # What changed
 
+## 1.0.8, 28 December 2026
+- When Stellar's test server says that it is broken itself, Halley asks again for up to three minutes. Before, one such answer counted as a refusal.
+- The README links the full walkthrough and the short film.
+
 ## 1.0.7, 28 December 2026
 - The front page says which 24 hours its count of 288 laps is from.
 
