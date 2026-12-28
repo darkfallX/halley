@@ -111,6 +111,20 @@ export class Chain {
     }
   }
 
+  /**
+   * Runs a call without sending it. Only a contract can say no. When the server says that it could not look, that tells us nothing
+   * about the contract, so we ask again.
+   */
+  async #tryOut(tx: Transaction) {
+    const answer = await this.#current(async () => {
+      const said = await this.server.simulateTransaction(tx)
+      if (rpc.Api.isSimulationError(said) && !said.error.includes('HostError')) throw new TypeError(said.error)
+      return said
+    })
+    if (rpc.Api.isSimulationError(answer)) throw refusal(answer.error, answer.events)
+    return answer
+  }
+
   async #account(id: string): Promise<Account> {
     const key = xdr.LedgerKey.account(new xdr.LedgerKeyAccount({ accountId: Keypair.fromPublicKey(id).xdrPublicKey() }))
     return retry(async () => {
@@ -172,8 +186,7 @@ export class Chain {
     const tx = this.#builder(nobody)
       .addOperation(new Contract(contract).call(method, ...args))
       .build()
-    const answer = await this.#current(() => this.server.simulateTransaction(tx))
-    if (rpc.Api.isSimulationError(answer)) throw refusal(answer.error, answer.events)
+    const answer = await this.#tryOut(tx)
     return { value: answer.result ? scValToNative(answer.result.retval) : undefined, ledger: answer.latestLedger, events: answer.events }
   }
 
@@ -182,8 +195,7 @@ export class Chain {
     const draft = this.#builder(await this.#account(source))
       .addOperation(operation)
       .build()
-    const answer = await this.#current(() => this.server.simulateTransaction(draft))
-    if (rpc.Api.isSimulationError(answer)) throw refusal(answer.error, answer.events)
+    const answer = await this.#tryOut(draft)
     if (rpc.Api.isSimulationRestore(answer)) throw new Refused('some contract data is archived and must be restored first')
     return rpc.assembleTransaction(draft, { ...answer, transactionData: withRoom(answer.transactionData) }).build()
   }
@@ -383,8 +395,7 @@ export class Chain {
           .addOperation(Operation.extendFootprintTtl({ extendTo: target }))
           .setSorobanData(new SorobanDataBuilder().setReadOnly(low).build())
           .build()
-        const answer = await this.#current(() => this.server.simulateTransaction(tx))
-        if (rpc.Api.isSimulationError(answer)) throw refusal(answer.error, answer.events)
+        const answer = await this.#tryOut(tx)
         return this.sign(rpc.assembleTransaction(tx, answer).build(), payer)
       }),
     )
@@ -538,10 +549,14 @@ function withRoom(estimate: SorobanDataBuilder) {
 const LONGEST_SILENCE_MS = 180_000
 const AT_THE_START_MS = 20_000
 
-/** We heard nothing we can use: no reply in time, no connection, a blank answer, or "too busy". */
+/** What a server calls a fault of its own, in the language it speaks with us (JSON-RPC). */
+const INTERNAL_ERROR = -32_603
+
+/** We heard nothing we can use: no reply in time, no connection, a blank answer, "too busy", or "I am broken". */
 const heardNothing = (error: unknown) => {
   if (error instanceof TypeError) return true
-  const { isAxiosError, response } = (error ?? {}) as { isAxiosError?: boolean; response?: { status: number } }
+  const { isAxiosError, response, code } = (error ?? {}) as { isAxiosError?: boolean; response?: { status: number }; code?: unknown }
+  if (code === INTERNAL_ERROR) return true
   return response ? response.status === 429 || response.status >= 500 : isAxiosError === true
 }
 
