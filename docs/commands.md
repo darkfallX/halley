@@ -40,7 +40,9 @@ A command that needs a running server asks the one on this computer. Add `--serv
 | `pnpm orbit history verify --dataset february [--sample 4]` | Checks a record against the original ledgers and Stellar's own API |
 | `pnpm orbit history fetch --dataset february` | Builds a record again from the original ledgers. About 70 to 170 MB each |
 | `node apps/cli/src/incident-drill.ts` | Puts moments from both incidents in front of our contracts with test money. Stop the server first |
-| `pnpm orbit experiment --scenario poor-execution` | Breaks something on purpose, on test contracts made just for it. Leave out the name to see all 12. Needs a running server |
+| `pnpm orbit experiment --scenario poor-execution` | Breaks something on purpose, on test contracts made just for it. `real-swap` runs the swap of 24 December again. Leave out the name to see all 13. Needs a running server |
+| `pnpm orbit swaps [--json]` | The real swaps of the last seven days on Soroswap and Aquarius, and which lost 0.5% or more. Needs no server or key, sends nothing, and takes a few minutes |
+| `pnpm orbit swaps verify` | Looks up our record of the swap of 24 December on Stellar, and works the loss out again |
 | `pnpm orbit experiment verify --bundle evidence/experiments/<name>` | Looks up a finished experiment on Stellar. Needs no server |
 | `pnpm orbit journey --route R05` | One trip through real apps. Leave out the route to see all of them. Needs a running server |
 | `pnpm orbit journey verify --bundle evidence/journeys/R05` | Looks up a finished trip on Stellar, and on Arc. Needs no server |
@@ -107,7 +109,7 @@ Needs Node 22.18 or newer and pnpm 10. Changing the contracts also needs Rust 1.
 | `contracts/soroswap-venue` | Lets the guard trade on Soroswap, and nowhere else |
 | `contracts/agent-limit` | A spending rule for a smart account: one shop, so much at once, so much in all |
 | `config/mainnet/coins.json` | The real coins and funds we look at, and how we know who issued them |
-| `packages/lab` | The Failure Lab: 12 faults, each with a control, a careless trader and Halley |
+| `packages/lab` | The Failure Lab: 12 faults and one real swap, each with a control, a careless trader and Halley |
 | `packages/full-orbit` | What a Full Orbit is made of, its report and its checker |
 | `packages/alerts` | What counts as a problem, and signed messages that never go to private addresses |
 | `packages/evidence` | Seals and checks receipts |
