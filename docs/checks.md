@@ -1,23 +1,25 @@
 # What was checked
 
-Made by `pnpm check` on 2026-12-28 16:19 UTC, at commit `0356c84`. Run it yourself: it needs no server, key or account.
+Made by `pnpm check` on 2026-12-28 19:52 UTC, at commit `133313e`. Run it yourself: it needs no server, key or account.
 
 | Check | Result | |
 |---|---|---|
 | Types | passed | No errors in strict mode |
-| Tests | passed | 804 of 804 |
+| Tests | passed | 818 of 818. 1 more only on another kind of computer: lock.test.ts is not fooled when a new container gives the old number to something else |
 | Contract tests | passed | 89 passed |
-| Keys and passwords in the history | passed | Nothing found in 91,307 added lines. |
+| Keys and passwords in the history | passed | Nothing found in 93,675 added lines. |
 | Known flaws in the libraries | passed | No known vulnerabilities found |
-| Every receipt in this copy, against public records (a few minutes) | passed | 35 of 35 check out |
+| Every receipt in this copy, against public records (a few minutes) | passed | 36 of 36 check out |
 | Original and public contract addresses on Stellar testnet | passed | 23 deployed contracts matched |
 | Our answers about secret breaks, against Stellar alone | passed | every-break: 13 right, 0 wrong, 0 not finished. pool-c: 1 right, 0 wrong, 0 not finished. |
 
 | What must be true | Result |
 |---|---|
+| The real loss of 24 December has the numbers from Stellar, and the run with test money paid the same to the last digit | passed, 3 tests |
+| An honest swap is never called a loss, and a week is vouched for only once every price was read | passed, 5 tests |
 | A saved exam pauses during an outage and keeps the unfinished round | passed, 1 test |
 | A payout comparison includes only quotes we received | passed, 2 tests |
-| The verifier checks all the public contracts listed in the README | passed, 1 test |
+| The verifier checks all the public contracts that our guides list | passed, 1 test |
 | A saved test shows the direct payment and the guard with the same minimum | passed, 2 tests |
 | An incomplete comparison never turns into a claim about every route | passed, 1 test |
 | A new copy makes its own test pools, can be stopped half way, and starts from an empty database | passed, 4 tests |
