@@ -13,7 +13,6 @@ type View = {
   mouse: { x: number; y: number } | null
   dark: boolean
 }
-type Painter = (view: View, time: number, passed: number) => void
 
 const chance = (n: number) => {
   const x = Math.sin(n * 127.1 + 311.7) * 43758.5453
@@ -23,14 +22,13 @@ const smooth = (x: number) => {
   const t = Math.min(1, Math.max(0, x))
   return t * t * (3 - 2 * t)
 }
+const isSmall = (view: View) => view.w < 700
 
-/** How many sizes the pieces come in */
-const LEVELS = 10
-type Piece = { x: number; y: number; a: number; b: number; clear: number }
-/** Every place where a piece can hang. There is none behind words, inside the ring or behind the bar. */
-function places({ w, h, x, y, r, words }: View): Piece[] {
-  const step = w < 700 ? 19 : 25
-  const all: Piece[] = []
+/** Every place where a piece can hang, as x, y, two chances and how clear it is there. None is behind words, the ring or the bar. */
+function places(view: View) {
+  const { w, h, x, y, r, words } = view
+  const step = isSmall(view) ? 19 : 25
+  const all: number[] = []
   for (let row = 2; row * step < h; row++)
     for (let col = 0; col * step < w; col++) {
       const [a, b] = [chance(row * 211 + col), chance(row * 211 + col + 7_919)]
@@ -40,64 +38,112 @@ function places({ w, h, x, y, r, words }: View): Piece[] {
         Math.max(smooth((Math.abs(px - x) - words.half) / 40), smooth((words.top - 8 - py) / 24)) *
         smooth((h - py) / 90) *
         smooth((py - 64) / 60)
-      if (clear > 0.04) all.push({ x: px, y: py, a, b, clear })
+      if (clear > 0.04) all.push(px, py, a, b, clear)
     }
-  return all
+  return new Float32Array(all)
 }
 
-/** Small pieces without weight, around the mouse. They all lean away from it, and swell as slow waves go through them. */
-function float(c: CanvasRenderingContext2D): Painter {
+/** The graphics chip moves the pieces. They all lean away from `at`, make room for it, and swell as slow waves go through them. */
+const MOVE = `#version 300 es
+in vec2 corner,place;in vec3 kind;
+uniform vec2 size,at;uniform float time,reach,room,wide,start,dark;
+out vec2 spot;out vec4 paint;flat out vec2 shape;
+void main(){
+float a=kind.x,b=kind.y;
+vec2 p=place+vec2(sin(time*.6+a*6.3),cos(time*.5+b*6.3))*3.5,d=p-at;
+float far=max(length(d),1.);vec2 u=d/far;
+float push=room*exp(-far*far/(wide*wide));
+float around=smoothstep(0.,1.,(far+push-start)/(wide-10.))*(1.-smoothstep(reach*.3,reach,far))*kind.z;
+float wave=.5+.5*sin(far*.021-time*1.25+sin(atan(d.y,d.x)*3.+time*.3)*1.1);
+float s=around*(.25+.75*wave);
+bool gold=b<.62;
+shape=vec2(s*(1.2+a*3.4),.5+s*1.05);
+spot=corner*(shape.yy+vec2(shape.x,0.)+1.);
+p+=u*push+u*spot.x+vec2(-u.y,u.x)*spot.y;
+float strong=s<.04?0.:min(1.,s*1.5)*(gold?1.:mix(.42,.55,dark));
+paint=vec4(gold?vec3(1.,.7216,0.):mix(vec3(.039,.051,.078),vec3(.965,.969,.976),dark),1.)*strong;
+gl_Position=s<.04?vec4(2.,2.,0.,1.):vec4(p.x/size.x*2.-1.,1.-p.y/size.y*2.,0.,1.);}`
+/** Each piece is a short stroke with round ends. */
+const FILL = `#version 300 es
+precision mediump float;
+in vec2 spot;in vec4 paint;flat in vec2 shape;uniform float sharp;out vec4 colour;
+void main(){
+float away=length(vec2(max(abs(spot.x)-shape.x,0.),spot.y))-shape.y;
+colour=paint*clamp(.5-away*sharp,0.,1.);}`
+
+/** Null where the browser cannot draw it. The page is whole without it. */
+function float(canvas: HTMLCanvasElement) {
+  const quick = canvas.getContext('webgl2', { antialias: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: true })
+  const g = quick ?? canvas.getContext('webgl2', { antialias: false })
+  const program = g?.createProgram()
+  if (!g || !program) return null
+  for (const [kind, text] of [
+    [g.VERTEX_SHADER, MOVE],
+    [g.FRAGMENT_SHADER, FILL],
+  ] as const) {
+    const part = g.createShader(kind)
+    if (!part) return null
+    g.shaderSource(part, text)
+    g.compileShader(part)
+    g.attachShader(program, part)
+  }
+  g.linkProgram(program)
+  if (!g.getProgramParameter(program, g.LINK_STATUS)) return null
+  g.useProgram(program)
+  g.enable(g.BLEND)
+  g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA)
+  const names = ['size', 'at', 'time', 'reach', 'room', 'wide', 'start', 'dark', 'sharp'] as const
+  const to = Object.fromEntries(names.map(n => [n, g.getUniformLocation(program, n)])) as Record<
+    (typeof names)[number],
+    WebGLUniformLocation
+  >
+  const feed = (name: string, count: number, stride: number, offset: number, each: number) => {
+    const where = g.getAttribLocation(program, name)
+    g.enableVertexAttribArray(where)
+    g.vertexAttribPointer(where, count, g.FLOAT, false, stride, offset)
+    g.vertexAttribDivisor(where, each)
+  }
+  g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer())
+  g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), g.STATIC_DRAW)
+  feed('corner', 2, 0, 0, 0)
+  g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer())
+  feed('place', 2, 20, 0, 1)
+  feed('kind', 3, 20, 8, 1)
+  let many = 0
   const at = { x: 0, y: 0, here: false }
-  let of = ''
-  let pieces: Piece[] = []
-  return (view, time, passed) => {
-    const { w, h, x, y, r, words, mouse, dark } = view
-    const size = [w, h, x, y, r, words.top, words.half].join()
-    if (size !== of) [of, pieces] = [size, places(view)]
-    // Without a mouse the middle of it all wanders by itself: from side to side on a wide screen, and above the ring on a phone.
-    const small = w < 700
-    const free = small
-      ? { x: x + Math.sin(time * 0.21) * w * 0.34, y: y - r * (1.12 + 0.2 * Math.cos(time * 0.17)) }
-      : { x: x + Math.cos(time * 0.13 - 0.5) * Math.min(w * 0.33, r * 1.9), y: y + Math.sin(time * 0.19) * r * 0.5 }
-    const to = mouse ?? free
-    if (!at.here) Object.assign(at, free, { here: true })
-    const follow = 1 - Math.exp(-passed * (mouse ? 3.4 : 1.1))
-    at.x += (to.x - at.x) * follow
-    at.y += (to.y - at.y) * follow
-    const reach = small ? r * 2.7 : Math.min(760, w * 0.47)
-    const [room, wide, start] = small ? [26, 70, 24] : [46, 120, 50]
-    const paths = Array.from({ length: LEVELS * 2 }, () => new Path2D())
-    for (const { x: x0, y: y0, a, b, clear } of pieces) {
-      const px = x0 + Math.sin(time * 0.6 + a * 6.3) * 3.5
-      const py = y0 + Math.cos(time * 0.5 + b * 6.3) * 3.5
-      const [dx, dy] = [px - at.x, py - at.y]
-      const far = Math.sqrt(dx * dx + dy * dy) || 1
-      if (far > reach) continue
-      // Room around the mouse, then most of them, then fewer and fewer.
-      const push = far < wide * 3 ? room * Math.exp(-((far / wide) ** 2)) : 0
-      const around = smooth((far + push - start) / (wide - 10)) * (1 - smooth((far - reach * 0.3) / (reach * 0.7))) * clear
-      if (around < 0.04) continue
-      const wave = 0.5 + 0.5 * Math.sin(far * 0.021 - time * 1.25 + Math.sin(Math.atan2(dy, dx) * 3 + time * 0.3) * 1.1)
-      const size = around * (0.25 + 0.75 * wave)
-      if (size < 0.04) continue
-      const [ux, uy] = [dx / far, dy / far]
-      const [mx, my] = [px + ux * push, py + uy * push]
-      const long = size * (1.2 + a * 3.4)
-      const path = paths[(b < 0.62 ? 0 : LEVELS) + Math.min(LEVELS - 1, Math.floor(size * LEVELS))]!
-      path.moveTo(mx - ux * long, my - uy * long)
-      path.lineTo(mx + ux * long, my + uy * long)
-    }
-    // A few strokes with many pieces in each cost far less than one stroke for every piece.
-    c.lineCap = 'round'
-    paths.forEach((path, n) => {
-      const golden = n < LEVELS
-      const size = ((n % LEVELS) + 0.5) / LEVELS
-      c.globalAlpha = Math.min(1, size * 1.5) * (golden ? 1 : dark ? 0.55 : 0.42)
-      c.strokeStyle = golden ? '#ffb800' : dark ? '#f6f7f9' : '#0a0d14'
-      c.lineWidth = 1 + size * 2.1
-      c.stroke(path)
-    })
-    c.globalAlpha = 1
+  return {
+    /** Without a graphics chip there is one still picture. */
+    quick: !!quick,
+    fit(view: View) {
+      const all = places(view)
+      many = all.length / 5
+      g.bufferData(g.ARRAY_BUFFER, all, g.STATIC_DRAW)
+      const small = isSmall(view)
+      g.viewport(0, 0, canvas.width, canvas.height)
+      g.uniform2f(to.size, view.w, view.h)
+      g.uniform1f(to.reach, small ? view.r * 2.7 : Math.min(760, view.w * 0.47))
+      g.uniform1f(to.room, small ? 26 : 46)
+      g.uniform1f(to.wide, small ? 70 : 120)
+      g.uniform1f(to.start, small ? 24 : 50)
+      g.uniform1f(to.dark, view.dark ? 1 : 0)
+      g.uniform1f(to.sharp, canvas.width / view.w)
+    },
+    draw(view: View, time: number, passed: number) {
+      const { w, x, y, r, mouse } = view
+      // Without a mouse the middle of it all wanders by itself: from side to side on a wide screen, and above the ring on a phone.
+      const free = isSmall(view)
+        ? { x: x + Math.sin(time * 0.21) * w * 0.34, y: y - r * (1.12 + 0.2 * Math.cos(time * 0.17)) }
+        : { x: x + Math.cos(time * 0.13 - 0.5) * Math.min(w * 0.33, r * 1.9), y: y + Math.sin(time * 0.19) * r * 0.5 }
+      const next = mouse ?? free
+      if (!at.here) Object.assign(at, free, { here: true })
+      const follow = 1 - Math.exp(-passed * (mouse ? 3.4 : 1.1))
+      at.x += (next.x - at.x) * follow
+      at.y += (next.y - at.y) * follow
+      g.uniform2f(to.at, at.x, at.y)
+      g.uniform1f(to.time, time)
+      g.clear(g.COLOR_BUFFER_BIT)
+      g.drawArraysInstanced(g.TRIANGLE_STRIP, 0, 4, many)
+    },
   }
 }
 
@@ -107,16 +153,11 @@ export function Sky() {
   useEffect(() => {
     const e = canvas.current!
     const box = e.closest('section')!
-    const c = e.getContext('2d')
-    if (!c) return
-    const draw = float(c)
+    const sky = float(e)
+    if (!sky) return
     const view: View = { w: 0, h: 0, x: 0, y: 0, r: 0, words: { top: 0, half: 0 }, mouse: null, dark: false }
-    let calm = isCalm()
+    let calm = isCalm() || !sky.quick
     let time = 4
-    const paint = (passed: number) => {
-      c.clearRect(0, 0, view.w, view.h)
-      draw(view, time, passed)
-    }
     const measure = () => {
       const [o, ring, below] = [e, box.querySelector('.ring')!, box.querySelector('.below')!].map(b => b.getBoundingClientRect())
       const r = ring!.width / 2
@@ -126,23 +167,20 @@ export function Sky() {
       const sharp = Math.min(devicePixelRatio || 1, 2)
       e.width = Math.round(o!.width * sharp)
       e.height = Math.round(o!.height * sharp)
-      c.setTransform(sharp, 0, 0, sharp, 0, 0)
-      paint(0)
+      sky.fit(view)
+      sky.draw(view, time, 0)
     }
     let frame = 0
     let last = 0
     let slow = 0
-    let work = 0
     const loop = (now: number) => {
       frame = requestAnimationFrame(loop)
       const took = last ? now - last : 0
-      // They move slowly. A weak computer draws half as many of these pictures, and has the rest of its time for the page.
-      if (last && work > 6 && took < 30) return
       last = now
-      time += Math.min(took, 60) / 1_000
-      const began = performance.now()
-      paint(Math.min(took, 60) / 1_000)
-      work += (performance.now() - began - work) * 0.1
+      const passed = Math.min(took, 60) / 1_000
+      time += passed
+      sky.draw(view, time, passed)
+      // A weak computer keeps the picture, and its strength for the rest of the page.
       slow = took > 80 && took < 1_000 ? slow + 1 : Math.max(0, slow - 0.2)
       if (slow < 15) return
       calm = true
