@@ -450,7 +450,7 @@ Real money is off. This version has no signer for the real network and nothing t
 
 | Check | Found | How |
 |---|---|---|
-| A clean copy on Linux, macOS and Windows | 8 of 8 steps on each. Its own test accounts were made in 99 to 111 seconds, then two visitors sent dollars home, a receipt was checked, a pool was broken on purpose, and a trip went through Soroswap | [Linux](fresh-copies/linux.json), [macOS](fresh-copies/macos.json), [Windows](fresh-copies/windows.json), made by `.github/workflows/fresh-copy.yml` |
+| A clean copy on Linux, macOS and Windows | 8 of 8 steps on each. Its own test accounts were made in 97 to 101 seconds, then two visitors sent dollars home, a receipt was checked, a pool was broken on purpose, and a trip went through Soroswap | [Linux](fresh-copies/linux.json), [macOS](fresh-copies/macos.json), [Windows](fresh-copies/windows.json), made by `.github/workflows/fresh-copy.yml` |
 | Every page, checked in a browser on each | 1,987 to 1,989 checks, no problem | The last step of the same reports |
 | In a container | Started with an empty disk, sent a dollar home, and remembered it after a restart | The `container` job of the same workflow |
 | Is the code on the network really this code? | Yes, for all 11 contracts we built. On Linux two come out with the same functions in another order. Our tool allows for that, and still notices every single changed byte we tried | `pnpm testnet:verify --built`, `apps/cli/test/wasm.test.ts` |
