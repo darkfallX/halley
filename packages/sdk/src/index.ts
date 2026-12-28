@@ -3,6 +3,7 @@ import type { Round, Rounds } from './rounds.ts'
 
 export type * from './rounds.ts'
 export * from './losses.ts'
+export * from './swaps.ts'
 export * from './may-pay.ts'
 export * from './secret.ts'
 
