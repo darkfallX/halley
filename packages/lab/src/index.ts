@@ -6,6 +6,7 @@ import type { ExperimentReport, ScenarioInfo } from '@orbit/sdk'
 import { TESTNET } from '@orbit/stellar'
 import { Bench, type BenchOptions, whyStopped } from './bench.ts'
 import { killedWorker, lostConnection } from './ourselves.ts'
+import { realSwap } from './real-swap.ts'
 import { badPrices, everythingAtOnce, poorExecution, shrinkingPool, smallVersusLarge } from './trading.ts'
 import { revokedAgent, worriedTreasury } from './trust.ts'
 import { lockedSavings, lostAnswer, slowBridge } from './waiting.ts'
@@ -16,8 +17,9 @@ export { type Choice, runPlan } from './personal.ts'
 export { Bench, REASONS, type BenchOptions } from './bench.ts'
 export type Scenario = ScenarioInfo & { limits: string[]; run: (b: Bench) => Promise<void> }
 
-/** Eleven faults on the road, and one for a contract that relies on Halley. */
+/** A real loss played again, eleven faults on the road, and one for a contract that relies on Halley. */
 export const SCENARIOS: Scenario[] = [
+  realSwap,
   smallVersusLarge,
   poorExecution,
   badPrices,

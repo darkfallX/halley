@@ -263,8 +263,9 @@ it('really loses an answer, also inside a server that asks everyone again', asyn
   }
 })
 
-it('covers all 12 faults, and says what each does not show', () => {
+it('covers all 12 faults and the real loss, and says what each does not show', () => {
   expect(SCENARIOS.map(s => s.id)).toEqual([
+    'real-swap',
     'small-versus-large',
     'poor-execution',
     'bad-prices',
