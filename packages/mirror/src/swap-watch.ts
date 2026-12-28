@@ -11,6 +11,8 @@ const MARGIN = 500
 /** Nothing new for this long means that we have lost sight of it. */
 const TOO_QUIET = 10 * 60_000
 const MOST_SHOWN = 12
+/** While there is no whole week to show yet, a failed look is tried again this soon. */
+const SOON = 10_000
 
 const nap = (ms: number) => new Promise(done => setTimeout(done, ms))
 
@@ -49,7 +51,7 @@ export class SwapWatch {
     this.#looking = this.look()
       .catch(error => console.error('real swaps:', (error as Error).message))
       .then(() => {
-        if (!this.#stopped) this.#timer = setTimeout(() => this.start(), this.#every)
+        if (!this.#stopped) this.#timer = setTimeout(() => this.start(), this.#whole ? this.#every : Math.min(this.#every, SOON))
       })
   }
 
