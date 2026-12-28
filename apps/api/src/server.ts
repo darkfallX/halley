@@ -31,6 +31,7 @@ import { PUBLIC_ORBIT } from './long-way.ts'
 import { operationsRoutes } from './operations.ts'
 import { SEND_LIMITS, sendRoutes } from './send.ts'
 import { mirrorOf, statusOf, view } from './status.ts'
+import type { SwapWatch } from '@orbit/mirror'
 import { alertRoutes } from './alerts.ts'
 import { type Turns, roundRoutes } from './rounds.ts'
 import type { Shelf } from './shelf.ts'
@@ -65,6 +66,8 @@ export type ServerOptions = {
   orbitMinutes?: number | null
   /** How often the watcher looks at the real network. */
   watchSeconds?: number | null
+  /** Reads other people's real swaps. Null when this copy does not watch the real network. */
+  swaps?: SwapWatch | null
   /** What pays for everything here, for the running report. */
   funds?: () => Promise<{ account: string; xlm: string }>
   /** Works out how much can go one way. Reads only. */
@@ -251,6 +254,12 @@ export async function buildServer(o: ServerOptions) {
         .type('image/svg+xml')
         .header('cache-control', 'no-cache, max-age=0')
         .send(lossesPicture(await mirror())),
+  )
+  const swaps = shared(limits.mirrorMs, async () => o.swaps?.report() ?? null)
+  app.get(
+    '/v1/swaps',
+    { schema: { summary: 'Seven days of real swaps on Soroswap and Aquarius, next to what the same money was worth. They are not ours.' } },
+    async (_request, reply) => (await swaps()) ?? refuse(reply, 503, 'NOT_WATCHING', 'this copy does not watch the real network'),
   )
   app.get<{ Params: { digest: string } }>(
     '/v1/mirror/looks/:digest',

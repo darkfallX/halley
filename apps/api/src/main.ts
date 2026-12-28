@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { openStore } from '@orbit/db'
 import { loadKeys, publicKeyOf } from '@orbit/keys'
 import { type Kit, Looks, PaidReports, XLM, loadLibraries } from '@orbit/journeys'
-import { type KnownCoin, ReadOnlyNetwork, type Watch, capacity } from '@orbit/mirror'
+import { type KnownCoin, ReadOnlyNetwork, SwapWatch, type Watch, capacity } from '@orbit/mirror'
 import { lastingKey } from '@orbit/evidence'
 import { type Manifest, labCapacity } from '@orbit/routes'
 import type { Observation, Status } from '@orbit/sdk'
@@ -83,6 +83,7 @@ let shelf: Shelf | null = null
 const lasting = lastingKey(keys.evidence)
 let notaryAt: string | null = null
 let notary: Notary | null = null
+const swaps = watchSeconds ? new SwapWatch(network, watchSeconds) : null
 let watchdog: ReturnType<typeof watchOver> | null = null
 let settingUp: Status['settingUp'] = null
 const alerts = { key: keys.evidence, allow: { local: settings.localAlerts } }
@@ -98,6 +99,7 @@ const app = await buildServer({
     return labCapacity(from, to, question, { live: { chain, manifest }, maxLossBps })
   },
   send: sender(watch, ending(fetch)),
+  swaps,
   alerts,
   shop: { looks, reports },
   shelf: () => shelf,
@@ -132,6 +134,7 @@ try {
 console.log(`Halley is listening on ${app.listeningOrigin}. Laps run on the test network. The real network is only watched.`)
 const watcher = watchSeconds ? new Watcher(store, network, watchSeconds) : null
 watcher?.start()
+swaps?.start()
 const alerter = new Alerter({ store, ...alerts, everyMinutes, orbitMinutes, watchSeconds, readyAccounts: () => engine?.readyAccounts ?? 0 })
 alerter.start()
 // The database runs inside this program, so only this program can copy it while it works.
@@ -151,7 +154,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     console.log('Finishing the laps in progress, then stopping.')
     await watchdog?.stop()
     await app.close()
-    await Promise.all([notary?.stop(), engine?.stop(), shelf?.stop(), watcher?.stop(), alerter.stop()])
+    await Promise.all([notary?.stop(), engine?.stop(), shelf?.stop(), watcher?.stop(), swaps?.stop(), alerter.stop()])
     await store.close()
     process.exit(0)
   })

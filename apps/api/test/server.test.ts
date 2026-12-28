@@ -228,7 +228,8 @@ it('tells browsers not to guess, on every kind of answer', async () => {
 it('lets a page on any other website read and ask how much can go, and start nothing', async () => {
   const allowed = async (method: 'GET' | 'POST' | 'OPTIONS', url: string) =>
     (await app.inject({ method, url, headers: { origin: 'https://wallet.example' } })).headers['access-control-allow-origin']
-  for (const url of ['/v1/status', '/v1/mirror', '/v1/operations', '/v1/addresses']) expect(await allowed('GET', url), url).toBe('*')
+  for (const url of ['/v1/status', '/v1/mirror', '/v1/swaps', '/v1/operations', '/v1/addresses'])
+    expect(await allowed('GET', url), url).toBe('*')
   const may = await app.inject({ method: 'OPTIONS', url: '/v1/capacity' })
   expect(may.statusCode).toBe(204)
   expect(may.headers).toMatchObject({
@@ -409,10 +410,26 @@ it('publishes its own description and hides nothing behind it', async () => {
     '/v1/subscriptions',
     '/v1/subscriptions/{id}',
     '/v1/subscriptions/{id}/seen',
+    '/v1/swaps',
     '/v1/version',
   ])
   expect((await app.inject('/v1/runs/00000000-0000-4000-8000-000000000000/receipt')).statusCode).toBe(404)
   expect((await app.inject('/v1/runs/not-an-id')).statusCode).toBe(400)
+})
+
+it('tells about real swaps only when it watches the real network', async () => {
+  expect((await app.inject('/v1/swaps')).statusCode).toBe(503)
+  const report = { current: true, read: 7, lost: 1 }
+  const other = await buildServer({
+    store,
+    addresses: () => null,
+    wake: () => {},
+    readyAccounts: () => 0,
+    everyMinutes: null,
+    swaps: { report: () => report } as never,
+  })
+  expect((await other.inject('/v1/swaps')).json()).toEqual(report)
+  await other.close()
 })
 
 it('shows what the watcher saw, and stops vouching for it once it is old', async () => {
@@ -537,7 +554,7 @@ it('starts an experiment once per key, and only from the list', async () => {
       headers: { authorization: `Bearer ${pass}`, 'idempotency-key': key },
       payload: { scenario },
     })
-  expect((await app.inject('/v1/scenarios')).json().scenarios).toHaveLength(12)
+  expect((await app.inject('/v1/scenarios')).json().scenarios).toHaveLength(13)
   expect((await begin('nobody', 'key-00000')).statusCode).toBe(401)
   expect((await begin(token, 'key-00001', 'drain-the-public-pool')).statusCode).toBe(400)
   const first = await begin(token, 'key-00001')

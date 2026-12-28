@@ -1,5 +1,6 @@
 /** Client for the Halley API. Uses only `fetch`, so it runs in browsers and in Node. */
 import type { Round, Rounds } from './rounds.ts'
+import type { RealSwaps } from './swaps.ts'
 
 export type * from './rounds.ts'
 export * from './losses.ts'
@@ -830,6 +831,8 @@ export class Halley {
   addresses = () => this.#get<Addresses>('/v1/addresses')
   /** The latest read-only look at the real network. */
   mirror = () => this.#get<Mirror>('/v1/mirror')
+  /** Seven days of real swaps that other people made, and which of them lost money. */
+  swaps = () => this.#get<RealSwaps>('/v1/swaps')
   /** One look at the real network, by the digest that an incident points to. */
   look = (digest: string) => this.#get<SavedLook>(`/v1/mirror/looks/${digest}`)
   /** How much can safely go this way right now? Amounts are plain numbers as text, such as "2500.5". */
