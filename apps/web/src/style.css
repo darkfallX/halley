@@ -795,6 +795,11 @@ main {
 .wrong .answer {
   min-height: 0;
 }
+/* Two numbers and a word stay on one line, on a phone too. */
+#week .answer strong {
+  font-size: clamp(50px, 14.5vw, 150px);
+  white-space: nowrap;
+}
 .wrong .answer p {
   max-width: 44ch;
   margin-inline: auto;
