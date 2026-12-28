@@ -13,6 +13,8 @@ Check a Stellar payout before you send it.
 
 [See the recorded test](https://orbitapi-production-374bf4ee.up.railway.app/round/7c3646d2-5147-44c5-a341-89d16b0f069e) · [Try your own](https://orbitapi-production-374bf4ee.up.railway.app/break) · [Check a quote](https://orbitapi-production-374bf4ee.up.railway.app/size?from=USDC&to=EURC&amount=1000) · [Run locally](#run-it-yourself)
 
+[Watch the full walkthrough (8 min)](https://youtu.be/EMei7cFGeoE) · [Watch the short film on X](https://x.com/Darkfall_x/status/2137573129040081157)
+
 [![Halley identifies the short payment at Pool C in a recorded Stellar testnet round](docs/pictures/verdict.webp)](https://orbitapi-production-374bf4ee.up.railway.app/round/7c3646d2-5147-44c5-a341-89d16b0f069e)
 
 <sub>We told a test pool to pay 25% less than it quotes. The dollar stopped there, and Halley named the pool and the amount.</sub>
