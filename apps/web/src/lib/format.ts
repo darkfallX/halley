@@ -34,6 +34,7 @@ export const short = (id: string) => (id.length > 14 ? `${id.slice(0, 6)}…${id
 export const clock = (at: string | number) => new Date(at).toISOString().slice(11, 19)
 
 export const explorer = {
+  mainnet: (hash: string) => `https://stellar.expert/explorer/public/tx/${hash}`,
   testnet: (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`,
   'arc-testnet': (hash: string) => `https://testnet.arcscan.app/tx/${hash}`,
   contract: (id: string) => `https://stellar.expert/explorer/testnet/contract/${id}`,

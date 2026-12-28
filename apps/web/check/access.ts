@@ -37,6 +37,7 @@ const PAGES = [
   '/size',
   '/break',
   '/incidents',
+  '/swaps',
   '/build',
   ...OVER.flatMap(([, page, id]) => (id ? page + id : [])),
   '/nowhere',
