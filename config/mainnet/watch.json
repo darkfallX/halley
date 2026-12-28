@@ -24,6 +24,10 @@
     "EURC": "01962615c3000332000000000000000000000000000000000000000000000000",
     "XLM": "017be2f55a000332000000000000000000000000000000000000000000000000"
   },
+  "swaps": {
+    "Soroswap": { "id": "CAG5LRYQ5JVEUI5TEID72EYOVX44TTUJT5BQR2J6J77FH65PCCFAJDDH", "from": "https://github.com/soroswap/core/blob/main/public/mainnet.contracts.json" },
+    "Aquarius": { "id": "CBQDHNBFBZYE4MKPWBSJOPIYLW4SFSXAXUTSXJN76GNKYVYPCKWC6QUK", "from": "https://docs.aqua.network/developers/reference/addresses-and-networks" }
+  },
   "follow": ["soroswapPool", "blendPool", "reflector", "redstoneAdapter", "chainlink"],
   "amounts": ["1", "10", "100", "1000", "10000"],
   "limits": { "priceSpreadBps": 150, "stopLossBps": 300, "lapLossBps": 500, "ledgerAgeSeconds": 60, "ledgerSkew": 5 }

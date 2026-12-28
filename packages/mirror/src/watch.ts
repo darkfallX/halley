@@ -1,3 +1,5 @@
+import type { SwapPlace } from '@orbit/sdk'
+
 export type Coin = 'USDC' | 'EURC' | 'XLM'
 /** `config/mainnet/watch.json`: exactly what may be watched, and the limits for calling it healthy. */
 export type Watch = {
@@ -20,6 +22,8 @@ export type Watch = {
     { id: string; code: string; from: string }
   >
   chainlinkFeeds: Record<Coin, string>
+  /** The two routers whose real swaps we check. */
+  swaps: Record<SwapPlace, { id: string; from: string }>
   follow: (keyof Watch['contracts'])[]
   amounts: string[]
   limits: { priceSpreadBps: number; stopLossBps: number; lapLossBps: number; ledgerAgeSeconds: number; ledgerSkew: number }
