@@ -54,7 +54,7 @@ export default function Swaps() {
               Watch it run again
             </Link>
             <Tx href={explorer.mainnet(REAL_LOSS.tx)}>The real swap</Tx>
-            <Tx href={explorer.mainnet(REAL_LOSS.next.tx)}>Who took the difference</Tx>
+            <Tx href={explorer.mainnet(REAL_LOSS.next.tx)}>The trade right after</Tx>
           </div>
         </section>
         {ready && ready.worst.length > 0 && <List title="The largest losses" swaps={ready.worst} />}

@@ -61,7 +61,7 @@ function Lost() {
         ))}
       </ul>
       <Link className="b two" to="/swaps">
-        See every one
+        See the swaps
       </Link>
     </>
   )
