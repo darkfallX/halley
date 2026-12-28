@@ -22,8 +22,18 @@ import { Address, Asset, Keypair, Operation, type xdr } from '@stellar/stellar-s
 
 export const UNIT = 10_000_000n
 export const units = (atoms: bigint) => formatUnits(atoms, 7).replace(/\.?0+$/, '')
-export type Kind = 'lab-pool' | 'lab-feed' | 'lab-vault' | 'lab-bridge' | 'lab-shop' | 'orbit-registry' | 'orbit-consumer'
+export type Kind =
+  'lab-pool' | 'lab-feed' | 'lab-vault' | 'lab-bridge' | 'lab-shop' | 'orbit-registry' | 'orbit-consumer' | 'soroswap-venue'
 export type Order = { owner: string; route: string; venue: string; amount: bigint; back?: boolean; atLeast?: bigint }
+
+/** The code that Soroswap runs on the real network, by its fingerprint. From github.com/soroswap/core, public/mainnet.contracts.json. */
+export const SOROSWAP_CODE = {
+  pair: '18051456816b66f12e773a56f77c5794fac1b1fb7ab6e22d4fad5a412770f73e',
+  factory: '5db738b05d9148128a240b0e2c1cb935c2805192bf98a579421aacda364c8dae',
+  router: '4c3db3ebd2d6a2ab23de1f622eaabb39501539b4611b68622ec4e47f76c4ba07',
+} as const
+/** A Soroswap of our own: its three contracts, and our adapter that lets the guard trade there. */
+export type Soroswap = { factory: string; router: string; pair: string; venue: string }
 
 export type BenchOptions = {
   /** What the lab account starts with, of each coin. */ float?: bigint
@@ -52,6 +62,9 @@ export class Bench {
   readonly #o: BenchOptions
   #hand: Promise<Keypair> | null = null
   #over = false
+  /** The code of each thing we made, for the rules. */
+  readonly #code: Record<string, string> = {}
+  readonly #soroswaps: Soroswap[] = []
   #prices: { feed: string; price: bigint; ageSeconds: number; setAt: number }[] = []
 
   constructor(o: BenchOptions) {
@@ -136,7 +149,10 @@ export class Bench {
     return account
   }
 
-  async create(kind: Kind, name: string, ...constructorArgs: xdr.ScVal[]): Promise<string> {
+  create(kind: Kind, name: string, ...constructorArgs: xdr.ScVal[]): Promise<string> {
+    return this.#from(this.manifest.code[kind]!, name, constructorArgs)
+  }
+  async #from(code: string, name: string, constructorArgs: xdr.ScVal[] = []): Promise<string> {
     if (this.made[name]) throw new Error(`there is already a "${name}"`)
     const hand = await this.hand()
     const salt = createHash('sha256').update(`${this.seed}/${name}`).digest()
@@ -144,12 +160,13 @@ export class Bench {
       hand,
       Operation.createCustomContract({
         address: Address.fromString(hand.publicKey()),
-        wasmHash: Buffer.from(this.manifest.code[kind]!, 'hex'),
+        wasmHash: Buffer.from(code, 'hex'),
         salt,
         constructorArgs,
       }),
     )
     this.made[name] = String(done.value)
+    this.#code[this.made[name]] = code
     this.say('lab', 'setup', `Made ${name}`, done.hash)
     return this.made[name]
   }
@@ -163,6 +180,33 @@ export class Bench {
     this.say('lab', 'setup', `Put ${units(usd)} ODUSD and ${units(eur)} ODEUR into ${name}`, done.hash)
     return id
   }
+
+  /** Soroswap's own code, the same as on the real network, with a pool of our two test coins in it. */
+  async soroswap(usd: bigint, eur: bigint): Promise<Soroswap> {
+    const hand = await this.hand()
+    const factory = await this.#from(SOROSWAP_CODE.factory, "Soroswap's factory")
+    await this.chain.send(hand, call(factory, 'initialize', address(hand.publicKey()), bytes(SOROSWAP_CODE.pair)))
+    const router = await this.#from(SOROSWAP_CODE.router, "Soroswap's router")
+    await this.chain.send(hand, call(router, 'initialize', address(factory)))
+    const coins = [address(this.usd), address(this.eur)]
+    const done = await this.chain.send(
+      hand,
+      call(
+        router,
+        'add_liquidity',
+        ...coins,
+        ...[usd, eur, 0n, 0n].map(i128),
+        address(hand.publicKey()),
+        u64(BigInt(Math.floor(Date.now() / 1_000) + 300)),
+      ),
+    )
+    this.say('lab', 'setup', `Soroswap's router made a pool and put ${units(usd)} ODUSD and ${units(eur)} ODEUR into it`, done.hash)
+    const pair = (await this.chain.read(factory, 'get_pair', ...coins)) as string
+    const venue = await this.create('soroswap-venue', 'our adapter for that pool', address(pair), bytes(SOROSWAP_CODE.pair))
+    const made = { factory, router, pair, venue }
+    this.#soroswaps.push(made)
+    return made
+  }
   async feed(name: string, price = UNIT) {
     const hand = await this.hand()
     // Its age is counted from before we asked. On a slow connection the answer comes long after the price was set.
@@ -173,17 +217,17 @@ export class Bench {
   }
 
   /** Rules of its own, checked by the same guard the public lap uses. */
-  async route(name: string, feeds: string[], pools: string[], back = false) {
+  async route(name: string, feeds: string[], pools: string[], back = false, mostLossBps = 300) {
     const id = `X${this.seed.slice(0, 10)}_${name}`
     const rule = struct({
       token_in: address(back ? this.eur : this.usd),
       token_out: address(back ? this.usd : this.eur),
-      venues: list(pools.map(p => struct({ address: address(p), code: bytes(this.manifest.code['lab-pool']!) }))),
+      venues: list(pools.map(p => struct({ address: address(p), code: bytes(this.#code[p] ?? this.manifest.code['lab-pool']!) }))),
       feeds: list(feeds.map(address)),
       max_amount_in: i128(200_000n * UNIT),
       window_budget: i128(2_000_000n * UNIT),
       window_ledgers: u32(720),
-      max_loss_bps: u32(300),
+      max_loss_bps: u32(mostLossBps),
       max_feed_age_secs: u64(60n),
       max_feed_gap_bps: u32(150),
     })
@@ -191,7 +235,12 @@ export class Bench {
       this.#o.keys.admin,
       call(this.manifest.policy, 'publish_policy', symbol(id), rule),
     )
-    this.say('lab', 'setup', `Published the rules: lose at most 3%, with two prices under 60 seconds old that agree within 1.5%`, done.hash)
+    this.say(
+      'lab',
+      'setup',
+      `Published the rules: lose at most ${mostLossBps / 100}%, with two prices under 60 seconds old that agree within 1.5%`,
+      done.hash,
+    )
     this.chain.notBefore(done.ledger)
     return id
   }
@@ -239,7 +288,14 @@ export class Bench {
     const [usd, eur] = await Promise.all([this.chain.balance(this.usd, owner), this.chain.balance(this.eur, owner)])
     return { usd, eur }
   }
+  /** What a pool holds: the dollars first, then the euros. */
   async reserves(pool: string) {
+    const pair = this.#soroswaps.find(s => s.venue === pool)?.pair
+    if (pair) {
+      const [first, both] = await Promise.all([this.chain.read(pair, 'token_0'), this.chain.read(pair, 'get_reserves')])
+      const [a, b] = both as [bigint, bigint]
+      return (first === this.usd ? [a, b] : [b, a]).join()
+    }
     return ((await this.chain.read(pool, 'reserves')) as [bigint, bigint]).join()
   }
 
