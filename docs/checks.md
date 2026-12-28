@@ -1,13 +1,13 @@
 # What was checked
 
-Made by `pnpm check` on 2026-12-28 02:19 UTC, at commit `c5d3eda`. Run it yourself: it needs no server, key or account.
+Made by `pnpm check` on 2026-12-28 16:19 UTC, at commit `0356c84`. Run it yourself: it needs no server, key or account.
 
 | Check | Result | |
 |---|---|---|
 | Types | passed | No errors in strict mode |
-| Tests | passed | 800 of 800. 1 more only on another kind of computer: lock.test.ts is not fooled when a new container gives the old number to something else |
+| Tests | passed | 804 of 804 |
 | Contract tests | passed | 89 passed |
-| Keys and passwords in the history | passed | Nothing found in 91,136 added lines. |
+| Keys and passwords in the history | passed | Nothing found in 91,307 added lines. |
 | Known flaws in the libraries | passed | No known vulnerabilities found |
 | Every receipt in this copy, against public records (a few minutes) | passed | 35 of 35 check out |
 | Original and public contract addresses on Stellar testnet | passed | 23 deployed contracts matched |
@@ -67,7 +67,7 @@ Made by `pnpm check` on 2026-12-28 02:19 UTC, at commit `c5d3eda`. Run it yourse
 | The database is copied while it runs, and can be put back without forgetting money on its way | passed, 4 tests |
 | A small disk does not fill up: old details go and old receipts are packed, and every answer stays the same | passed, 7 tests |
 | From your own amount to an approved trade: only what you approved, and only once | passed, 4 tests |
-| A server that goes silent, blank or too busy for a while, or loses a payment we gave it, does not cost a lap, and is never blamed on the route | passed, 12 tests |
+| A server that goes silent, blank or too busy for a while, or loses a payment we gave it, does not cost a lap, and is never blamed on the route | passed, 15 tests |
 | A refusal is put down to the contract that gave it, in its own words. One that only means we were too late is our fault | passed, 11 tests |
 | When our own prices got too old, we set new ones and ask again, and only while nothing was sent | passed, 5 tests |
 | A trip is as patient with other people's servers, and calls our own silence our fault | passed, 8 tests |
