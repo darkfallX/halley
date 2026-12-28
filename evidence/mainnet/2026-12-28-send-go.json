@@ -1,0 +1,89 @@
+{
+  "network": "mainnet",
+  "question": {
+    "from": "USDC",
+    "to": "EURC",
+    "amount": "1000.0000000",
+    "maxLoss": 0.5
+  },
+  "answer": "go",
+  "why": "Stellar DEX offers 938.53 EURC, 0.15% better than a fair price, as a quote and not a promise.",
+  "place": "Stellar DEX",
+  "contract": null,
+  "path": [
+    {
+      "code": "USDC",
+      "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+    },
+    {
+      "code": "EURC",
+      "issuer": "GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2"
+    }
+  ],
+  "arrives": "938.5388616",
+  "atLeast": "932.3755564",
+  "loss": -0.15,
+  "at": "2026-12-28T19:20:17.421Z",
+  "validUntil": "2026-12-28T19:21:17.421Z",
+  "ledger": 66238825,
+  "places": [
+    {
+      "id": "dex",
+      "name": "Stellar DEX",
+      "answer": "yes",
+      "why": null,
+      "arrives": "938.5388616",
+      "loss": -0.15,
+      "path": [
+        {
+          "code": "USDC",
+          "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+        },
+        {
+          "code": "EURC",
+          "issuer": "GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2"
+        }
+      ],
+      "contract": null
+    },
+    {
+      "id": "aquarius",
+      "name": "Aquarius USDC/EURC pool",
+      "answer": "yes",
+      "why": null,
+      "arrives": "933.7887119",
+      "loss": 0.35,
+      "path": [
+        {
+          "code": "USDC",
+          "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+        },
+        {
+          "code": "EURC",
+          "issuer": "GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2"
+        }
+      ],
+      "contract": "CB37QM6EHVBDDNK7MAVQESV7WPLKV6G36TR7MHAOYWPZXLPQUWSDOK4E"
+    },
+    {
+      "id": "soroswap",
+      "name": "Soroswap USDC/EURC pool",
+      "answer": "no",
+      "why": "it would lose 10.92%",
+      "arrives": "834.8095838",
+      "loss": 10.92,
+      "path": [
+        {
+          "code": "USDC",
+          "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+        },
+        {
+          "code": "EURC",
+          "issuer": "GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2"
+        }
+      ],
+      "contract": "CAG5LRYQ5JVEUI5TEID72EYOVX44TTUJT5BQR2J6J77FH65PCCFAJDDH"
+    }
+  ],
+  "smaller": null
+}
