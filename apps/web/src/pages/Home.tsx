@@ -4,10 +4,10 @@ import { useNow } from '../lib/api.ts'
 import { amountIn, atomsOf, quote, useAnswer } from '../lib/ask.ts'
 import { standing } from '../lib/limits.ts'
 import { Count } from '../parts/Count.tsx'
-import { Losses } from '../parts/Losses.tsx'
 import { Tx } from '../parts/States.tsx'
 import { Hero, Story } from '../parts/Story.tsx'
 import { Verdict } from '../parts/Verdict.tsx'
+import { Week } from '../parts/Week.tsx'
 import { PROOF } from '../words.ts'
 
 export function Home() {
@@ -15,7 +15,7 @@ export function Home() {
     <main className="home">
       <Hero />
       <Story />
-      <Losses />
+      <Week />
       <Send />
       <section className="proof" id="proof">
         <h2>Don't take our word for it.</h2>

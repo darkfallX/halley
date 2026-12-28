@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
+import { REAL_LOSS } from '@orbit/sdk'
+import { explorer } from '../lib/format.ts'
 import { isCalm } from '../lib/motion.ts'
-import { EXAMPLE, PITCH, PLAINLY, PROMISE, STORY } from '../words.ts'
+import { AGAIN, PITCH, PLAINLY, PROMISE, STORY } from '../words.ts'
 import { Last } from './Last.tsx'
 import { Ring } from './Ring.tsx'
 import { Sky } from './Sky.tsx'
 import { Start } from './Start.tsx'
+import { Tx } from './States.tsx'
 
 /** The first screen. */
 export function Hero() {
@@ -18,7 +21,7 @@ export function Hero() {
         <Start>Break it in secret</Start>
       </Ring>
       <div className="below">
-        <Link className="plainly" to="/size?from=USDC&to=EURC&amount=1000">
+        <Link className="plainly" to="/#real">
           {PLAINLY}
         </Link>
         <Last />
@@ -30,7 +33,7 @@ export function Hero() {
 /** How long each part of the story stays before the next one comes. */
 const NEXT_MS = 3_200
 
-/** What happens when a pool cheats. It plays once by itself when somebody gets here, and never holds the page. All of it can be read at any time. */
+/** What a bad price did to somebody on the real network. It plays once by itself when somebody gets here, and never holds the page. All of it can be read at any time. */
 export function Story() {
   const [step, setStep] = useState(0)
   const [plays, setPlays] = useState(false)
@@ -48,14 +51,14 @@ export function Story() {
   }, [plays, step])
   const { at, broken, inside } = STORY[step]!
   return (
-    <section className="story" ref={here}>
+    <section className="story" id="real" ref={here}>
       <Ring at={plays || step ? at : 0} broken={broken} either>
         <b key={inside} className={broken === null ? 'inside' : 'inside alarm'} aria-hidden="true">
           {inside}
         </b>
       </Ring>
       <div>
-        <h2>What if a pool cheats?</h2>
+        <h2>This really happened.</h2>
         <ol>
           {STORY.map(({ title }, nth) => (
             <li key={title}>
@@ -71,9 +74,12 @@ export function Story() {
             </li>
           ))}
         </ol>
-        <Link className="b two" to={`/round/${EXAMPLE}`}>
-          See a recorded test
-        </Link>
+        <div className="go">
+          <Link className="b two" to={`/break/${AGAIN}`}>
+            Watch it run again
+          </Link>
+          <Tx href={explorer.mainnet(REAL_LOSS.tx)}>The real swap on Stellar</Tx>
+        </div>
       </div>
     </section>
   )

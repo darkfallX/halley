@@ -1,11 +1,11 @@
 import { existsSync, readFileSync } from 'node:fs'
-import type { Operations } from '@orbit/sdk'
+import { type ExperimentReport, type Operations, REAL_LOSS } from '@orbit/sdk'
 import { expect, it } from 'vitest'
 import { homeAs } from '../src/lib/playback.ts'
-import { EXAMPLE, ORBIT, PROOF, STORY } from '../src/words.ts'
+import { AGAIN, EXAMPLE, ORBIT, PLAINLY, PROOF, STORY } from '../src/words.ts'
 
 type Fact = (typeof PROOF)[number]
-const [day, exam, february, planted] = PROOF as [Fact, Fact, Fact, Fact]
+const [again, day, exam, february] = PROOF as [Fact, Fact, Fact, Fact]
 
 it('the day on the front page is the one that we kept', () => {
   const run = JSON.parse(readFileSync('evidence/runs/public-2026-12-26.json', 'utf8')) as Operations & { hours: number }
@@ -29,9 +29,16 @@ it('the exam is the one that was sealed beforehand, and every answer in it count
   expect(exam.means).toContain('Nine never finished')
   expect(readFileSync('evidence/exam/README.md', 'utf8')).toMatch(new RegExp(`Right \\| ${answers} \\|\\n\\| Wrong \\| 0 \\|`))
 })
-it('the planted mistakes are the ones in our own table', () => {
-  const [, all, caught] = /Of the other (\d+), our tests noticed (\d+)/.exec(readFileSync('docs/planted-mistakes.md', 'utf8'))!
-  expect(planted.number.replaceAll(',', '')).toBe(`${caught} of ${all}`)
+it('the story of the real loss has the numbers from Stellar, and the replay paid the same to the last digit', () => {
+  const report = JSON.parse(readFileSync('evidence/experiments/real-swap/experiment.json', 'utf8')) as ExperimentReport
+  expect(report).toMatchObject({ id: AGAIN, scenario: 'real-swap', state: 'as expected' })
+  const paid = report.checks.find(c => c.what.includes('to the last digit'))!
+  expect([paid.found, paid.proof]).toEqual([String(Number(REAL_LOSS.got) / 1e7), 'settled'])
+  const money = (atoms: string) => (Number(atoms) / 1e7).toFixed(2)
+  const told = [PLAINLY, ...STORY.flatMap(s => [s.title, s.inside])].join(' ')
+  for (const atoms of [REAL_LOSS.paid, REAL_LOSS.got, REAL_LOSS.fair, REAL_LOSS.lost]) expect(told).toContain(money(atoms))
+  expect(again.number).toBe(`$${money(REAL_LOSS.got)}`)
+  expect(again.to).toBe(`/break/${AGAIN}`)
 })
 it('the story breaks one part of the ring, and ends with the dollar at home', () => {
   expect(STORY.map(s => s.broken)).toEqual([null, 3, 3, null])
