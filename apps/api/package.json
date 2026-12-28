@@ -1,7 +1,7 @@
 {
   "name": "@orbit/api",
   "description": "The server: flies the laps, answers the API and serves the website",
-  "version": "1.0.8",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "exports": {

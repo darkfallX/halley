@@ -1,5 +1,11 @@
 # What changed
 
+## 1.1.0, 28 December 2026
+- Real swaps, checked. Halley reads what people really swapped on Soroswap and Aquarius in the last seven days, and says which got 0.5% or more too little. On the new page **Swaps**, at `/v1/swaps`, and with `pnpm orbit swaps`.
+- The front page tells one of them: 24 December, $21.28 gone.
+- We ran that swap again with test money, with Soroswap's own code and the same amounts. It paid the same to the last digit, and Halley refused it. `pnpm orbit experiment --scenario real-swap`.
+- The README is short. The tour, the proof and the ways to use Halley have pages of their own.
+
 ## 1.0.8, 28 December 2026
 - When Stellar's test server says that it is broken itself, Halley asks again for up to three minutes. Before, one such answer counted as a refusal.
 - The README links the full walkthrough and the short film.
