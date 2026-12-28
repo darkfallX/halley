@@ -67,7 +67,7 @@ node exam.mjs --recheck evidence/exam/every-break.json
 ## How it stops a loss
 
 ```mermaid
-flowchart LR
+flowchart TD
   P[Your payment] --> Q{Is the price fair?}
   Q -->|no| W[Wait, and here is why]
   Q -->|yes| S[Swap] --> C{Did the right amount arrive?}
