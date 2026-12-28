@@ -146,14 +146,32 @@ await stage('Our answers about secret breaks, against Stellar alone', async () =
 
 /** What must be true, and the tests that show it. Each piece of text must match at least one test, or the line fails. */
 const CLAIMS: [string, string[]][] = [
+  [
+    'The real loss of 24 December has the numbers from Stellar, and the run with test money paid the same to the last digit',
+    [
+      'the story of the real loss has the numbers from Stellar',
+      'shows that the better price was really there',
+      'finds the real loss among honest swaps',
+    ],
+  ],
+  [
+    'An honest swap is never called a loss, and a week is vouched for only once every price was read',
+    [
+      'never calls an honest swap a loss because the price was just moving',
+      'never judges one step of a longer trade',
+      'gives no verdict without three prices close by',
+      'never says that nobody lost anything while the prices are still missing',
+      'stops vouching for it once it is old',
+    ],
+  ],
   ['A saved exam pauses during an outage and keeps the unfinished round', ['pauses a saved list on an outage']],
   [
     'A payout comparison includes only quotes we received',
     ['compares only returned quotes', 'lets an answer stand only for its own question'],
   ],
   [
-    'The verifier checks all the public contracts listed in the README',
-    ['checks every public README address alongside the original deployment'],
+    'The verifier checks all the public contracts that our guides list',
+    ['checks every public address in our guides alongside the original deployment'],
   ],
   [
     'A saved test shows the direct payment and the guard with the same minimum',
@@ -311,7 +329,7 @@ const CLAIMS: [string, string[]][] = [
     [
       'breaks only what it made itself',
       'never says "as expected" unless',
-      'covers all 12 faults',
+      'covers all 12 faults and the real loss',
       'really loses an answer, also inside a server',
       'nothing_with_a_fault_switch_can_exist_off',
     ],
