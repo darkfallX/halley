@@ -21,7 +21,7 @@ export const ORBIT = '84cb8513-02fb-4ffa-9d6f-6151034ec746'
 export const PROOF: { number: string; means: string; say: string; to: string }[] = [
   {
     number: '288 of 288',
-    means: 'test dollars came home in 24 hours.',
+    means: 'test dollars came home in 24 hours, from 25 December.',
     say: 'Watch the next one',
     to: '/fly',
   },
