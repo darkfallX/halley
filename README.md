@@ -57,11 +57,11 @@ Fourteen of the 15 losses came from one account. The fair ones are those with th
 
 ### In your browser, on the sites you already use
 
-[**The add-on**](apps/addon) does it by itself. Press Swap on Soroswap, Aquarius or StellarX, and your wallet opens with the fair minimum already in the payment. The site doesn't have to change anything, and neither does the wallet.
+[**The add-on**](apps/addon) does it by itself. Press Swap on Soroswap or Aquarius, and your wallet opens with the fair minimum already in the payment. The site doesn't have to change anything, and neither does the wallet.
 
 [![Soroswap's test site says that something went wrong. Beside it, Halley says why: 91.09 XLM, or nothing](docs/pictures/addon.webp)](https://orbitapi-production-374bf4ee.up.railway.app/addon)
 
-We pressed Swap on Soroswap's own test site, with test money. Its pool offered 26.84 lumens for 10 dollars that were worth about 91. [Without Halley the swap went through](https://stellar.expert/explorer/testnet/tx/02229e50c805b57961f2e25a7567ec10b901fe779e84869aa01d1a16d98bf64b). [With Halley it was cancelled](https://stellar.expert/explorer/testnet/tx/cabeaedb687a1554613de0e6f516374618c3a8681cda414238db2b52aac91aae), and the dollars stayed.
+We pressed Swap on Soroswap's own test site, with test money. Its pool offered 26.84 lumens for 10 dollars that were worth about 91. [Without Halley the swap went through](https://stellar.expert/explorer/testnet/tx/02229e50c805b57961f2e25a7567ec10b901fe779e84869aa01d1a16d98bf64b). [With Halley it was cancelled](https://stellar.expert/explorer/testnet/tx/cabeaedb687a1554613de0e6f516374618c3a8681cda414238db2b52aac91aae), and the dollars stayed. On Aquarius's test site it asked for 2.04 euros where the site would have taken 0.30, and [Stellar cancelled that one too](https://stellar.expert/explorer/testnet/tx/ebf5e47760e820c5a3383e2c74ef74a3ab6ba3a12977ea12432fbe69134938e9).
 
 [Press Swap yourself, with nothing to install](https://orbitapi-production-374bf4ee.up.railway.app/addon), or [get it](apps/addon/README.md) for Chrome, Edge or Brave. It holds no key, and your payment never leaves your browser.
 

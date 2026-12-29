@@ -12,7 +12,7 @@ right now. If less would arrive, Stellar cancels the swap and your money stays.
 
 To build it yourself: `pnpm install`, then `node apps/addon/build.ts`. The folder is `apps/addon/dist/halley-addon`.
 
-## On Soroswap's own site
+## On the exchanges' own sites
 
 On 29 December 2026 we pressed Swap on [Soroswap's test site](https://testnet.soroswap.finance), with test money. Its pool paid 26.84
 lumens for 10 dollars that were worth about 91.
@@ -24,7 +24,14 @@ lumens for 10 dollars that were worth about 91.
 | "Leave my next swap alone" | what the site wrote | [It went through](https://stellar.expert/explorer/testnet/tx/a2c79e181483348840a0506de89b13eeb2602bfce6c99b82d1c0a6476212f344) |
 | A swap that was fair already | what the site wrote | [It went through](https://stellar.expert/explorer/testnet/tx/3be9356c96e2eb3eccebefc3b17ef94a32ce810b495b13e7525b0cdb79cfa3a6) |
 
-The four signed payments are in [`evidence/swaps/addon.json`](../../evidence/swaps/addon.json). A small stand-in wallet of ours signed
+[Aquarius's test site](https://testnet.aqua.network), the same day: 20 lumens, worth about 2.05 euros.
+
+| | Least asked for | What happened |
+|---|---|---|
+| **With Halley** | **2.04 EURC** | [**Cancelled**](https://stellar.expert/explorer/testnet/tx/ebf5e47760e820c5a3383e2c74ef74a3ab6ba3a12977ea12432fbe69134938e9): the 20 XLM stayed |
+| "Leave my next swap alone" | what the site wrote, 0.30 EURC | [It went through](https://stellar.expert/explorer/testnet/tx/2b7dd2c6324f810cb600d58962ed20fb66f1e83e51ab625c8c5b607791622296): 0.30 EURC |
+
+The signed payments are in [`evidence/swaps/addon.json`](../../evidence/swaps/addon.json). A small stand-in wallet of ours signed
 them for a test account. The test with a real wallet is below.
 
 ## How it works
@@ -39,11 +46,11 @@ No price, an old price, a payment that somebody signed already, a fault of ours?
 
 ## What it may do
 
-- **Where it runs:** Soroswap, Aquarius, StellarX, the wallet's own test page, Halley's page and your own computer. Nowhere else.
+- **Where it runs:** Soroswap, Aquarius, the wallet's own test page, Halley's page and your own computer. Nowhere else.
 - **Which wallets:** Varial, which used to be called Freighter, and LOBSTR.
 - **What it reads:** swaps between USDC, EURC and XLM.
 - **What it sends:** one question, `GET /v1/price`, while such a page is open. Nothing about you or your payment.
-- **What it keeps:** its switch, and how many swaps it checked. On your computer.
+- **What it keeps:** its switch, whether to leave your next swap alone, and how many swaps it checked. On your computer.
 - **Keys:** none. It cannot sign and it cannot pay.
 
 It protects you from a bad price. It is no guard against a site that wants to rob you: such a site could go around it. For that, read
