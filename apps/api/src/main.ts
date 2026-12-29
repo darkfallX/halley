@@ -137,7 +137,8 @@ console.log(`Halley is listening on ${app.listeningOrigin}. Laps run on the test
 const watcher = watchSeconds ? new Watcher(store, network, watchSeconds) : null
 watcher?.start()
 swaps?.start()
-accounts?.start()
+// The watch of the week reads its prices first. Horizon gives both of them together only so many.
+setTimeout(() => accounts?.start(), 120_000).unref()
 const alerter = new Alerter({ store, ...alerts, everyMinutes, orbitMinutes, watchSeconds, readyAccounts: () => engine?.readyAccounts ?? 0 })
 alerter.start()
 // The database runs inside this program, so only this program can copy it while it works.
