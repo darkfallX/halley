@@ -93,14 +93,26 @@ describe('raising the least of a swap', () => {
       u128(7n),
       u128(6n),
     )
-    expect(swapInside(payment(chained).toXDR())).toEqual({
-      place: 'Aquarius',
-      from: 'EURC',
-      to: 'USDC',
-      paid: '7',
-      minimum: '6',
-      signed: false,
-    })
+    // What Aquarius's own site sends today: one swap over several ways at once.
+    const parts = xdr.ScVal.scvVec([xdr.ScVal.scvVec([xdr.ScVal.scvVec([way, nativeToScVal(10_000, { type: 'u32' })])])])
+    const split = new Contract(watch.swaps.Aquarius.id).call(
+      'swap_split',
+      at(me.publicKey()),
+      parts,
+      at(EURC.contract),
+      at(USDC.contract),
+      u128(7n),
+      u128(6n),
+    )
+    for (const call of [chained, split])
+      expect(swapInside(payment(call).toXDR())).toEqual({
+        place: 'Aquarius',
+        from: 'EURC',
+        to: 'USDC',
+        paid: '7',
+        minimum: '6',
+        signed: false,
+      })
   })
 
   it('changes nothing in the real swap of 24 December but the least, in both places where it stands', () => {

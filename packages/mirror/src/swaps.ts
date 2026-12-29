@@ -121,6 +121,7 @@ type Call = { contract_address: string; function_name: string; args: Record<stri
 export const LEAST: Record<string, [paid: number, least: number]> = {
   swap_exact_tokens_for_tokens: [0, 1],
   swap_chained: [3, 4],
+  swap_split: [4, 5],
   swap: [5, 6],
 }
 

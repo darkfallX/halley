@@ -43,6 +43,7 @@ const KNOWN: Known = {
     '6033b4250e704e314fb064973d185db922cae0bd272ba5bff19aac570f12ac2f': 'Aquarius',
     // On the test network
     '9341f7a037add3811d5c6ad5009db0dfdb9b21a0e5db3668a8e9f76bdca6724f': 'Soroswap',
+    '4459c24f18408cfa3e7a60a942ca6aac7d4115da389fea47b050ad80718819d0': 'Aquarius',
   },
 }
 
@@ -211,6 +212,7 @@ function routed({ contract, name, args }: Call, routers: Known['routers']): Foun
     {
       swap_exact_tokens_for_tokens: [args[0], args[1], args[2]?.list?.[0], args[2]?.list?.at(-1)],
       swap_chained: [args[3], args[4], args[2], args[1]?.list?.at(-1)?.list?.[2]],
+      swap_split: [args[4], args[5], args[2], args[3]],
       swap: [args[5], args[6], args[2], args[3]],
     }[name] ?? []
   if (paid?.wide === undefined || least?.wide === undefined || !from?.address || !to?.address) return null
@@ -364,12 +366,13 @@ function entry(r: Reader) {
     7: () => r.skip(32),
   })
 }
-/** Contract data can have a name that no call would use: the contract itself, or its next number. */
+/** Contract data can have a name that no call would use: the contract itself, its next number, or code that contracts share (CAP-85). */
 function key(r: Reader) {
   const start = r.at
   const kind = r.u32()
   if (kind === 20) return
   if (kind === 21) return r.skip(8)
+  if (kind === 22) return void r.text()
   r.at = start
   value(r)
 }
