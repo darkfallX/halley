@@ -351,9 +351,13 @@ export class Chain {
     const data = entries[0]?.val
     const instance =
       data?.type === 'contractData' && data.contractData.val.type === 'scvContractInstance' ? data.contractData.val.instance : null
-    if (instance?.executable.type !== 'contractExecutableWasm') return null
+    const runs = instance?.executable
+    if (!runs || runs.type === 'contractExecutableStellarAsset') return null
+    // Contracts can share one code through an entry that its owner can change (CAP-85). What counts is what runs right now.
+    const shared =
+      runs.type === 'contractExecutableExternalRef' && (await retry(() => this.server.getExternalRefWasmHash(runs.externalRef)))
     return {
-      code: instance.executable.toXDR('hex').slice(-64),
+      code: shared ? Buffer.from(shared).toString('hex') : runs.toXDR('hex').slice(-64),
       stored: Object.fromEntries((instance.storage ?? []).map(e => [[scValToNative(e.key)].flat().join(' '), scValToNative(e.val)])),
     }
   }
@@ -489,6 +493,7 @@ export const signedAs = (tx: Transaction): Signed => ({
 export const call = (contract: string, method: string, ...args: xdr.ScVal[]) => new Contract(contract).call(method, ...args)
 export const address = (a: string) => new Address(a).toScVal()
 export const i128 = (n: bigint) => nativeToScVal(n, { type: 'i128' })
+export const u128 = (n: bigint) => nativeToScVal(n, { type: 'u128' })
 export const u64 = (n: bigint) => nativeToScVal(n, { type: 'u64' })
 export const u32 = (n: number) => xdr.ScVal.scvU32(n)
 export const symbol = (s: string) => xdr.ScVal.scvSymbol(s)
