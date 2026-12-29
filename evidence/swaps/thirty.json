@@ -18,6 +18,15 @@
     "arrived": "0",
     "least": "127.4165898",
     "code": 507
+   },
+   "now": {
+    "tx": "42fab1be0c16ee0ecff0f81f29f790a999f6965206f3718dc8072e245cb1b78d",
+    "ended": "cancelled",
+    "arrived": "0",
+    "least": "127.4165898",
+    "code": 507,
+    "router": "CCSUQ7HW34FMERE3PZBJSRR2GBQGXLVRKTKIETKATJVDTRQGS32AGOQZ",
+    "payer": "GCO4472UBGLETJ44SUZ2KVEZITXMQ2LUYEMXLQC2SWOJPDK63KNLWG3X"
    }
   },
   {
@@ -36,6 +45,15 @@
     "arrived": "0",
     "least": "138.5972332",
     "code": 507
+   },
+   "now": {
+    "tx": "f123b7802b646fae49de8158b0de70899a6ddd2debcd9319f8238b70f4134a4c",
+    "ended": "cancelled",
+    "arrived": "0",
+    "least": "138.5972332",
+    "code": 507,
+    "router": "CDOZK5NTWBWMU5R6U3XMFAFFV3RHK3SZ5EQN5I32STTUEECQXFVCMBGW",
+    "payer": "GA6Q6TZTTOZPUJIO5H35L6B2V2T2SCWMYTDVFELAU2G3STWL3XF3MIG5"
    }
   },
   {
@@ -54,6 +72,15 @@
     "arrived": "0",
     "least": "116.8612699",
     "code": 507
+   },
+   "now": {
+    "tx": "c3f13f471086f7852ff388a52f95232cb793c805898f0737f3c51ff7a8d16f4a",
+    "ended": "cancelled",
+    "arrived": "0",
+    "least": "116.8612699",
+    "code": 507,
+    "router": "CBFNWA5SOCCUI6CTQ25BZJE2R2RZKE5YBOJ2VISVOL7QORB3NVV2BDJX",
+    "payer": "GB6QE3MH44P5AXQ3SUI6NAROIWWVYS5EBBRBMC2JTRRTIXLRVFYI7TAG"
    }
   },
   {
@@ -72,6 +99,15 @@
     "arrived": "0",
     "least": "407.9213292",
     "code": 507
+   },
+   "now": {
+    "tx": "8eeec2a72a891edc602aa8bc4aa924e86035e814718d7a4d7954cd7411ce0c15",
+    "ended": "cancelled",
+    "arrived": "0",
+    "least": "407.9213292",
+    "code": 507,
+    "router": "CAFSOUQRTJUG436BKEHAYUJQYJREEOSTDHI3SS3UI52K4GWTV7VU245B",
+    "payer": "GCSXTJ67NQVFFWHPFSF33WWZ6ICXCLZHZBIDYY5PGQPNQ3EO7PFVSNZL"
    }
   },
   {
@@ -90,6 +126,15 @@
     "arrived": "0",
     "least": "25.7565835",
     "code": 507
+   },
+   "now": {
+    "tx": "80884925807a986d042be0d381a7b3a7ccd4b2bdcf1ab7df19eb65b7023914e7",
+    "ended": "paid",
+    "arrived": "25.7048049",
+    "least": "25.6521064",
+    "code": null,
+    "router": "CAZSX3BJTULHERBHEGGFBLVI4CG4VHLHGYM7CBB7YSMI7665LR6FCARU",
+    "payer": "GADIGRVAC3MGNKYBKIYSGAQMDTYFFBRI6NVERQS2FCOHJBSO73U4IEEW"
    }
   },
   {
@@ -108,6 +153,15 @@
     "arrived": "0",
     "least": "27.2920477",
     "code": 507
+   },
+   "now": {
+    "tx": "e489ad9b65f02df404d24e97f0c485a97ce97cbd6899ea8f46b0a9e5ad8f70c9",
+    "ended": "cancelled",
+    "arrived": "0",
+    "least": "27.2920477",
+    "code": 507,
+    "router": "CBHWCKYTKMOMG3FVCLPYWFFQBDNOBDECBRXXJLPI5W3266LOJ44T3FQH",
+    "payer": "GCJ32MRU5AKLBHDEHTLKCYW75SKGH6PX6MAWGDPNDWPVHDG5CRYXLXOW"
    }
   },
   {
@@ -126,6 +180,15 @@
     "arrived": "0",
     "least": "78.3896023",
     "code": 507
+   },
+   "now": {
+    "tx": "04d34650298f3e1204caa0adf377f8e93bb3b549264040b9ccb2e005a9d07267",
+    "ended": "paid",
+    "arrived": "78.1828132",
+    "least": "78.0716282",
+    "code": null,
+    "router": "CAAGGRC5U4C3CHAYCBUGMWL6O55MD6O2OR4NWQGLLY5MMB64WAHFPIMI",
+    "payer": "GAJMRNT7MFG6U4B4WPPVA2Z5XWQHCA5MVYOTRBPLHQUBQ32JNAWSGUXA"
    }
   },
   {
@@ -144,6 +207,15 @@
     "arrived": "0",
     "least": "83.0105141",
     "code": 507
+   },
+   "now": {
+    "tx": "b68cf9e2562d1be11808106fbdc75c32c6872f6810f1a4a10ab72d85cf300fff",
+    "ended": "cancelled",
+    "arrived": "0",
+    "least": "83.0105141",
+    "code": 507,
+    "router": "CD45NTACZNZBMIHAFUBVNLGBFYNWHGCWFSZFUYESY6ZUO6CQGVTKCH5I",
+    "payer": "GAYTX25HONMEDTKMPOFZVCNFDKSKDVVRPRKZDUT5HQGP6WDXQXFBY4NO"
    }
   },
   {
@@ -162,6 +234,15 @@
     "arrived": "0",
     "least": "111.9326835",
     "code": 507
+   },
+   "now": {
+    "tx": "40b3644f9bf3ac270d4830fc1099810ff4eac571979285173cc1f121588da196",
+    "ended": "paid",
+    "arrived": "111.7820258",
+    "least": "111.677884",
+    "code": null,
+    "router": "CAG635D7AXQAZP5I64RGYDUITVVWURP7LTASCZWT67JVAG6UZUJWENT4",
+    "payer": "GD4LOBLW6KPSVK2FNRVSNNH3UEC2FFWJLBF54XNYDKLE6FSN62DU5PSH"
    }
   },
   {
@@ -180,6 +261,15 @@
     "arrived": "0",
     "least": "118.6758206",
     "code": 507
+   },
+   "now": {
+    "tx": "6df63de9f308cb238587607966ade76d4eda4357d8a3e06348994ce558443bc6",
+    "ended": "cancelled",
+    "arrived": "0",
+    "least": "118.6758206",
+    "code": 507,
+    "router": "CDO5TOBA7SIVN2LHCGPHKSFR455YQWU5RCE5MSN2NCIEELRCLMH5YWTP",
+    "payer": "GAUSCNCGPNKHBGYGRZFID4MKNOR5ZP7SSYYWML5WKANFH2BA7Q2ZCLP5"
    }
   },
   {
@@ -198,6 +288,15 @@
     "arrived": "0",
     "least": "57.3111733",
     "code": 507
+   },
+   "now": {
+    "tx": "2d52b93819f6e230d19511fe845dc097429ccc295e2262bb7cc9a48530c6d9cc",
+    "ended": "cancelled",
+    "arrived": "0",
+    "least": "57.3111733",
+    "code": 507,
+    "router": "CD7DBCRPE4VHYM3OWANDNCUCCSO3LTTMQA2SKEVZ67THWVRZVFSRLWQM",
+    "payer": "GCKEEE7TE42LBXGHRQP36ARMIGGAMSVOIJHACX7M3UMEQIYRPNOZ4HAK"
    }
   },
   {
@@ -216,6 +315,15 @@
     "arrived": "0",
     "least": "22.559777",
     "code": 507
+   },
+   "now": {
+    "tx": "fe98eb77894fb0afa2bf02c27c6c85525384d631209d532f0cfa29d391a93473",
+    "ended": "cancelled",
+    "arrived": "0",
+    "least": "22.559777",
+    "code": 507,
+    "router": "CBUQRBVGJE4ZKJK4ENK7EYFWNUQL5G7AIPHFMMABFX6CLQNPMBYJCGUN",
+    "payer": "GA5SNWTQ7L5AK5ZPHNUODNARTWRRUJNCK6FWQTV5PUTMOJBOCAEQ4OYG"
    }
   },
   {
@@ -234,6 +342,15 @@
     "arrived": "0",
     "least": "113.9011679",
     "code": 507
+   },
+   "now": {
+    "tx": "6862a0e0bf802407fe0c5d5f208127affe686a16d05c526766b9332bf495ead3",
+    "ended": "cancelled",
+    "arrived": "0",
+    "least": "113.9011679",
+    "code": 507,
+    "router": "CCTZDEY2MZTH5HUPHJOBQZSYJC4KXHVPRRDO4LWYNYO5IBWJEM4CVBHA",
+    "payer": "GCNO3IYHN47IY5ZIKRH26SXXTIXFGFSTJ3SNZM4BUYYJMW3CTE2LI7XG"
    }
   },
   {
@@ -252,6 +369,15 @@
     "arrived": "0",
     "least": "102.9797077",
     "code": 507
+   },
+   "now": {
+    "tx": "898885eac66ac9c944ea313153ecbc5941702835edf020f466bb9256520f8654",
+    "ended": "cancelled",
+    "arrived": "0",
+    "least": "102.9797077",
+    "code": 507,
+    "router": "CD433U2NT5MZGQR3IMVQJWVVPEZCRMN2SCZHGMS6N27X4JITARC2N4OU",
+    "payer": "GBXYJUPQO6WXU33ALGKSF6IHR4NYF5ROTGRX734G6MFYXLIIMSWMNGTV"
    }
   },
   {
@@ -270,6 +396,15 @@
     "arrived": "0",
     "least": "79.9571103",
     "code": 507
+   },
+   "now": {
+    "tx": "9cd5facd0b5439303219ac19808db3e109867fbe963a98bce29a64118b0e6a21",
+    "ended": "cancelled",
+    "arrived": "0",
+    "least": "79.9571103",
+    "code": 507,
+    "router": "CA77MOIXI3XSGHNB2745CZHSG2TQR34QPTVYSGSBKCZEM4PGEF2TUTZ5",
+    "payer": "GAHMOHU7Z6SWXV2PCFP7SNIJBSO27H6GGBXZVHSBN6P6WTIP6STWFXRD"
    }
   },
   {
@@ -284,6 +419,15 @@
     "arrived": "16.5229338",
     "least": "16.5064108",
     "code": null
+   },
+   "now": {
+    "tx": "8e222d10f64b3f18cd2ac5eb22e0d42827f62a0be8469059cc1c2c2beaabba7e",
+    "ended": "paid",
+    "arrived": "16.5229338",
+    "least": "16.5064108",
+    "code": null,
+    "router": "CD7H5PIRIO5JDWQEPPMVS6CVZ73IRMFSYE4NJNUSC46233X7IVOPUXKY",
+    "payer": "GAHXP4CWQYZISWFKUL4JNMB3OQWPHVFZHNHEZCH6N6H4HOOUL5QWOXZM"
    }
   },
   {
@@ -298,6 +442,15 @@
     "arrived": "414.1089646",
     "least": "412.0636769",
     "code": null
+   },
+   "now": {
+    "tx": "f4de714cc906098682be7fe2a55da4ad3184a5179aaed6f97053bcaa6a5ba15f",
+    "ended": "paid",
+    "arrived": "414.1089646",
+    "least": "412.0636769",
+    "code": null,
+    "router": "CBM3RB4XWXQOYSUE44HXMS7PHLR6RKP23GPUATZ7MDHXXSR26MJFZ24W",
+    "payer": "GCKZFCLNRSF656PVMDYDMSCXMJ2FWBAEXAW3G4XRZB4CXM2HNIISYMVT"
    }
   },
   {
@@ -312,6 +465,15 @@
     "arrived": "47.0127747",
     "least": "47.0008874",
     "code": null
+   },
+   "now": {
+    "tx": "5458cda9be267ff8ca40043aad08563f7575bccb85c5f45eafe4045b4f99edf9",
+    "ended": "paid",
+    "arrived": "47.0127747",
+    "least": "47.0008874",
+    "code": null,
+    "router": "CBJZSYZL4EFZO55YBLN65X2C53ZG72TKZWL4NKO3UVPRVLQ7W4KSSAWU",
+    "payer": "GBAZ7LDDCX6RGLZRKXP7HK7ENSF6DBOPA4EFV6HYFIHFJX5XIIY2ZY4H"
    }
   },
   {
@@ -326,6 +488,15 @@
     "arrived": "48.3289842",
     "least": "48.3119835",
     "code": null
+   },
+   "now": {
+    "tx": "a45b2068e3a00d637a7368327a9fafe594cac27a9af46e2b87b0fc16407d4968",
+    "ended": "paid",
+    "arrived": "48.3289842",
+    "least": "48.3119835",
+    "code": null,
+    "router": "CB453KAECPPGB7XQIV7RHR6XFERN5XJB7WFLUDQYUOXERG5Y2SYYUEML",
+    "payer": "GD2Q26SATXBXPFSSWDM62PEWK3EPSHRMVBC5MTS72LS6UHKK4ECIM65Z"
    }
   },
   {
@@ -340,6 +511,15 @@
     "arrived": "0.553186",
     "least": "0.553186",
     "code": null
+   },
+   "now": {
+    "tx": "9f49104b87a133a8065ebd4e6e60a05e0b14cd1bb764e84ad95c9e40c2bf6c3d",
+    "ended": "paid",
+    "arrived": "0.553186",
+    "least": "0.553186",
+    "code": null,
+    "router": "CD5KPRMZS5N3FIV76NA3DJ5W4PGYL2WQKLAACRVTQQPB6JHUZ7QMI2T7",
+    "payer": "GCHDBBRFYK5CNFRGOQ5T6PX2PXOUPWBG3T2JJDE3JZCAPFUHISFSLEKS"
    }
   },
   {
@@ -354,6 +534,15 @@
     "arrived": "2.745218",
     "least": "2.7434314",
     "code": null
+   },
+   "now": {
+    "tx": "ddb6273b1085c2eb0fdafa8613d6b256a206849eecb1c0abebc26a89315ec17d",
+    "ended": "paid",
+    "arrived": "2.745218",
+    "least": "2.7434314",
+    "code": null,
+    "router": "CA2DTQ7UZBNW2MZ2GIXHS7VDOIMZBA25PJQC7NZRNIN4PBXTS5RQGAXI",
+    "payer": "GCKGSMYE5N2S24VFNWBLUSWHJXWSLA63CPZSIQRE6YQTOIVA66JXGYIP"
    }
   },
   {
@@ -368,6 +557,15 @@
     "arrived": "406.187947",
     "least": "404.1264088",
     "code": null
+   },
+   "now": {
+    "tx": "b37cc6ec931d3a6fc35aa330559433e5a40754acff89f31a907cbd7ef493dc2d",
+    "ended": "paid",
+    "arrived": "406.187947",
+    "least": "404.1264088",
+    "code": null,
+    "router": "CDF25G63NTYYND5NPNB5IXFN2SXIK3KJNAKCPK6JKJPMPLIRAGB457KQ",
+    "payer": "GAPTBKKIPTFJYBLWP3C2GF7D7GHDA4U6MVI44OLCL6CEXCKFZARZMT6T"
    }
   },
   {
@@ -382,6 +580,15 @@
     "arrived": "11.5877",
     "least": "11.5858686",
     "code": null
+   },
+   "now": {
+    "tx": "9e3ac2507435f5f838249ebd656a2c65450b8e14786d5a886bac866176d783d8",
+    "ended": "paid",
+    "arrived": "11.5877",
+    "least": "11.5858686",
+    "code": null,
+    "router": "CDAQIUFTO4Y2BL7ACNN5R26DLPAXQHSXJIK2BDY4472VFBNTLNDNUIXK",
+    "payer": "GCXHBHK7VQMSZSMMSQTSQ7237TTXGYNPOXCYEFYTRG5PFVPWONEEOMUR"
    }
   },
   {
@@ -396,6 +603,15 @@
     "arrived": "28.2186577",
     "least": "28.1443152",
     "code": null
+   },
+   "now": {
+    "tx": "7e074b4c67f76cd6c244b637e089725b15fcf37a837deda7afb524766a821bf7",
+    "ended": "paid",
+    "arrived": "28.2186577",
+    "least": "28.1443152",
+    "code": null,
+    "router": "CAQVTQICR7RKPDZ3JJWOTVCIZBGZMV65FW3X557I47ODDC3QQO2NLCL3",
+    "payer": "GB3LECMSQ43XZLJZBUUDIQO33DJLVP3B2DMUEQYK7LRRFNB5S5IR2JFW"
    }
   },
   {
@@ -410,6 +626,15 @@
     "arrived": "266.4126889",
     "least": "265.084863",
     "code": null
+   },
+   "now": {
+    "tx": "93c6ea0060be4b68a0da7d19af7498fc7db6e09cacb7b8f1e4be87003433c0fe",
+    "ended": "paid",
+    "arrived": "266.4126889",
+    "least": "265.084863",
+    "code": null,
+    "router": "CBKYTQ7YDOCGUJDJX56KQWHOLNIHRZXBHRBDDJT2BLCVW4M7ALGEE4UG",
+    "payer": "GCGCSSU47QJHL4SVGK45IB4453UY2EIIOAV64IPX44OTHWVVJOBL7E2S"
    }
   },
   {
@@ -424,6 +649,15 @@
     "arrived": "27.9810243",
     "least": "27.9662063",
     "code": null
+   },
+   "now": {
+    "tx": "2a451b6f682f676620484c77d0debebc7810dcf6c4911b02b10da70b2626f8c6",
+    "ended": "paid",
+    "arrived": "27.9810243",
+    "least": "27.9662063",
+    "code": null,
+    "router": "CCJ25G3B7VWPMR45F33QSD6T5WNBAF7MXFIP2L4Q2NHLH7PMKXR7T6AE",
+    "payer": "GBALIXNGTYSBXQW3FKNBBH5T6JDVAQRNBS645EWWXSKE4D2BX56UIE45"
    }
   },
   {
@@ -438,6 +672,15 @@
     "arrived": "0.6862684",
     "least": "0.6861007",
     "code": null
+   },
+   "now": {
+    "tx": "b20d4b9840c9d591c67fc6b035f8fac0d818090099b6efe18db24d6f63f3e99c",
+    "ended": "paid",
+    "arrived": "0.6862684",
+    "least": "0.6861007",
+    "code": null,
+    "router": "CD4LGN5WGKC52ZBFEIX67TWCRIQQXB2UDAAVRHKMVEWNC372O2XOW7E4",
+    "payer": "GACKALUMCEULM7Q2INA6EEPHLILEQWXVI2IL2K4YJROMPE42YTK6IJCH"
    }
   },
   {
@@ -452,6 +695,15 @@
     "arrived": "245.5887219",
     "least": "245.5603591",
     "code": null
+   },
+   "now": {
+    "tx": "bd941299368ac78844bbaab701b6e798772f6c63760a5abb58c6a7190026e74a",
+    "ended": "paid",
+    "arrived": "245.5887219",
+    "least": "245.5603591",
+    "code": null,
+    "router": "CBWXBXUEF5M7R35U65L5Z7YGRANMOF4YPGF5PQ33SRX3EQE3T2EAFZDY",
+    "payer": "GDXA7KJIICTDOMT4TGNIWA6MHH62TXFOOB4IX6MWGMH4M5DSG2NVWWOX"
    }
   },
   {
@@ -466,6 +718,15 @@
     "arrived": "0.8270363",
     "least": "0.8261113",
     "code": null
+   },
+   "now": {
+    "tx": "63a057b544489b91a5bc9e337864b8f2b70811ec48d61dd8b9d7a15a80dbf23b",
+    "ended": "paid",
+    "arrived": "0.8270363",
+    "least": "0.8261113",
+    "code": null,
+    "router": "CAAWIHCPZ3DJ6JFSCR3OFTSS3L3NDBUF3LKKGHBC67YN2AWWX7HBU5FP",
+    "payer": "GADI6GZJWKRRQMR3ZGP2DZBI5UBSI3VA6O2DBBUVSSCVIEYCB76B44CY"
    }
   },
   {
@@ -480,6 +741,15 @@
     "arrived": "21.0064854",
     "least": "21.0064854",
     "code": null
+   },
+   "now": {
+    "tx": "a416f07ca0e6d01ded553d92755ffea205b745d9f29e1cbcdeaab4dee87fa406",
+    "ended": "paid",
+    "arrived": "21.0064854",
+    "least": "21.0064854",
+    "code": null,
+    "router": "CD6ZQC7R3GV4ZRF6PNMHCZHH6FFCROJF6FR654S6UUUKLII3HDGDNJMS",
+    "payer": "GAIZQRLHGBPAT5BXII4OSWW4YXV7HCW7LDPXMFAZ27S42BI3ZJIOUU7W"
    }
   }
  ]
