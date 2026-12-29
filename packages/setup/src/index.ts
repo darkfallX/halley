@@ -7,6 +7,7 @@ import type { Manifest } from '@orbit/routes'
 import type { Chain } from '@orbit/stellar'
 
 export { STEPS, setUp } from './setup.ts'
+export { allowAquarius } from './aquarius.ts'
 
 /** The addresses that Halley itself uses. */
 export const ORIGINAL = 'config/testnet/manifest.json'
