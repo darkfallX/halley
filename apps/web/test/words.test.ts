@@ -38,13 +38,17 @@ it('the story of the real loss has the numbers from Stellar, and the replay paid
   const told = [PLAINLY, ...STORY.flatMap(s => [s.title, s.inside])].join(' ')
   for (const atoms of [REAL_LOSS.paid, REAL_LOSS.got, REAL_LOSS.fair, REAL_LOSS.lost]) expect(told).toContain(money(atoms))
 })
-it('the fifteen losses on the front page are all of those that we ran again', () => {
+it('the losses on the front page are those that Stellar cancelled when we ran them again', () => {
   const { swaps } = JSON.parse(readFileSync('evidence/swaps/thirty.json', 'utf8')) as {
-    swaps: { lost: boolean; raised: { ended: string } }[]
+    swaps: { real: string; lost: boolean; now: { ended: string } }[]
   }
+  const { week } = JSON.parse(readFileSync('evidence/swaps/two-prices.json', 'utf8')) as { week: (string | number)[][] }
+  const dollars = (some: typeof swaps) =>
+    `$${(some.reduce((all, s) => all + Number(week.find(row => row[0] === s.real)![5]), 0) / 1e7).toFixed(2)}`
   const lost = swaps.filter(s => s.lost)
-  expect(thirty.number).toBe(`${lost.filter(s => s.raised.ended === 'cancelled').length} of ${lost.length}`)
-  expect(swaps.filter(s => !s.lost && s.raised.ended === 'paid')).toHaveLength(15)
+  expect(thirty.number).toBe(dollars(lost.filter(s => s.now.ended === 'cancelled')))
+  expect(thirty.means).toContain(`of the ${dollars(lost)} that`)
+  expect(swaps.filter(s => !s.lost && s.now.ended === 'paid')).toHaveLength(15)
 })
 it('the story breaks one part of the ring, and ends with the dollar at home', () => {
   expect(STORY.map(s => s.broken)).toEqual([null, 3, 3, null])

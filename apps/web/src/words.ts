@@ -22,8 +22,8 @@ export const ORBIT = '84cb8513-02fb-4ffa-9d6f-6151034ec746'
 /** Each number stands alone, so each says what it is and where to look. */
 export const PROOF: { number: string; means: string; say: string; to: string }[] = [
   {
-    number: '15 of 15',
-    means: 'real swaps that lost money were cancelled when we ran them again with a fair minimum.',
+    number: '$39.51',
+    means: 'of the $40.94 that real swaps lost in one week would have been stopped. We ran them again with our minimum.',
     say: 'See all thirty',
     to: '/fix#thirty',
   },
