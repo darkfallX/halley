@@ -6,11 +6,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node ../../packages/sdk/pack.ts dist",
+    "build": "vite build && node ../../packages/sdk/pack.ts dist && node ../addon/build.ts dist",
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
     "@fontsource/nunito": "5.3.1",
+    "@orbit/addon": "workspace:*",
     "@orbit/sdk": "workspace:*",
     "react": "19.3.1",
     "react-dom": "19.3.1",
