@@ -1,5 +1,10 @@
 # What changed
 
+## 1.5.0, 29 December 2026
+- **A fairer price, learned from our own record.** In its first hours, the price that Halley writes on Stellar would have cancelled 14 fair swaps out of 85 at 0.5%. Euros are a little cheaper on Stellar than outside. So each price now also carries what Stellar's own exchange just paid, in the same transaction, and Halley takes the lower of the two, at most 1% under the price outside.
+- **Tried first on 9,291 real swaps.** It catches the same losses, and wrongly refuses 369 fair swaps instead of 680. `node apps/cli/src/two-prices.ts` counts them again.
+- The swaps that were marked by the older rule stay on the page, counted on their own.
+
 ## 1.4.1, 29 December 2026
 - **The trips follow our own rule on Stellar's exchange.** The least they accept now comes from what the money is worth outside, less 3%, and no longer from the offer. In 24 hours, 4 of 24 long trips had stopped because a test price moved within seconds. In three of them the test exchange had offered about 0.01 euros for a dollar, and the trip had taken it. An offer like that is now refused, and the trip says why.
 - **A new test account is used only once Stellar's servers know it.** That had stopped one trip.
