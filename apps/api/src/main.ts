@@ -6,7 +6,7 @@ import { AccountCheck, type KnownCoin, ReadOnlyNetwork, SwapWatch, type Watch, c
 import { lastingKey } from '@orbit/evidence'
 import { type Manifest, labCapacity } from '@orbit/routes'
 import type { Observation, Status } from '@orbit/sdk'
-import { OWN, STEPS, findNotary, isOurs, readManifest, setAside, setUp, wasWiped } from '@orbit/setup'
+import { OWN, STEPS, allowAquarius, findNotary, isOurs, readManifest, setAside, setUp, wasWiped } from '@orbit/setup'
 import { TESTNET, connect, ending, patient } from '@orbit/stellar'
 import { Alerter } from './alerts.ts'
 import { Engine } from './engine.ts'
@@ -234,3 +234,14 @@ const openNotary = async () => {
   }
 }
 await openNotary()
+// The same goes for this one: without it, trips trade at Soroswap and at Stellar's own exchange.
+const openAquarius = async () => {
+  try {
+    const routes = await allowAquarius(labChain, keys.admin, manifest)
+    if (routes.length) console.log(`Our rules now allow Aquarius too: ${routes.join(', ')}`)
+  } catch (error) {
+    console.error('aquarius:', (error as Error).message)
+    setTimeout(openAquarius, 60_000).unref()
+  }
+}
+await openAquarius()
