@@ -38,6 +38,7 @@ const PAGES = [
   '/break',
   '/incidents',
   '/fix',
+  '/addon',
   '/swaps',
   '/account',
   `/account/${REAL_LOSS.tx}`,
