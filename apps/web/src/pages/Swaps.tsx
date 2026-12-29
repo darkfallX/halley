@@ -1,8 +1,9 @@
-import { type CheckedSwap, REAL_LOSS, type RealSwaps, halleysMinimum, lostMoney } from '@orbit/sdk'
+import { REAL_LOSS, type RealSwaps, halleysMinimum } from '@orbit/sdk'
 import { Link } from 'react-router'
 import { useNow } from '../lib/api.ts'
-import { ago, explorer, percent } from '../lib/format.ts'
+import { ago, explorer } from '../lib/format.ts'
 import { Losses } from '../parts/Losses.tsx'
+import { SwapList } from '../parts/SwapList.tsx'
 import { Tx } from '../parts/States.tsx'
 import { NoSwaps, about, cents, checkedIn, useSwaps } from '../parts/Week.tsx'
 import { AGAIN } from '../words.ts'
@@ -25,6 +26,11 @@ export default function Swaps() {
                 what the same money was worth on Stellar's own exchange.
               </p>
               <p className="hint">Read {ago(ready.until!, now)}. These swaps are not ours, and we send nothing.</p>
+              <div className="go">
+                <Link className="b" to="/account">
+                  Check your account
+                </Link>
+              </div>
             </>
           ) : (
             <NoSwaps of={load} />
@@ -57,8 +63,8 @@ export default function Swaps() {
             <Tx href={explorer.mainnet(REAL_LOSS.next.tx)}>The trade right after</Tx>
           </div>
         </section>
-        {ready && ready.worst.length > 0 && <List title="The largest losses" swaps={ready.worst} />}
-        {ready && <List title="The newest swaps" swaps={ready.latest} />}
+        {ready && ready.worst.length > 0 && <SwapList title="The largest losses" swaps={ready.worst} />}
+        {ready && <SwapList title="The newest swaps" swaps={ready.latest} />}
         {ready && (
           <section className="sheet">
             <h2>How we check</h2>
@@ -85,29 +91,3 @@ const headline = ({ lost }: RealSwaps) =>
     : lost === 1
       ? 'One real swap lost money this week.'
       : `${lost} real swaps lost money this week.`
-
-function List({ title, swaps }: { title: string; swaps: CheckedSwap[] }) {
-  return (
-    <section className="sheet">
-      <h2>{title}</h2>
-      <ul className="rows">
-        {swaps.map(s => (
-          <li key={s.tx}>
-            <div>
-              <h3 className={lostMoney(s) ? 'alarm' : undefined}>
-                {lostMoney(s) ? `${cents(s.lost)} less, ${percent(s.lossBps)}` : 'A fair price'}
-              </h3>
-              <p>
-                {about(s.paid)} {s.from} brought {about(s.got)} {s.to} at {s.place}
-                {lostMoney(s) && `. It was worth ${about(s.fair)}`}
-                {lostMoney(s) && s.minimum && `, and their minimum was ${about(s.minimum)}`}.
-              </p>
-              <small>{s.at.slice(0, 16).replace('T', ', ')} UTC</small>
-            </div>
-            <Tx href={explorer.mainnet(s.tx)}>On Stellar</Tx>
-          </li>
-        ))}
-      </ul>
-    </section>
-  )
-}
