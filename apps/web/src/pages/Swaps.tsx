@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { useNow } from '../lib/api.ts'
 import { ago, explorer } from '../lib/format.ts'
 import { Losses } from '../parts/Losses.tsx'
+import { Marks } from '../parts/Marks.tsx'
 import { SwapList } from '../parts/SwapList.tsx'
 import { Tx } from '../parts/States.tsx'
 import { NoSwaps, about, cents, checkedIn, useSwaps } from '../parts/Week.tsx'
@@ -34,6 +35,9 @@ export default function Swaps() {
             <Link className="b" to="/account">
               Check your account
             </Link>
+            <Link className="b two" to="/fix">
+              Fix your next one
+            </Link>
           </div>
         </div>
       </section>
@@ -52,7 +56,7 @@ export default function Swaps() {
             </div>
             <div>
               <dt>{cents(halleysMinimum(REAL_LOSS.fair))}</dt>
-              <dd>The least Halley would have taken. The swap would have been refused.</dd>
+              <dd>The least Halley would have asked for. Stellar would have cancelled the swap.</dd>
             </div>
           </dl>
           <div className="go">
@@ -63,6 +67,7 @@ export default function Swaps() {
             <Tx href={explorer.mainnet(REAL_LOSS.next.tx)}>The trade right after</Tx>
           </div>
         </section>
+        <Marks now={now} />
         {ready && ready.worst.length > 0 && <SwapList title="The largest losses" swaps={ready.worst} />}
         {ready && <SwapList title="The newest swaps" swaps={ready.latest} />}
         {ready && (
