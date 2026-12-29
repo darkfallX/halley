@@ -175,6 +175,16 @@ const CLAIMS: [string, string[]][] = [
     ],
   ],
   [
+    'A payment gets a fair least before it is signed, nothing else in it changes, and what we cannot read stays as it was',
+    [
+      'changes nothing in the real swap of 24 December but the least',
+      "does the same for a swap on Stellar's own exchange",
+      'never lowers a least',
+      'changes nothing when it cannot be certain',
+      'leaves alone what somebody signed inside',
+    ],
+  ],
+  [
     'An honest swap is never called a loss, and a week is vouched for only once every price was read',
     [
       'never calls an honest swap a loss because the price was just moving',
