@@ -1,0 +1,61 @@
+import { type PriceNow, type Protected, protectedBy, swapInside } from '@orbit/sdk'
+
+/** Sites ask a wallet to sign by posting a message in their own page. These are the wallets that listen, and where the payment is. */
+const WALLETS: Record<string, 'transactionXdr' | 'dataToSign'> = {
+  FREIGHTER_EXTERNAL_MSG_REQUEST: 'transactionXdr', // Varial too: it is the same wallet with a new name
+  LOBSTR_EXTERNAL_MSG_REQUEST: 'dataToSign',
+}
+/** Longer than this, nobody waits. Then the wallet gets what the site asked for. */
+export const PATIENCE_MS = 12_000
+
+export type Said = Pick<Protected, 'answer' | 'why' | 'swap' | 'minimum' | 'fair'>
+export type Help = {
+  /** `leave it`: the user wants this one as the site wrote it. Null: there is no price. */
+  price: () => Promise<PriceNow | 'leave it' | null>
+  /** Called for a swap that we looked at, just before the wallet gets it. */
+  said: (said: Said) => void
+}
+type Page = { postMessage: (message: any, ...rest: any[]) => void }
+
+/** The swap in a message to a wallet, or null for everything else. Never throws: a site must work as if we were not there. */
+function swapIn(message: unknown): { field: 'transactionXdr' | 'dataToSign'; payment: string } | null {
+  try {
+    const { source, [WALLETS[(message as any).source]!]: payment } = message as Record<string, unknown>
+    const field = WALLETS[source as string]
+    if (!field || typeof payment !== 'string') return null
+    // Whoever signed first signed these very bytes. It is not ours to change.
+    return swapInside(payment).signed ? null : { field, payment }
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Stands between a page and the wallet. A swap waits for one price and goes on with a fair minimum. Every other message goes on in
+ * the same moment, untouched. Whatever goes wrong here, the wallet gets what the site asked for.
+ */
+export function watch(page: Page, help: Help, patience = PATIENCE_MS) {
+  const send = page.postMessage.bind(page)
+  page.postMessage = (message, ...rest) => {
+    const found = swapIn(message)
+    if (!found) return send(message, ...rest)
+    // A message counts as it is when it is posted, also if the site changes it afterwards.
+    const kept = structuredClone(message)
+    const tired = new Promise<null>(done => setTimeout(done, patience, null))
+    void Promise.race([help.price(), tired])
+      .catch(() => null)
+      .then(price => {
+        let payment = found.payment
+        try {
+          if (price !== 'leave it') {
+            const { transaction, ...said } = protectedBy(price, found.payment)
+            payment = transaction
+            help.said(said)
+          }
+        } catch {
+          payment = found.payment
+        }
+        send(payment === found.payment ? kept : { ...kept, [found.field]: payment }, ...rest)
+      })
+  }
+}
