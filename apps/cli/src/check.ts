@@ -213,6 +213,7 @@ const CLAIMS: [string, string[]][] = [
       'may only do what it needs: remember its switch, and ask for one price',
       'talks to nobody but Halley, and only its worker does',
       'the swaps on the add-on page are the ones on Stellar, with the minimum that they say',
+      "reads what Aquarius's own site sends, also when its pools share their code",
     ],
   ],
   [
