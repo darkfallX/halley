@@ -18,7 +18,12 @@ export function Practice() {
   const [signs, setSigns] = useState<string | null>(null)
   const [said, setSaid] = useState<Said | null>(null)
   const leaveNext = useRef(false)
+  const wallet = useRef<HTMLElement>(null)
   useEffect(() => hideNotice, [])
+  // On a phone the wallet is further down, and the notice lies over the lower half.
+  useEffect(() => {
+    if (signs && matchMedia('(max-width: 700px)').matches) wallet.current?.scrollIntoView()
+  }, [signs])
   const pick = (on: boolean) => {
     hideNotice()
     setOn(on)
@@ -77,7 +82,7 @@ export function Practice() {
             {isAsking ? 'Checking the price' : 'Swap'}
           </button>
         </section>
-        <section aria-label="A practice wallet" className={signs ? undefined : 'asleep'}>
+        <section ref={wallet} aria-label="A practice wallet" className={signs ? undefined : 'asleep'}>
           <h2>Your wallet</h2>
           <div role="status">
             {signs ? (

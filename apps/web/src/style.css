@@ -1989,7 +1989,19 @@ textarea {
   border-radius: 28px;
 }
 
+/* A picture of a whole site needs the room. */
+.shot.wide img {
+  width: 100%;
+}
+.shot figcaption {
+  margin-top: 10px;
+  color: var(--soft);
+}
+
 /* The add-on, between a pretend exchange and a pretend wallet. */
+.pay:has(.practice) > p {
+  max-width: 60ch;
+}
 .practice {
   display: grid;
   justify-items: center;
@@ -2005,6 +2017,7 @@ textarea {
   text-align: left;
 }
 .desk > section {
+  scroll-margin-top: 6px;
   display: grid;
   align-content: space-between;
   gap: 18px;

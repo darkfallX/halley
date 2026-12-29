@@ -19,7 +19,10 @@ export default function Addon() {
   return (
     <main className="page">
       <section className="pay">
-        <h1>Swap where you always do. Halley checks the price.</h1>
+        <h1>
+          Swap where you always do. <br />
+          Halley checks the price.
+        </h1>
         <p>
           Add it to your browser once. When you press Swap, it raises your minimum to the real price before your wallet opens. If less would
           arrive, Stellar cancels the swap.
@@ -56,6 +59,16 @@ export default function Addon() {
               <Tx href={explorer.testnet(withHalley.tx)}>See it on Stellar</Tx>
             </div>
           </dl>
+          <figure className="shot wide">
+            <img
+              src="/addon.webp"
+              width="1059"
+              height="717"
+              loading="lazy"
+              alt="Soroswap's test site says that something went wrong. Beside it, Halley says why: 91.09 XLM, or nothing."
+            />
+            <figcaption>The site only says that something went wrong. Halley says why.</figcaption>
+          </figure>
         </section>
         <section className="sheet" id="install">
           <h2>{isHere ? 'It is on in this browser' : 'Get it in a minute'}</h2>
@@ -82,7 +95,7 @@ export default function Addon() {
                 <h3>It looks at swaps</h3>
                 <p>
                   Between USDC, EURC and XLM, at Soroswap, Aquarius and StellarX, with Varial (once called Freighter) or LOBSTR. On other
-                  sites it does not run.
+                  exchanges it does not run.
                 </p>
               </div>
             </li>
