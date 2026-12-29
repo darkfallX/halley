@@ -1988,3 +1988,77 @@ textarea {
   height: auto;
   border-radius: 28px;
 }
+
+/* The add-on, between a pretend exchange and a pretend wallet. */
+.practice {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  width: min(100%, 860px);
+  margin-top: 22px;
+}
+.desk {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+  width: 100%;
+  text-align: left;
+}
+.desk > section {
+  display: grid;
+  align-content: space-between;
+  gap: 18px;
+  /* What the wallet says next takes no more room than this. */
+  min-height: 296px;
+  padding: 26px 28px;
+  border-radius: 32px;
+  background: var(--card);
+}
+.desk h2 {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--soft);
+}
+.desk dl {
+  display: grid;
+}
+.desk dt {
+  font-weight: 700;
+}
+.desk dd,
+.desk strong {
+  display: block;
+  font-size: clamp(28px, 4vw, 38px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+.desk dd + dt {
+  margin-top: 12px;
+}
+.desk strong {
+  margin: 4px 0 10px;
+  animation: land 0.75s var(--spring);
+}
+.desk .asleep {
+  color: var(--soft);
+}
+.steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 24px 28px;
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.steps li {
+  counter-increment: step;
+}
+.steps li::before {
+  content: counter(step);
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--soft);
+}
