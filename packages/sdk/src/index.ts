@@ -844,7 +844,11 @@ export class Halley {
    * Raises the least that a swap may bring to what it is worth now, before anybody signs it. The payment stays on your side: only a
    * price is fetched. If the place then pays less, Stellar cancels the swap and the money stays where it is.
    */
-  protect = async (transaction: string, maxLoss = 0.5) => protectedBy(await this.price(), transaction, maxLoss)
+  protect = async (transaction: string, maxLoss = 0.5) => {
+    // Nobody is asked for a price before we know that it is a swap.
+    const seen = protectedBy(null, transaction, maxLoss)
+    return seen.swap ? protectedBy(await this.price().catch(() => null), transaction, maxLoss) : seen
+  }
   /** What one account on the real network swapped lately, and what it lost. Ask by account (G…) or by one of its swaps (the transaction). */
   accountSwaps = (who: string) => this.#get<AccountSwaps>(`/v1/accounts/${encodeURIComponent(who)}/swaps`)
   /** One look at the real network, by the digest that an incident points to. */

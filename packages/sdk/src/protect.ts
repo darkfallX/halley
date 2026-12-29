@@ -17,12 +17,13 @@ export type Protected = {
 }
 
 /** The same payment, with a least that a fair price would reach. `maxLoss` is in percent. */
-export function protectedBy(price: PriceNow, transaction: string, maxLoss = 0.5, now = Date.now(), known?: KnownSwaps): Protected {
+export function protectedBy(price: PriceNow | null, transaction: string, maxLoss = 0.5, now = Date.now(), known?: KnownSwaps): Protected {
   if (!(maxLoss >= 0 && maxLoss <= 3)) throw new RangeError('the most to lose is a number from 0 to 3 percent')
   let swap: SwapInside | null = null
   const cannot = (why: string): Protected => ({ answer: 'cannot tell', why, transaction, swap, minimum: null, fair: null, price: null })
   try {
     swap = swapInside(transaction, known)
+    if (!price) return cannot('There is no fresh price right now.')
     if (Date.parse(price.validUntil) < now) return cannot('Our price is too old.')
     const fair = worthBy(price.note, swap)
     if (!fair) return cannot('The price sources do not agree right now.')
