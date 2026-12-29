@@ -2,8 +2,12 @@
 mod common;
 use aquarius_venue::{AquariusVenue, AquariusVenueClient};
 use common::*;
-use orbit_types::Reason;
-use soroban_sdk::{symbol_short, testutils::Address as _, vec, Address, BytesN};
+use orbit_types::{Reason, TESTNET_ID};
+use soroban_sdk::{
+    symbol_short,
+    testutils::{Address as _, Ledger as _},
+    vec, Address, BytesN, ContractExecutable, ContractExecutableRef, String,
+};
 
 #[test]
 fn the_aquarius_venue_asks_the_pool_the_right_way_round() {
@@ -73,6 +77,37 @@ fn the_aquarius_venue_stops_when_the_pool_gets_new_code() {
     a.env.as_contract(&a.venue, || {
         a.env.storage().instance().set(&vec![&a.env, symbol_short!("Code")], &BytesN::from_array(&a.env, &[7; 32]))
     });
+    assert_eq!(a.adapter().try_quote(&a.t0, &U), Err(Ok(Reason::VenueCodeChanged)));
+    assert_eq!(a.adapter().try_swap(&a.user, &a.t0, &U, &0, &a.user), Err(Ok(Reason::VenueCodeChanged)));
+}
+
+/// Aquarius's pools share one code through an entry of its owner (CAP-85), so one change there is a change of every pool.
+#[test]
+fn the_aquarius_venue_stops_when_the_code_that_all_pools_share_is_changed() {
+    let a = Aqua::new();
+    let e = &a.env;
+    e.ledger().with_mut(|l| l.network_id = TESTNET_ID); // our test pool runs nowhere else
+    let [first, second] = [
+        include_bytes!("../../../config/testnet/code/lab-pool.wasm").as_slice(),
+        include_bytes!("../../../config/testnet/code/lab-feed.wasm").as_slice(),
+    ]
+    .map(|code| e.deployer().upload_contract_wasm(code));
+    // Any contract may own such an entry. Its own code does not matter here.
+    let (owner, tag) = (a.pool.clone(), String::from_str(e, "amm"));
+    let point_at = |code: &BytesN<32>| e.as_contract(&owner, || e.executable_refs().set(&tag, code));
+    point_at(&first);
+    let shared = e.as_contract(&owner, || {
+        let by_reference =
+            ContractExecutable::ExternalRef(ContractExecutableRef { owner: owner.clone(), tag: tag.clone() });
+        e.deployer().with_current_contract([1; 32]).deploy_contract(by_reference, (&a.user, &a.t0, &a.t1))
+    });
+    let keep =
+        |key, value: soroban_sdk::Val| e.as_contract(&a.venue, || e.storage().instance().set(&vec![e, key], &value));
+    keep(symbol_short!("Pool"), shared.to_val());
+    keep(symbol_short!("Code"), first.to_val());
+    // It is the reviewed code, so the pool is asked. This one has no answer.
+    assert_eq!(a.adapter().try_quote(&a.t0, &U), Err(Ok(Reason::BadAmount)));
+    point_at(&second);
     assert_eq!(a.adapter().try_quote(&a.t0, &U), Err(Ok(Reason::VenueCodeChanged)));
     assert_eq!(a.adapter().try_swap(&a.user, &a.t0, &U, &0, &a.user), Err(Ok(Reason::VenueCodeChanged)));
 }
