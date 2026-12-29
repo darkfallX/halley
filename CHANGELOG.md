@@ -1,5 +1,9 @@
 # What changed
 
+## 1.4.1, 29 December 2026
+- **The trips follow our own rule on Stellar's exchange.** The least they accept now comes from what the money is worth outside, less 3%, and no longer from the offer. In 24 hours, 4 of 24 long trips had stopped because a test price moved within seconds. In three of them the test exchange had offered about 0.01 euros for a dollar, and the trip had taken it. An offer like that is now refused, and the trip says why.
+- **A new test account is used only once Stellar's servers know it.** That had stopped one trip.
+
 ## 1.4.0, 29 December 2026
 - **The guard trades on Aquarius too.** The hourly trip now asks Soroswap, Aquarius and Stellar's own exchange, and the guard judges the better pool. Every copy gets it when it starts: a new version of the rules, with the same limits and one more place.
 - **It notices when the code that all Aquarius pools share is changed** (CAP-85), and stops the trade.
