@@ -40,6 +40,38 @@ export type RealSwaps = {
   latest: CheckedSwap[]
 }
 
+/** Where one account swapped. On Stellar's own exchange that is a payment that changes the coin on its way. */
+export type AccountPlace = SwapPlace | "Stellar's own exchange" | 'another exchange'
+export type AccountSwap = Omit<CheckedSwap, 'place'> & { place: AccountPlace }
+
+/** What one account swapped lately, each swap next to what the same money was worth. */
+export type AccountSwaps = {
+  /** Null when we were asked by a transaction. Then we do not say whose account it is. */
+  account: string | null
+  until: string
+  /** Everything after this moment was read. */
+  since: string
+  /** Why we went no further back: the account did nothing before, 90 days are enough, or there was too much to read. */
+  stopped: 'start' | 'days' | 'much'
+  /** Swaps between USDC, EURC and XLM that we could check, and what they brought in all, in dollars with 7 decimals. */
+  checked: number
+  worth: string
+  /** The others: a coin that we do not follow or money that went on to somebody else, or no price in those minutes. */
+  notChecked: { notFollowed: number; noPrice: number }
+  /** How many lost 0.5% or more, and at least ten cents. */
+  lost: number
+  lostInAll: string
+  worst: AccountSwap[]
+  latest: AccountSwap[]
+}
+
+/** The account (G or M) or the transaction in what somebody pasted, also out of a link to an explorer. Null when there is none. */
+export const accountIn = (text: string): string | null =>
+  text
+    .trim()
+    .split(/[/?#\s]/)
+    .findLast(part => /^(G[A-Z2-7]{55}|M[A-Z2-7]{68}|[0-9a-fA-F]{64})$/.test(part)) ?? null
+
 /** Below ten cents, rounding looks like a loss. */
 const LEAST = 1_000_000n
 export const lostMoney = ({ lossBps, lost }: Pick<CheckedSwap, 'lossBps' | 'lost'>) => lossBps >= A_LOSS && BigInt(lost) >= LEAST
