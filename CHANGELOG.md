@@ -3,6 +3,7 @@
 ## 1.4.0, 29 December 2026
 - **The guard trades on Aquarius too.** The hourly trip now asks Soroswap, Aquarius and Stellar's own exchange, and the guard judges the better pool. Every copy gets it when it starts: a new version of the rules, with the same limits and one more place.
 - **It notices when the code that all Aquarius pools share is changed** (CAP-85), and stops the trade.
+- **Fix a payment** says so when the text is not a payment.
 
 ## 1.3.0, 29 December 2026
 - **Fix a payment before you sign it.** Halley writes the fair price into an unsigned swap as the least you accept, and changes nothing else. If less would arrive, Stellar cancels it. For Soroswap, Aquarius and Stellar's own exchange. On the new page **Fix**, and with `halley.protect(payment)` in the client.

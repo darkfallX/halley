@@ -330,6 +330,9 @@ function inner(r: Reader): number {
   const plain = () => {
     start = r.at - 4
   }
+  const kind = r.bytes.length < 4 ? -1 : r.u32()
+  r.at = 0
+  if (kind !== 2 && kind !== 5) throw new CannotRead('it is not a Stellar payment')
   r.oneOf({
     2: plain,
     5: () => {

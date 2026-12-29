@@ -170,6 +170,7 @@ describe('raising the least of a swap', () => {
       expect(() => swapInside(bad), bad.slice(0, 40)).toThrow(CannotRead)
       expect(protectedBy(price(), bad, 0.5, now)).toMatchObject({ answer: 'cannot tell', transaction: bad, minimum: null })
     }
+    for (const text of ['hello', '', me.publicKey()]) expect(() => swapInside(text)).toThrow('it is not a Stellar payment')
     const tx = payment(classic()).toXDR()
     for (const [old, why] of [
       [{ ...price(), validUntil: new Date(now - 1).toISOString() }, 'too old'],
