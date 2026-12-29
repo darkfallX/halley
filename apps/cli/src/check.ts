@@ -501,6 +501,14 @@ const CLAIMS: [string, string[]][] = [
     ],
   ],
   [
+    "On Stellar's own exchange the least comes from what the money is worth outside, and a nonsense offer is refused",
+    [
+      'takes the least from what the money is worth outside',
+      'works out what the money is worth from prices outside the exchange',
+      'has no opinion when a price is missing',
+    ],
+  ],
+  [
     'A dollar that left for another network is delivered once, and never sent again',
     [
       'finishes a crossing by delivering it once',
