@@ -1,5 +1,8 @@
 # What changed
 
+## 1.6.1, 29 December 2026
+- The add-on page reads well with a screen reader too: each link belongs to its own result.
+
 ## 1.6.0, 29 December 2026
 - **Halley in your browser.** An add-on for Chrome, Edge and Brave. Press Swap on Soroswap or Aquarius, and your wallet opens with a fair minimum in the payment. For Varial (once called Freighter) and LOBSTR. It holds no key. In `apps/addon`.
 - **Pressed on Soroswap's own test site.** The pool paid 26.84 lumens for 10 dollars worth about 91. With the add-on, Stellar cancelled the swap and the dollars stayed.
