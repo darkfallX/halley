@@ -156,6 +156,23 @@ export class SwapWatch {
     return this.#checked().filter(s => Date.parse(s.at) >= since && Date.parse(s.at) < this.#whole - SETTLED)
   }
 
+  /**
+   * What each coin fetched on Stellar's own exchange in the newest five minutes that are over. Null when nobody traded it for an
+   * hour, or when we could not look.
+   */
+  lately(now = Date.now()): Record<'EURC' | 'XLM', bigint | null> {
+    const of = (coin: 'EURC' | 'XLM') => {
+      if (now - this.#ratesUntil[coin] > TOO_QUIET) return null
+      const over = Math.floor(now / FIVE_MINUTES) - 1
+      for (let ago = 0; ago < HOUR / FIVE_MINUTES; ago++) {
+        const rate = this.#rates[coin].get(over - ago)
+        if (rate) return rate
+      }
+      return null
+    }
+    return { EURC: of('EURC'), XLM: of('XLM') }
+  }
+
   report(now = Date.now()): RealSwaps {
     const checked = this.#checked()
     const lost = checked.filter(lostMoney).sort((a, b) => (BigInt(a.lost) > BigInt(b.lost) ? -1 : 1))

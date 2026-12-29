@@ -114,3 +114,16 @@ it('forgets what is older than a week', async () => {
   await w.look(NOW + 8 * 86_400_000)
   expect(w.report(NOW + 8 * 86_400_000)).toMatchObject({ read: 0, lost: 0, worst: [], latest: [] })
 })
+
+it('knows what a coin last fetched on Stellar, from five minutes that are over, and nothing when it could not look', async () => {
+  const prices = { there: true }
+  const { watch: w } = world([[]], prices)
+  expect(w.lately(NOW)).toEqual({ EURC: null, XLM: null })
+  await w.look(NOW)
+  const { EURC: euro, XLM } = w.lately(NOW)
+  const over = kept.prices.records.filter(r => Number(r.timestamp) < NOW - 300_000 + 1) as { timestamp: string; avg: string }[]
+  expect(euro).toBe(BigInt(over.at(-1)!.avg.replace('.', '')))
+  // Nobody traded XLM that evening in what we kept.
+  expect(XLM).toBeNull()
+  expect(w.lately(NOW + 11 * 60_000)).toEqual({ EURC: null, XLM: null })
+})
