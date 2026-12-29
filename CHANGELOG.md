@@ -1,5 +1,11 @@
 # What changed
 
+## 1.3.0, 29 December 2026
+- **Fix a payment before you sign it.** Halley writes the fair price into an unsigned swap as the least you accept, and changes nothing else. If less would arrive, Stellar cancels it. For Soroswap, Aquarius and Stellar's own exchange. On the new page **Fix**, and with `halley.protect(payment)` in the client.
+- **Thirty real swaps, run again** on the test network with that minimum. The 15 that lost money were cancelled, and the 15 fair ones went through. `node apps/cli/src/thirty.ts --verify` asks Stellar about each.
+- **A real wallet with it inside.** Varial, the Stellar wallet that used to be called Freighter, with a fair minimum on its signing screen. GitHub builds it and signs in a real browser. In `examples/varial`.
+- **Our price is on record first.** Every minute Halley writes its price on Stellar's test network, and every real swap after it marks that price. On the Swaps page, at `/v1/marks` and `/v1/price`. `pnpm orbit marks` checks the marks against Stellar.
+
 ## 1.2.2, 29 December 2026
 - A page opened in a tab behind another one loads as soon as you look at it. Some pages kept waiting for ever.
 
