@@ -62,3 +62,4 @@ what your wallet shows before you sign.
   changed afterwards, a signed payment, and messages that are none of our business.
 - [GitHub puts it beside a real wallet](../../.github/workflows/addon.yml): Varial, built from its own code with nothing changed. The
   test presses the wallet's Confirm button and reads what it signed. To run it yourself: `bash apps/addon/check/wallet.sh <empty folder>`.
+- LOBSTR gets the same treatment, by the message that its own published package sends. We have not pressed Confirm in LOBSTR itself.
