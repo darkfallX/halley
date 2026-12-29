@@ -257,12 +257,12 @@ it('counts every slot, and hides no orbit that did not get home', async () => {
   const report = orbitStatistics(await store.runsSince(PUBLIC_ORBIT, new Date(from)), from, Date.now(), 60)
   expect(report).toMatchObject({ due: 4, dueAndHome: 1, started: 3, home: 1, stopped: 1, ourFault: 1, notSent: 0, travelling: 0 })
   expect(report.failures.map(f => [f.id, f.how, f.place])).toEqual([
-    [stopped, 'stopped', "Soroswap and Stellar's exchange"],
+    [stopped, 'stopped', "Soroswap, Aquarius and Stellar's exchange"],
     [dropped, 'our fault', "Circle's bridge to Arc"],
   ])
   expect(report.apps.map(a => [a.place, a.worked, a.stopped, a.dropped])).toEqual([
     ["Stellar's own exchange", 3, 0, 0],
-    ["Soroswap and Stellar's exchange", 2, 1, 0],
+    ["Soroswap, Aquarius and Stellar's exchange", 2, 1, 0],
     ['Blend', 2, 0, 0],
     ["Circle's bridge to Arc", 1, 0, 1],
     ['x402 and MPP', 3, 0, 0],
