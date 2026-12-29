@@ -5,7 +5,7 @@
 import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { parseArgs } from 'node:util'
-import { Halley } from '@orbit/sdk'
+import { Halley, REAL_LOSS } from '@orbit/sdk'
 import { EXAMPLE } from '../src/words.ts'
 import { Browser, STARTED } from './browser.ts'
 import { isExpected, leadsNowhere } from './judge.ts'
@@ -38,6 +38,8 @@ const PAGES = [
   '/break',
   '/incidents',
   '/swaps',
+  '/account',
+  `/account/${REAL_LOSS.tx}`,
   '/build',
   ...OVER.flatMap(([, page, id]) => (id ? page + id : [])),
   '/nowhere',
