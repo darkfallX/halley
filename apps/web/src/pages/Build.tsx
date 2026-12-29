@@ -1,12 +1,18 @@
-import { useState } from 'react'
 import type { Addresses } from '@orbit/sdk'
 import { halley, useLoad } from '../lib/api.ts'
 import { Link } from 'react-router'
 import { explorer, short } from '../lib/format.ts'
 import { AGAIN, ORBIT } from '../words.ts'
+import { Code } from '../parts/Code.tsx'
 import { Trouble, Tx, Waiting } from '../parts/States.tsx'
 
 const TRY: [what: string, about: string, to: string, say: string][] = [
+  [
+    'Fix a payment',
+    'Take a swap that nobody signed yet, and raise its minimum to the real price. Your browser does it.',
+    '/fix',
+    'Fix one',
+  ],
   [
     'A real swap, run again',
     'On 24 December somebody lost $21.28 in one swap. We ran it again with test money: once as they did, once through Halley.',
@@ -192,31 +198,5 @@ export default function Build() {
         </section>
       </div>
     </main>
-  )
-}
-
-function Code({ text, name }: { text: string; name: string }) {
-  const [copied, setCopied] = useState(false)
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(text)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2_000)
-    } catch {
-      // Without permission to copy, the words can still be selected.
-    }
-  }
-  return (
-    <figure className="code">
-      <figcaption>
-        {name}
-        <button className="b two small" onClick={copy}>
-          {copied ? 'Copied' : 'Copy'}
-        </button>
-      </figcaption>
-      <pre className="scrolls" tabIndex={0}>
-        <code>{text}</code>
-      </pre>
-    </figure>
   )
 }

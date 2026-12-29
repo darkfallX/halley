@@ -1930,3 +1930,58 @@ footer p {
 .whose ~ .answer strong {
   font-size: clamp(52px, 11vw, 120px);
 }
+
+/* A payment to sign is one long word, and an app copies it as one. */
+textarea {
+  color: inherit;
+  width: 100%;
+  min-height: 104px;
+  resize: vertical;
+  border-radius: 28px;
+  border: 1.5px solid var(--line);
+  background: var(--bg);
+  padding: 16px 22px;
+  font:
+    500 15px / 1.55 ui-monospace,
+    Consolas,
+    monospace;
+  overflow-wrap: anywhere;
+}
+.pay .paste .money {
+  flex: 1 1 100%;
+}
+.fixed {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  width: min(100%, 720px);
+}
+.fixed .answer {
+  min-height: 0;
+}
+.fixed .answer.go strong {
+  font-size: clamp(44px, 10.5vw, 104px);
+}
+.fixed .answer strong span {
+  display: block;
+}
+.fixed .code {
+  width: 100%;
+  margin: 6px 0;
+  text-align: left;
+}
+.fixed .code pre {
+  max-height: 112px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.shot {
+  margin: 26px 0;
+}
+.shot img {
+  display: block;
+  width: min(100%, 360px);
+  height: auto;
+  border-radius: 28px;
+}

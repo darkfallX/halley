@@ -20,6 +20,7 @@ const Receipt = page(() => import('./pages/Receipt.tsx'))
 const Incidents = page(() => import('./pages/Incidents.tsx'))
 const Swaps = page(() => import('./pages/Swaps.tsx'))
 const Account = page(() => import('./pages/Account.tsx'))
+const Fix = page(() => import('./pages/Fix.tsx'))
 const Build = page(() => import('./pages/Build.tsx'))
 const Lost = page(() => import('./pages/Lost.tsx'))
 const PAGES: Record<string, { load: () => Promise<unknown> }> = {
@@ -32,11 +33,12 @@ const PAGES: Record<string, { load: () => Promise<unknown> }> = {
   incidents: Incidents,
   swaps: Swaps,
   account: Account,
+  fix: Fix,
   build: Build,
 }
 
 /** Where most people go next. It is here before they press. */
-const NEXT = [Break, Swaps, Account, Round, Fly, Size]
+const NEXT = [Fix, Break, Swaps, Account, Round, Fly, Size]
 function useNext() {
   useEffect(() => {
     const soon = setTimeout(async () => {
@@ -140,6 +142,14 @@ export function App() {
               element={
                 <Page name="Follow the dollar">
                   <Fly />
+                </Page>
+              }
+            />
+            <Route
+              path="/fix"
+              element={
+                <Page name="Fix a payment">
+                  <Fix />
                 </Page>
               }
             />
