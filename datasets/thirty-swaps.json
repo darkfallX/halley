@@ -1,0 +1,580 @@
+{
+ "about": "Thirty swaps that other people made at Soroswap on the real network, from 22 to 29 December 2026. None is ours.",
+ "chosen": "Every swap of that week that lost 0.5% and ten cents or more, 15 of 994. And as many that did not: those with the lowest transaction numbers that went through one pool.",
+ "pool": "What the pool held just before, worked out from its own events in the same transaction. In all thirty, Soroswap's formula gives the real result to the last digit.",
+ "price": "Dollars for one coin, 7 decimals, on Stellar's own exchange in the last five minutes that were over before the swap.",
+ "least": "The worth at that price, less 0.5%. Where the payer asked for more already, theirs stays.",
+ "minimum": "The least that the payer had set. All thirty got through.",
+ "swaps": [
+  {
+   "tx": "8af69ad9447fb804337e67cf65912bc62f08d95e12ca959932f802cd4ba4f373",
+   "at": "2026-12-24T08:44:18Z",
+   "lost": true,
+   "from": "EURC",
+   "to": "USDC",
+   "paid": "1201701438",
+   "got": "1257079772",
+   "minimum": "1253308419",
+   "pool": {
+    "in": "74502401136",
+    "out": "79427306083"
+   },
+   "price": {
+    "from": "10656297",
+    "to": "10000000"
+   },
+   "least": "1274165898"
+  },
+  {
+   "tx": "6a8ed204e7537a3f95de6f9a97c17b13e8f8bac49316ee90784ea013a687eade",
+   "at": "2026-12-24T11:41:25Z",
+   "lost": true,
+   "from": "EURC",
+   "to": "USDC",
+   "paid": "1307685963",
+   "got": "1361448894",
+   "minimum": "1357363742",
+   "pool": {
+    "in": "74632447266",
+    "out": "79296066045"
+   },
+   "price": {
+    "from": "10651923",
+    "to": "10000000"
+   },
+   "least": "1385972332"
+  },
+  {
+   "tx": "fb6c9facd98b49af7da6294b264b4a5acacf5e2725f357f39d24cf862e7dbd49",
+   "at": "2026-12-24T19:49:40Z",
+   "lost": true,
+   "from": "EURC",
+   "to": "USDC",
+   "paid": "1097227269",
+   "got": "1150444406",
+   "minimum": "1146992424",
+   "pool": {
+    "in": "74474943789",
+    "out": "79472498751"
+   },
+   "price": {
+    "from": "10704119",
+    "to": "10000000"
+   },
+   "least": "1168612699"
+  },
+  {
+   "tx": "63f6a405df8d59937b33b7ef613c71f753fb83422da3de7178669c6d2d8431d0",
+   "at": "2026-12-24T21:36:57Z",
+   "lost": true,
+   "from": "EURC",
+   "to": "USDC",
+   "paid": "3838130228",
+   "got": "3883502152",
+   "minimum": "3871851606",
+   "pool": {
+    "in": "74481587988",
+    "out": "79472330407"
+   },
+   "price": {
+    "from": "10681534",
+    "to": "10000000"
+   },
+   "least": "4079213292"
+  },
+  {
+   "tx": "da18e8189a03e60e9c9b889c7a2e7f90a3aec2b1bb17ca4ebee4f4b67a747006",
+   "at": "2026-12-25T05:01:20Z",
+   "lost": true,
+   "from": "XLM",
+   "to": "EURC",
+   "paid": "2297700000",
+   "got": "257048049",
+   "minimum": "256276826",
+   "pool": {
+    "in": "14729802945483",
+    "out": "1653066420216"
+   },
+   "price": {
+    "from": "1202183",
+    "to": "10670843"
+   },
+   "least": "257565835"
+  },
+  {
+   "tx": "269c61a52babdea5fb8748122f950233d56f23e77e31acdcd3532bcbe07c1322",
+   "at": "2026-12-25T05:01:25Z",
+   "lost": true,
+   "from": "EURC",
+   "to": "USDC",
+   "paid": "257048049",
+   "got": "272556931",
+   "minimum": "271739214",
+   "pool": {
+    "in": "74486349171",
+    "out": "79490662264"
+   },
+   "price": {
+    "from": "10670843",
+    "to": "10000000"
+   },
+   "least": "272920477"
+  },
+  {
+   "tx": "d4c1d5d6cc555a100df77e59af0b003bb924dc9cb62ee138f04d6712ca564406",
+   "at": "2026-12-25T05:03:56Z",
+   "lost": true,
+   "from": "XLM",
+   "to": "EURC",
+   "paid": "6993000000",
+   "got": "781828132",
+   "minimum": "779482421",
+   "pool": {
+    "in": "14732100645483",
+    "out": "1652809372167"
+   },
+   "price": {
+    "from": "1202183",
+    "to": "10670843"
+   },
+   "least": "783896023"
+  },
+  {
+   "tx": "b64b3051db9d9cd9443ff3a42afaf4b8e78567b555eb71bec98850ee5e2320c8",
+   "at": "2026-12-25T05:04:06Z",
+   "lost": true,
+   "from": "EURC",
+   "to": "USDC",
+   "paid": "781828132",
+   "got": "820133382",
+   "minimum": "817672688",
+   "pool": {
+    "in": "74628432710",
+    "out": "79340507405"
+   },
+   "price": {
+    "from": "10670843",
+    "to": "10000000"
+   },
+   "least": "830105141"
+  },
+  {
+   "tx": "824feeeab2daf1735db2f41448d0f0c3f3f1d16bc62659275fedcb74d451bebf",
+   "at": "2026-12-25T05:06:26Z",
+   "lost": true,
+   "from": "XLM",
+   "to": "EURC",
+   "paid": "10000000000",
+   "got": "1117820258",
+   "minimum": "1114466315",
+   "pool": {
+    "in": "14731909198195",
+    "out": "1652835628106"
+   },
+   "price": {
+    "from": "1200331",
+    "to": "10670068"
+   },
+   "least": "1119326835"
+  },
+  {
+   "tx": "97e67c5b44648d2c8ddec3c186ccf34456a41c3155797388643288986ee87cf2",
+   "at": "2026-12-25T05:06:36Z",
+   "lost": true,
+   "from": "EURC",
+   "to": "USDC",
+   "paid": "1117820258",
+   "got": "1168543447",
+   "minimum": "1165037149",
+   "pool": {
+    "in": "74594077024",
+    "out": "79382107247"
+   },
+   "price": {
+    "from": "10670068",
+    "to": "10000000"
+   },
+   "least": "1186758206"
+  },
+  {
+   "tx": "74302d2588fa51647a2e5aea3cb118d6f4c6ae76e286894fca9f82d2dc144c6e",
+   "at": "2026-12-25T08:54:08Z",
+   "lost": true,
+   "from": "EURC",
+   "to": "USDC",
+   "paid": "539785120",
+   "got": "571101312",
+   "minimum": "569387782",
+   "pool": {
+    "in": "74433985676",
+    "out": "79560419736"
+   },
+   "price": {
+    "from": "10670759",
+    "to": "10000000"
+   },
+   "least": "573111733"
+  },
+  {
+   "tx": "7a0f2e72330b2eaf8df6c0bbda245914e4e13e7204b0b12f63831027e9b99d29",
+   "at": "2026-12-27T11:41:00Z",
+   "lost": true,
+   "from": "XLM",
+   "to": "USDC",
+   "paid": "1960000000",
+   "got": "222376396",
+   "minimum": "221264514",
+   "pool": {
+    "in": "96805244833",
+    "out": "11238691402"
+   },
+   "price": {
+    "from": "1156793",
+    "to": "10000000"
+   },
+   "least": "225597770"
+  },
+  {
+   "tx": "5f6d6e090922771a133cfafbd8f72a38688be844ec14a9d49721ff3f5a2101ac",
+   "at": "2026-12-27T17:42:23Z",
+   "lost": true,
+   "from": "EURC",
+   "to": "USDC",
+   "paid": "1072462837",
+   "got": "1120884506",
+   "minimum": "1117521514",
+   "pool": {
+    "in": "74631266514",
+    "out": "79356457557"
+   },
+   "price": {
+    "from": "10673893",
+    "to": "10000000"
+   },
+   "least": "1139011679"
+  },
+  {
+   "tx": "fdff026b4f88108de61353892fd4d51d42efd1c29489f4724cf4e72f9ac84325",
+   "at": "2026-12-27T19:52:24Z",
+   "lost": true,
+   "from": "EURC",
+   "to": "USDC",
+   "paid": "969357486",
+   "got": "1015676561",
+   "minimum": "1012629165",
+   "pool": {
+    "in": "74591066938",
+    "out": "79406120367"
+   },
+   "price": {
+    "from": "10676886",
+    "to": "10000000"
+   },
+   "least": "1029797077"
+  },
+  {
+   "tx": "9e9c07342e50749976a623ad5f57f820bd5bdc16c91cd177760d15e1fcb2c3fb",
+   "at": "2026-12-27T20:03:29Z",
+   "lost": true,
+   "from": "EURC",
+   "to": "USDC",
+   "paid": "753143357",
+   "got": "790805588",
+   "minimum": "788432883",
+   "pool": {
+    "in": "74621553345",
+    "out": "79379705106"
+   },
+   "price": {
+    "from": "10669802",
+    "to": "10000000"
+   },
+   "least": "799571103"
+  },
+  {
+   "tx": "00e0b8fc6ed540bbf8947e2fcf2162063d6c9b233a3c80ad578184389d12e41a",
+   "at": "2026-12-26T03:08:56Z",
+   "lost": false,
+   "from": "XLM",
+   "to": "EURC",
+   "paid": "1499999999",
+   "got": "165229338",
+   "minimum": "165064108",
+   "pool": {
+    "in": "14845393548270",
+    "out": "1640348815852"
+   },
+   "price": {
+    "from": "1177492",
+    "to": "10672319"
+   },
+   "least": "164669628"
+  },
+  {
+   "tx": "0165ff4219d24fde3c4d07875c8387322ce4adba1b3e37f6e5a4e99e727d8aea",
+   "at": "2026-12-24T22:16:07Z",
+   "lost": false,
+   "from": "EURC",
+   "to": "XLM",
+   "paid": "457018268",
+   "got": "4141089646",
+   "minimum": "4119211396",
+   "pool": {
+    "in": "1636548717393",
+    "out": "14877698431619"
+   },
+   "price": {
+    "from": "10675993",
+    "to": "1178150"
+   },
+   "least": "4120636769"
+  },
+  {
+   "tx": "017cf1c4d207a22a8dc0ca8e087ad600fa6f165605393d422667cceb75c1f707",
+   "at": "2026-12-26T21:19:31Z",
+   "lost": false,
+   "from": "XLM",
+   "to": "EURC",
+   "paid": "4345337305",
+   "got": "470127747",
+   "minimum": "470008874",
+   "pool": {
+    "in": "14978373966356",
+    "out": "1625876287703"
+   },
+   "price": {
+    "from": "1155439",
+    "to": "10674713"
+   },
+   "least": "467990879"
+  },
+  {
+   "tx": "01c0ebdfe1afbed24af7d75b87abdcf43ac79616520df38873bfe61a2638223a",
+   "at": "2026-12-27T23:34:01Z",
+   "lost": false,
+   "from": "XLM",
+   "to": "EURC",
+   "paid": "4574959772",
+   "got": "483289842",
+   "minimum": "483119835",
+   "pool": {
+    "in": "15158872158245",
+    "out": "1606655546678"
+   },
+   "price": {
+    "from": "1129758",
+    "to": "10668904"
+   },
+   "least": "482032120"
+  },
+  {
+   "tx": "020161443bfe165a68c58c15d4096cf7902f858fb3ba0c452c78b0ed65c4683f",
+   "at": "2026-12-24T20:01:31Z",
+   "lost": false,
+   "from": "XLM",
+   "to": "USDC",
+   "paid": "47165142",
+   "got": "5531860",
+   "minimum": "5531860",
+   "pool": {
+    "in": "96130587439",
+    "out": "11314330753"
+   },
+   "price": {
+    "from": "1172868",
+    "to": "10000000"
+   },
+   "least": "5504188"
+  },
+  {
+   "tx": "02304109a70c8a32b5e39eba5b8e546ea3100898bd47afec162d019110bc9b12",
+   "at": "2026-12-24T19:31:45Z",
+   "lost": false,
+   "from": "XLM",
+   "to": "EURC",
+   "paid": "250000000",
+   "got": "27452180",
+   "minimum": "27434314",
+   "pool": {
+    "in": "14868046479081",
+    "out": "1637581280325"
+   },
+   "price": {
+    "from": "1174836",
+    "to": "10693758"
+   },
+   "least": "27328133"
+  },
+  {
+   "tx": "023dcb46c3c83db73b24cb817693271d750c5aeaae95d6c0a47387a853e5dc5b",
+   "at": "2026-12-24T23:35:38Z",
+   "lost": false,
+   "from": "EURC",
+   "to": "XLM",
+   "paid": "454744496",
+   "got": "4061879470",
+   "minimum": "4040461017",
+   "pool": {
+    "in": "1648333505334",
+    "out": "14771647914532"
+   },
+   "price": {
+    "from": "10677629",
+    "to": "1195496"
+   },
+   "least": "4041264088"
+  },
+  {
+   "tx": "02702a5c7a3ba110cd2f85e4f98c686550f4127976960389dbb8e6d0f1a7a74a",
+   "at": "2026-12-28T12:28:25Z",
+   "lost": false,
+   "from": "XLM",
+   "to": "EURC",
+   "paid": "1125866743",
+   "got": "115877000",
+   "minimum": "115858686",
+   "pool": {
+    "in": "15359834276958",
+    "out": "1585745041298"
+   },
+   "price": {
+    "from": "1096484",
+    "to": "10641509"
+   },
+   "least": "115427463"
+  },
+  {
+   "tx": "02a8e1ec4d17d0961ff681b2e8adea2513ed0928d4996d1240aa14cb0ba6bbb8",
+   "at": "2026-12-23T06:06:28Z",
+   "lost": false,
+   "from": "EURC",
+   "to": "XLM",
+   "paid": "29900205",
+   "got": "282186577",
+   "minimum": "275755261",
+   "pool": {
+    "in": "1603593592722",
+    "out": "15179917766733"
+   },
+   "price": {
+    "from": "10652376",
+    "to": "1126038"
+   },
+   "least": "281443152"
+  },
+  {
+   "tx": "02c99bb013fdd63370523862103ae1c5ddec12f7d15e1964f1bf5a40b44f3f4d",
+   "at": "2026-12-24T08:25:28Z",
+   "lost": false,
+   "from": "EURC",
+   "to": "XLM",
+   "paid": "291963275",
+   "got": "2664126889",
+   "minimum": "2650328405",
+   "pool": {
+    "in": "1630798980525",
+    "out": "14928269424886"
+   },
+   "price": {
+    "from": "10656896",
+    "to": "1167877"
+   },
+   "least": "2650848630"
+  },
+  {
+   "tx": "02fecf96d8311a59d73f1b69fda077900480d805cf0db7bd21b97a705a19391e",
+   "at": "2026-12-25T15:14:12Z",
+   "lost": false,
+   "from": "XLM",
+   "to": "EURC",
+   "paid": "2529994389",
+   "got": "279810243",
+   "minimum": "279662063",
+   "pool": {
+    "in": "14814787206036",
+    "out": "1643683699980"
+   },
+   "price": {
+    "from": "1180680",
+    "to": "10670138"
+   },
+   "least": "278551054"
+  },
+  {
+   "tx": "032c60a827d43eeffbf0824a5fc901593ba77b6f21b949b6ed3fac6a76784d6c",
+   "at": "2026-12-23T01:31:01Z",
+   "lost": false,
+   "from": "XLM",
+   "to": "USDC",
+   "paid": "60273599",
+   "got": "6862684",
+   "minimum": "6861007",
+   "pool": {
+    "in": "97548939698",
+    "out": "11147095733"
+   },
+   "price": {
+    "from": "1138903",
+    "to": "10000000"
+   },
+   "least": "6830255"
+  },
+  {
+   "tx": "034bf97e64605bdbb3603cca6b6fd979bd3435c393a7acf3d49fd69b2d7b2a4d",
+   "at": "2026-12-27T18:15:53Z",
+   "lost": false,
+   "from": "EURC",
+   "to": "XLM",
+   "paid": "266161584",
+   "got": "2455887219",
+   "minimum": "2455603591",
+   "pool": {
+    "in": "1622064036224",
+    "out": "15014363539325"
+   },
+   "price": {
+    "from": "10675084",
+    "to": "1156595"
+   },
+   "least": "2444322152"
+  },
+  {
+   "tx": "03607fb6d5126e71f939f7a64cb92f974530832df7004d46ee4dfb868db54ee7",
+   "at": "2026-12-24T19:03:05Z",
+   "lost": false,
+   "from": "XLM",
+   "to": "EURC",
+   "paid": "74841912",
+   "got": "8270363",
+   "minimum": "8261113",
+   "pool": {
+    "in": "14821186198548",
+    "out": "1642743287051"
+   },
+   "price": {
+    "from": "1179556",
+    "to": "10704835"
+   },
+   "least": "8205527"
+  },
+  {
+   "tx": "03a5ec5561adf9c8440c74b96215a0beeeb12b3ea8acc1493956c6fee7098912",
+   "at": "2026-12-29T00:09:01Z",
+   "lost": false,
+   "from": "XLM",
+   "to": "EURC",
+   "paid": "2017311413",
+   "got": "210064854",
+   "minimum": "210064854",
+   "pool": {
+    "in": "15270473231284",
+    "out": "1595125976625"
+   },
+   "price": {
+    "from": "1111267",
+    "to": "10641460"
+   },
+   "least": "209610592"
+  }
+ ]
+}
