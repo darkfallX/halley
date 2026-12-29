@@ -155,6 +155,15 @@ export class Chain {
       if (!answer.ok && !/op_already_exists|already funded/.test(await answer.text())) throw new Error(`faucet refused: ${answer.status}`)
       return true
     })
+    // The faucet answers before every server has heard of the new account.
+    for (const until = Date.now() + 30_000; ; ) {
+      const missing = await this.#account(address).then(
+        () => null,
+        (error: unknown) => error,
+      )
+      if (!missing) return this.notBefore(await this.ledger())
+      if (missing instanceof NoAnswer || Date.now() > until) throw missing
+    }
   }
 
   /** Asks the network what a call would do. Sends nothing. */
