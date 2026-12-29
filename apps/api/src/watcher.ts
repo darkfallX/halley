@@ -1,4 +1,5 @@
 import type { Store } from '@orbit/db'
+import type { Observation } from '@orbit/sdk'
 import { follow, observe, type ReadOnlyNetwork } from '@orbit/mirror'
 
 /** Looks at the real network again and again, and saves what it saw. It is given no keys, so it can only look. */
@@ -6,14 +7,17 @@ export class Watcher {
   readonly #store: Store
   readonly #network: ReadOnlyNetwork
   readonly #every: number
+  /** Hears about every look, and never holds the next one up. */
+  readonly #seen: (look: Observation) => void
   #stopped = false
   #timer: NodeJS.Timeout | undefined
   #looking: Promise<void> = Promise.resolve()
 
-  constructor(store: Store, network: ReadOnlyNetwork, everySeconds: number) {
+  constructor(store: Store, network: ReadOnlyNetwork, everySeconds: number, seen: (look: Observation) => void = () => {}) {
     this.#store = store
     this.#network = network
     this.#every = everySeconds * 1_000
+    this.#seen = seen
   }
 
   start() {
@@ -33,6 +37,7 @@ export class Watcher {
 
   async look() {
     const seen = await observe(this.#network)
+    this.#seen(seen)
     try {
       const { provider } = await this.#network.provider()
       const batch = await follow(this.#network, provider, await this.#store.nextLedger('mainnet'))
