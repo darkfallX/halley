@@ -13,6 +13,7 @@ const TRY: [what: string, about: string, to: string, say: string][] = [
     '/fix',
     'Fix one',
   ],
+  ['The add-on, without installing it', 'Press Swap on a practice exchange, with Halley and without.', '/addon', 'Press Swap'],
   [
     'A real swap, run again',
     'On 24 December somebody lost $21.28 in one swap. We ran it again with test money: once as they did, once through Halley.',

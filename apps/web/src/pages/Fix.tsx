@@ -93,6 +93,15 @@ export default function Fix() {
       <div className="sheets">
         <Thirty />
         <section className="sheet">
+          <h2>In your browser</h2>
+          <p>The add-on does this by itself. Press Swap on Soroswap, Aquarius or StellarX, and your wallet opens with a fair minimum.</p>
+          <div className="go">
+            <Link className="b" to="/addon">
+              Try the add-on
+            </Link>
+          </div>
+        </section>
+        <section className="sheet">
           <h2>In a wallet</h2>
           <p>
             We put it on the signing screen of a copy of Varial, the Stellar wallet that used to be called Freighter. You see what the app
