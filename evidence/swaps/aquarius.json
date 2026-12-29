@@ -1,0 +1,22 @@
+{
+ "network": "testnet",
+ "madeBy": "node apps/cli/src/aquarius.ts",
+ "adapter": "CBTEQESGNUA3V6RXA6SKXZ27WSVSECEK3MWJSRLW3ZNZIG2U2PUZ7NLT",
+ "pool": "CAYBMZYJCOMMOHOGOGBK7ANIKF3JPZAL4D7SWAPVPHC4WBMOUT5DJN5B",
+ "guard": "CB72ILCTGQL6TRWBB6LSOPC55MEFEHWWNVVKUUBIAUFJCC3QHVVR76FJ",
+ "account": "GALYSGS444QUSIUXNQMHSS2MU6D64IQLJZEVMS37TD4GAXMQOHG3GS5L",
+ "refused": {
+  "tx": "c24516c1f2c1590f37888ec36207bdb55e86f22ccf4892d57acdc37f03571d3f",
+  "sells": "1.0000000 USDC",
+  "offered": "2.5583394 XLM",
+  "atLeast": "8.8972526 XLM",
+  "code": 14,
+  "why": "it would lose too much"
+ },
+ "traded": {
+  "tx": "27e2389e8ba559c60ecc1c30f9f2b488e05921cd0696b8a6672c22dc282a9ee6",
+  "sold": "10.0000000",
+  "received": "3.8853541",
+  "atLeast": "1.0575173"
+ }
+}
