@@ -196,12 +196,13 @@ const CLAIMS: [string, string[]][] = [
     ],
   ],
   [
-    'Of thirty real swaps run again, Stellar cancelled the fifteen that lost and paid the fifteen that were fair',
+    "Of thirty real swaps run again by today's rule, Stellar cancelled twelve of the fifteen that lost, $39.51 of $40.94, and paid the fifteen that were fair",
     [
       "holds thirty real swaps that Soroswap's own formula pays to the last digit",
       'takes the fair ones with the lowest numbers',
       'asks for what the money was worth before the swap',
-      'saw every loss cancelled and every fair swap paid',
+      "cancels $39.51 of the $40.94 by today's rule",
+      "saw every loss cancelled by Stellar's own price alone",
     ],
   ],
   [
