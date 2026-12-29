@@ -787,6 +787,9 @@ fn the_venue_and_the_lab_are_kept_too() {
     let s = swap();
     SoroswapVenueClient::new(&s.env, &s.venue).swap(&s.user, &s.t0, &U, &0, &s.user);
     assert_eq!(kept(&s.env, &s.venue), 1);
+    let a = Aqua::new();
+    a.adapter().swap(&a.user, &a.t0, &U, &0, &a.user);
+    assert_eq!(kept(&a.env, &a.venue), 1);
 
     let l = Lab::new();
     let e = &l.env;
