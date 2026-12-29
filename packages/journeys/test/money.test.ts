@@ -133,6 +133,19 @@ it('sells the exact amount, and puts the smallest it accepts inside the payment'
   ])
 })
 
+it('takes the least from what the money is worth outside, when the offer is far above that', async () => {
+  const signed = async (offer: bigint, worth: bigint | null) => {
+    const { step, seen } = fakeStep(-ONE, 100n * ONE)
+    await sellExactly(step, who, USDC, EURC, ONE, way(offer), worth)
+    return only(seen.sent[0]!.classic).destMin
+  }
+  // A test market offers 13.8 for something worth 1. It may fall a long way before the trade is a bad one.
+  expect(await signed(138_000_000n, ONE)).toBe('0.9700000')
+  // An offer close to the real price keeps its own limit, and so does one that nobody could compare.
+  expect(await signed(9_750_000n, ONE)).toBe('0.9652500')
+  expect(await signed(138_000_000n, null)).toBe('13.6620000')
+})
+
 it('never calls a sale good that sent another amount or brought too little', async () => {
   await expect(sellExactly(fakeStep(-ONE, 9_899_999n).step, who, USDC, EURC, ONE, way(ONE))).rejects.toThrow('at least the smallest')
   await expect(sellExactly(fakeStep(-ONE - 1n, ONE).step, who, USDC, EURC, ONE, way(ONE))).rejects.toThrow('USDC sent')

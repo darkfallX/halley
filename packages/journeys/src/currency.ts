@@ -2,6 +2,7 @@ import type { Journey } from './journey.ts'
 import { EURC, ONE, USDC, XLM, bestWay, readiness, sellExactly, strictSend, takeDollar, units } from './money.ts'
 import { AppFault } from './fault.ts'
 import { realCoins } from './real.ts'
+import { leastOf, worthOf } from './worth.ts'
 
 /** R02. One dollar through Stellar's own exchange, and home again. */
 export const currency: Journey = {
@@ -30,12 +31,17 @@ export const currency: Journey = {
     const euros = await trip.step('euro', async step => {
       const { way, raw } = await bestWay(USDC, EURC, { send: atoms })
       const { way: xlm } = await bestWay(XLM, EURC, { send: 10n * ONE })
+      const worth = await worthOf(kit, USDC, EURC, atoms)
       await step.see({ offered: raw, tenXlmWouldBuy: xlm ? `${units(xlm.receive)} EURC` : 'nothing' })
       if (!way)
         return void (await step.notHere(
           `nobody on the test exchange gives euros for a dollar today${xlm ? `, and 10 XLM would buy only ${units(xlm.receive)} EURC` : ''}. The real network has this market, and we watch it there`,
         ))
-      return sellExactly(step, who, USDC, EURC, atoms, way)
+      if (worth && way.receive < leastOf(worth))
+        return void (await step.notHere(
+          `the test exchange gives ${units(way.receive)} EURC for a dollar that is worth ${units(worth)}. We never take a price like that. The real network has this market, and we watch it there`,
+        ))
+      return sellExactly(step, who, USDC, EURC, atoms, way, worth)
     })
 
     const [from, held] = euros ? [EURC, euros] : [USDC, atoms]
@@ -43,7 +49,7 @@ export const currency: Journey = {
       const { way, raw } = await bestWay(from, XLM, { send: held })
       if (!way) throw new AppFault(`there is no way from ${from.code} to XLM`)
       await step.see({ offered: raw })
-      return sellExactly(step, who, from, XLM, held, way)
+      return sellExactly(step, who, from, XLM, held, way, await worthOf(kit, from, XLM, held))
     })
     const back = await trip.step('home', async step => {
       const { way, raw } = await bestWay(XLM, USDC, { send: xlm })
@@ -52,7 +58,7 @@ export const currency: Journey = {
       await step.see({ offered: raw, ready })
       step.check('the account may hold USDC', true, ready.canHold, 'read')
       step.check('it has no offers it could trade against by mistake', 0, ready.ownOffers, 'read')
-      return sellExactly(step, who, XLM, USDC, xlm, way)
+      return sellExactly(step, who, XLM, USDC, xlm, way, await worthOf(kit, XLM, USDC, xlm))
     })
 
     trip.handOn(back)

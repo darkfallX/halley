@@ -8,6 +8,7 @@ import type { Journey, Kit } from './journey.ts'
 import { type Coin, ONE, USDC, XLM, bestWay, sellExactly, takeDollar, units } from './money.ts'
 import { patiently } from './patience.ts'
 import { type Step, reasonFor } from './trip.ts'
+import { worthOf } from './worth.ts'
 
 /** From github.com/soroswap/core, public/testnet.contracts.json. */
 export const SOROSWAP = {
@@ -103,7 +104,7 @@ export const liquidity: Journey = {
         const { way: classic, raw } = await bestWay(from, to, { send: atoms })
         if (!classic) throw new AppFault(`${no}, and nobody else changes ${from.code} into ${to.code}`)
         await step.see({ chosen: `Stellar's own exchange, because ${no}`, offered: raw })
-        return sellExactly(step, who, from, to, atoms, classic)
+        return sellExactly(step, who, from, to, atoms, classic, await worthOf(kit, from, to, atoms))
       })
     }
     trip.handOn(atoms)

@@ -3,6 +3,7 @@ import { formatUnits, parseUnits } from '@orbit/domain'
 import { type Chain, TESTNET, publicRecord } from '@orbit/stellar'
 import { AppFault } from './fault.ts'
 import type { Step, Trip } from './trip.ts'
+import { leastOf } from './worth.ts'
 
 /** Everything here has seven decimals. */
 export const ONE = 10_000_000n
@@ -153,10 +154,27 @@ export async function buyExactly(step: Step, who: Keypair, to: Coin, atoms: bigi
   return changed[0]!
 }
 
-/** Sells exactly this much, and refuses less than 99% of the estimate. The limit is part of the transaction, so the network keeps it. */
-export async function sellExactly(step: Step, who: Keypair, from: Coin, to: Coin, atoms: bigint, way: Way): Promise<bigint> {
-  const least = (way.receive * 99n) / 100n || 1n
-  step.note({ way: way.names, estimate: `${units(way.receive)} ${to.code}`, atLeast: `${units(least)} ${to.code}` })
+/**
+ * Sells exactly this much. The limit is part of the transaction, so the network keeps it. It is what the money is worth outside
+ * this exchange, less 3%. An offer far above that may move without undoing the trade. An offer below it may lose 1% more at most.
+ */
+export async function sellExactly(
+  step: Step,
+  who: Keypair,
+  from: Coin,
+  to: Coin,
+  atoms: bigint,
+  way: Way,
+  worth: bigint | null = null,
+): Promise<bigint> {
+  const near = (way.receive * 99n) / 100n || 1n
+  const least = worth && leastOf(worth) < near ? leastOf(worth) || 1n : near
+  step.note({
+    way: way.names,
+    estimate: `${units(way.receive)} ${to.code}`,
+    ...(worth ? { worth: `${units(worth)} ${to.code} at real prices` } : {}),
+    atLeast: `${units(least)} ${to.code}`,
+  })
   const { changed } = await step.send({
     from: who,
     classic: [strictSend(who.publicKey(), from, to, atoms, least, way.through)],

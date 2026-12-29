@@ -3,6 +3,7 @@ import { AppFault } from './fault.ts'
 import type { Journey } from './journey.ts'
 import { ONE, USDC, XLM, bestWay, sellExactly, takeDollar, units } from './money.ts'
 import { reasonFor } from './trip.ts'
+import { worthOf } from './worth.ts'
 
 /** From github.com/blend-capital/blend-utils, testnet.contracts.json. The code is the same as the real pool's. */
 export const BLEND = {
@@ -50,7 +51,7 @@ export const lending: Journey = {
     { name: 'rest', app: 'Blend', what: 'Take back everything that is left' },
     { name: 'home', app: "Stellar's own exchange", what: 'Change all of it back into dollars' },
   ],
-  async run(trip) {
+  async run(trip, kit) {
     const { chain } = trip
     const { who, atoms } = await takeDollar(trip)
     const me = who.publicKey()
@@ -59,7 +60,7 @@ export const lending: Journey = {
         const { way, raw } = await bestWay(from, to, { send: amount })
         if (!way) throw new AppFault(`there is no way from ${from.code} to ${to.code}`)
         await step.see({ offered: raw })
-        return sellExactly(step, who, from, to, amount, way)
+        return sellExactly(step, who, from, to, amount, way, await worthOf(kit, from, to, amount))
       })
     const lent = await change('change', USDC, XLM, atoms)
     const part = (lent * 4n) / 10n
