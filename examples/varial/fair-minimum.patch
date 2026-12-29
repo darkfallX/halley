@@ -37,7 +37,7 @@ index 6cc8304..c95c32f 100644
  export interface SignBlobMessage extends BaseMessage {
 diff --git a/extension/e2e-tests/fairMinimum.test.ts b/extension/e2e-tests/fairMinimum.test.ts
 new file mode 100644
-index 0000000..1dd401e
+index 0000000..cb398fe
 --- /dev/null
 +++ b/extension/e2e-tests/fairMinimum.test.ts
 @@ -0,0 +1,226 @@
@@ -137,10 +137,10 @@ index 0000000..1dd401e
 +  const app = context
 +    .pages()
 +    .find((p: Page) => p.url().includes("signTransaction"))!;
-+  const result = app.getByRole("textbox").nth(3);
-+  await expect(result).not.toHaveValue("", { timeout: 15000 });
++  const result = app.locator("#result-signTx");
++  await expect(result).toHaveClass(/success/, { timeout: 15000 });
 +  const envelope = xdr.TransactionEnvelope.fromXDR(
-+    await result.inputValue(),
++    (await result.innerText()).trim(),
 +    "base64",
 +  );
 +  return JSON.stringify(envelope.toJSON(), (_, value) =>
