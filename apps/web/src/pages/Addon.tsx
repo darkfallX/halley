@@ -46,17 +46,21 @@ export default function Addon() {
               <dt>Without Halley</dt>
               <dd>
                 {about(without.got)} XLM
-                <small>came for {about(without.paid)} dollars. The swap went through.</small>
+                <small>
+                  came for {about(without.paid)} dollars. The swap went through.{' '}
+                  <Tx href={explorer.testnet(without.tx)}>See it on Stellar</Tx>
+                </small>
               </dd>
-              <Tx href={explorer.testnet(without.tx)}>See it on Stellar</Tx>
             </div>
             <div>
               <dt>With Halley</dt>
               <dd>
                 Cancelled
-                <small>At least {about(withHalley.minimum)} XLM was asked for. The dollars stayed.</small>
+                <small>
+                  At least {about(withHalley.minimum)} XLM was asked for. The dollars stayed.{' '}
+                  <Tx href={explorer.testnet(withHalley.tx)}>See it on Stellar</Tx>
+                </small>
               </dd>
-              <Tx href={explorer.testnet(withHalley.tx)}>See it on Stellar</Tx>
             </div>
           </dl>
           <figure className="shot wide">
