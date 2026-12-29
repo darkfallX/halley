@@ -10,7 +10,7 @@
 [![Exam](https://github.com/darkfallX/halley/actions/workflows/exam.yml/badge.svg)](https://github.com/darkfallX/halley/actions/workflows/exam.yml)
 [![MIT](https://img.shields.io/badge/licence-MIT-0a0d14)](LICENSE)
 
-[**Open Halley**](https://orbitapi-production-374bf4ee.up.railway.app) · [Fix a payment](https://orbitapi-production-374bf4ee.up.railway.app/fix) · [Check your account](https://orbitapi-production-374bf4ee.up.railway.app/account) · [Break it in secret](https://orbitapi-production-374bf4ee.up.railway.app/break) · [Watch the walkthrough (8 min)](https://youtu.be/EMei7cFGeoE) · [Short film](https://x.com/Darkfall_x/status/2137573129040081157)
+[**Open Halley**](https://orbitapi-production-374bf4ee.up.railway.app) · [Get the add-on](https://orbitapi-production-374bf4ee.up.railway.app/addon) · [Fix a payment](https://orbitapi-production-374bf4ee.up.railway.app/fix) · [Check your account](https://orbitapi-production-374bf4ee.up.railway.app/account) · [Break it in secret](https://orbitapi-production-374bf4ee.up.railway.app/break) · [Watch the walkthrough (8 min)](https://youtu.be/EMei7cFGeoE) · [Short film](https://x.com/Darkfall_x/status/2137573129040081157)
 
 [![A real swap of 24 December. The ring is broken: $21.28 less than the euros were worth](docs/pictures/real.webp)](https://orbitapi-production-374bf4ee.up.railway.app/#real)
 
@@ -55,6 +55,16 @@ We took every swap at Soroswap that lost money in a week, 15 of them, and 15 fai
 
 Fourteen of the 15 losses came from one account. The fair ones are those with the lowest transaction numbers, so nobody could choose them. [All thirty, with their transactions](evidence/swaps/thirty.json). Ask Stellar yourself: `node apps/cli/src/thirty.ts --verify`.
 
+### In your browser, on the sites you already use
+
+[**The add-on**](apps/addon) does it by itself. Press Swap on Soroswap, Aquarius or StellarX, and your wallet opens with the fair minimum already in the payment. The site doesn't have to change anything, and neither does the wallet.
+
+[![Soroswap's test site says that something went wrong. Beside it, Halley says why: 91.09 XLM, or nothing](docs/pictures/addon.webp)](https://orbitapi-production-374bf4ee.up.railway.app/addon)
+
+We pressed Swap on Soroswap's own test site, with test money. Its pool offered 26.84 lumens for 10 dollars that were worth about 91. [Without Halley the swap went through](https://stellar.expert/explorer/testnet/tx/02229e50c805b57961f2e25a7567ec10b901fe779e84869aa01d1a16d98bf64b). [With Halley it was cancelled](https://stellar.expert/explorer/testnet/tx/cabeaedb687a1554613de0e6f516374618c3a8681cda414238db2b52aac91aae), and the dollars stayed.
+
+[Press Swap yourself, with nothing to install](https://orbitapi-production-374bf4ee.up.railway.app/addon), or [get it](apps/addon/README.md) for Chrome, Edge or Brave. It holds no key, and your payment never leaves your browser.
+
 ### In a real wallet
 
 <img src="docs/pictures/wallet.webp" width="300" align="right" alt="The wallet's signing screen: the app asks for 387.19, it is worth 409.63, ask for at least 407.58">
@@ -77,7 +87,7 @@ That record has already made Halley better. Its first hours showed that euros ar
 
 No wallet, account or key.
 
-1. **[Fix a payment](https://orbitapi-production-374bf4ee.up.railway.app/fix).** Press "Try a real one". 387.19 becomes the real price, less 0.5%.
+1. **[Press Swap](https://orbitapi-production-374bf4ee.up.railway.app/addon)** on a practice exchange, without Halley and with it. It is the real swap of 24 December, at the price of this minute.
 2. **[Break it in secret](https://orbitapi-production-374bf4ee.up.railway.app/break).** You get your own copy of the test route. Change one thing, or nothing. Halley has to say what you changed, and where.
 3. **[Check a real account](https://orbitapi-production-374bf4ee.up.railway.app/account/63f6a405df8d59937b33b7ef613c71f753fb83422da3de7178669c6d2d8431d0).** What its own swaps lost, each with a link to Stellar. Paste any other account there.
 4. **[Watch the swap of 24 December again](https://orbitapi-production-374bf4ee.up.railway.app/break/ad416415-8445-4073-bc17-96698573582a)**, with Soroswap's own code. It paid the same, to the last digit. Halley refused it.
@@ -91,7 +101,7 @@ node exam.mjs --recheck evidence/exam/every-break.json
 
 | What you score | One link |
 |---|---|
-| **Working product** | [Fix a payment](https://orbitapi-production-374bf4ee.up.railway.app/fix). And [the public dollar](https://orbitapi-production-374bf4ee.up.railway.app/fly) goes out every five minutes: in [one 24-hour run](docs/first-public-day.md), all 288 came home |
+| **Working product** | [The add-on](https://orbitapi-production-374bf4ee.up.railway.app/addon) works on sites that are not ours. And [the public dollar](https://orbitapi-production-374bf4ee.up.railway.app/fly) goes out every five minutes: in [one 24-hour run](docs/first-public-day.md), all 288 came home |
 | **Innovation** | [The minimum comes from outside the pool](packages/sdk/src/minimum.ts), and goes into the payment itself. And [a contract asks whether the dollar came home](contracts/orbit-consumer/src/lib.rs) before it trades |
 | **Market fit** | [Thirty real swaps, run again](evidence/swaps/thirty.json), and [what any account's own swaps lost](https://orbitapi-production-374bf4ee.up.railway.app/account) |
 | **Code quality** | [Every claim, and the tests that hold it](docs/checks.md). It [starts from nothing on three systems](docs/fresh-copies) |
