@@ -10,7 +10,7 @@ Halley checks the price before your money moves, and undoes the swap if the wron
 [![Exam](https://github.com/darkfallX/halley/actions/workflows/exam.yml/badge.svg)](https://github.com/darkfallX/halley/actions/workflows/exam.yml)
 [![MIT](https://img.shields.io/badge/licence-MIT-0a0d14)](LICENSE)
 
-[**Open Halley**](https://orbitapi-production-374bf4ee.up.railway.app) · [This week's real swaps](https://orbitapi-production-374bf4ee.up.railway.app/swaps) · [Break it in secret](https://orbitapi-production-374bf4ee.up.railway.app/break) · [Watch the walkthrough (8 min)](https://youtu.be/EMei7cFGeoE) · [Short film](https://x.com/Darkfall_x/status/2137573129040081157)
+[**Open Halley**](https://orbitapi-production-374bf4ee.up.railway.app) · [Check your account](https://orbitapi-production-374bf4ee.up.railway.app/account) · [This week's real swaps](https://orbitapi-production-374bf4ee.up.railway.app/swaps) · [Break it in secret](https://orbitapi-production-374bf4ee.up.railway.app/break) · [Watch the walkthrough (8 min)](https://youtu.be/EMei7cFGeoE) · [Short film](https://x.com/Darkfall_x/status/2137573129040081157)
 
 [![A real swap of 24 December. The ring is broken, and $21.28 is gone](docs/pictures/real.webp)](https://orbitapi-production-374bf4ee.up.railway.app/#real)
 
@@ -22,7 +22,9 @@ On 24 December 2026, somebody on Stellar swapped 383.81 digital euros for digita
 
 **$21.28 was gone, 5% of the payment, and the swap went through all the same.** In the same few seconds, [another account](https://stellar.expert/explorer/public/tx/6c1a3a9104d4b2256652fc5c9fb8daf8f8672c4fcc7ce10ce358508cdabfbc8b) bought most of those euros and sold them for $18.68 more.
 
-That swap was not ours. We found it because Halley reads the real swaps on two Stellar exchanges and compares each price with Stellar's own. In [the week we kept](evidence/swaps/2026-12-28-week.json) it checked 1,709, and 15 of them lost 0.5% or more. The 12 largest were all sent from one account. [See this week's](https://orbitapi-production-374bf4ee.up.railway.app/swaps).
+That swap was not ours. We found it because Halley reads the real swaps on two Stellar exchanges and compares each price with Stellar's own. In [the week we kept](evidence/swaps/2026-12-28-week.json) it checked 1,709, and 15 of them lost 0.5% or more. [See this week's](https://orbitapi-production-374bf4ee.up.railway.app/swaps).
+
+The account behind that swap lost more than once. In the two months to 29 December it made 247 swaps, and **38 of them lost 0.5% or more, $89.31 together** ([the record](evidence/swaps/2026-12-29-one-account.json)). [See it live](https://orbitapi-production-374bf4ee.up.railway.app/account/63f6a405df8d59937b33b7ef613c71f753fb83422da3de7178669c6d2d8431d0), or [check your own account](https://orbitapi-production-374bf4ee.up.railway.app/account). It only reads: no wallet and no key.
 
 ### Wouldn't a minimum have stopped it?
 
@@ -48,8 +50,9 @@ No wallet, account or key.
 
 1. **[See the real swap](https://orbitapi-production-374bf4ee.up.railway.app/#real)**, and what Halley did with it.
 2. **[Break it in secret](https://orbitapi-production-374bf4ee.up.railway.app/break).** You get your own copy of the test route. Change one thing, or nothing. Halley has to say what you changed, and where.
-3. **[Ask about a real payment](https://orbitapi-production-374bf4ee.up.railway.app/size?from=USDC&to=EURC&amount=1000).** Go, wait, or cannot tell, from live prices.
-4. **Check us from your own computer.** This needs only Node 22.18 and nothing to install:
+3. **[Check a real account](https://orbitapi-production-374bf4ee.up.railway.app/account/63f6a405df8d59937b33b7ef613c71f753fb83422da3de7178669c6d2d8431d0).** What its own swaps lost, each with a link to Stellar. Paste any other account there.
+4. **[Ask about a real payment](https://orbitapi-production-374bf4ee.up.railway.app/size?from=USDC&to=EURC&amount=1000).** Go, wait, or cannot tell, from live prices.
+5. **Check us from your own computer.** This needs only Node 22.18 and nothing to install:
 
 ```sh
 git clone https://github.com/darkfallX/halley
@@ -61,7 +64,7 @@ node exam.mjs --recheck evidence/exam/every-break.json
 |---|---|
 | Working product | [The public dollar](https://orbitapi-production-374bf4ee.up.railway.app/fly) goes out every five minutes. In [one 24-hour run](docs/first-public-day.md), all 288 came home |
 | Innovation | A dollar that travels ahead of the money, and [a contract that asks whether it came home](contracts/orbit-consumer/src/lib.rs) before it trades |
-| Market fit | [The loss above](evidence/swaps/2026-12-24.json), found on the real network and not made by us. [One question](#use-it-in-your-app) puts the check into a payout program |
+| Market fit | [The loss above](evidence/swaps/2026-12-24.json), found on the real network and not made by us. [Any payer can see what their own swaps lost](https://orbitapi-production-374bf4ee.up.railway.app/account), and [one question](#use-it-in-your-app) puts the check into a payout program |
 | Code quality | [Every claim and the tests that hold it](docs/checks.md), and [starts from nothing on three systems](docs/fresh-copies) |
 
 ## How it stops a loss
@@ -84,7 +87,7 @@ Every hour, another test dollar takes [the Full Orbit](docs/proof.md#one-long-tr
 
 ## Who it is for
 
-A company that holds digital dollars and pays people in euros. It keeps its wallet and the way it sends money, and asks Halley one question first.
+A company that holds digital dollars and pays people in euros. It can [paste its account](https://orbitapi-production-374bf4ee.up.railway.app/account) and see in seconds what its own swaps lost. From then on it keeps its wallet and the way it sends money, and asks Halley one question first.
 
 The size of the payment decides what a mistake costs. On 28 December, turning 1,000 dollars into euros [would have lost $109 on one exchange](evidence/mainnet/2026-12-28-send-go.json), and nothing on the one beside it. [See what it is now](https://orbitapi-production-374bf4ee.up.railway.app/swaps#losses).
 
@@ -132,6 +135,7 @@ It opens http://127.0.0.1:8787. On the first start Halley makes its own accounts
 ```sh
 pnpm orbit experiment --scenario real-swap    # the swap of 24 December, against your own copy
 pnpm orbit swaps                              # the real swaps of the last seven days
+pnpm orbit swaps G...                         # what one account's own swaps lost
 pnpm orbit swaps verify                       # look our real swap up on Stellar yourself
 pnpm check --quick                            # every test and every claim
 ```

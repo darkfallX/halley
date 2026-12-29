@@ -13,7 +13,9 @@ Every page of Halley, in the order a visitor meets them. No account, wallet or k
 
 ![How often does it happen? The real swaps of one week, and the largest losses](pictures/week.webp)
 
-The same page shows [what the wrong way costs now](https://orbitapi-production-374bf4ee.up.railway.app/swaps#losses), for $100, $1,000 and $10,000. [As a live picture](https://orbitapi-production-374bf4ee.up.railway.app/v1/losses.svg).
+**[Check your account](https://orbitapi-production-374bf4ee.up.railway.app/account)** does the same for one account: paste it, and see what its own swaps lost in up to 90 days, also the ones inside payments. No account at hand? [Take the one behind the swap of 24 December](https://orbitapi-production-374bf4ee.up.railway.app/account/63f6a405df8d59937b33b7ef613c71f753fb83422da3de7178669c6d2d8431d0).
+
+The Swaps page also shows [what the wrong way costs now](https://orbitapi-production-374bf4ee.up.railway.app/swaps#losses), for $100, $1,000 and $10,000. [As a live picture](https://orbitapi-production-374bf4ee.up.railway.app/v1/losses.svg).
 
 ## 3. Change a pool
 
