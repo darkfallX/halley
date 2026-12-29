@@ -5,7 +5,7 @@ import { Practice } from '../parts/Practice.tsx'
 import { Tx } from '../parts/States.tsx'
 import { about } from '../parts/Week.tsx'
 
-const { without, withHalley, worth } = kept
+const { without, withHalley, worth, aquarius } = kept
 const STEPS: [what: string, how: string][] = [
   ['Unpack it', 'You get a folder called halley-addon. Keep it where it is.'],
   ['Open your add-ons', 'Type chrome://extensions in the address bar, or edge://extensions in Edge. Switch on Developer mode.'],
@@ -69,6 +69,11 @@ export default function Addon() {
             />
             <figcaption>The site only says that something went wrong. Halley says why.</figcaption>
           </figure>
+          <p>
+            Aquarius too: its test site would have taken {about(aquarius.leftAlone.minimum)} EURC for {about(aquarius.withHalley.paid)} XLM.
+            Halley asked for {about(aquarius.withHalley.minimum)}, and{' '}
+            <Tx href={explorer.testnet(aquarius.withHalley.tx)}>Stellar cancelled it</Tx>.
+          </p>
         </section>
         <section className="sheet" id="install">
           <h2>{isHere ? 'It is on in this browser' : 'Get it in a minute'}</h2>
@@ -94,8 +99,8 @@ export default function Addon() {
               <div>
                 <h3>It looks at swaps</h3>
                 <p>
-                  Between USDC, EURC and XLM, at Soroswap, Aquarius and StellarX, with Varial (once called Freighter) or LOBSTR. On other
-                  exchanges it does not run.
+                  Between USDC, EURC and XLM, at Soroswap and Aquarius, with Varial (once called Freighter) or LOBSTR. On other exchanges it
+                  does not run.
                 </p>
               </div>
             </li>
