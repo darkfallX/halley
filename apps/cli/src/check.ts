@@ -166,11 +166,22 @@ const CLAIMS: [string, string[]][] = [
     ],
   ],
   [
+    'A fair price is the lower of two, and in 9,291 real swaps that catches the same losses and refuses far fewer fair ones',
+    [
+      'takes the lower of the two prices',
+      'uses the price outside alone when nobody traded on Stellar',
+      'lets the euros through that are only cheaper on Stellar',
+      'catches the same losses in 9,291 real swaps',
+      'knows what a coin last fetched on Stellar',
+    ],
+  ],
+  [
     'Our price is on Stellar before the swaps it is marked by, every mark is shown, and none is ever changed',
     [
       'writes its price on Stellar as plain text',
       'is marked by the real swaps: right, wrong and missed',
       'never uses a price that reached Stellar after the swap',
+      'writes what Stellar paid beside its price',
       'never changes a mark afterwards',
     ],
   ],
