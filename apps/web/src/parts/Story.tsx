@@ -21,7 +21,7 @@ export function Hero() {
         <Start>Break it in secret</Start>
       </Ring>
       <div className="below">
-        <Link className="plainly" to="/#real">
+        <Link className="plainly" to="/fix">
           {PLAINLY}
         </Link>
         <Last />
@@ -75,6 +75,9 @@ export function Story() {
           ))}
         </ol>
         <div className="go">
+          <Link className="b" to="/fix">
+            Fix your payment
+          </Link>
           <Link className="b two" to={`/break/${AGAIN}`}>
             Watch it run again
           </Link>

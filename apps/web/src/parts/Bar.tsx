@@ -24,9 +24,9 @@ export const Bar = () => (
       Halley
     </Link>
     <nav aria-label="Main">
+      <NavLink to="/fix">Fix</NavLink>
       <NavLink to="/break">Break it</NavLink>
       <NavLink to="/swaps">Swaps</NavLink>
-      <NavLink to="/size">Send</NavLink>
       <Link to="/#proof">Proof</Link>
     </nav>
     <Flip />

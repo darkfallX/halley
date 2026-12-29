@@ -1,13 +1,13 @@
 /** The front page's own words. The build writes them into the page, and a test compares every number here with its proof. */
 export const PITCH = 'One dollar, in permanent orbit around Stellar.'
 export const PROMISE = 'If it stops, you know exactly where.'
-/** What that means, for somebody who has never heard of any of this. */
-export const PLAINLY = 'On 24 December, one bad price cost somebody $21.28. See how.'
+/** What it does for a payer. */
+export const PLAINLY = 'Pay the right amount, or nothing moves.'
 
 /** The front page's story. `at` is where the dollar is on the ring by then, `broken` the part that stopped it, `inside` what the ring says. */
 export const STORY: { at: number; broken: number | null; title: string; inside: string }[] = [
   { at: 2.5, broken: null, title: 'On 24 December, somebody swapped 383.81 digital euros for dollars.', inside: '€383.81' },
-  { at: 3, broken: 3, title: 'The pool was too small. It paid $388.35 for euros worth $409.63.', inside: '$21.28 gone' },
+  { at: 3, broken: 3, title: 'The pool was too small. It paid $388.35 for euros worth $409.63.', inside: '$21.28 less' },
   { at: 3, broken: 3, title: 'They had set a minimum. The bad price met it, so nothing stopped the swap.', inside: 'Minimum met' },
   { at: 5, broken: null, title: 'We ran the same swap again with test money. Halley refused it.', inside: 'Money kept' },
 ]
@@ -22,10 +22,10 @@ export const ORBIT = '84cb8513-02fb-4ffa-9d6f-6151034ec746'
 /** Each number stands alone, so each says what it is and where to look. */
 export const PROOF: { number: string; means: string; say: string; to: string }[] = [
   {
-    number: '$388.35',
-    means: 'is what the real swap paid. The same swap with test money paid the same, to the last digit.',
-    say: 'Watch it again',
-    to: `/break/${AGAIN}`,
+    number: '15 of 15',
+    means: 'real swaps that lost money were cancelled when we ran them again with a fair minimum.',
+    say: 'See all thirty',
+    to: '/fix#thirty',
   },
   {
     number: '288 of 288',
