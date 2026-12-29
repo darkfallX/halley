@@ -1,5 +1,9 @@
 # What changed
 
+## 1.6.2, 29 December 2026
+- The thirty real swaps ran again by the price rule that Halley uses since 1.5.0. It stops 12 of the 15 losses, $39.51 of $40.94, and lets all 15 fair swaps through. The 15 of 15 that we showed came from the stricter rule before it, and stands beside it now.
+- The front page leads to the add-on.
+
 ## 1.6.1, 29 December 2026
 - The add-on page reads well with a screen reader too: each link belongs to its own result.
 
