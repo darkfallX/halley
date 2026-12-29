@@ -14,7 +14,7 @@ import { lockedSavings, lostAnswer, slowBridge } from './waiting.ts'
 export { verifyExperiment } from './verify.ts'
 export { fromCapacity, fromMoment, pays, standIn, testCase, verdict } from './proposal.ts'
 export { type Choice, runPlan } from './personal.ts'
-export { Bench, REASONS, type BenchOptions } from './bench.ts'
+export { Bench, REASONS, type BenchOptions, units } from './bench.ts'
 export type Scenario = ScenarioInfo & { limits: string[]; run: (b: Bench) => Promise<void> }
 
 /** A real loss played again, eleven faults on the road, and one for a contract that relies on Halley. */
