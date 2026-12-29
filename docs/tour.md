@@ -8,7 +8,17 @@ Every page of Halley, in the order a visitor meets them. No account, wallet or k
 
 [![The front page: one dollar, in permanent orbit around Stellar](pictures/home.webp)](https://orbitapi-production-374bf4ee.up.railway.app)
 
-## 2. See what real swaps lost
+## 2. Fix a payment before you sign it
+
+Press [Fix](https://orbitapi-production-374bf4ee.up.railway.app/fix), then **Try a real one**. It is the swap of 24 December, and its app asked for 387.19. Halley puts in the real price, less 0.5%. Stellar then cancels the swap if less would arrive. Paste an unsigned swap of your own and it does the same, in your browser.
+
+[![Fix a payment: 407.75 or nothing](pictures/fix.webp)](https://orbitapi-production-374bf4ee.up.railway.app/fix)
+
+Below it are the thirty real swaps that we ran again, and the same check on a wallet's signing screen.
+
+![The wallet's signing screen. The app asks for 387.19, it is worth 409.63, ask for at least 407.58](pictures/wallet.webp)
+
+## 3. See what real swaps lost
 [Swaps](https://orbitapi-production-374bf4ee.up.railway.app/swaps) reads the last seven days of real swaps on Soroswap and Aquarius, and puts each next to what the same money was worth on Stellar's own exchange. Every line links to the swap itself. These swaps are not ours. The big one of 24 December [was run again](https://orbitapi-production-374bf4ee.up.railway.app/break/ad416415-8445-4073-bc17-96698573582a) with test money.
 
 ![How often does it happen? The real swaps of one week, and the largest losses](pictures/week.webp)
@@ -17,7 +27,7 @@ Every page of Halley, in the order a visitor meets them. No account, wallet or k
 
 The Swaps page also shows [what the wrong way costs now](https://orbitapi-production-374bf4ee.up.railway.app/swaps#losses), for $100, $1,000 and $10,000. [As a live picture](https://orbitapi-production-374bf4ee.up.railway.app/v1/losses.svg).
 
-## 3. Change a pool
+## 4. Change a pool
 
 Press **Break it in secret**. You get a separate copy of the test route. Your browser creates the key that can change it. Pick one of 12 faults or leave the route healthy.
 
@@ -25,29 +35,29 @@ Press **Break it in secret**. You get a separate copy of the test route. Your br
 |---|---|
 | ![The ring lets you pick a pool, a price, a token or nothing](pictures/choose.webp) | ![Choosing a shortfall on Pool C](pictures/size.webp) |
 
-## 4. Follow the test dollar
+## 5. Follow the test dollar
 
 Your browser submits the change directly to Stellar. On a healthy route, Pool A turns a test dollar into euros and Pool C turns it back. In [the saved round](https://orbitapi-production-374bf4ee.up.railway.app/round/7c3646d2-5147-44c5-a341-89d16b0f069e), Halley identified Pool C and the 25% shortfall about seven seconds after the change. That time excludes setup.
 
-## 5. Compare the payments
+## 6. Compare the payments
 
 Below the ring you can see what happened to the two orders for 100 test euros and what the treasury did next.
 
 ![The direct swap delivered 74.55 test dollars. The guard reversed the other swap. The treasury sat this one out.](pictures/money.webp)
 
-## 6. See which checks caught it
+## 7. See which checks caught it
 
 After the change, the pool was up, prices agreed, the offer looked fair and the call could succeed. Only the simulation that counted what would arrive raised the alarm.
 
 ![Four checks missed the shortfall. The balance simulation caught it.](pictures/checks.webp)
 
-## 7. Check the order on Stellar
+## 8. Check the order on Stellar
 
 The transactions establish when the change, refusal and answer landed. Once the change lands it’s public. A ledger can’t tell you when a server first read it.
 
 ![The handover, the change, the refused lap and the answer each link to a Stellar transaction](pictures/order.webp)
 
-## 8. Check a payout
+## 9. Check a payout
 
 Press **Send** to ask about an amount. Halley only reads mainnet. A **go** gives you the route, expected amount and the smallest amount to accept. **Wait** means there’s a reason to hold off. **Cannot tell** means we couldn’t establish an answer.
 
@@ -55,21 +65,21 @@ Press **Send** to ask about an amount. Halley only reads mainnet. A **go** gives
 |---|---|
 | ![A 1,000 USDC quote with the exact EURC minimum](pictures/send.webp) | ![The highest and lowest offers differed by just over 106 EURC](pictures/example.webp) |
 
-## 9. Send a dollar of your own
+## 10. Send a dollar of your own
 [Send one](https://orbitapi-production-374bf4ee.up.railway.app/fly) and watch it live. How long it takes depends on the test network. On the same page you see the public dollar's last 50 laps, and the long trips through real apps.
 
 | Your dollar, home | The public dollar |
 |---|---|
 | ![Your dollar is home](pictures/back.webp) | ![The public dollar, with a gold dot for each of its last 50 laps](pictures/public.webp) |
 
-## 10. Try to cheat a receipt
+## 11. Try to cheat a receipt
 Every trip leaves signed files. Your browser checks them. Press **Try to cheat** and it changes one digit. Watch the ring break. Your dollar's receipt is also stamped on Stellar a few seconds later, by a contract that checks a quantum-safe signature.
 
 | It all adds up | One digit changed | Stamped on Stellar |
 |---|---|---|
 | ![It all adds up: 13 of 13 signatures, 37 of 37 files, 88 of 88 transactions](pictures/receipt.webp) | ![One digit was changed, and the browser noticed](pictures/cheat.webp) | ![Stamped on Stellar with a quantum-safe signature](pictures/stamp.webp) |
 
-## 11. Play back a real incident
+## 12. Play back a real incident
 [Three incidents of 2026](https://orbitapi-production-374bf4ee.up.railway.app/incidents), second by second, from Stellar's own ledgers. Press **First loss** and see who would have said stop.
 
 ![22 February 2026, just before the first loss. Trust the newest price from the feed: fine. Would a dollar come home: stop, first said 10 minutes before the first loss](pictures/february.webp)
