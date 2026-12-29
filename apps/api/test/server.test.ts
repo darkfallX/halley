@@ -484,6 +484,11 @@ it('lets only a few accounts be read at once', async () => {
   finish()
   expect((await first).json().code).toBe('NO_ANSWER')
   await other.close()
+  const small = await buildServer({ ...quiet, accounts: { look: async () => ({}) as never }, limits: { accountsInAll: 2 } })
+  const codes = []
+  for (const n of ['1', '2', '3']) codes.push((await small.inject(`/v1/accounts/${n.repeat(64)}/swaps`)).statusCode)
+  expect(codes).toEqual([200, 200, 503])
+  await small.close()
 })
 
 it('answers about a trial whose signed files came with this copy like about one of its own', async () => {

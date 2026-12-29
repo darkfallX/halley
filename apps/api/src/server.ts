@@ -122,6 +122,7 @@ const LIMITS = {
   questionsPerHour: 60,
   accountsPerHour: 40,
   accountsAtOnce: 6,
+  /** For all visitors together: Stellar's public server also has to answer our own watcher. */ accountsInAll: 300,
   purchasesPerHour: 300,
   freshAnswersPerHour: 40,
   ...SEND_LIMITS,
@@ -289,8 +290,9 @@ export async function buildServer(o: ServerOptions) {
       if (!work) {
         const read = (accountsRead.get(visitor(request)) ?? 0) + 1
         if (read > limits.accountsPerHour) return refuse(reply, 429, 'TOO_MANY_QUESTIONS', 'too many questions from here this hour')
-        if (accountsNow >= limits.accountsAtOnce)
-          return refuse(reply, 503, 'BUSY', 'many people are asking right now, please try again in a minute')
+        const all = [...accountsRead.values()].reduce((sum, n) => sum + n, 0)
+        if (accountsNow >= limits.accountsAtOnce || all >= limits.accountsInAll)
+          return refuse(reply, 503, 'BUSY', 'many people are asking right now, please try again later')
         accountsRead.set(visitor(request), read)
         accountsNow++
         work = o.accounts.look(who).finally(() => accountsNow--)
