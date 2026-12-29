@@ -792,6 +792,16 @@ main {
   /* What is below it stays where it is when the answer comes. */
   min-height: 470px;
 }
+#week .cost {
+  min-height: 397px;
+}
+/* A week that is not read yet can take minutes, so it holds no room open. */
+#week .cost:has(.trouble) {
+  min-height: 0;
+}
+#week .go {
+  justify-content: center;
+}
 .wrong .answer {
   min-height: 0;
 }

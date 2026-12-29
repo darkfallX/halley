@@ -40,6 +40,14 @@ export function Week() {
       <h2>How often does it happen?</h2>
       <p>We read this week's real swaps on two exchanges, and compare each price with Stellar's own exchange.</p>
       <div className="cost">{near ? <Lost /> : <p className="state">Reading this week's swaps</p>}</div>
+      <div className="go">
+        <Link className="b" to="/account">
+          Check your account
+        </Link>
+        <Link className="b two" to="/swaps">
+          See the swaps
+        </Link>
+      </div>
     </section>
   )
 }
@@ -60,14 +68,6 @@ function Lost() {
           <SwapLane key={s.tx} swap={s} />
         ))}
       </ul>
-      <div className="go">
-        <Link className="b" to="/account">
-          Check your account
-        </Link>
-        <Link className="b two" to="/swaps">
-          See the swaps
-        </Link>
-      </div>
     </>
   )
 }
