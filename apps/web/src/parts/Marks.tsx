@@ -21,8 +21,10 @@ export function Marks({ now }: { now: number }) {
   )
 }
 
-function Record({ of: { account, since, notes, newest, scores, telling }, now }: { of: Report; now: number }) {
+function Record({ of: { account, since, notes, newest, scores, before, telling }, now }: { of: Report; now: number }) {
   const judged = scores[0]?.judged ?? 0
+  const all = judged + (before?.[0]?.judged ?? 0)
+  const old = before?.[0]
   return (
     <>
       <dl className="facts">
@@ -36,8 +38,8 @@ function Record({ of: { account, since, notes, newest, scores, telling }, now }:
         <div>
           <dt>Real swaps marked</dt>
           <dd>
-            {judged.toLocaleString('en-US')}
-            {!judged && <small>A swap is marked about 20 minutes after it is made.</small>}
+            {all.toLocaleString('en-US')}
+            {!all && <small>A swap is marked about 20 minutes after it is made.</small>}
           </dd>
         </div>
         {newest && (
@@ -61,6 +63,13 @@ function Record({ of: { account, since, notes, newest, scores, telling }, now }:
             </div>
           ))}
         </dl>
+      )}
+      {old && (
+        <p>
+          Until 29 December we used only the price outside Stellar. With {percent(old.limitBps)} to lose at most, it would have cancelled{' '}
+          {old.wronglyRefused} of {(old.wronglyRefused + old.rightlyPassed).toLocaleString('en-US')} fair ones. A coin can be a little
+          cheaper on Stellar. So now we also look at what Stellar's own exchange just paid, and take the lower of the two.
+        </p>
       )}
       {telling.length > 0 && (
         <ul className="rows">
@@ -94,5 +103,6 @@ function verdict({ rightlyRefused, wronglyRefused, rightlyPassed, missed, kept }
   const losses = lost
     ? `Would have cancelled ${rightlyRefused} of ${lost} that lost money${rightlyRefused ? `, and kept ${cents(kept)}` : ''}.`
     : 'None of them lost money.'
-  return `${losses} Would have cancelled ${wronglyRefused} of ${fair.toLocaleString('en-US')} fair ones too.`
+  const many = fair.toLocaleString('en-US')
+  return `${losses} Would have cancelled ${wronglyRefused ? `${wronglyRefused} of ${many} fair ones too` : `none of the ${many} fair ones`}.`
 }
