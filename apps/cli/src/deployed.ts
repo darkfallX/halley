@@ -1,7 +1,7 @@
 import type { Manifest } from '@orbit/routes'
 
-/** The public service has its own addresses. Both installations use the same notary. */
-export function deployed(original: Manifest, live: Manifest, notary: string) {
+/** The public service has its own addresses. Both installations use the same notary and the same Aquarius adapter. */
+export function deployed(original: Manifest, live: Manifest, notary: string, aquarius: string) {
   const list = (m: Manifest, copy: string) => {
     if (!m.connected) throw new Error(`Missing the venue and agent limit for the ${copy} deployment`)
     const entry = (id: string, name: string) => ({ id, name, copy })
@@ -16,5 +16,10 @@ export function deployed(original: Manifest, live: Manifest, notary: string) {
       entry(m.connected.agentLimit, 'agent-limit'),
     ]
   }
-  return [...list(original, 'original'), ...list(live, 'public'), { id: notary, name: 'receipt-notary', copy: 'shared' }]
+  return [
+    ...list(original, 'original'),
+    ...list(live, 'public'),
+    { id: notary, name: 'receipt-notary', copy: 'shared' },
+    { id: aquarius, name: 'aquarius-venue', copy: 'shared' },
+  ]
 }

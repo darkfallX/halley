@@ -6,6 +6,7 @@
 import { readFile, readdir } from 'node:fs/promises'
 import { parseArgs } from 'node:util'
 import { sha256 } from '@orbit/domain'
+import { AQUARIUS } from '@orbit/journeys'
 import { NOTARY, ORIGINAL, PUBLIC } from '@orbit/setup'
 import { connect } from '@orbit/stellar'
 import type { Manifest } from '@orbit/routes'
@@ -16,15 +17,18 @@ const { values } = parseArgs({ options: { built: { type: 'boolean' } } })
 const m = JSON.parse(await readFile(ORIGINAL, 'utf8')) as Manifest
 const live = JSON.parse(await readFile(PUBLIC, 'utf8')) as Manifest
 const notary = JSON.parse(await readFile(NOTARY, 'utf8')) as { contract: string; code: string }
-const code = { ...m.code, 'receipt-notary': notary.code } as Record<string, string>
+const aquarius = JSON.parse(await readFile(AQUARIUS, 'utf8')) as { contract: string; code: string }
+const code = { ...m.code, 'receipt-notary': notary.code, 'aquarius-venue': aquarius.code } as Record<string, string>
+/** One of each for every copy, so they are not in the lists of the two deployments. */
+const SHARED = ['receipt-notary', 'aquarius-venue']
 let wrong = 0
 const say = (ok: boolean, text: string) => {
   if (!ok) wrong++
   console.log(`${ok ? 'ok    ' : 'WRONG '}  ${text}`)
 }
-const places = deployed(m, live, notary.contract)
+const places = deployed(m, live, notary.contract, aquarius.contract)
 for (const name of new Set(places.map(p => p.name))) {
-  if (name !== 'receipt-notary') say(!!code[name] && live.code[name] === code[name], `${name}: both deployments list the same code`)
+  if (!SHARED.includes(name)) say(!!code[name] && live.code[name] === code[name], `${name}: both deployments list the same code`)
 }
 
 for (const name of (await readdir('config/testnet/code')).map(f => f.replace('.wasm', ''))) {
