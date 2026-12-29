@@ -4,15 +4,15 @@
 
 **One dollar, in permanent orbit around Stellar. If it stops, you know exactly where.**
 
-Halley checks the price before your money moves, and undoes the swap if the wrong amount arrives.
+**Pay the right amount, or nothing moves.** Halley writes the fair price into your payment before you sign it. If less would arrive, Stellar cancels it.
 
 [![Checks](https://github.com/darkfallX/halley/actions/workflows/checks.yml/badge.svg)](https://github.com/darkfallX/halley/actions/workflows/checks.yml)
 [![Exam](https://github.com/darkfallX/halley/actions/workflows/exam.yml/badge.svg)](https://github.com/darkfallX/halley/actions/workflows/exam.yml)
 [![MIT](https://img.shields.io/badge/licence-MIT-0a0d14)](LICENSE)
 
-[**Open Halley**](https://orbitapi-production-374bf4ee.up.railway.app) · [Check your account](https://orbitapi-production-374bf4ee.up.railway.app/account) · [This week's real swaps](https://orbitapi-production-374bf4ee.up.railway.app/swaps) · [Break it in secret](https://orbitapi-production-374bf4ee.up.railway.app/break) · [Watch the walkthrough (8 min)](https://youtu.be/EMei7cFGeoE) · [Short film](https://x.com/Darkfall_x/status/2137573129040081157)
+[**Open Halley**](https://orbitapi-production-374bf4ee.up.railway.app) · [Fix a payment](https://orbitapi-production-374bf4ee.up.railway.app/fix) · [Check your account](https://orbitapi-production-374bf4ee.up.railway.app/account) · [Break it in secret](https://orbitapi-production-374bf4ee.up.railway.app/break) · [Watch the walkthrough (8 min)](https://youtu.be/EMei7cFGeoE) · [Short film](https://x.com/Darkfall_x/status/2137573129040081157)
 
-[![A real swap of 24 December. The ring is broken, and $21.28 is gone](docs/pictures/real.webp)](https://orbitapi-production-374bf4ee.up.railway.app/#real)
+[![A real swap of 24 December. The ring is broken: $21.28 less than the euros were worth](docs/pictures/real.webp)](https://orbitapi-production-374bf4ee.up.railway.app/#real)
 
 </div>
 
@@ -20,38 +20,65 @@ Halley checks the price before your money moves, and undoes the swap if the wron
 
 On 24 December 2026, somebody on Stellar swapped 383.81 digital euros for digital dollars. [The pool paid $388.35](https://stellar.expert/explorer/public/tx/63f6a405df8d59937b33b7ef613c71f753fb83422da3de7178669c6d2d8431d0). On Stellar's own exchange, in those same minutes, the euros were worth $409.63.
 
-**$21.28 was gone, 5% of the payment, and the swap went through all the same.** In the same few seconds, [another account](https://stellar.expert/explorer/public/tx/6c1a3a9104d4b2256652fc5c9fb8daf8f8672c4fcc7ce10ce358508cdabfbc8b) bought most of those euros and sold them for $18.68 more.
+**They got $21.28 less than the euros were worth, 5% of the payment, and it still passed their minimum.** In the same few seconds, [another account](https://stellar.expert/explorer/public/tx/6c1a3a9104d4b2256652fc5c9fb8daf8f8672c4fcc7ce10ce358508cdabfbc8b) bought most of those euros and sold them for $18.68 more.
 
 That swap was not ours. We found it because Halley reads the real swaps on two Stellar exchanges and compares each price with Stellar's own. In [the week we kept](evidence/swaps/2026-12-28-week.json) it checked 1,709, and 15 of them lost 0.5% or more. [See this week's](https://orbitapi-production-374bf4ee.up.railway.app/swaps).
 
 The account behind that swap lost more than once. Between 8 October and 29 December it made 322 swaps, and **47 of them lost 0.5% or more, $210.94 together** ([the record](evidence/swaps/2026-12-29-one-account.json)). [See it live](https://orbitapi-production-374bf4ee.up.railway.app/account/63f6a405df8d59937b33b7ef613c71f753fb83422da3de7178669c6d2d8431d0), or [check your own account](https://orbitapi-production-374bf4ee.up.railway.app/account). It only reads: no wallet and no key.
 
-### Wouldn't a minimum have stopped it?
+### Their minimum didn't stop it
 
-They had one: 387.19. It was 0.3% below what that same pool paid, so the bad price met it. A minimum is only as good as the price behind it.
+They had one: 387.19. It was the pool's own offer, less 0.3%. So the pool that paid badly also set the bar. In 14 of that week's 15 losses, the minimum was made in the same way.
 
-Halley takes its price from somewhere else. Its minimum for that swap would have been $407.58, and the swap would have been refused.
+**A minimum is only as good as the price behind it.** Halley takes its price from outside the pool, and puts it into the payment: 407.58 in place of 387.19.
 
-## We ran the same swap again
+## Fix a payment before you sign it
 
-This time on Stellar's test network, with test money. We used Soroswap's own code, the same amounts in the pool and the same 383.81 euros.
+```js
+import { Halley } from 'halley-sdk'
 
-| | What happened |
-|---|---|
-| [As it was](https://stellar.expert/explorer/testnet/tx/ba25f25ceaa287ab453fe477471f1d8ae72e143c7074ab1731ad42bad98fe41a) | The swap went through and paid **388.3502152**, the same as in real life, to the last digit |
-| [Through Halley](https://stellar.expert/explorer/testnet/tx/5e7d14ad0b1a29300eb14fd204f625639cc016d08ef8a94462c8e6d0790fc11b) | Refused: it would lose too much. The euros stayed where they were |
-| [Halley's second choice](https://stellar.expert/explorer/testnet/tx/c3c2e5c5c30b00a46884d1286109cfec938c4a8bbdffcb7c13991343156f46a5) | The same euros through a better pool, set up at the fair price, brought **408.24** |
+const halley = new Halley('https://orbitapi-production-374bf4ee.up.railway.app')
+const { transaction, answer, why } = await halley.protect(unsigned)
+// Sign `transaction` in place of the one you had.
+```
 
-[Watch it, step by step](https://orbitapi-production-374bf4ee.up.railway.app/break/ad416415-8445-4073-bc17-96698573582a), or [run it again yourself](https://orbitapi-production-374bf4ee.up.railway.app/break).
+Halley changes one number, the least that you accept. Everything else stays the same, byte for byte. The payment never leaves your app: Halley only sends a price. [Try it in your browser](https://orbitapi-production-374bf4ee.up.railway.app/fix), with a payment of your own or with the real one.
+
+### Thirty real swaps, run again
+
+We took every swap at Soroswap that lost money in a week, 15 of them, and 15 fair ones. Then we ran them again on Stellar's test network with the same amounts in the pool, once as they were and once with Halley's minimum.
+
+| Real swaps | As they were | With Halley's minimum |
+|---|---|---|
+| **15 that lost money** | Paid the same bad amount as in real life, to the last digit | **15 of 15 cancelled. The money stayed** |
+| **15 fair ones** | Went through in real life | **15 of 15 went through, and paid the same** |
+
+Fourteen of the 15 losses came from one account. The fair ones are those with the lowest transaction numbers, so nobody could choose them. [All thirty, with their transactions](evidence/swaps/thirty.json). Ask Stellar yourself: `node apps/cli/src/thirty.ts --verify`.
+
+### In a real wallet
+
+<img src="docs/pictures/wallet.webp" width="300" align="right" alt="The wallet's signing screen: the app asks for 387.19, it is worth 409.63, ask for at least 407.58">
+
+[We put it on the signing screen](examples/varial) of a copy of Varial, the Stellar wallet that used to be called Freighter. It shows what the app asks for, what your money is worth right now, and one switch.
+
+[GitHub builds that wallet](https://github.com/darkfallX/halley/actions/workflows/wallet.yml) and signs swaps in a real browser. The signature is on 407.58.
+
+A warning alone can be clicked away. On 12 March 2026, somebody [swapped about $50 million](https://www.theblock.co/news/defi/2026-03-12-crypto-whale-loses-nearly-50-million-swapping-usdt-for-aave-393466) on another network and got coins worth about $36,000. The screen had warned them, and they went on. A minimum inside the payment holds whatever anybody clicks.
+
+<br clear="right">
+
+### Our price is on record first
+
+Every minute, Halley writes its price on Stellar's test network. Every real swap that comes after it marks that price: would we have cancelled it, and did it lose? [See the marks](https://orbitapi-production-374bf4ee.up.railway.app/swaps#marks), right and wrong ones, or check them against Stellar with `pnpm orbit marks --server https://orbitapi-production-374bf4ee.up.railway.app`.
 
 ## Judging? Start here
 
 No wallet, account or key.
 
-1. **[See the real swap](https://orbitapi-production-374bf4ee.up.railway.app/#real)**, and what Halley did with it.
+1. **[Fix a payment](https://orbitapi-production-374bf4ee.up.railway.app/fix).** Press "Try a real one". 387.19 becomes the real price, less 0.5%.
 2. **[Break it in secret](https://orbitapi-production-374bf4ee.up.railway.app/break).** You get your own copy of the test route. Change one thing, or nothing. Halley has to say what you changed, and where.
 3. **[Check a real account](https://orbitapi-production-374bf4ee.up.railway.app/account/63f6a405df8d59937b33b7ef613c71f753fb83422da3de7178669c6d2d8431d0).** What its own swaps lost, each with a link to Stellar. Paste any other account there.
-4. **[Ask about a real payment](https://orbitapi-production-374bf4ee.up.railway.app/size?from=USDC&to=EURC&amount=1000).** Go, wait, or cannot tell, from live prices.
+4. **[Watch the swap of 24 December again](https://orbitapi-production-374bf4ee.up.railway.app/break/ad416415-8445-4073-bc17-96698573582a)**, with Soroswap's own code. It paid the same, to the last digit. Halley refused it.
 5. **Check us from your own computer.** This needs only Node 22.18 and nothing to install:
 
 ```sh
@@ -60,12 +87,12 @@ cd halley
 node exam.mjs --recheck evidence/exam/every-break.json
 ```
 
-| What to look for | Where to look |
+| What you score | One link |
 |---|---|
-| Working product | [The public dollar](https://orbitapi-production-374bf4ee.up.railway.app/fly) goes out every five minutes. In [one 24-hour run](docs/first-public-day.md), all 288 came home |
-| Innovation | A dollar that travels ahead of the money, and [a contract that asks whether it came home](contracts/orbit-consumer/src/lib.rs) before it trades |
-| Market fit | [The loss above](evidence/swaps/2026-12-24.json), found on the real network and not made by us. [Any payer can see what their own swaps lost](https://orbitapi-production-374bf4ee.up.railway.app/account), and [one question](#use-it-in-your-app) puts the check into a payout program |
-| Code quality | [Every claim and the tests that hold it](docs/checks.md), and [starts from nothing on three systems](docs/fresh-copies) |
+| **Working product** | [Fix a payment](https://orbitapi-production-374bf4ee.up.railway.app/fix). And [the public dollar](https://orbitapi-production-374bf4ee.up.railway.app/fly) goes out every five minutes: in [one 24-hour run](docs/first-public-day.md), all 288 came home |
+| **Innovation** | [The minimum comes from outside the pool](packages/sdk/src/minimum.ts), and goes into the payment itself. And [a contract asks whether the dollar came home](contracts/orbit-consumer/src/lib.rs) before it trades |
+| **Market fit** | [Thirty real swaps, run again](evidence/swaps/thirty.json), and [what any account's own swaps lost](https://orbitapi-production-374bf4ee.up.railway.app/account) |
+| **Code quality** | [Every claim, and the tests that hold it](docs/checks.md). It [starts from nothing on three systems](docs/fresh-copies) |
 
 ## How it stops a loss
 
@@ -79,7 +106,7 @@ flowchart TD
   H((One test dollar, every 5 minutes)) --> R[(Did it come home?)] --> Q
 ```
 
-1. **Before.** Halley compares two prices from outside the pool. If you would lose more than your limit, it says no.
+1. **Before.** Halley compares prices from outside the pool, and writes the fair one into your payment as the least you accept.
 2. **During.** [The guard](contracts/orbit-guard/src/lib.rs) counts what arrived, inside the same transaction. If it is too little, Stellar undoes the whole swap. We made a test pool that promised 99.40 and paid 74.55: [without the guard the money was gone](https://stellar.expert/explorer/testnet/tx/e8c0ba1b711b029793e1ab463e644ed81642b9f87f2fe9a2fe65e9ae5f11252b), [with it the payer kept everything](https://stellar.expert/explorer/testnet/tx/46e873a31b64db8499e79765f26375b45d12ef69b795f89879151647f4ffffe6).
 3. **Always.** One test dollar goes round the test route. When it stops, Halley names the place that broke and writes it on Stellar, where [other contracts can read it](contracts/orbit-registry/src/lib.rs).
 
@@ -87,11 +114,13 @@ Every hour, another test dollar takes [the Full Orbit](docs/proof.md#one-long-tr
 
 ## Who it is for
 
-A company that holds digital dollars and pays people in euros. It can [paste its account](https://orbitapi-production-374bf4ee.up.railway.app/account) and see in seconds what its own swaps lost. From then on it keeps its wallet and the way it sends money, and asks Halley one question first.
+A company that holds digital dollars and pays people in euros. It can [paste its account](https://orbitapi-production-374bf4ee.up.railway.app/account) and see in seconds what its own swaps lost. From then on it keeps its wallet and the way it sends money. The engineer who builds the swap adds one line before it is signed.
 
 The size of the payment decides what a mistake costs. On 28 December, turning 1,000 dollars into euros [would have lost $109 on one exchange](evidence/mainnet/2026-12-28-send-go.json), and nothing on the one beside it. [See what it is now](https://orbitapi-production-374bf4ee.up.railway.app/swaps#losses).
 
-## Use it in your app
+## Ask before you pay
+
+No swap yet? Ask which place pays a fair price for your amount right now, or whether to wait.
 
 ```sh
 curl "https://orbitapi-production-374bf4ee.up.railway.app/v1/send?from=USDC&to=EURC&amount=1000"
@@ -107,12 +136,13 @@ if (answer.pay) console.log(answer.place, answer.atLeast)
 else console.log('Not now.', answer.why)
 ```
 
-It answers for the real network and sends nothing. No key needed. [Install it, use it from a contract, or get signed alerts](docs/use-it.md).
+It answers for the real network and sends nothing. No key needed. [Install it, fix a payment, use it from a contract, or get signed alerts](docs/use-it.md).
 
 ## The proof
 
 | What we did | Result |
 |---|---|
+| [Thirty real swaps, run again with a fair minimum](evidence/swaps/thirty.json) | 15 of 15 losses cancelled, 15 of 15 fair ones paid |
 | [One round of each secret break](evidence/exam/every-break.json) | 13 of 13 right |
 | [65 rounds, announced before we ran them](evidence/exam/README.md) | 56 right, none wrong, 9 never finished |
 | [Three real incidents of 2026, played back](https://orbitapi-production-374bf4ee.up.railway.app/incidents) | In February, a stop 10 minutes before the first bad loan |
@@ -137,6 +167,7 @@ pnpm orbit experiment --scenario real-swap    # the swap of 24 December, against
 pnpm orbit swaps                              # the real swaps of the last seven days
 pnpm orbit swaps G...                         # what one account's own swaps lost
 pnpm orbit swaps verify                       # look our real swap up on Stellar yourself
+node apps/cli/src/thirty.ts --verify          # look up all thirty
 pnpm check --quick                            # every test and every claim
 ```
 
