@@ -11,6 +11,8 @@ const MARGIN = 500
 /** Nothing new for this long means that we have lost sight of it. */
 const TOO_QUIET = 10 * 60_000
 const MOST_SHOWN = 12
+/** A swap is held against prices of up to a quarter of an hour later. After this long they are all there, and its result stays. */
+const SETTLED = 20 * 60_000
 /** While there is no whole week to show yet, a failed look is tried again this soon. */
 const SOON = 10_000
 
@@ -147,6 +149,11 @@ export class SwapWatch {
       const answer = check(swap, this.#rates)
       return answer ? { ...answer, minimum: this.#minimum.get(swap.tx) ?? null } : []
     })
+  }
+
+  /** Every swap since then whose result can no longer change. Nothing while a price may still be missing. */
+  settled(since: number): CheckedSwap[] {
+    return this.#checked().filter(s => Date.parse(s.at) >= since && Date.parse(s.at) < this.#whole - SETTLED)
   }
 
   report(now = Date.now()): RealSwaps {
