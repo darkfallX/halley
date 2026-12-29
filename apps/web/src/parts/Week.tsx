@@ -60,9 +60,14 @@ function Lost() {
           <SwapLane key={s.tx} swap={s} />
         ))}
       </ul>
-      <Link className="b two" to="/swaps">
-        See the swaps
-      </Link>
+      <div className="go">
+        <Link className="b" to="/account">
+          Check your account
+        </Link>
+        <Link className="b two" to="/swaps">
+          See the swaps
+        </Link>
+      </div>
     </>
   )
 }
