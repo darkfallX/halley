@@ -101,8 +101,8 @@ export default function Fix() {
           <figure className="shot">
             <img
               src="/wallet.webp"
-              width="720"
-              height="1200"
+              width="688"
+              height="1248"
               loading="lazy"
               alt="The wallet's signing screen with the fair minimum on it"
             />
