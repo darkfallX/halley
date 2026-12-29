@@ -1,4 +1,4 @@
-import { Contract, StrKey, rpc, xdr } from '@stellar/stellar-sdk'
+import { Contract, StrKey, type rpc, xdr } from '@stellar/stellar-sdk'
 import { expect, it } from 'vitest'
 import { Chain } from '../src/index.ts'
 

@@ -127,7 +127,7 @@ async function verify() {
   )
   add(
     `the pool paid ${s.traded.received} USDC to the account`,
-    all && all.some(c => c.from === s.pool && c.to === s.account && is(c.amount, s.traded.received)),
+    all?.some(c => c.from === s.pool && c.to === s.account && is(c.amount, s.traded.received)) ?? null,
   )
   add(`that is at least the ${s.traded.atLeast} the guard asked for`, parseUnits(s.traded.received, 7) >= parseUnits(s.traded.atLeast, 7))
   console.log(rows.map(say).join('\n'))
