@@ -42,16 +42,18 @@ const { transaction, answer, why } = await halley.protect(unsigned)
 // Sign `transaction` in place of the one you had.
 ```
 
-Halley changes one number, the least that you accept. Everything else stays the same, byte for byte. The payment never leaves your app: Halley only sends a price. [Try it in your browser](https://orbitapi-production-374bf4ee.up.railway.app/fix), with a payment of your own or with the real one.
+Halley changes one number, the least that you accept. Everything else stays the same, byte for byte. The payment never leaves your app: Halley only sends a price. When it has no fresh price, it changes nothing and says so. [Try it in your browser](https://orbitapi-production-374bf4ee.up.railway.app/fix), with a payment of your own or with the real one.
 
 ### Thirty real swaps, run again
 
-We took every swap at Soroswap that lost money in a week, 15 of them, and 15 fair ones. Then we ran them again on Stellar's test network with the same amounts in the pool, once as they were and once with Halley's minimum.
+We took every swap at Soroswap that lost money in a week, 15 of them, and 15 fair ones. Then we ran them again on Stellar's test network with the same amounts in the pool, once as they were and once with the minimum that Halley sets today.
 
 | Real swaps | As they were | With Halley's minimum |
 |---|---|---|
-| **15 that lost money** | Paid the same bad amount as in real life, to the last digit | **15 of 15 cancelled. The money stayed** |
+| **15 that lost money**, $40.94 together | Paid the same bad amount as in real life, to the last digit | **12 cancelled by Stellar. They were $39.51 of the $40.94** |
 | **15 fair ones** | Went through in real life | **15 of 15 went through, and paid the same** |
+
+The three that went through lost $1.43 together. Stellar's own price alone would stop them too, and [we ran that as well: 15 of 15](docs/proof.md#the-lower-of-two-prices). But that week it would also have turned away 41 fair swaps, and Halley's rule 5. A loss here is what the same money was bringing on Stellar's own exchange in those minutes, less what arrived.
 
 Fourteen of the 15 losses came from one account. The fair ones are those with the lowest transaction numbers, so nobody could choose them. [All thirty, with their transactions](evidence/swaps/thirty.json). Ask Stellar yourself: `node apps/cli/src/thirty.ts --verify`.
 
@@ -81,7 +83,7 @@ A warning alone can be clicked away. On 12 March 2026, somebody [swapped about $
 
 Every minute, Halley writes its price on Stellar's test network. Every real swap that comes after it marks that price: would we have cancelled it, and did it lose? [See the marks](https://orbitapi-production-374bf4ee.up.railway.app/swaps#marks), right and wrong ones, or check them against Stellar with `pnpm orbit marks --server https://orbitapi-production-374bf4ee.up.railway.app`.
 
-That record has already made Halley better. Its first hours showed that euros are a little cheaper on Stellar than outside, so a fair price is now [the lower of the two](docs/proof.md#the-lower-of-two-prices). We tried that on 9,291 real swaps first: it catches the same losses, and turns away 46% fewer fair ones.
+That record has already made Halley better. Its first hours showed that euros are a little cheaper on Stellar than outside, so a fair price is now [the lower of the two](docs/proof.md#the-lower-of-two-prices). We tried that on 9,291 real swaps first: it catches the same losses as the outside price alone, and turns away 46% fewer fair ones.
 
 ## Judging? Start here
 
@@ -154,7 +156,7 @@ It answers for the real network and sends nothing. No key needed. [Install it, f
 
 | What we did | Result |
 |---|---|
-| [Thirty real swaps, run again with a fair minimum](evidence/swaps/thirty.json) | 15 of 15 losses cancelled, 15 of 15 fair ones paid |
+| [Thirty real swaps, run again with Halley's minimum](evidence/swaps/thirty.json) | $39.51 of $40.94 in losses stopped, 15 of 15 fair ones paid |
 | [One round of each secret break](evidence/exam/every-break.json) | 13 of 13 right |
 | [65 rounds, announced before we ran them](evidence/exam/README.md) | 56 right, none wrong, 9 never finished |
 | [Three real incidents of 2026, played back](https://orbitapi-production-374bf4ee.up.railway.app/incidents) | In February, a stop 10 minutes before the first bad loan |

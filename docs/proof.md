@@ -81,12 +81,14 @@ Aquarius's pools share one code through an entry that its owner can change, a ne
 
 ### Thirty real swaps, run again
 
-We copied every swap at Soroswap that lost money in one week, 15 of them, and 15 fair ones, onto Stellar's test network. Each ran twice in a pool holding the same amounts: once as it was, once with Halley's minimum.
+We copied every swap at Soroswap that lost money in one week, 15 of them, and 15 fair ones, onto Stellar's test network, into pools holding the same amounts. A swap "lost" when it brought 0.5% and ten cents less than Stellar's own exchange was paying in those minutes.
 
-| Real swaps | As they were | With Halley's minimum |
-|---|---|---|
-| 15 that lost money | Paid the same bad amount as in real life | 15 cancelled, the money stayed |
-| 15 fair ones | Went through | 15 went through, and paid the same |
+| Real swaps | As they were | With Halley's minimum today | First run: Stellar's own price alone |
+|---|---|---|---|
+| 15 that lost money, $40.94 | Paid the same bad amount as in real life | 12 cancelled, $39.51 | 15 cancelled |
+| 15 fair ones | Went through | 15 went through, and paid the same | 15 went through, and paid the same |
+
+The first run was on 29 December in the morning. That afternoon we changed the rule to [the lower of two prices](#the-lower-of-two-prices), and in the evening we ran all thirty again. The three that now go through lost $0.76, $0.52 and $0.15: against today's price they were 0.3% to 0.4% short, inside the limit of 0.5%. Stopping them too would cost far more fair swaps, 41 in that week in place of 5. The price outside is Bitstamp's here, from the minutes before each swap; live, Halley asks several sources.
 
 Fourteen of the 15 losses came from one account. `node apps/cli/src/thirty.ts --verify` asks Stellar about [all of them](../evidence/swaps/thirty.json).
 
