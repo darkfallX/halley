@@ -155,6 +155,17 @@ const CLAIMS: [string, string[]][] = [
     ],
   ],
   [
+    "Anybody can see what an account's own swaps lost, a loan is never taken for one, and a missing answer is never good news",
+    [
+      'puts each swap next to its price, and adds up what was lost',
+      'sees a swap in a payment that changes the coin',
+      'never takes a loan for a bad swap',
+      "does not let a swap on Stellar's own exchange set the price it is held against",
+      'says that it could not find out, and never that all is well',
+      'never sends a secret key, however it was pasted',
+    ],
+  ],
+  [
     'An honest swap is never called a loss, and a week is vouched for only once every price was read',
     [
       'never calls an honest swap a loss because the price was just moving',
