@@ -36,7 +36,7 @@ const PAGES: Record<string, { load: () => Promise<unknown> }> = {
 }
 
 /** Where most people go next. It is here before they press. */
-const NEXT = [Break, Swaps, Round, Fly, Size]
+const NEXT = [Break, Swaps, Account, Round, Fly, Size]
 function useNext() {
   useEffect(() => {
     const soon = setTimeout(async () => {
