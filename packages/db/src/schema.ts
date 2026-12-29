@@ -330,4 +330,9 @@ export const MIGRATIONS = [
   );
   create index marks_by_time on marks (at desc);
   `,
+  `
+  -- Since 29 December 2026 every price carries what Stellar's own exchange paid. A mark says whether its price had that.
+  alter table price_notes add column stellar text;
+  alter table marks add column with_stellar boolean not null default false;
+  `,
 ]

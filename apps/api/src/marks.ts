@@ -10,6 +10,7 @@ import {
   lostMoney,
   noteOf,
   saidBy,
+  stellarNoteOf,
 } from '@orbit/sdk'
 import type { Chain } from '@orbit/stellar'
 import { type Keypair, Operation } from '@stellar/stellar-sdk'
@@ -23,7 +24,7 @@ type Options = {
   store: Store
   chain: Pick<Chain, 'sendClassic' | 'closedAt'>
   key: Keypair
-  swaps: Pick<SwapWatch, 'settled'>
+  swaps: Pick<SwapWatch, 'settled' | 'lately'>
 }
 
 /**
@@ -57,12 +58,15 @@ export class Marker {
   }
 
   async write({ at, prices }: Pick<Observation, 'at' | 'prices'>) {
-    const { store, chain, key } = this.#o
-    const note = noteOf(prices)
+    const { store, chain, key, swaps } = this.#o
+    const [note, stellar] = [noteOf(prices), stellarNoteOf(swaps.lately())]
     // Nothing that nobody agrees on is worth a transaction.
     if ((note.match(/\?/g) ?? []).length > 1) return
-    await store.marks.note(at, note)
-    const { hash, ledger } = await chain.sendClassic([key], [Operation.manageData({ name: 'price', value: note })])
+    await store.marks.note(at, note, stellar)
+    const { hash, ledger } = await chain.sendClassic(
+      [key],
+      [Operation.manageData({ name: 'price', value: note }), Operation.manageData({ name: 'stellar', value: stellar })],
+    )
     await store.marks.written(at, hash, ledger, await chain.closedAt(hash))
   }
 
@@ -77,7 +81,7 @@ export class Marker {
       if (known.has(swap.tx)) continue
       const price = await store.marks.before(swap.at)
       const inTime = price?.closed_at && Date.parse(swap.at) - price.closed_at.getTime() <= NOTE_GOOD_FOR_MS ? price : null
-      const said = inTime && saidBy(inTime.note, swap)
+      const said = inTime && saidBy(inTime.note, swap, inTime.stellar)
       await store.marks.mark({
         tx: swap.tx,
         at: swap.at,
@@ -86,6 +90,7 @@ export class Marker {
         lost: swap.lost,
         was_lost: lostMoney(swap),
         price_tx: inTime?.tx ?? null,
+        with_stellar: !!inTime?.stellar,
         swap,
       })
     }
@@ -96,14 +101,23 @@ export class Marker {
     const { newest } = await this.#o.store.marks.notes()
     const until = newest?.closed_at ? newest.closed_at.getTime() + NOTE_GOOD_FOR_MS : 0
     if (!newest || until < now) return null
-    return { note: newest.note, tx: newest.tx!, at: newest.closed_at!.toISOString(), validUntil: new Date(until).toISOString() }
+    return {
+      note: newest.note,
+      stellar: newest.stellar,
+      tx: newest.tx!,
+      at: newest.closed_at!.toISOString(),
+      validUntil: new Date(until).toISOString(),
+    }
   }
 
   async report(): Promise<Marks> {
     const { marks } = this.#o.store
-    const [{ n, first, newest }, scores, noPrice, telling, latest] = await Promise.all([
+    const scored = (withStellar: boolean) =>
+      Promise.all(MARK_LIMITS.map(async limitBps => ({ limitBps, ...(await marks.count(limitBps, withStellar)) })))
+    const [{ n, first, newest }, scores, before, noPrice, telling, latest] = await Promise.all([
       marks.notes(),
-      Promise.all(MARK_LIMITS.map(async limitBps => ({ limitBps, ...(await marks.count(limitBps)) }))),
+      scored(true),
+      scored(false),
       marks.unknown(),
       marks.telling<CheckedSwap>(MARK_LIMITS.at(-1)!, TELLING),
       marks.latest<CheckedSwap>(LATEST),
@@ -114,6 +128,7 @@ export class Marker {
       notes: n,
       newest: newest && { note: newest.note, tx: newest.tx!, at: newest.closed_at!.toISOString() },
       scores,
+      before: before[0]!.judged ? before : null,
       noPrice,
       telling: telling.map(shown),
       latest: latest.map(shown),

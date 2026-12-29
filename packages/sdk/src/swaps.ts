@@ -128,7 +128,9 @@ export type MarkedSwap = {
 export type PriceNow = {
   /** Dollars for one coin, such as "USDC 0.9997644 EURC 1.0675867 XLM 0.1107435". "?" where the sources did not agree. */
   note: string
-  /** The transaction that carries it, and when Stellar closed it. */
+  /** What the same coins last fetched on Stellar's own exchange, such as "EURC 1.0642516 XLM 0.1085001". "?" where nobody traded. */
+  stellar?: string | null
+  /** The transaction that carries both, and when Stellar closed it. */
   tx: string
   at: string
   /** Do not use it after this. */
@@ -143,6 +145,8 @@ export type Marks = {
   notes: number
   newest: { note: string; tx: string; at: string } | null
   scores: MarkScore[]
+  /** The swaps from before we also looked at Stellar's own exchange, marked by the price outside alone. Null when there are none. */
+  before: MarkScore[] | null
   /** Swaps for which no price of ours was on Stellar in time. */
   noPrice: number
   /** Every loss, and every swap that the wider limit would have refused. The newest first. */
@@ -161,18 +165,41 @@ export const noteOf = (prices: Partial<Record<Coin, { usd: string | null }>>) =>
     const seven = (BigInt(usd) / 10_000_000n).toString().padStart(8, '0') // it comes with 14
     return `${coin} ${seven.slice(0, -7)}.${seven.slice(-7)}`
   }).join(' ')
-/** What `paid` is worth in the other coin, by a written price. Null when it has no price for one of the two. */
-export function worthBy(note: string, { from, to, paid }: Pick<RealSwap, 'from' | 'to' | 'paid'>): bigint | null {
+/** The same for Stellar's own exchange, where USDC is the money. */
+export const stellarNoteOf = (rates: Record<'EURC' | 'XLM', bigint | null>) =>
+  (['EURC', 'XLM'] as const)
+    .map(coin => {
+      const seven = rates[coin]?.toString().padStart(8, '0')
+      return seven ? `${coin} ${seven.slice(0, -7)}.${seven.slice(-7)}` : `${coin} ?`
+    })
+    .join(' ')
+function priceIn(note: string, coin: Coin) {
   const words = note.split(' ')
-  const usd = (coin: Coin) => {
-    const text = words[words.indexOf(coin) + 1]
-    return text && /^\d+\.\d{7}$/.test(text) ? BigInt(text.replace('.', '')) : 0n
-  }
-  const [a, b] = [usd(from), usd(to)]
-  return a && b ? (BigInt(paid) * a) / b : null
+  const text = words[words.indexOf(coin) + 1]
+  return text && /^\d+\.\d{7}$/.test(text) ? BigInt(text.replace('.', '')) : 0n
+}
+
+/**
+ * What money is fairly worth: the lower of the price outside and the price on Stellar's own exchange. A coin can be a little
+ * cheaper on Stellar than outside, and then no swap there can reach the price outside. But somebody could push Stellar's
+ * price down on purpose, so it counts for 1% at most.
+ */
+export function lowerOf(outside: bigint, stellar: bigint) {
+  const floor = (outside * 9_900n) / 10_000n
+  return stellar >= outside ? outside : stellar > floor ? stellar : floor
+}
+
+/** What `paid` is worth in the other coin, by a written price. Null when it has no price for one of the two. */
+export function worthBy(note: string, { from, to, paid }: Pick<RealSwap, 'from' | 'to' | 'paid'>, stellar?: string | null): bigint | null {
+  const [a, b] = [priceIn(note, from), priceIn(note, to)]
+  if (!a || !b) return null
+  const outside = (BigInt(paid) * a) / b
+  const here = (coin: Coin) => (coin === 'USDC' ? 10_000_000n : priceIn(stellar ?? '', coin))
+  const [c, d] = [here(from), here(to)]
+  return stellar && c && d ? lowerOf(outside, (BigInt(paid) * c) / d) : outside
 }
 /** What a written price says a swap loses, in hundredths of a percent. */
-export function saidBy(note: string, swap: Pick<RealSwap, 'from' | 'to' | 'paid' | 'got'>): number | null {
-  const fair = worthBy(note, swap)
+export function saidBy(note: string, swap: Pick<RealSwap, 'from' | 'to' | 'paid' | 'got'>, stellar?: string | null): number | null {
+  const fair = worthBy(note, swap, stellar)
   return fair ? Number(((fair - BigInt(swap.got)) * 10_000n) / fair) : null
 }

@@ -18,11 +18,14 @@ const atoms = (amount: string) => BigInt(amount.replace('.', ''))
 export async function checkMarks(server: string, most = 20) {
   const real = new ReadOnlyNetwork(JSON.parse(await readFile('config/mainnet/watch.json', 'utf8')) as Watch)
   const mainnet = async <T>(path: string) => (await real.get(`${real.watch.horizon}/transactions/${path}`)).json as T
-  const { account, scores, notes, latest, telling } = await new Halley(server).marks()
+  const { account, scores, before, notes, latest, telling } = await new Halley(server).marks()
   console.log(`${notes.toLocaleString('en')} prices written by ${account}`)
-  for (const { limitBps, judged, rightlyRefused, wronglyRefused, missed } of scores)
+  for (const [{ limitBps, judged, rightlyRefused, wronglyRefused, missed }, how] of [
+    ...scores.map(s => [s, ''] as const),
+    ...(before ?? []).map(s => [s, ', with the price outside alone'] as const),
+  ])
     console.log(
-      `At ${(limitBps / 100).toFixed(1)}%: ${judged} swaps marked, ${rightlyRefused} losses refused, ${missed} missed, ${wronglyRefused} fair ones refused`,
+      `At ${(limitBps / 100).toFixed(1)}%${how}: ${judged} swaps marked, ${rightlyRefused} losses refused, ${missed} missed, ${wronglyRefused} fair ones refused`,
     )
   const marked = [...new Map([...telling, ...latest].filter(m => m.price).map(m => [m.swap.tx, m])).values()].slice(0, most)
   if (!marked.length) return console.log('No swap has been marked yet. A swap is marked about 20 minutes after it is made.')
@@ -35,7 +38,11 @@ export async function checkMarks(server: string, most = 20) {
         mainnet<Operations>(`${swap.tx}/operations`),
       ])
       const early = note && Date.parse(then.created_at) - Date.parse(note.created_at)
-      const written = inside?._embedded.records.find(r => r.type === 'manage_data' && r.name === 'price')?.value
+      const entry = (name: string) => {
+        const value = inside?._embedded.records.find(r => r.type === 'manage_data' && r.name === name)?.value
+        return value ? Buffer.from(value, 'base64').toString() : null
+      }
+      const written = entry('price')
       const amounts = moves._embedded.records.flatMap(r => [
         ...(r.asset_balance_changes ?? []).map(c => atoms(c.amount)),
         ...(r.amount ? [atoms(r.amount)] : []),
@@ -47,7 +54,7 @@ export async function checkMarks(server: string, most = 20) {
             ? 'mismatch: that price is not from our account'
             : early <= 0 || early > NOTE_GOOD_FOR_MS
               ? 'mismatch: the price was not there in time'
-              : saidBy(Buffer.from(written, 'base64').toString(), swap) !== saidBps
+              : saidBy(written, swap, entry('stellar')) !== saidBps
                 ? 'mismatch: the price says something else'
                 : amounts.includes(BigInt(swap.paid)) && amounts.includes(BigInt(swap.got))
                   ? 'verified'

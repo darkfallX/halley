@@ -1,6 +1,6 @@
 import type { PGlite } from '@electric-sql/pglite'
 
-export type PriceNote = { at: Date; note: string; tx: string | null; ledger: number | null; closed_at: Date | null }
+export type PriceNote = { at: Date; note: string; stellar: string | null; tx: string | null; ledger: number | null; closed_at: Date | null }
 export type MarkRow<Swap = unknown> = {
   tx: string
   at: Date
@@ -10,6 +10,8 @@ export type MarkRow<Swap = unknown> = {
   lost: string
   was_lost: boolean
   price_tx: string | null
+  /** Whether that price also had what Stellar's own exchange paid. */
+  with_stellar: boolean
   swap: Swap
 }
 export type MarkCount = {
@@ -28,8 +30,8 @@ export class MarksStore {
     this.#db = db
   }
 
-  async note(at: string, note: string) {
-    await this.#db.query('insert into price_notes (at, note) values ($1, $2) on conflict (at) do nothing', [at, note])
+  async note(at: string, note: string, stellar: string) {
+    await this.#db.query('insert into price_notes (at, note, stellar) values ($1, $2, $3) on conflict (at) do nothing', [at, note, stellar])
   }
   async written(at: string, tx: string, ledger: number, closedAt: Date) {
     await this.#db.query('update price_notes set tx = $2, ledger = $3, closed_at = $4 where at = $1', [at, tx, ledger, closedAt])
@@ -39,7 +41,7 @@ export class MarksStore {
     return (
       (
         await this.#db.query<PriceNote>(
-          'select at, note, tx, ledger, closed_at from price_notes where closed_at < $1 order by closed_at desc limit 1',
+          'select at, note, stellar, tx, ledger, closed_at from price_notes where closed_at < $1 order by closed_at desc limit 1',
           [moment],
         )
       ).rows[0] ?? null
@@ -50,7 +52,7 @@ export class MarksStore {
       'select count(*)::int n, min(closed_at) first from price_notes where closed_at is not null',
     )
     const newest = await this.#db.query<PriceNote>(
-      'select at, note, tx, ledger, closed_at from price_notes where closed_at is not null order by closed_at desc limit 1',
+      'select at, note, stellar, tx, ledger, closed_at from price_notes where closed_at is not null order by closed_at desc limit 1',
     )
     return { ...rows[0]!, newest: newest.rows[0] ?? null }
   }
@@ -61,13 +63,16 @@ export class MarksStore {
   /** Once and for good: a mark that is there is never written again. */
   async mark(m: Omit<MarkRow, 'at'> & { at: string }) {
     await this.#db.query(
-      `insert into marks (tx, at, said_bps, loss_bps, lost, was_lost, price_tx, swap)
-       values ($1, $2, $3, $4, $5, $6, $7, $8) on conflict (tx) do nothing`,
-      [m.tx, m.at, m.said_bps, m.loss_bps, m.lost, m.was_lost, m.price_tx, JSON.stringify(m.swap)],
+      `insert into marks (tx, at, said_bps, loss_bps, lost, was_lost, price_tx, with_stellar, swap)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9) on conflict (tx) do nothing`,
+      [m.tx, m.at, m.said_bps, m.loss_bps, m.lost, m.was_lost, m.price_tx, m.with_stellar, JSON.stringify(m.swap)],
     )
   }
-  /** With one limit: right or wrong, for every swap that had a price. `kept` is what the refused losses came to. */
-  async count(limitBps: number): Promise<MarkCount> {
+  /**
+   * With one limit: right or wrong, for every swap that had a price of that kind, with Stellar's own beside it or without.
+   * `kept` is what the refused losses came to.
+   */
+  async count(limitBps: number, withStellar: boolean): Promise<MarkCount> {
     return (
       await this.#db.query<MarkCount>(
         `select count(*)::int judged,
@@ -76,8 +81,8 @@ export class MarksStore {
            count(*) filter (where said_bps <= $1 and not was_lost)::int "rightlyPassed",
            count(*) filter (where said_bps <= $1 and was_lost)::int missed,
            coalesce(sum(lost) filter (where said_bps > $1 and was_lost), 0)::text kept
-         from marks where said_bps is not null`,
-        [limitBps],
+         from marks where said_bps is not null and with_stellar = $2`,
+        [limitBps, withStellar],
       )
     ).rows[0]!
   }
@@ -88,7 +93,7 @@ export class MarksStore {
   async telling<Swap>(limitBps: number, most: number) {
     return (
       await this.#db.query<MarkRow<Swap>>(
-        'select tx, at, said_bps, loss_bps, lost::text, was_lost, price_tx, swap from marks where was_lost or said_bps > $1 order by at desc limit $2',
+        'select tx, at, said_bps, loss_bps, lost::text, was_lost, price_tx, with_stellar, swap from marks where was_lost or said_bps > $1 order by at desc limit $2',
         [limitBps, most],
       )
     ).rows
@@ -96,7 +101,7 @@ export class MarksStore {
   async latest<Swap>(most: number) {
     return (
       await this.#db.query<MarkRow<Swap>>(
-        'select tx, at, said_bps, loss_bps, lost::text, was_lost, price_tx, swap from marks order by at desc limit $1',
+        'select tx, at, said_bps, loss_bps, lost::text, was_lost, price_tx, with_stellar, swap from marks order by at desc limit $1',
         [most],
       )
     ).rows

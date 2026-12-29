@@ -23,17 +23,23 @@ const swap = (tx: string, seconds: number, change: Partial<CheckedSwap> = {}): C
 const fair = { got: '4096000000', lossBps: 0, lost: '266746' }
 
 /** `closes` says when each price lands, in seconds from the swap of 24 December. */
-function marker(closes: number[], settled: CheckedSwap[] = []) {
+function marker(closes: number[], settled: CheckedSwap[] = [], euro: bigint | null = null) {
   const sent: string[] = []
+  const beside: string[] = []
+  const text = (operation: any) => Buffer.from(`${operation.body.manageDataOp.dataValue}`, 'hex').toString()
   const chain = {
-    sendClassic: async (_: unknown, [operation]: any[]) => {
-      sent.push(Buffer.from(`${operation.body.manageDataOp.dataValue}`, 'hex').toString())
+    sendClassic: async (_: unknown, [price, stellar]: any[]) => {
+      sent.push(text(price))
+      beside.push(text(stellar))
       return { hash: `price${sent.length}`, ledger: 100 + sent.length }
     },
     closedAt: async () => clock(closes.shift()!),
   }
-  const swaps = { settled: (since: number) => settled.filter(s => Date.parse(s.at) >= since) }
-  return { sent, it: new Marker({ store, chain: chain as never, key: Keypair.random(), swaps }) }
+  const swaps = {
+    settled: (since: number) => settled.filter(s => Date.parse(s.at) >= since),
+    lately: () => ({ EURC: euro, XLM: null }),
+  }
+  return { sent, beside, it: new Marker({ store, chain: chain as never, key: Keypair.random(), swaps }) }
 }
 
 it('writes its price on Stellar as plain text, and leaves out what nobody agrees on', async () => {
@@ -95,4 +101,19 @@ it('never changes a mark afterwards', async () => {
   await store.db.query(`update price_notes set note = 'USDC 1.0000000 EURC 1.0000000 XLM ?'`)
   await m.mark()
   expect((await m.report()).telling).toMatchObject([{ saidBps: 518, swap: { got: REAL_LOSS.got } }])
+})
+
+it('writes what Stellar paid beside its price, and counts the swaps from before that on their own', async () => {
+  // Euros are a little cheaper on Stellar, and this swap paid what they fetch there.
+  const cheap = { ...fair, got: '4070000000' }
+  const { beside, it: m } = marker([-100, -10], [swap('older', -50, cheap), swap('newer', 0, cheap)], 10_630_000n)
+  await m.write({ at: clock(-110).toISOString(), prices: PRICES })
+  await store.db.exec('update price_notes set stellar = null')
+  await m.write({ at: clock(-20).toISOString(), prices: PRICES })
+  await m.mark()
+  expect(beside[1]).toBe('EURC 1.0630000 XLM ?')
+  const seen = await m.report()
+  expect(seen.scores[0]).toMatchObject({ limitBps: 50, judged: 1, wronglyRefused: 0, rightlyPassed: 1 })
+  expect(seen.before?.[0]).toMatchObject({ limitBps: 50, judged: 1, wronglyRefused: 1, rightlyPassed: 0 })
+  expect(await m.price(AT)).toMatchObject({ note: expect.stringContaining('EURC 1.0672000'), stellar: beside[1] })
 })

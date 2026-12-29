@@ -25,7 +25,7 @@ export function protectedBy(price: PriceNow | null, transaction: string, maxLoss
     swap = swapInside(transaction, known)
     if (!price) return cannot('There is no fresh price right now.')
     if (Date.parse(price.validUntil) < now) return cannot('Our price is too old.')
-    const fair = worthBy(price.note, swap)
+    const fair = worthBy(price.note, swap, price.stellar)
     if (!fair) return cannot('The price sources do not agree right now.')
     const least = (fair * BigInt(10_000 - Math.round(maxLoss * 100))) / 10_000n
     const found = { swap, fair: `${fair}`, price }
