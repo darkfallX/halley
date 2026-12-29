@@ -90,6 +90,18 @@ We copied every swap at Soroswap that lost money in one week, 15 of them, and 15
 
 Fourteen of the 15 losses came from one account. `node apps/cli/src/thirty.ts --verify` asks Stellar about [all of them](../evidence/swaps/thirty.json).
 
+### The add-on, on Soroswap's own site
+On 29 December we pressed Swap on [Soroswap's test site](https://testnet.soroswap.finance), with [our add-on](../apps/addon/README.md) and without. The pool there paid 26.84 lumens for 10 dollars that were worth about 91. A small stand-in wallet of ours signed for a test account.
+
+| | Least asked for | Transaction |
+|---|---|---|
+| Without the add-on | 26.57 XLM for 10 USDC | [Paid 26.84 XLM](https://stellar.expert/explorer/testnet/tx/02229e50c805b57961f2e25a7567ec10b901fe779e84869aa01d1a16d98bf64b) |
+| With it | 91.09 XLM for 10 USDC | [Cancelled](https://stellar.expert/explorer/testnet/tx/cabeaedb687a1554613de0e6f516374618c3a8681cda414238db2b52aac91aae) |
+| With "Leave my next swap alone" | 2.66 XLM for 1 USDC | [Paid 2.68 XLM](https://stellar.expert/explorer/testnet/tx/a2c79e181483348840a0506de89b13eeb2602bfce6c99b82d1c0a6476212f344) |
+| With it, for a swap that was fair already | 7.33 USDC for 20 XLM | [Paid 7.40 USDC](https://stellar.expert/explorer/testnet/tx/3be9356c96e2eb3eccebefc3b17ef94a32ce810b495b13e7525b0cdb79cfa3a6) |
+
+[All four signed payments](../evidence/swaps/addon.json). `pnpm test packages/mirror/test/addon-swaps.test.ts` works out each transaction number again from the payment itself. [GitHub also puts the add-on beside a real wallet](https://github.com/darkfallX/halley/actions/workflows/addon.yml), built from its own code, and reads what it signs.
+
 ### Our price is on Stellar before the swap
 
 Every minute, Halley writes its price on the test network. About 20 minutes after a real swap, it is marked by the newest price that was there before it. A mark is never changed, and [every one counts](https://orbitapi-production-374bf4ee.up.railway.app/swaps#marks). `pnpm orbit marks --server https://orbitapi-production-374bf4ee.up.railway.app` asks Stellar's own two servers whether our price was there in time, whether it says what we claim, and whether the swap paid that much.
