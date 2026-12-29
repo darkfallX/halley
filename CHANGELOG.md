@@ -1,5 +1,9 @@
 # What changed
 
+## 1.2.0, 29 December 2026
+- **Check your account.** Paste a Stellar account and see what its own swaps lost in up to 90 days, each next to the real price. It reads swaps at exchanges and the ones inside payments. No wallet, no key. At `/account`, `/v1/accounts/{who}/swaps`, `accountSwaps` in the client, and `pnpm orbit swaps <account>`.
+- A secret key that somebody pastes by mistake never leaves the page.
+
 ## 1.1.1, 28 December 2026
 - A saved trial opens at once, also from `/v1/experiments/{id}`.
 - On a phone, the count of this week's swaps stays on one line.
