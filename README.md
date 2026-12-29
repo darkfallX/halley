@@ -24,7 +24,7 @@ On 24 December 2026, somebody on Stellar swapped 383.81 digital euros for digita
 
 That swap was not ours. We found it because Halley reads the real swaps on two Stellar exchanges and compares each price with Stellar's own. In [the week we kept](evidence/swaps/2026-12-28-week.json) it checked 1,709, and 15 of them lost 0.5% or more. [See this week's](https://orbitapi-production-374bf4ee.up.railway.app/swaps).
 
-The account behind that swap lost more than once. In the two months to 29 December it made 247 swaps, and **38 of them lost 0.5% or more, $89.31 together** ([the record](evidence/swaps/2026-12-29-one-account.json)). [See it live](https://orbitapi-production-374bf4ee.up.railway.app/account/63f6a405df8d59937b33b7ef613c71f753fb83422da3de7178669c6d2d8431d0), or [check your own account](https://orbitapi-production-374bf4ee.up.railway.app/account). It only reads: no wallet and no key.
+The account behind that swap lost more than once. Between 8 October and 29 December it made 322 swaps, and **47 of them lost 0.5% or more, $210.94 together** ([the record](evidence/swaps/2026-12-29-one-account.json)). [See it live](https://orbitapi-production-374bf4ee.up.railway.app/account/63f6a405df8d59937b33b7ef613c71f753fb83422da3de7178669c6d2d8431d0), or [check your own account](https://orbitapi-production-374bf4ee.up.railway.app/account). It only reads: no wallet and no key.
 
 ### Wouldn't a minimum have stopped it?
 
