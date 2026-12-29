@@ -1,5 +1,8 @@
 # What changed
 
+## 1.2.2, 29 December 2026
+- A page opened in a tab behind another one loads as soon as you look at it. Some pages kept waiting for ever.
+
 ## 1.2.1, 29 December 2026
 - The way to your account is on the front page and the Swaps page from the first moment, also while a server that has just started is still reading the week.
 
