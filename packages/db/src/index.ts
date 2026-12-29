@@ -6,6 +6,7 @@ import { AWAY } from './away.ts'
 import { type Left, backUp, diskOf, writeDown } from './backup.ts'
 import { Conflict, takeTurn } from './common.ts'
 import { claim } from './lock.ts'
+import { MarksStore } from './marks.ts'
 import { operations } from './operations.ts'
 import { type Packed, type Step, opened, packedIn, unpack } from './packed.ts'
 import { Plans } from './plans.ts'
@@ -18,6 +19,7 @@ export { Conflict, LimitReached } from './common.ts'
 export { type AlertRow, type Delivery, type DeliveryRow, shown as shownAlert } from './alerts.ts'
 export type { PlanRow } from './plans.ts'
 export type { RoundEnd, RoundRow } from './rounds.ts'
+export type { MarkCount, MarkRow, PriceNote } from './marks.ts'
 export type { StampRow } from './stamps.ts'
 export { backups, restore } from './backup.ts'
 export { type OperationsReport, type Times, times } from './operations.ts'
@@ -110,6 +112,7 @@ export class Store {
   readonly alerts: Alerts
   readonly rounds: RoundsStore
   readonly stamps: StampsStore
+  readonly marks: MarksStore
   readonly #letGo: () => void
   readonly #folder: string | undefined
   constructor(db: PGlite, letGo = () => {}, folder?: string) {
@@ -120,6 +123,7 @@ export class Store {
     this.alerts = new Alerts(db)
     this.rounds = new RoundsStore(db)
     this.stamps = new StampsStore(db)
+    this.marks = new MarksStore(db)
   }
   async close() {
     await this.db.close()

@@ -307,4 +307,27 @@ export const MIGRATIONS = [
     ledger int
   );
   `,
+  `
+  -- Our prices, as they are written on Stellar's test network before a swap happens. The hash is saved before we count on it.
+  create table price_notes (
+    at timestamptz primary key,
+    note text not null,
+    tx text,
+    ledger int,
+    closed_at timestamptz
+  );
+  create index price_notes_written on price_notes (closed_at) where closed_at is not null;
+  -- Every real swap that was marked: what our price said before it, and what it turned out to have lost. Never changed afterwards.
+  create table marks (
+    tx text primary key,
+    at timestamptz not null,
+    said_bps int,
+    loss_bps int not null,
+    lost bigint not null,
+    was_lost boolean not null,
+    price_tx text,
+    swap jsonb not null
+  );
+  create index marks_by_time on marks (at desc);
+  `,
 ]
