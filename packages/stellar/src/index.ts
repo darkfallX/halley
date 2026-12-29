@@ -377,6 +377,13 @@ export class Chain {
     return this.#inTurn(source, () => this.#finish(async () => this.sign(await this.draft(source, operations), ...signers)))
   }
 
+  /** When a transaction closed, by Stellar's own clock. */
+  async closedAt(hash: string): Promise<Date> {
+    const found = await this.#current(() => this.server.getTransaction(hash))
+    if (found.status !== 'SUCCESS') throw new Error(`${hash} is not there yet`)
+    return new Date(Number(found.createdAt) * 1_000)
+  }
+
   /** Pays to keep contracts and their code stored, so that a visitor never has to. */
   async payRent(payer: Keypair, contracts: string[], codeHashes: string[], minimum: number, target: number) {
     const keys = [
