@@ -1904,3 +1904,8 @@ footer p {
     animation: none !important;
   }
 }
+
+/* An account is long, so its field takes the whole line on a phone. */
+.pay .whose .money {
+  flex: 4 1 280px;
+}

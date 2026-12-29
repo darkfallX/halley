@@ -17,7 +17,7 @@ const POLICY = [
 ].join('; ')
 
 /** The website's pages. The website itself decides what to show on each, so all of them are the same file. */
-const PAGES = /^\/(fly(\/[^/]+)?|size|plan\/[^/]+|break(\/[^/]+)?|round\/[^/]+|receipt\/[^/]+|incidents|swaps|build)?\/?$/
+const PAGES = /^\/(fly(\/[^/]+)?|size|plan\/[^/]+|break(\/[^/]+)?|round\/[^/]+|receipt\/[^/]+|incidents|swaps|account(\/[^/]+)?|build)?\/?$/
 export const isPage = (url: string) => PAGES.test(url.split('?')[0]!)
 
 /** A preview of a link needs the whole address of its picture, so it is filled in as the visitor wrote it. */

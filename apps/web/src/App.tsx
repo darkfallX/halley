@@ -19,6 +19,7 @@ const Round = page(() => import('./pages/Round.tsx'))
 const Receipt = page(() => import('./pages/Receipt.tsx'))
 const Incidents = page(() => import('./pages/Incidents.tsx'))
 const Swaps = page(() => import('./pages/Swaps.tsx'))
+const Account = page(() => import('./pages/Account.tsx'))
 const Build = page(() => import('./pages/Build.tsx'))
 const Lost = page(() => import('./pages/Lost.tsx'))
 const PAGES: Record<string, { load: () => Promise<unknown> }> = {
@@ -30,6 +31,7 @@ const PAGES: Record<string, { load: () => Promise<unknown> }> = {
   receipt: Receipt,
   incidents: Incidents,
   swaps: Swaps,
+  account: Account,
   build: Build,
 }
 
@@ -146,6 +148,14 @@ export function App() {
               element={
                 <Page name="Real swaps">
                   <Swaps />
+                </Page>
+              }
+            />
+            <Route
+              path="/account/:who?"
+              element={
+                <Page name="Check your account">
+                  <Account />
                 </Page>
               }
             />

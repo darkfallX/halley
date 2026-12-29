@@ -67,7 +67,7 @@ function Lost() {
   )
 }
 
-const day = (at: string) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+export const day = (at: string) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' })
 export function SwapLane({ swap: s }: { swap: CheckedSwap }) {
   return (
     <li>
