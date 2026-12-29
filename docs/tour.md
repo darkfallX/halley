@@ -21,7 +21,11 @@ Below it are the thirty real swaps that we ran again, and the same check on a wa
 ## 3. See what real swaps lost
 [Swaps](https://orbitapi-production-374bf4ee.up.railway.app/swaps) reads the last seven days of real swaps on Soroswap and Aquarius, and puts each next to what the same money was worth on Stellar's own exchange. Every line links to the swap itself. These swaps are not ours. The big one of 24 December [was run again](https://orbitapi-production-374bf4ee.up.railway.app/break/ad416415-8445-4073-bc17-96698573582a) with test money.
 
-![How often does it happen? The real swaps of one week, and the largest losses](pictures/week.webp)
+![15 real swaps lost money this week, out of 1,893 that we could check](pictures/week.webp)
+
+Further down, [our price is on record first](https://orbitapi-production-374bf4ee.up.railway.app/swaps#marks): written on Stellar every minute, and marked by the real swaps that come after it.
+
+![Our price is on record first: 415 prices written, 107 real swaps marked](pictures/marks.webp)
 
 **[Check your account](https://orbitapi-production-374bf4ee.up.railway.app/account)** does the same for one account: paste it, and see what its own swaps lost in up to 90 days, also the ones inside payments. No account at hand? [Take the one behind the swap of 24 December](https://orbitapi-production-374bf4ee.up.railway.app/account/63f6a405df8d59937b33b7ef613c71f753fb83422da3de7178669c6d2d8431d0).
 
@@ -87,7 +91,7 @@ Every trip leaves signed files. Your browser checks them. Press **Try to cheat**
 ## And on a phone
 <p>
 <img src="pictures/phone-home.webp" width="24%" alt="The front page on a phone">
-<img src="pictures/phone-loss.webp" width="24%" alt="What the wrong way costs, on a phone">
+<img src="pictures/phone-fix.webp" width="24%" alt="Fixing a payment on a phone: 406.04 or nothing">
 <img src="pictures/phone-verdict.webp" width="24%" alt="Halley's answer on a phone">
 <img src="pictures/phone-send.webp" width="24%" alt="Asking about a real payment on a phone">
 </p>
