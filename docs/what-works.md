@@ -29,6 +29,7 @@ Every row says how far it was tested, where the code is, and how to see it yours
 | Pause a saved list after repeated connection failures | this computer | `exam.mjs` | `pnpm test packages/blind` | `packages/blind/test/exam.test.ts` |
 | Real swaps of the last seven days, each next to what it was worth on Stellar's own exchange | real network, watched | `packages/mirror/src/swap-watch.ts` | `pnpm orbit swaps` | `evidence/swaps/2026-12-28-week.json` |
 | Halley's price, written on Stellar's test network every minute, and marked by every real swap that comes after it | test network | `apps/api/src/marks.ts` | `GET /v1/marks` | `apps/api/test/marks.test.ts` |
+| A fair price as the lower of two: outside, and on Stellar's own exchange | this computer | `packages/sdk/src/swaps.ts` | `node apps/cli/src/two-prices.ts` | `evidence/swaps/two-prices.json` |
 | Raise the least of a swap before anybody signs it, and change nothing else. For Soroswap, Aquarius and Stellar's own exchange | this computer | `packages/sdk/src/minimum.ts` | `pnpm test packages/mirror/test/minimum.test.ts` | `packages/mirror/test/minimum.test.ts` |
 | Thirty real swaps run again: the fifteen that lost are cancelled, and fifteen fair ones go through | test network | `apps/cli/src/thirty.ts` | `node apps/cli/src/thirty.ts --verify` | `evidence/swaps/thirty.json` |
 | A real wallet, Varial, with a fair least on its signing screen | this computer | `examples/varial` | `bash examples/varial/build.sh <folder>` | `examples/varial/fair-minimum.patch` |
