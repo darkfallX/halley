@@ -1,11 +1,14 @@
 /** Client for the Halley API. Uses only `fetch`, so it runs in browsers and in Node. */
 import type { Round, Rounds } from './rounds.ts'
-import type { AccountSwaps, Marks, RealSwaps } from './swaps.ts'
+import { protectedBy } from './protect.ts'
+import type { AccountSwaps, Marks, PriceNow, RealSwaps } from './swaps.ts'
 
 export type * from './rounds.ts'
 export * from './losses.ts'
 export * from './swaps.ts'
 export * from './may-pay.ts'
+export * from './minimum.ts'
+export * from './protect.ts'
 export * from './secret.ts'
 
 export type RunState =
@@ -835,6 +838,13 @@ export class Halley {
   swaps = () => this.#get<RealSwaps>('/v1/swaps')
   /** Our prices, written on Stellar beforehand, and how every real swap marked them. */
   marks = () => this.#get<Marks>('/v1/marks')
+  /** The newest price that several sources agreed on. */
+  price = () => this.#get<PriceNow>('/v1/price')
+  /**
+   * Raises the least that a swap may bring to what it is worth now, before anybody signs it. The payment stays on your side: only a
+   * price is fetched. If the place then pays less, Stellar cancels the swap and the money stays where it is.
+   */
+  protect = async (transaction: string, maxLoss = 0.5) => protectedBy(await this.price(), transaction, maxLoss)
   /** What one account on the real network swapped lately, and what it lost. Ask by account (G…) or by one of its swaps (the transaction). */
   accountSwaps = (who: string) => this.#get<AccountSwaps>(`/v1/accounts/${encodeURIComponent(who)}/swaps`)
   /** One look at the real network, by the digest that an incident points to. */

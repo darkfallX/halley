@@ -124,6 +124,17 @@ export type MarkedSwap = {
   /** The transaction on the test network with that price. It closed before the swap. */
   price: string | null
 }
+/** Halley's newest price, as it stands on Stellar's test network. */
+export type PriceNow = {
+  /** Dollars for one coin, such as "USDC 0.9997644 EURC 1.0675867 XLM 0.1107435". "?" where the sources did not agree. */
+  note: string
+  /** The transaction that carries it, and when Stellar closed it. */
+  tx: string
+  at: string
+  /** Do not use it after this. */
+  validUntil: string
+}
+
 /** Halley's price, written on Stellar's test network before the swap, marked by what every real swap then got. */
 export type Marks = {
   /** Whose transactions on the test network carry the prices. */
@@ -150,15 +161,18 @@ export const noteOf = (prices: Partial<Record<Coin, { usd: string | null }>>) =>
     const seven = (BigInt(usd) / 10_000_000n).toString().padStart(8, '0') // it comes with 14
     return `${coin} ${seven.slice(0, -7)}.${seven.slice(-7)}`
   }).join(' ')
-/** What a written price says a swap loses, in hundredths of a percent. Null when it has no price for one of the coins. */
-export function saidBy(note: string, { from, to, paid, got }: Pick<RealSwap, 'from' | 'to' | 'paid' | 'got'>): number | null {
+/** What `paid` is worth in the other coin, by a written price. Null when it has no price for one of the two. */
+export function worthBy(note: string, { from, to, paid }: Pick<RealSwap, 'from' | 'to' | 'paid'>): bigint | null {
   const words = note.split(' ')
   const usd = (coin: Coin) => {
     const text = words[words.indexOf(coin) + 1]
     return text && /^\d+\.\d{7}$/.test(text) ? BigInt(text.replace('.', '')) : 0n
   }
   const [a, b] = [usd(from), usd(to)]
-  if (!a || !b) return null
-  const fair = (BigInt(paid) * a) / b
-  return fair > 0n ? Number(((fair - BigInt(got)) * 10_000n) / fair) : null
+  return a && b ? (BigInt(paid) * a) / b : null
+}
+/** What a written price says a swap loses, in hundredths of a percent. */
+export function saidBy(note: string, swap: Pick<RealSwap, 'from' | 'to' | 'paid' | 'got'>): number | null {
+  const fair = worthBy(note, swap)
+  return fair ? Number(((fair - BigInt(swap.got)) * 10_000n) / fair) : null
 }
