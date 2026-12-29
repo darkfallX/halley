@@ -5,14 +5,16 @@ import { hideNotice, showLine, showNotice } from './notice.ts'
 import { priceKeeper } from './ready.ts'
 import type { Said } from './watch.ts'
 
-const kept = (): Promise<Kept> => chrome.storage.local.get(['off', 'checked', 'raised'])
+const kept = (): Promise<Kept> => chrome.storage.local.get(['off', 'checked', 'raised', 'leaveUntil'])
 const prices = priceKeeper(async () => ((await kept()).off ? null : chrome.runtime.sendMessage('price')))
-let leaveNext = false
+/** Long enough to load the page again and to press Swap once more. */
+const LEAVE_MS = 10 * 60_000
 
 async function price(): Promise<PriceNow | 'leave it' | null> {
-  if ((await kept()).off) return 'leave it'
-  if (leaveNext) {
-    leaveNext = false
+  const { off, leaveUntil = 0 } = await kept()
+  if (off) return 'leave it'
+  if (leaveUntil > Date.now()) {
+    await chrome.storage.local.set({ leaveUntil: 0 })
     showLine('Left alone.', 'This swap goes to your wallet as the site wrote it.')
     return 'leave it'
   }
@@ -29,7 +31,7 @@ document.addEventListener(ASK, async event => {
 })
 document.addEventListener(SAID, async event => {
   const said: Said = JSON.parse((event as CustomEvent<string>).detail)
-  showNotice(said, () => (leaveNext = true))
+  showNotice(said, () => void chrome.storage.local.set({ leaveUntil: Date.now() + LEAVE_MS }))
   const { checked = 0, raised = 0 } = await kept()
   await chrome.storage.local.set({ checked: checked + 1, raised: raised + (said.answer === 'raised' ? 1 : 0) })
 })

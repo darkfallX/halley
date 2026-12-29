@@ -6,4 +6,10 @@ export const SAID = 'halley:said'
 export const HERE = 'halley'
 
 /** What the add-on remembers, on this computer only. */
-export type Kept = { off?: boolean; checked?: number; raised?: number }
+export type Kept = {
+  off?: boolean
+  checked?: number
+  raised?: number
+  /** The next swap before this time stays as the site wrote it. */
+  leaveUntil?: number
+}
