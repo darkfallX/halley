@@ -26,15 +26,15 @@ export default function Swaps() {
                 what the same money was worth on Stellar's own exchange.
               </p>
               <p className="hint">Read {ago(ready.until!, now)}. These swaps are not ours, and we send nothing.</p>
-              <div className="go">
-                <Link className="b" to="/account">
-                  Check your account
-                </Link>
-              </div>
             </>
           ) : (
             <NoSwaps of={load} />
           )}
+          <div className="go">
+            <Link className="b" to="/account">
+              Check your account
+            </Link>
+          </div>
         </div>
       </section>
       <div className="sheets">
