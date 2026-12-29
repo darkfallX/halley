@@ -211,7 +211,7 @@ for (const look of LOOKS) {
     await browser.go(values.server)
     await browser.until(STARTED, 30)
     await browser.run('new Promise(done => setTimeout(done, 1500))')
-    await browser.run(`document.querySelector('.bar nav a[href="/size"]').click()`)
+    await browser.run(`document.querySelector('.bar nav a[href="/fix"]').click()`)
     const onTheTitle = `document.activeElement?.tagName === 'H1'`
     checks++
     // The first visit fetches the page's code, which takes as long as the connection is slow.
