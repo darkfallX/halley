@@ -94,7 +94,7 @@ export default function Fix() {
         <Thirty />
         <section className="sheet">
           <h2>In your browser</h2>
-          <p>The add-on does this by itself. Press Swap on Soroswap, Aquarius or StellarX, and your wallet opens with a fair minimum.</p>
+          <p>The add-on does this by itself. Press Swap on Soroswap or Aquarius, and your wallet opens with a fair minimum.</p>
           <div className="go">
             <Link className="b" to="/addon">
               Try the add-on

@@ -23,7 +23,6 @@ const server = new URL(values.server).origin
 const SITES = [
   'https://*.soroswap.finance/*',
   'https://*.aqua.network/*',
-  'https://*.stellarx.com/*',
   'https://play.varialwallet.com/*',
   `${server}/*`,
   'http://localhost/*',
