@@ -110,6 +110,7 @@ Needs Node 22.18 or newer and pnpm 10. Changing the contracts also needs Rust 1.
 | `examples/payout` | How another program asks Halley before it pays |
 | `examples/alerts` | A small program that hears our alerts and checks who signed them. Run: `KEY=<evidenceKey from /v1/addresses> node examples/alerts/listen.ts` |
 | `contracts/soroswap-venue` | Lets the guard trade on Soroswap, and nowhere else |
+| `contracts/aquarius-venue` | The same for Aquarius. It stops when the code that all Aquarius pools share is changed |
 | `contracts/agent-limit` | A spending rule for a smart account: one shop, so much at once, so much in all |
 | `config/mainnet/coins.json` | The real coins and funds we look at, and how we know who issued them |
 | `packages/lab` | The Failure Lab: 12 faults and one real swap, each with a control, a careless trader and Halley |

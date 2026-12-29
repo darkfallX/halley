@@ -52,7 +52,7 @@ Every row says how far it was tested, where the code is, and how to see it yours
 |---|---|---|---|---|
 | R01 our own lap, two pools | test network | `packages/routes` | `pnpm orbit run` | `evidence/7ea12679-2ebd-498a-b7b8-29c868fa6699` |
 | R02 change money. No usable euro there, so that part is not done | test network | `packages/journeys/src` | `pnpm orbit journey --route R02` | `evidence/journeys/R02` |
-| R03 Soroswap against Stellar's exchange | test network | `packages/journeys/src` | `pnpm orbit journey --route R03` | `evidence/journeys/R03` |
+| R03 Soroswap and Aquarius against Stellar's exchange | test network | `packages/journeys/src` | `pnpm orbit journey --route R03` | `evidence/journeys/R03` |
 | R04 lend on Blend, and take it back | test network | `packages/journeys/src` | `pnpm orbit journey --route R04` | `evidence/journeys/R04` |
 | R05 to Arc and home, over Circle's bridge | test network | `packages/journeys/src` | `pnpm orbit journey --route R05` | `evidence/journeys/R05` |
 | R06 programs that pay: x402, MPP and a tab | test network | `packages/metered` | `pnpm orbit journey --route R06` | `evidence/journeys/R06` |
@@ -67,6 +67,7 @@ Every row says how far it was tested, where the code is, and how to see it yours
 |---|---|---|---|---|
 | Stellar's test servers, and a second provider | test network | `packages/stellar` | `pnpm run doctor` | `docs/trouble.json` |
 | Three providers of the real network | real network, watched | `packages/mirror` | `pnpm orbit mirror` | `config/mainnet/watch.json` |
+| Aquarius. The guard refused its bad price, and traded at its good one | test network | `contracts/aquarius-venue` | `node apps/cli/src/aquarius.ts --verify` | `evidence/swaps/aquarius.json` |
 | Soroswap | test network | `contracts/soroswap-venue` | `pnpm orbit journey --route R03` | `evidence/journeys/R03` |
 | Blend | test network | `packages/journeys/src` | `pnpm orbit journey --route R04` | `evidence/journeys/R04` |
 | Circle's bridge, and Arc | test network | `packages/journeys/src` | `pnpm orbit crossings` | `evidence/journeys/R05` |

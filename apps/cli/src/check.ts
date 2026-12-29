@@ -490,6 +490,17 @@ const CLAIMS: [string, string[]][] = [
     ['quotes_exactly_what_soroswaps_own_router', 'never_holds_the_coins', 'refuses_a_bad_price_a_short_payment'],
   ],
   [
+    'Our Aquarius adapter asks the pool, never keeps coins, and stops when the code all its pools share is changed',
+    [
+      'the_aquarius_venue_asks_the_pool_the_right_way_round',
+      'the_aquarius_venue_takes_and_pays_only_what_was_agreed',
+      'the_aquarius_venue_says_why_it_will_not_trade',
+      'the_aquarius_venue_stops_when_the_code_that_all_pools_share',
+      'adds one place to both rules, changes no other term',
+      'knows the code that many contracts share',
+    ],
+  ],
+  [
     'A dollar that left for another network is delivered once, and never sent again',
     [
       'finishes a crossing by delivering it once',
