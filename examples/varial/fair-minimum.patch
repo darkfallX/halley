@@ -37,10 +37,10 @@ index 6cc8304..c95c32f 100644
  export interface SignBlobMessage extends BaseMessage {
 diff --git a/extension/e2e-tests/fairMinimum.test.ts b/extension/e2e-tests/fairMinimum.test.ts
 new file mode 100644
-index 0000000..cb398fe
+index 0000000..9f2d6df
 --- /dev/null
 +++ b/extension/e2e-tests/fairMinimum.test.ts
-@@ -0,0 +1,226 @@
+@@ -0,0 +1,232 @@
 +import {
 +  Account,
 +  Address,
@@ -176,6 +176,12 @@ index 0000000..cb398fe
 +      await expect(
 +        popup.getByText("Ask for at least 407.58 USDC"),
 +      ).toBeVisible();
++      const screen = await context.newCDPSession(popup);
++      const size = { width: 360, height: 640, deviceScaleFactor: 2 };
++      await screen.send("Emulation.setDeviceMetricsOverride", {
++        ...size,
++        mobile: false,
++      });
 +      await popup.waitForTimeout(800); // until the sheet stands still
 +      await popup.screenshot({ path: `shots/${name}.png` });
 +
@@ -204,7 +210,7 @@ index 0000000..cb398fe
 +      xdr: swapOnTheExchange(),
 +    });
 +    await expect(popup.getByTestId("fair-minimum")).toBeVisible();
-+    await popup.locator("#fair-minimum-toggle").click({ force: true });
++    await popup.locator('label[for="fair-minimum-toggle"]').first().click();
 +    await expect(
 +      popup.getByText("You could receive less than your money is worth."),
 +    ).toBeVisible();
