@@ -11,7 +11,7 @@ const trip = (id: string, route: string, name: string, after?: string[]): LegInf
 /** Whose place each trip goes to. Our own pools are left out: they have a dollar of their own. Not part of any signed report. */
 export const PLACES: Record<string, string> = {
   exchange: "Stellar's own exchange",
-  choose: "Soroswap and Stellar's exchange",
+  choose: "Soroswap, Aquarius and Stellar's exchange",
   lend: 'Blend',
   cross: "Circle's bridge to Arc",
   services: 'x402 and MPP',
