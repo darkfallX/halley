@@ -10,7 +10,7 @@ import { ROUTES, SOROSWAP, USDC, XLM } from '@orbit/journeys'
 const UNIT = 10_000_000n
 
 /** How many steps `setUp` reports. */
-export const STEPS = 50
+export const STEPS = 51
 
 type Options = {
   chain: Chain
