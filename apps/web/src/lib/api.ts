@@ -11,7 +11,17 @@ export type Loaded<T> = {
   again: () => void
 }
 
-/** Loads something, and keeps it fresh if `every` is given. Hidden tabs do not ask. */
+/** Does it now, or as soon as somebody looks at this tab. Gives back a way to call it off. */
+export function whenSeen(act: () => void): () => void {
+  if (!document.hidden) {
+    act()
+    return () => {}
+  }
+  document.addEventListener('visibilitychange', act, { once: true })
+  return () => document.removeEventListener('visibilitychange', act)
+}
+
+/** Loads something, and keeps it fresh if `every` is given. A hidden tab does not ask. It does so as soon as somebody looks at it. */
 export function useLoad<T>(load: () => Promise<T>, every: number | null = null, key = ''): Loaded<T> {
   const [state, setState] = useState<{ key: string; data: T | null; error: string | null; lost: boolean }>({
     key,
@@ -23,23 +33,23 @@ export function useLoad<T>(load: () => Promise<T>, every: number | null = null, 
   latest.current = load
   const [round, setRound] = useState(0)
   useEffect(() => {
-    let [gone, timer, lost] = [false, 0, false]
+    let [gone, timer, lost, callOff] = [false, 0, false, () => {}]
     const ask = async () => {
-      if (!document.hidden) {
-        try {
-          const data = await latest.current()
-          if (!gone) setState({ key, data, error: null, lost: false })
-        } catch (error) {
-          lost = isLost(error)
-          if (!gone) setState(old => ({ key, data: old.key === key ? old.data : null, error: plainly(error), lost }))
-        }
+      try {
+        const data = await latest.current()
+        if (!gone) setState({ key, data, error: null, lost: false })
+      } catch (error) {
+        lost = isLost(error)
+        if (!gone) setState(old => ({ key, data: old.key === key ? old.data : null, error: plainly(error), lost }))
       }
-      if (every && !gone && !lost) timer = window.setTimeout(ask, every)
+      if (every && !gone && !lost) timer = window.setTimeout(next, every)
     }
-    void ask()
+    const next = () => void (callOff = whenSeen(ask))
+    next()
     return () => {
       gone = true
       clearTimeout(timer)
+      callOff()
     }
   }, [every, key, round])
   const again = useCallback(() => setRound(n => n + 1), [])
