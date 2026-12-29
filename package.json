@@ -9,7 +9,7 @@
   },
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p apps/web",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p apps/web && tsc --noEmit -p apps/addon",
     "lint": "biome check --error-on-warnings",
     "lint:contracts": "cargo fmt --all --check && cargo clippy --workspace --all-targets --quiet -- -D warnings -A clippy::needless_borrows_for_generic_args",
     "format": "biome format --write && cargo fmt --all",
