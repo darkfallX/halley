@@ -37,7 +37,7 @@ index 6cc8304..c95c32f 100644
  export interface SignBlobMessage extends BaseMessage {
 diff --git a/extension/e2e-tests/fairMinimum.test.ts b/extension/e2e-tests/fairMinimum.test.ts
 new file mode 100644
-index 0000000..178e25f
+index 0000000..1dd401e
 --- /dev/null
 +++ b/extension/e2e-tests/fairMinimum.test.ts
 @@ -0,0 +1,226 @@
@@ -71,13 +71,13 @@ index 0000000..178e25f
 +
 +/**
 + * A real swap of 24 December 2026, with test coins: 383.81 EURC, and the app
-+ * was content with 387.18 USDC. The prices are those of the last five minutes
-+ * before it on Stellar's own exchange.
++ * was content with 387.19 USDC. They were worth 409.63 at the time, and the
++ * price here says the same.
 + */
 +const PAID = "3838130228";
 +const ASKED = "3871851606";
-+const FAIR = "4079213292";
-+const NOTE = "USDC 1.0000000 EURC 1.0681534 XLM ?";
++const FAIR = "4075785794";
++const NOTE = "USDC 1.0000000 EURC 1.0672559 XLM ?";
 +
 +const build = (operation: xdr.Operation) =>
 +  new TransactionBuilder(new Account(SIGNER, "0"), {
@@ -168,13 +168,13 @@ index 0000000..178e25f
 +      });
 +      const popup = await openSignTransactionPopup({ page, xdr: swap() });
 +      await expect(popup.getByTestId("fair-minimum-asked")).toHaveText(
-+        "387.18 USDC",
++        "387.19 USDC",
 +      );
 +      await expect(popup.getByTestId("fair-minimum-worth")).toHaveText(
-+        "409.97 USDC",
++        "409.63 USDC",
 +      );
 +      await expect(
-+        popup.getByText("Ask for at least 407.92 USDC"),
++        popup.getByText("Ask for at least 407.58 USDC"),
 +      ).toBeVisible();
 +      await popup.waitForTimeout(800); // until the sheet stands still
 +      await popup.screenshot({ path: `shots/${name}.png` });
@@ -499,10 +499,10 @@ index 8dd7774..f5973ee 100644
    "You don't have enough available XLM to cover the transaction fee. Add XLM to continue with your withdrawal.": "Você não tem XLM disponível suficiente para cobrir a taxa da transação. Adicione XLM para continuar com seu saque.",
 diff --git a/extension/src/popup/views/SignTransaction/FairMinimum/index.tsx b/extension/src/popup/views/SignTransaction/FairMinimum/index.tsx
 new file mode 100644
-index 0000000..e6039f2
+index 0000000..b801aa1
 --- /dev/null
 +++ b/extension/src/popup/views/SignTransaction/FairMinimum/index.tsx
-@@ -0,0 +1,92 @@
+@@ -0,0 +1,90 @@
 +import React from "react";
 +import BigNumber from "bignumber.js";
 +import { Icon, Toggle } from "@stellar/design-system";
@@ -516,9 +516,7 @@ index 0000000..e6039f2
 +/** Two decimals are enough to compare. Small amounts keep all they have. */
 +const show = (amount: string) => {
 +  const value = new BigNumber(amount).shiftedBy(-CLASSIC_ASSET_DECIMALS);
-+  return value.gte(1)
-+    ? value.toFormat(2, BigNumber.ROUND_DOWN)
-+    : value.toFormat();
++  return value.gte(1) ? value.toFormat(2) : value.toFormat();
 +};
 +
 +interface FairMinimumProps {
@@ -737,3 +735,15 @@ index 674a2a9..2c1952d 100644
                        {assetDiffs && (
                          <AssetDiffs
                            icons={signTxState.data?.icons || {}}
+diff --git a/jest.config.js b/jest.config.js
+index cf5431e..e3f09db 100644
+--- a/jest.config.js
++++ b/jest.config.js
+@@ -18,6 +18,7 @@ const esModules = [
+   "smol-toml",
+   "feaxios",
+   "boring-avatars",
++  "halley-sdk",
+ ];
+ 
+ const jsdomTests = {
