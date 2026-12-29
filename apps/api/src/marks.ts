@@ -1,6 +1,16 @@
 import type { MarkRow, Store } from '@orbit/db'
 import type { SwapWatch } from '@orbit/mirror'
-import { type CheckedSwap, type MarkedSwap, type Marks, NOTE_GOOD_FOR_MS, type Observation, lostMoney, noteOf, saidBy } from '@orbit/sdk'
+import {
+  type CheckedSwap,
+  type MarkedSwap,
+  type Marks,
+  NOTE_GOOD_FOR_MS,
+  type Observation,
+  type PriceNow,
+  lostMoney,
+  noteOf,
+  saidBy,
+} from '@orbit/sdk'
 import type { Chain } from '@orbit/stellar'
 import { type Keypair, Operation } from '@stellar/stellar-sdk'
 
@@ -79,6 +89,14 @@ export class Marker {
         swap,
       })
     }
+  }
+
+  /** The newest price on Stellar, as long as it is good. */
+  async price(now = Date.now()): Promise<PriceNow | null> {
+    const { newest } = await this.#o.store.marks.notes()
+    const until = newest?.closed_at ? newest.closed_at.getTime() + NOTE_GOOD_FOR_MS : 0
+    if (!newest || until < now) return null
+    return { note: newest.note, tx: newest.tx!, at: newest.closed_at!.toISOString(), validUntil: new Date(until).toISOString() }
   }
 
   async report(): Promise<Marks> {

@@ -72,7 +72,7 @@ export type ServerOptions = {
   /** Reads other people's real swaps. Null when this copy does not watch the real network. */
   swaps?: SwapWatch | null
   /** Our prices, marked by those swaps. */
-  marks?: () => Pick<Marker, 'report'> | null
+  marks?: () => Pick<Marker, 'report' | 'price'> | null
   /** Reads the swaps of one account when somebody asks. Null when this copy does not watch the real network. */
   accounts?: Pick<AccountCheck, 'look'> | null
   /** What pays for everything here, for the running report. */
@@ -283,6 +283,17 @@ export async function buildServer(o: ServerOptions) {
       },
     },
     async (_request, reply) => (await marks()) ?? refuse(reply, 503, 'NOT_WATCHING', 'this copy does not watch the real network'),
+  )
+  const price = shared(5_000, async () => o.marks?.()?.price() ?? null)
+  app.get(
+    '/v1/price',
+    {
+      schema: {
+        summary: "Halley's newest price for USDC, EURC and XLM, as it stands on Stellar's test network. For raising a swap's least",
+      },
+    },
+    async (_request, reply) =>
+      (await price()) ?? refuse(reply, 503, 'NO_PRICE', 'there is no fresh price right now, please try again in a minute'),
   )
   const accountsKept = new Map<string, Promise<AccountSwaps>>()
   let accountsNow = 0
