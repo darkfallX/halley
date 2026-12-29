@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { openStore } from '@orbit/db'
 import { loadKeys, publicKeyOf } from '@orbit/keys'
 import { type Kit, Looks, PaidReports, XLM, loadLibraries } from '@orbit/journeys'
-import { type KnownCoin, ReadOnlyNetwork, SwapWatch, type Watch, capacity } from '@orbit/mirror'
+import { AccountCheck, type KnownCoin, ReadOnlyNetwork, SwapWatch, type Watch, capacity } from '@orbit/mirror'
 import { lastingKey } from '@orbit/evidence'
 import { type Manifest, labCapacity } from '@orbit/routes'
 import type { Observation, Status } from '@orbit/sdk'
@@ -84,6 +84,7 @@ const lasting = lastingKey(keys.evidence)
 let notaryAt: string | null = null
 let notary: Notary | null = null
 const swaps = watchSeconds ? new SwapWatch(network, watchSeconds) : null
+const accounts = watchSeconds ? new AccountCheck(network) : null
 let watchdog: ReturnType<typeof watchOver> | null = null
 let settingUp: Status['settingUp'] = null
 const alerts = { key: keys.evidence, allow: { local: settings.localAlerts } }
@@ -100,6 +101,7 @@ const app = await buildServer({
   },
   send: sender(watch, ending(fetch)),
   swaps,
+  accounts,
   alerts,
   shop: { looks, reports },
   shelf: () => shelf,
@@ -135,6 +137,7 @@ console.log(`Halley is listening on ${app.listeningOrigin}. Laps run on the test
 const watcher = watchSeconds ? new Watcher(store, network, watchSeconds) : null
 watcher?.start()
 swaps?.start()
+accounts?.start()
 const alerter = new Alerter({ store, ...alerts, everyMinutes, orbitMinutes, watchSeconds, readyAccounts: () => engine?.readyAccounts ?? 0 })
 alerter.start()
 // The database runs inside this program, so only this program can copy it while it works.
@@ -152,6 +155,7 @@ setInterval(tidy, 3_600_000).unref()
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, async () => {
     console.log('Finishing the laps in progress, then stopping.')
+    accounts?.stop()
     await watchdog?.stop()
     await app.close()
     await Promise.all([notary?.stop(), engine?.stop(), shelf?.stop(), watcher?.stop(), swaps?.stop(), alerter.stop()])

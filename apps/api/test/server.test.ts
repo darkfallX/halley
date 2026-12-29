@@ -10,6 +10,7 @@ import { sendDue } from '@orbit/alerts'
 import { verifyBundle } from '@orbit/evidence'
 import { publicKeyOf } from '@orbit/keys'
 import { NoAnswer } from '@orbit/market'
+import { AskedTooMuch, NoSuchAccount } from '@orbit/mirror'
 import { type LapReport, type Manifest, labCapacity, sealLap } from '@orbit/routes'
 import { PUBLIC_LAP, buildServer, visitorOf } from '../src/server.ts'
 
@@ -364,6 +365,7 @@ it('says so while a new copy is still making its own test pools', async () => {
 it('publishes its own description and hides nothing behind it', async () => {
   const paths = Object.keys((await app.inject('/v1/openapi.json')).json().paths)
   expect(paths.sort()).toEqual([
+    '/v1/accounts/{who}/swaps',
     '/v1/addresses',
     '/v1/capacity',
     '/v1/capacity/{id}',
@@ -429,6 +431,58 @@ it('tells about real swaps only when it watches the real network', async () => {
     swaps: { report: () => report } as never,
   })
   expect((await other.inject('/v1/swaps')).json()).toEqual(report)
+  await other.close()
+})
+
+it('checks the swaps of one account, once for everybody who asks in the same minute', async () => {
+  const account = 'GBNGN3LERFOC4QKJ3YKUZRHBGFEYZL5XCW4NQSBL2GRGV2QIZBE4UQV7'
+  const [unknown, down, busy] = ['1', '2', '3'].map(n => n.repeat(64))
+  const asked: object[] = []
+  const report = { account, checked: 7, lost: 1 }
+  const look = async (who: { account: string } | { tx: string }) => {
+    asked.push(who)
+    if ('tx' in who && who.tx === unknown) throw new NoSuchAccount('there is no swap in that transaction')
+    if ('tx' in who && who.tx === down) throw new NoAnswer('horizon.stellar.org answered 503')
+    if ('tx' in who && who.tx === busy) throw new AskedTooMuch('please try again')
+    return report as never
+  }
+  const quiet = { store, addresses: () => null, wake: () => {}, readyAccounts: () => 0, everyMinutes: null }
+  const other = await buildServer({ ...quiet, accounts: { look }, limits: { accountsPerHour: 6 } })
+  const ask = (who: string) => other.inject(`/v1/accounts/${encodeURIComponent(who)}/swaps`)
+  const both = await Promise.all([ask(account), ask(` ${account}`)])
+  expect(both.map(a => a.json())).toEqual([report, report])
+  expect(asked).toEqual([{ account }])
+  expect(both[0]!.headers['access-control-allow-origin']).toBe('*')
+  for (const [who, status, code] of [
+    [unknown!, 404, 'NO_SUCH_ACCOUNT'],
+    [down!, 503, 'NO_ANSWER'],
+    [busy!, 503, 'BUSY'],
+    ['hello', 400, 'BAD_ACCOUNT'],
+    // A failure is not kept: this one is asked again.
+    [down!, 503, 'NO_ANSWER'],
+  ] as const) {
+    const answer = await ask(who)
+    expect([answer.statusCode, answer.json().code], who).toEqual([status, code])
+  }
+  expect(asked).toHaveLength(5)
+  await ask('4'.repeat(64))
+  expect((await ask('5'.repeat(64))).statusCode).toBe(429)
+  // What is still known costs nothing.
+  expect((await ask(account)).statusCode).toBe(200)
+  await other.close()
+  expect((await app.inject(`/v1/accounts/${account}/swaps`)).statusCode).toBe(503)
+})
+
+it('lets only a few accounts be read at once', async () => {
+  const quiet = { store, addresses: () => null, wake: () => {}, readyAccounts: () => 0, everyMinutes: null }
+  let finish = () => {}
+  const look = () => new Promise<never>((_, no) => (finish = () => no(new NoAnswer('late'))))
+  const other = await buildServer({ ...quiet, accounts: { look }, limits: { accountsAtOnce: 1 } })
+  const first = other.inject(`/v1/accounts/${'6'.repeat(64)}/swaps`)
+  await new Promise(done => setTimeout(done, 20))
+  expect((await other.inject(`/v1/accounts/${'7'.repeat(64)}/swaps`)).json().code).toBe('BUSY')
+  finish()
+  expect((await first).json().code).toBe('NO_ANSWER')
   await other.close()
 })
 

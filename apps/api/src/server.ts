@@ -31,7 +31,7 @@ import { PUBLIC_ORBIT } from './long-way.ts'
 import { operationsRoutes } from './operations.ts'
 import { SEND_LIMITS, sendRoutes } from './send.ts'
 import { mirrorOf, statusOf, view } from './status.ts'
-import type { SwapWatch } from '@orbit/mirror'
+import { type AccountCheck, AskedTooMuch, NoSuchAccount, type SwapWatch, whoIs } from '@orbit/mirror'
 import { alertRoutes } from './alerts.ts'
 import { type Turns, roundRoutes } from './rounds.ts'
 import type { Shelf } from './shelf.ts'
@@ -41,6 +41,7 @@ import { type Question, NoAnswer } from '@orbit/market'
 import { Refused } from '@orbit/stellar'
 import {
   type Crossing,
+  type AccountSwaps,
   type CapacityQuestion,
   type CapacityReport,
   type Experiment,
@@ -69,6 +70,8 @@ export type ServerOptions = {
   watchSeconds?: number | null
   /** Reads other people's real swaps. Null when this copy does not watch the real network. */
   swaps?: SwapWatch | null
+  /** Reads the swaps of one account when somebody asks. Null when this copy does not watch the real network. */
+  accounts?: Pick<AccountCheck, 'look'> | null
   /** What pays for everything here, for the running report. */
   funds?: () => Promise<{ account: string; xlm: string }>
   /** Works out how much can go one way. Reads only. */
@@ -117,10 +120,13 @@ const LIMITS = {
   experimentsWaiting: 5,
   experimentsPerDay: 200,
   questionsPerHour: 60,
+  accountsPerHour: 40,
+  accountsAtOnce: 6,
   purchasesPerHour: 300,
   freshAnswersPerHour: 40,
   ...SEND_LIMITS,
   answerSeconds: 60,
+  /** An account is not read again within this time. */ accountMs: 60_000,
   streams: 500,
   streamsPerVisitor: 50,
   /** How long visitors share one answer. */ statusMs: 1_000,
@@ -217,11 +223,12 @@ export async function buildServer(o: ServerOptions) {
   let visits = new Map<string, number>()
   let questions = new Map<string, number>()
   let purchases = new Map<string, number>()
+  let accountsRead = new Map<string, number>()
   let played = new Map<string, number>()
   let measured = 0
   const measuring = new Map<string, Promise<{ id: string; digest: string; report: CapacityReport }>>()
   const forget = setInterval(
-    () => ([visits, questions, purchases, played, measured] = [new Map(), new Map(), new Map(), new Map(), 0]),
+    () => ([visits, questions, purchases, accountsRead, played, measured] = [new Map(), new Map(), new Map(), new Map(), new Map(), 0]),
     3_600_000,
   ).unref()
   app.addHook('onClose', async () => clearInterval(forget))
@@ -261,6 +268,45 @@ export async function buildServer(o: ServerOptions) {
     '/v1/swaps',
     { schema: { summary: 'Seven days of real swaps on Soroswap and Aquarius, next to what the same money was worth. They are not ours.' } },
     async (_request, reply) => (await swaps()) ?? refuse(reply, 503, 'NOT_WATCHING', 'this copy does not watch the real network'),
+  )
+  const accountsKept = new Map<string, Promise<AccountSwaps>>()
+  let accountsNow = 0
+  app.get<{ Params: { who: string } }>(
+    '/v1/accounts/:who/swaps',
+    {
+      schema: {
+        summary:
+          'What one account on the real network swapped in the last 90 days, and what it lost. Ask by account, or by the transaction of one of its swaps. Read-only.',
+        params: { type: 'object', required: ['who'], properties: { who: { type: 'string', maxLength: 100 } } },
+      },
+    },
+    async (request, reply) => {
+      if (!o.accounts) return refuse(reply, 503, 'NOT_WATCHING', 'this copy does not watch the real network')
+      const who = whoIs(request.params.who)
+      if (!who) return refuse(reply, 400, 'BAD_ACCOUNT', 'that is not a Stellar account or transaction')
+      const key = 'account' in who ? who.account : who.tx
+      let work = accountsKept.get(key)
+      if (!work) {
+        const read = (accountsRead.get(visitor(request)) ?? 0) + 1
+        if (read > limits.accountsPerHour) return refuse(reply, 429, 'TOO_MANY_QUESTIONS', 'too many questions from here this hour')
+        if (accountsNow >= limits.accountsAtOnce)
+          return refuse(reply, 503, 'BUSY', 'many people are asking right now, please try again in a minute')
+        accountsRead.set(visitor(request), read)
+        accountsNow++
+        work = o.accounts.look(who).finally(() => accountsNow--)
+        accountsKept.set(key, work)
+        const forget = () => accountsKept.delete(key)
+        work.then(() => setTimeout(forget, limits.accountMs).unref(), forget)
+      }
+      try {
+        return await work
+      } catch (error) {
+        if (error instanceof NoSuchAccount) return refuse(reply, 404, 'NO_SUCH_ACCOUNT', error.message)
+        if (error instanceof AskedTooMuch) return refuse(reply, 503, 'BUSY', error.message)
+        if (error instanceof NoAnswer) return refuse(reply, 503, 'NO_ANSWER', 'we could not reach the network, so we cannot tell')
+        throw error
+      }
+    },
   )
   app.get<{ Params: { digest: string } }>(
     '/v1/mirror/looks/:digest',
