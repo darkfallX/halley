@@ -13,6 +13,26 @@ The client has no runtime dependencies.
 npm install https://orbitapi-production-374bf4ee.up.railway.app/halley-sdk.tgz
 ```
 
+## Fix a payment before you sign it
+Give it the unsigned payment as text (XDR), and sign what comes back.
+
+```js
+import { Halley } from 'halley-sdk'
+
+const halley = new Halley('https://orbitapi-production-374bf4ee.up.railway.app')
+const { transaction, answer, why, minimum, fair } = await halley.protect(unsigned, 0.5) // lose 0.5% at most
+```
+
+| `answer` | What it means | `transaction` |
+|---|---|---|
+| `raised` | The least was too low. It is now the real price less your limit | A new one, not signed yet |
+| `fair already` | The least was high enough | The one you gave |
+| `cannot tell` | It is no swap that we can read, or there is no fresh price. `why` says which | The one you gave |
+
+It reads swaps between USDC, EURC and XLM at Soroswap, at Aquarius and on Stellar's own exchange. The payment stays in your app: only `GET /v1/price` is asked, and only for a swap. It never lowers a minimum. [A real wallet with this inside](../examples/varial).
+
+## Ask which place pays a fair price
+
 ```js
 import { Halley, mayPay } from 'halley-sdk'
 
