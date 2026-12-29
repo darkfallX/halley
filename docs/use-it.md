@@ -46,6 +46,15 @@ if lap.health != Health::Returned { return Err(Reason::RouteUnhealthy); }       
 
 **Be told.** Give Halley an address, and it sends a signed message when a route stops and when it opens again. [A listener in one small file](../examples/alerts/listen.ts).
 
+## Check what an account lost
+What an account's own swaps got, next to the real price, for up to 90 days. Read-only. Ask by account, or by the transaction of one of its swaps.
+
+```sh
+curl "https://orbitapi-production-374bf4ee.up.railway.app/v1/accounts/63f6a405df8d59937b33b7ef613c71f753fb83422da3de7178669c6d2d8431d0/swaps"
+```
+
+In the client it is `halley.accountSwaps(account)`. `lost` and `lostInAll` say how many swaps lost 0.5% or more, and how much together. `since` and `stopped` say how far back it could read.
+
 ## What it uses of Stellar
 | | What Halley does with it | On Stellar |
 |---|---|---|

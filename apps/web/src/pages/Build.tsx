@@ -14,6 +14,7 @@ const TRY: [what: string, about: string, to: string, say: string][] = [
     'See both',
   ],
   ['Break it in secret', 'You change one thing. Halley has to say what, and where.', '/break', 'Break it'],
+  ['Check an account', 'Paste a Stellar account, and see what its own swaps lost. It only reads.', '/account', 'Check one'],
   ["This week's real swaps", 'Read from Stellar and checked against its own exchange, while you watch.', '/swaps', 'See them'],
   ['Check a receipt', 'Your browser checks every signature. Change one digit, and it notices.', `/receipt/${ORBIT}`, 'Check it'],
 ]
