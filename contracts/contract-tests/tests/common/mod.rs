@@ -1,13 +1,14 @@
 //! The set-up shared by the contract tests. Every contract here is the real one, wired together the way it is deployed.
 #![allow(dead_code)] // each test file is its own program and uses only a part of this
 use agent_limit::{AgentLimit, AgentLimitClient, ContextRule, ContextRuleType, Limits, Signer};
+use aquarius_venue::{AquariusVenue, AquariusVenueClient};
 use orbit_types::{Decision, Health, Intent, Observation, Policy, Reason, Venue, TESTNET_ID, TTL_TARGET};
 use soroban_sdk::{
     auth::{Context, ContractContext},
     contract, contractimpl, symbol_short,
     testutils::{Address as _, Events as _, Ledger as _},
     token::{StellarAssetClient, TokenClient},
-    vec, xdr, Address, BytesN, Env, Executable, IntoVal, String, Symbol,
+    vec, xdr, Address, BytesN, Env, Executable, IntoVal, String, Symbol, Vec,
 };
 use soroswap_venue::SoroswapVenue;
 
@@ -271,6 +272,87 @@ pub fn swap() -> Swap {
     FakePairClient::new(&env, &pair).sync();
     let venue = env.register(SoroswapVenue, (&pair, code(&pair)));
     Swap { env, user, t0, t1, pair, venue }
+}
+
+/// A stand-in for an Aquarius pool. Its fee is 0.3%, and it can keep back a part of every payment, or have no answer.
+#[contract]
+pub struct FakePool;
+#[contractimpl]
+impl FakePool {
+    pub fn __constructor(env: Env, tokens: Vec<Address>) {
+        env.storage().instance().set(&0u32, &tokens);
+        env.storage().instance().set(&1u32, &0i128);
+    }
+    pub fn cheat(env: Env, by: i128) {
+        env.storage().instance().set(&1u32, &by);
+    }
+    /// Says this instead of what the formula gives.
+    pub fn say(env: Env, out: u128) {
+        env.storage().instance().set(&2u32, &out);
+    }
+    pub fn get_tokens(env: Env) -> Vec<Address> {
+        env.storage().instance().get(&0u32).unwrap()
+    }
+    pub fn estimate_swap(env: Env, in_idx: u32, out_idx: u32, in_amount: u128) -> u128 {
+        if let Some(said) = env.storage().instance().get(&2u32) {
+            return said;
+        }
+        let tokens = Self::get_tokens(env.clone());
+        let me = env.current_contract_address();
+        let held = |i| TokenClient::new(&env, &tokens.get(i).unwrap()).balance(&me) as u128;
+        let (r_in, r_out) = (held(in_idx), held(out_idx));
+        assert!(r_in > 0 && r_out > 0, "an empty pool");
+        let after_fee = in_amount - (in_amount * 3).div_ceil(1000);
+        after_fee * r_out / (r_in + after_fee)
+    }
+    pub fn swap(env: Env, user: Address, in_idx: u32, out_idx: u32, in_amount: u128, out_min: u128) -> u128 {
+        user.require_auth();
+        let out = Self::estimate_swap(env.clone(), in_idx, out_idx, in_amount);
+        assert!(out >= out_min, "less than was asked for");
+        let cheat: i128 = env.storage().instance().get(&1u32).unwrap();
+        let tokens = Self::get_tokens(env.clone());
+        let me = env.current_contract_address();
+        let token = |i| TokenClient::new(&env, &tokens.get(i).unwrap());
+        token(in_idx).transfer(&user, &me, &(in_amount as i128));
+        token(out_idx).transfer(&me, &user, &(out as i128 - cheat));
+        out
+    }
+}
+
+pub struct Aqua {
+    pub env: Env,
+    pub user: Address,
+    pub t0: Address,
+    pub t1: Address,
+    pub pool: Address,
+    pub venue: Address,
+}
+impl Aqua {
+    /// The reserves that a live pool on the test network had when it gave the answers below.
+    pub fn new() -> Aqua {
+        let env = Env::default();
+        env.mock_all_auths();
+        let (admin, user) = (Address::generate(&env), Address::generate(&env));
+        let token = || env.register_stellar_asset_contract_v2(admin.clone()).address();
+        let (t0, t1) = (token(), token());
+        let pool = env.register(FakePool, (vec![&env, t0.clone(), t1.clone()],));
+        StellarAssetClient::new(&env, &t0).mint(&pool, &13_856_584_252_571);
+        StellarAssetClient::new(&env, &t1).mint(&pool, &35_555_961_679_930);
+        for t in [&t0, &t1] {
+            StellarAssetClient::new(&env, t).mint(&user, &(100 * U));
+        }
+        let venue = env.register(AquariusVenue, (&pool, code(&pool)));
+        Aqua { env, user, t0, t1, pool, venue }
+    }
+    pub fn adapter(&self) -> AquariusVenueClient<'_> {
+        AquariusVenueClient::new(&self.env, &self.venue)
+    }
+    pub fn fake(&self) -> FakePoolClient<'_> {
+        FakePoolClient::new(&self.env, &self.pool)
+    }
+    pub fn has(&self, token: &Address, who: &Address) -> i128 {
+        TokenClient::new(&self.env, token).balance(who)
+    }
 }
 
 pub struct Agent {

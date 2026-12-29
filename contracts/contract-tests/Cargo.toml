@@ -21,5 +21,6 @@ lab-vault = { path = "../lab-vault" }
 lab-bridge = { path = "../lab-bridge" }
 lab-shop = { path = "../lab-shop" }
 soroswap-venue = { path = "../soroswap-venue" }
+aquarius-venue = { path = "../aquarius-venue" }
 agent-limit = { path = "../agent-limit" }
 receipt-notary = { path = "../receipt-notary" }
