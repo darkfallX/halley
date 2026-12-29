@@ -205,6 +205,17 @@ const CLAIMS: [string, string[]][] = [
     ],
   ],
   [
+    'The browser add-on raises the least of a swap on its way to the wallet, leaves everything else alone, and tells nobody',
+    [
+      'gets a fair minimum, and nothing else in the message changes',
+      'when the price never comes',
+      'a payment that somebody signed',
+      'may only do what it needs: remember its switch, and ask for one price',
+      'talks to nobody but Halley, and only its worker does',
+      'the swaps on the add-on page are the ones on Stellar, with the minimum that they say',
+    ],
+  ],
+  [
     'An honest swap is never called a loss, and a week is vouched for only once every price was read',
     [
       'never calls an honest swap a loss because the price was just moving',
