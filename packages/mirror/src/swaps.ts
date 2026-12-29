@@ -82,14 +82,16 @@ function atoms(price: string) {
 /**
  * What `paid` was worth in the other coin, in each of the three nearest stretches of five minutes, none more than a quarter of an
  * hour away. We take the lowest. A price that was just moving can then never make an honest swap look like a loss.
+ * A swap on that same exchange moved the price in its own five minutes, so those do not count for it (`moved`).
  */
 export function worth(
   { from, to, at, paid }: Pick<RealSwap, 'from' | 'to' | 'at' | 'paid'>,
   rates: Rates,
+  moved = false,
 ): { fair: bigint; dollars: bigint } | null {
   const now = Math.floor(Date.parse(at) / FIVE_MINUTES)
   const dollarsFor = (coin: Coin, slot: number) => (coin === 'USDC' ? ONE : rates[coin].get(slot))
-  const near = [0, -1, 1, -2, 2, -3, 3].flatMap(d => {
+  const near = (moved ? [-1, 1, -2, 2, -3, 3] : [0, -1, 1, -2, 2, -3, 3]).flatMap(d => {
     const [a, b] = [dollarsFor(from, now + d), dollarsFor(to, now + d)]
     return a && b ? { fair: (BigInt(paid) * a) / b, dollars: b } : []
   })
@@ -98,8 +100,12 @@ export function worth(
 }
 
 /** Puts a swap next to what the same money was worth on Stellar's own exchange. Null when there was no price in those minutes. */
-export function check(swap: RealSwap, rates: Rates): Omit<CheckedSwap, 'minimum'> | null {
-  const there = worth(swap, rates)
+export function check<S extends Omit<RealSwap, 'place'>>(
+  swap: S,
+  rates: Rates,
+  moved = false,
+): (S & Pick<CheckedSwap, 'fair' | 'lossBps' | 'lost'>) | null {
+  const there = worth(swap, rates, moved)
   if (!there || there.fair <= 0n) return null
   const missing = there.fair - BigInt(swap.got)
   return {
@@ -112,7 +118,11 @@ export function check(swap: RealSwap, rates: Rates): Omit<CheckedSwap, 'minimum'
 
 type Call = { contract_address: string; function_name: string; args: Record<string, string>[] }
 /** The routers' swaps by name, and which argument is the least that the payer takes. */
-const LEAST: Record<string, [paid: number, least: number]> = { swap_exact_tokens_for_tokens: [0, 1], swap_chained: [3, 4], swap: [5, 6] }
+export const LEAST: Record<string, [paid: number, least: number]> = {
+  swap_exact_tokens_for_tokens: [0, 1],
+  swap_chained: [3, 4],
+  swap: [5, 6],
+}
 
 /** The least that the payer said they would take, from their own signed transaction. */
 export function minimumIn(
