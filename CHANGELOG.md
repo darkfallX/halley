@@ -1,5 +1,8 @@
 # What changed
 
+## 1.2.1, 29 December 2026
+- The way to your account is on the front page and the Swaps page from the first moment, also while a server that has just started is still reading the week.
+
 ## 1.2.0, 29 December 2026
 - **Check your account.** Paste a Stellar account and see what its own swaps lost in up to 90 days, each next to the real price. It reads swaps at exchanges and the ones inside payments. No wallet, no key. At `/account`, `/v1/accounts/{who}/swaps`, `accountSwaps` in the client, and `pnpm orbit swaps <account>`.
 - A secret key that somebody pastes by mistake never leaves the page.
