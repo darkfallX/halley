@@ -167,6 +167,18 @@ fn soroswap_venue() {
 }
 
 #[test]
+fn aquarius_venue() {
+    let a = Aqua::new();
+    let mut c = Calls::of(&a.env, &a.venue);
+    c.open_to_all("pool", ());
+    c.open_to_all("quote", (&a.t0, U));
+    // To somebody else, the user signs that payment as well.
+    let friend = Address::generate(&a.env);
+    c.signed_by(&a.user, "swap", (&a.user, &a.t0, U, 0i128, &friend), "swap(transfer) transfer");
+    c.all_tried(include_str!("../../aquarius-venue/src/lib.rs"));
+}
+
+#[test]
 fn lab_pool() {
     let l = Lab::new();
     let mut c = Calls::of(&l.env, &l.pool_a);
