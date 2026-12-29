@@ -16,6 +16,7 @@ git fetch -q --depth 1 https://github.com/stellar/freighter "$at"
 git -c advice.detachedHead=false checkout -q FETCH_HEAD
 corepack enable
 export INDEXER_URL="${INDEXER_URL:-http://indexer.invalid}" INDEXER_V2_URL="${INDEXER_V2_URL:-http://indexer.invalid}"
+yarn install --immutable
 yarn setup
 yarn build:freighter-api
 yarn build:extension
