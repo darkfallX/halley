@@ -1,7 +1,18 @@
 import { readFile } from 'node:fs/promises'
 import { formatUnits } from '@orbit/domain'
-import { FIVE_MINUTES, type Rates, ReadOnlyNetwork, SwapWatch, type Watch, check, minimumOf, readRates } from '@orbit/mirror'
-import { type CheckedSwap, REAL_LOSS } from '@orbit/sdk'
+import {
+  AccountCheck,
+  FIVE_MINUTES,
+  type Rates,
+  ReadOnlyNetwork,
+  SwapWatch,
+  type Watch,
+  check,
+  minimumOf,
+  readRates,
+  whoIs,
+} from '@orbit/mirror'
+import { type AccountSwap, REAL_LOSS } from '@orbit/sdk'
 import { say, total } from './rows.ts'
 
 const network = async () => new ReadOnlyNetwork(JSON.parse(await readFile('config/mainnet/watch.json', 'utf8')) as Watch)
@@ -24,7 +35,21 @@ export async function showSwaps(json?: boolean) {
   for (const s of seen.worst) console.log(line(s))
   console.log(`\nLost together: ${cents(seen.lostInAll)}, against what the same money was worth on Stellar's own exchange.`)
 }
-const line = (s: CheckedSwap) =>
+/** One account's own swaps. Horizon gives 100 answers about prices in five minutes, and one question may use half of what we allow. */
+export async function showAccount(asked: string, json?: boolean) {
+  const who = whoIs(asked)
+  if (!who) throw new Error('That is not a Stellar account (G...) or transaction.')
+  if (!json) console.log("Reading this account's swaps from Stellar. This sends nothing.\n")
+  const seen = await new AccountCheck(await network(), 160).look(who)
+  if (json) return console.log(JSON.stringify(seen, null, 2))
+  const { checked, lost, notChecked } = seen
+  console.log(`${seen.since.slice(0, 16)} to ${seen.until.slice(0, 16)} UTC: ${checked} swaps checked, worth ${cents(seen.worth)}.`)
+  console.log(`  Not checked: ${notChecked.notFollowed} with other coins or paid on to others, ${notChecked.noPrice} without a price`)
+  if (seen.stopped === 'much') console.log('  Older ones were not read: there was too much to read at once.')
+  console.log(`\n${lost ? `${lost} lost 0.5% or more, ${cents(seen.lostInAll)} together.` : checked ? 'None lost 0.5% or more.' : ''}`)
+  for (const s of seen.worst) console.log(line(s))
+}
+const line = (s: AccountSwap) =>
   `${s.at.slice(0, 16)}  ${s.place}: ${units(s.paid)} ${s.from} gave ${units(s.got)} ${s.to}, worth ${units(s.fair)}. Lost ${cents(s.lost)}, ${(s.lossBps / 100).toFixed(2)}%.${s.minimum ? ` Their minimum was ${units(s.minimum)}.` : ''}`
 
 type Moved = { _embedded: { records: { asset_balance_changes?: { asset_code?: string; amount: string }[] }[] } }
