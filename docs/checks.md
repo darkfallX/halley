@@ -1,13 +1,13 @@
 # What was checked
 
-Made by `pnpm check` on 2026-12-29 02:34 UTC, at commit `c33e1d5`. Run it yourself: it needs no server, key or account.
+Made by `pnpm check` on 2026-12-29 03:06 UTC, at commit `9f5e16d`. Run it yourself: it needs no server, key or account.
 
 | Check | Result | |
 |---|---|---|
 | Types | passed | No errors in strict mode |
 | Tests | passed | 835 of 835. 1 more only on another kind of computer: lock.test.ts is not fooled when a new container gives the old number to something else |
 | Contract tests | passed | 89 passed |
-| Keys and passwords in the history | passed | Nothing found in 95,088 added lines. |
+| Keys and passwords in the history | passed | Nothing found in 95,195 added lines. |
 | Known flaws in the libraries | passed | No known vulnerabilities found |
 | Every receipt in this copy, against public records (a few minutes) | passed | 36 of 36 check out |
 | Original and public contract addresses on Stellar testnet | passed | 23 deployed contracts matched |
