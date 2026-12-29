@@ -1,5 +1,10 @@
 # What changed
 
+## 1.6.0, 29 December 2026
+- **Halley in your browser.** An add-on for Chrome, Edge and Brave. Press Swap on Soroswap, Aquarius or StellarX, and your wallet opens with a fair minimum in the payment. For Varial (once called Freighter) and LOBSTR. It holds no key. In `apps/addon`.
+- **Pressed on Soroswap's own test site.** The pool paid 26.84 lumens for 10 dollars worth about 91. With the add-on, Stellar cancelled the swap and the dollars stayed.
+- **Try it without installing**, on the new page **/addon**: the same code between a practice exchange and a practice wallet, at the price of this minute.
+
 ## 1.5.0, 29 December 2026
 - **A fairer price, learned from our own record.** In its first hours, the price that Halley writes on Stellar would have cancelled 14 fair swaps out of 85 at 0.5%. Euros are a little cheaper on Stellar than outside. So each price now also carries what Stellar's own exchange just paid, in the same transaction, and Halley takes the lower of the two, at most 1% under the price outside.
 - **Tried first on 9,291 real swaps.** It catches the same losses, and wrongly refuses 369 fair swaps instead of 680. `node apps/cli/src/two-prices.ts` counts them again.
