@@ -1,22 +1,26 @@
 # What was checked
 
-Made by `pnpm check` on 2026-12-29 03:38 UTC, at commit `6f4042c`. Run it yourself: it needs no server, key or account.
+Made by `pnpm check` on 2026-12-29 16:25 UTC, at commit `51164d5`. Run it yourself: it needs no server, key or account.
 
 | Check | Result | |
 |---|---|---|
 | Types | passed | No errors in strict mode |
-| Tests | passed | 838 of 838. 1 more only on another kind of computer: lock.test.ts is not fooled when a new container gives the old number to something else |
-| Contract tests | passed | 89 passed |
-| Keys and passwords in the history | passed | Nothing found in 95,262 added lines. |
+| Tests | passed | 873 of 873. 1 more only on another kind of computer: lock.test.ts is not fooled when a new container gives the old number to something else |
+| Contract tests | passed | 98 passed |
+| Keys and passwords in the history | passed | Nothing found in 110,130 added lines. |
 | Known flaws in the libraries | passed | No known vulnerabilities found |
 | Every receipt in this copy, against public records (a few minutes) | passed | 36 of 36 check out |
-| Original and public contract addresses on Stellar testnet | passed | 23 deployed contracts matched |
+| Original and public contract addresses on Stellar testnet | passed | 24 deployed contracts matched |
 | Our answers about secret breaks, against Stellar alone | passed | every-break: 13 right, 0 wrong, 0 not finished. pool-c: 1 right, 0 wrong, 0 not finished. |
 
 | What must be true | Result |
 |---|---|
 | The real loss of 24 December has the numbers from Stellar, and the run with test money paid the same to the last digit | passed, 3 tests |
 | Anybody can see what an account's own swaps lost, a loan is never taken for one, and a missing answer is never good news | passed, 6 tests |
+| A fair price is the lower of two, and in 9,291 real swaps that catches the same losses and refuses far fewer fair ones | passed, 5 tests |
+| Our price is on Stellar before the swaps it is marked by, every mark is shown, and none is ever changed | passed, 5 tests |
+| A payment gets a fair least before it is signed, nothing else in it changes, and what we cannot read stays as it was | passed, 5 tests |
+| Of thirty real swaps run again, Stellar cancelled the fifteen that lost and paid the fifteen that were fair | passed, 4 tests |
 | An honest swap is never called a loss, and a week is vouched for only once every price was read | passed, 5 tests |
 | A saved exam pauses during an outage and keeps the unfinished round | passed, 1 test |
 | A payout comparison includes only quotes we received | passed, 2 tests |
@@ -54,6 +58,8 @@ Made by `pnpm check` on 2026-12-29 03:38 UTC, at commit `6f4042c`. Run it yourse
 | A real-money lap that is switched off, over a limit, out of date, not approved or changed never flies | passed, 35 tests |
 | Lost, edited or shared books cannot hide a loss or free a used approval | passed, 6 tests |
 | Our Soroswap adapter pays what Soroswap says, and never keeps coins | passed, 3 tests |
+| Our Aquarius adapter asks the pool, never keeps coins, and stops when the code all its pools share is changed | passed, 6 tests |
+| On Stellar's own exchange the least comes from what the money is worth outside, and a nonsense offer is refused | passed, 3 tests |
 | A dollar that left for another network is delivered once, and never sent again | passed, 5 tests |
 | A program that pays is charged once, however often it asks | passed, 4 tests |
 | A buyer signs again only when its last approval can never be used, also when the payment service accepts one and never sends it | passed, 7 tests |
