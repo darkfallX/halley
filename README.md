@@ -71,6 +71,8 @@ A warning alone can be clicked away. On 12 March 2026, somebody [swapped about $
 
 Every minute, Halley writes its price on Stellar's test network. Every real swap that comes after it marks that price: would we have cancelled it, and did it lose? [See the marks](https://orbitapi-production-374bf4ee.up.railway.app/swaps#marks), right and wrong ones, or check them against Stellar with `pnpm orbit marks --server https://orbitapi-production-374bf4ee.up.railway.app`.
 
+That record has already made Halley better. Its first hours showed that euros are a little cheaper on Stellar than outside, so a fair price is now [the lower of the two](docs/proof.md#the-lower-of-two-prices). We tried that on 9,291 real swaps first: it catches the same losses, and turns away 46% fewer fair ones.
+
 ## Judging? Start here
 
 No wallet, account or key.

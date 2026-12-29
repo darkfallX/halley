@@ -79,6 +79,35 @@ The pool is one of Aquarius's own on the test network. We asked it for a trade i
 
 Aquarius's pools share one code through an entry that its owner can change, a new part of Stellar (CAP-85). Our adapter reads what runs right now, and stops the trade when it is not the code we reviewed. Run `node apps/cli/src/aquarius.ts --verify` to ask Stellar about both.
 
+### Thirty real swaps, run again
+
+We copied every swap at Soroswap that lost money in one week, 15 of them, and 15 fair ones, onto Stellar's test network. Each ran twice in a pool holding the same amounts: once as it was, once with Halley's minimum.
+
+| Real swaps | As they were | With Halley's minimum |
+|---|---|---|
+| 15 that lost money | Paid the same bad amount as in real life | 15 cancelled, the money stayed |
+| 15 fair ones | Went through | 15 went through, and paid the same |
+
+Fourteen of the 15 losses came from one account. `node apps/cli/src/thirty.ts --verify` asks Stellar about [all of them](../evidence/swaps/thirty.json).
+
+### Our price is on Stellar before the swap
+
+Every minute, Halley writes its price on the test network. About 20 minutes after a real swap, it is marked by the newest price that was there before it. A mark is never changed, and [every one counts](https://orbitapi-production-374bf4ee.up.railway.app/swaps#marks). `pnpm orbit marks --server https://orbitapi-production-374bf4ee.up.railway.app` asks Stellar's own two servers whether our price was there in time, whether it says what we claim, and whether the swap paid that much.
+
+### The lower of two prices
+
+A coin can be a little cheaper on Stellar than outside. Then no swap there can reach the price outside, and a strict minimum turns fair ones away. So Halley takes the lower of the price outside and what Stellar's own exchange paid in the last five minutes that are over. Somebody could push that second price down on purpose, so it may take off 1% at most.
+
+We wrote the rule down first, and then counted on real swaps that other people made, with a limit of 0.5%:
+
+| Which price | The week of 22 to 29 December: 1,777 swaps, 15 lost | Older, back to September: 7,514 swaps, 105 lost |
+|---|---|---|
+| Outside alone | 12 losses caught, 36 fair ones refused | 58 caught, 644 refused |
+| Stellar's own exchange alone | 15 caught, 41 refused | 105 caught, 1,356 refused |
+| **The lower of the two** | **12 caught, 5 refused** | **58 caught, 364 refused** |
+
+Those 12 were $39.51 of the $40.94 that was lost that week. The older swaps are those of accounts that also traded in that week. A swap "lost" when it brought 0.5% and ten cents less than on Stellar's own exchange, so catching them with that exchange's own price is almost true by definition. For these counts the price outside is Bitstamp's, from the minutes before each swap. `node apps/cli/src/two-prices.ts` counts them again from [the saved swaps](../evidence/swaps/two-prices.json).
+
 ### The Pool C test on Stellar
 
 [Recorded on 27 December 2026](../evidence/exam/pool-c.json). The quote for 100 ODEUR was a simulation of 99.4029833 ODUSD. Both orders specified a minimum of **98.9059684 ODUSD**. The amounts here are lab tokens on testnet.
