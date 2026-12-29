@@ -99,3 +99,66 @@ export const REAL_LOSS = {
   /** In the same ledger somebody else bought most of those euros from the pool, and sold them on. Both in dollars. */
   next: { tx: '6c1a3a9104d4b2256652fc5c9fb8daf8f8672c4fcc7ce10ce358508cdabfbc8b', paid: '3756461199', got: '3943223755' },
 } as const satisfies CheckedSwap & { pool: Record<'EURC' | 'USDC', string>; next: { tx: string; paid: string; got: string } }
+
+/** How our price did with one limit. A swap "lost" when it brought 0.5% and ten cents less than on Stellar's own exchange. */
+export type MarkScore = {
+  /** The most that a swap may lose against our price, in hundredths of a percent. More is refused. */
+  limitBps: number
+  judged: number
+  /** Refused, and it did lose. */
+  rightlyRefused: number
+  /** Refused, and it was fair. */
+  wronglyRefused: number
+  /** Let through, and it was fair. */
+  rightlyPassed: number
+  /** Let through, and it lost. */
+  missed: number
+  /** What the refused losses came to, in dollars with 7 decimals. */
+  kept: string
+}
+/** One real swap, marked. */
+export type MarkedSwap = {
+  swap: CheckedSwap
+  /** What our price said it would lose. Null when we had no price on Stellar in time. */
+  saidBps: number | null
+  /** The transaction on the test network with that price. It closed before the swap. */
+  price: string | null
+}
+/** Halley's price, written on Stellar's test network before the swap, marked by what every real swap then got. */
+export type Marks = {
+  /** Whose transactions on the test network carry the prices. */
+  account: string
+  since: string | null
+  notes: number
+  newest: { note: string; tx: string; at: string } | null
+  scores: MarkScore[]
+  /** Swaps for which no price of ours was on Stellar in time. */
+  noPrice: number
+  /** Every loss, and every swap that the wider limit would have refused. The newest first. */
+  telling: MarkedSwap[]
+  latest: MarkedSwap[]
+}
+
+/** A price older than this says nothing about a swap. */
+export const NOTE_GOOD_FOR_MS = 180_000
+const COINS = ['USDC', 'EURC', 'XLM'] as const
+/** What we write on Stellar: dollars for one coin, 7 decimals. "?" where the sources did not agree. At most 64 letters. */
+export const noteOf = (prices: Partial<Record<Coin, { usd: string | null }>>) =>
+  COINS.map(coin => {
+    const usd = prices[coin]?.usd
+    if (!usd) return `${coin} ?`
+    const seven = (BigInt(usd) / 10_000_000n).toString().padStart(8, '0') // it comes with 14
+    return `${coin} ${seven.slice(0, -7)}.${seven.slice(-7)}`
+  }).join(' ')
+/** What a written price says a swap loses, in hundredths of a percent. Null when it has no price for one of the coins. */
+export function saidBy(note: string, { from, to, paid, got }: Pick<RealSwap, 'from' | 'to' | 'paid' | 'got'>): number | null {
+  const words = note.split(' ')
+  const usd = (coin: Coin) => {
+    const text = words[words.indexOf(coin) + 1]
+    return text && /^\d+\.\d{7}$/.test(text) ? BigInt(text.replace('.', '')) : 0n
+  }
+  const [a, b] = [usd(from), usd(to)]
+  if (!a || !b) return null
+  const fair = (BigInt(paid) * a) / b
+  return fair > 0n ? Number(((fair - BigInt(got)) * 10_000n) / fair) : null
+}

@@ -1,6 +1,6 @@
 /** Client for the Halley API. Uses only `fetch`, so it runs in browsers and in Node. */
 import type { Round, Rounds } from './rounds.ts'
-import type { AccountSwaps, RealSwaps } from './swaps.ts'
+import type { AccountSwaps, Marks, RealSwaps } from './swaps.ts'
 
 export type * from './rounds.ts'
 export * from './losses.ts'
@@ -833,6 +833,8 @@ export class Halley {
   mirror = () => this.#get<Mirror>('/v1/mirror')
   /** Seven days of real swaps that other people made, and which of them lost money. */
   swaps = () => this.#get<RealSwaps>('/v1/swaps')
+  /** Our prices, written on Stellar beforehand, and how every real swap marked them. */
+  marks = () => this.#get<Marks>('/v1/marks')
   /** What one account on the real network swapped lately, and what it lost. Ask by account (G…) or by one of its swaps (the transaction). */
   accountSwaps = (who: string) => this.#get<AccountSwaps>(`/v1/accounts/${encodeURIComponent(who)}/swaps`)
   /** One look at the real network, by the digest that an incident points to. */
