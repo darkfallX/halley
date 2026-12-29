@@ -37,5 +37,6 @@ export const explorer = {
   mainnet: (hash: string) => `https://stellar.expert/explorer/public/tx/${hash}`,
   testnet: (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`,
   'arc-testnet': (hash: string) => `https://testnet.arcscan.app/tx/${hash}`,
+  account: (id: string) => `https://stellar.expert/explorer/testnet/account/${id}`,
   contract: (id: string) => `https://stellar.expert/explorer/testnet/contract/${id}`,
 }
