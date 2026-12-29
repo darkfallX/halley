@@ -1,13 +1,13 @@
 # What was checked
 
-Made by `pnpm check` on 2026-12-29 20:24 UTC, at commit `17f2153`. Run it yourself: it needs no server, key or account.
+Made by `pnpm check` on 2026-12-29 21:40 UTC, at commit `6dd5808`. Run it yourself: it needs no server, key or account.
 
 | Check | Result | |
 |---|---|---|
 | Types | passed | No errors in strict mode |
-| Tests | passed | 910 of 910. 1 more only on another kind of computer: lock.test.ts is not fooled when a new container gives the old number to something else |
+| Tests | passed | 911 of 911. 1 more only on another kind of computer: lock.test.ts is not fooled when a new container gives the old number to something else |
 | Contract tests | passed | 98 passed |
-| Keys and passwords in the history | passed | Nothing found in 111,817 added lines. |
+| Keys and passwords in the history | passed | Nothing found in 112,240 added lines. |
 | Known flaws in the libraries | passed | No known vulnerabilities found |
 | Every receipt in this copy, against public records (a few minutes) | passed | 36 of 36 check out |
 | Original and public contract addresses on Stellar testnet | passed | 24 deployed contracts matched |
@@ -20,7 +20,7 @@ Made by `pnpm check` on 2026-12-29 20:24 UTC, at commit `17f2153`. Run it yourse
 | A fair price is the lower of two, and in 9,291 real swaps that catches the same losses and refuses far fewer fair ones | passed, 5 tests |
 | Our price is on Stellar before the swaps it is marked by, every mark is shown, and none is ever changed | passed, 5 tests |
 | A payment gets a fair least before it is signed, nothing else in it changes, and what we cannot read stays as it was | passed, 5 tests |
-| Of thirty real swaps run again, Stellar cancelled the fifteen that lost and paid the fifteen that were fair | passed, 4 tests |
+| Of thirty real swaps run again by today's rule, Stellar cancelled twelve of the fifteen that lost, $39.51 of $40.94, and paid the fifteen that were fair | passed, 5 tests |
 | The browser add-on raises the least of a swap on its way to the wallet, leaves everything else alone, and tells nobody | passed, 7 tests |
 | An honest swap is never called a loss, and a week is vouched for only once every price was read | passed, 5 tests |
 | A saved exam pauses during an outage and keeps the unfinished round | passed, 1 test |
