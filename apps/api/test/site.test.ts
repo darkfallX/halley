@@ -37,11 +37,11 @@ it('hands out the exam, also on a host that only gets what the program needs', a
   expect((await readFile('.dockerignore', 'utf8')).split(/\r?\n/)).toContain('!exam.mjs')
   await app.close()
 })
-it('hands out the client that other projects install, and always the newest', async () => {
-  await writeFile(join(folder, 'halley-sdk.tgz'), 'packed')
+it.each(['halley-sdk.tgz', 'halley-addon.zip'])('hands out %s, and always the newest', async name => {
+  await writeFile(join(folder, name), 'packed')
   const app = Fastify()
   await siteRoutes(app, folder)
-  const file = await app.inject('/halley-sdk.tgz')
+  const file = await app.inject(`/${name}`)
   expect([file.statusCode, file.body, file.headers['cache-control']]).toEqual([200, 'packed', 'no-cache'])
   await app.close()
 })

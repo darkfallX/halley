@@ -18,7 +18,7 @@ const POLICY = [
 
 /** The website's pages. The website itself decides what to show on each, so all of them are the same file. */
 const PAGES =
-  /^\/(fly(\/[^/]+)?|size|plan\/[^/]+|break(\/[^/]+)?|round\/[^/]+|receipt\/[^/]+|incidents|swaps|fix|account(\/[^/]+)?|build)?\/?$/
+  /^\/(fly(\/[^/]+)?|size|plan\/[^/]+|break(\/[^/]+)?|round\/[^/]+|receipt\/[^/]+|incidents|swaps|fix|addon|account(\/[^/]+)?|build)?\/?$/
 export const isPage = (url: string) => PAGES.test(url.split('?')[0]!)
 
 /** A preview of a link needs the whole address of its picture, so it is filled in as the visitor wrote it. */
@@ -64,8 +64,8 @@ export async function siteRoutes(app: FastifyInstance, folder: string) {
     setHeaders(reply, path) {
       const named = path.replaceAll('\\', '/').replace(/\.(br|gz)$/, '')
       // Built files carry a fingerprint in their name, so they never change.
-      // The client keeps its address when it changes, so whoever installs it asks for the newest.
-      const keep = named.endsWith('.tgz') ? 'no-cache' : 'public, max-age=86400'
+      // The client and the add-on keep their address when they change, so whoever installs one asks for the newest.
+      const keep = /\.(tgz|zip)$/.test(named) ? 'no-cache' : 'public, max-age=86400'
       reply.header('cache-control', named.includes('/assets/') ? 'public, max-age=31536000, immutable' : keep)
       if (named.endsWith('.html')) reply.header('content-security-policy', POLICY)
     },
