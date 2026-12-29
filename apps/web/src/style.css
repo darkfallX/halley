@@ -695,6 +695,11 @@ input[aria-invalid="true"] {
   text-wrap: balance;
   transition: opacity 0.4s;
 }
+.plainly span {
+  white-space: nowrap;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 .plainly:hover,
 .plainly:focus-visible {
   text-decoration: underline;
