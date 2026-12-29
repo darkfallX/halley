@@ -166,6 +166,15 @@ const CLAIMS: [string, string[]][] = [
     ],
   ],
   [
+    'Our price is on Stellar before the swaps it is marked by, every mark is shown, and none is ever changed',
+    [
+      'writes its price on Stellar as plain text',
+      'is marked by the real swaps: right, wrong and missed',
+      'never uses a price that reached Stellar after the swap',
+      'never changes a mark afterwards',
+    ],
+  ],
+  [
     'An honest swap is never called a loss, and a week is vouched for only once every price was read',
     [
       'never calls an honest swap a loss because the price was just moving',
