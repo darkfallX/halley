@@ -65,7 +65,19 @@ These are the public copy’s Stellar testnet addresses. Run `pnpm testnet:verif
 | [Notary](../contracts/receipt-notary) | Checks a quantum-safe signature and stamps the receipt | [`CBBT…BELP4`](https://stellar.expert/explorer/testnet/contract/CBBTLJGXWZ27Y3NNYDEG35VTFP3NCYTOHVSJ6DQGAEPMJ3HYGDBBELP4) |
 | [Treasury](../contracts/orbit-consumer) | A contract that asks the record first | [`CAFJ…O5KL`](https://stellar.expert/explorer/testnet/contract/CAFJCELYVQZJTTGHOMJDI3OYPV3ISSPXOZXRXQIAOFBMA2F5OXSLO5KL) |
 | [Soroswap adapter](../contracts/soroswap-venue) | Lets the guard trade on Soroswap | [`CDUN…RRKB`](https://stellar.expert/explorer/testnet/contract/CDUNB37M5BRCPVIIHQDPK22ZNOLXWOD7E5RYD6TRWLY4Q5WYAFR6RRKB) |
+| [Aquarius adapter](../contracts/aquarius-venue) | Lets the guard trade on Aquarius | [`CBTE…7NLT`](https://stellar.expert/explorer/testnet/contract/CBTEQESGNUA3V6RXA6SKXZ27WSVSECEK3MWJSRLW3ZNZIG2U2PUZ7NLT) |
 | [Agent's limit](../contracts/agent-limit) | A daily spending limit for a program with a smart account | [`CC54…EONG`](https://stellar.expert/explorer/testnet/contract/CC54SNEHMV34MHDLQEYVHJN57RJOO3XNU5VZVGIYIMQNZUYTN6U5EONG) |
+
+### Our guard on Aquarius
+
+The pool is one of Aquarius's own on the test network. We asked it for a trade in both directions, with that minute's real prices beside it.
+
+| What it offered | What our guard asked for | What happened |
+|---|---|---|
+| 2.56 XLM for 1 USDC | 8.90 XLM | [Refused](https://stellar.expert/explorer/testnet/tx/c24516c1f2c1590f37888ec36207bdb55e86f22ccf4892d57acdc37f03571d3f). No coins moved |
+| 3.89 USDC for 10 XLM | 1.06 USDC | [Traded](https://stellar.expert/explorer/testnet/tx/27e2389e8ba559c60ecc1c30f9f2b488e05921cd0696b8a6672c22dc282a9ee6). The pool paid the account directly |
+
+Aquarius's pools share one code through an entry that its owner can change, a new part of Stellar (CAP-85). Our adapter reads what runs right now, and stops the trade when it is not the code we reviewed. Run `node apps/cli/src/aquarius.ts --verify` to ask Stellar about both.
 
 ### The Pool C test on Stellar
 

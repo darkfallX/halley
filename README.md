@@ -110,7 +110,7 @@ flowchart TD
 2. **During.** [The guard](contracts/orbit-guard/src/lib.rs) counts what arrived, inside the same transaction. If it is too little, Stellar undoes the whole swap. We made a test pool that promised 99.40 and paid 74.55: [without the guard the money was gone](https://stellar.expert/explorer/testnet/tx/e8c0ba1b711b029793e1ab463e644ed81642b9f87f2fe9a2fe65e9ae5f11252b), [with it the payer kept everything](https://stellar.expert/explorer/testnet/tx/46e873a31b64db8499e79765f26375b45d12ef69b795f89879151647f4ffffe6).
 3. **Always.** One test dollar goes round the test route. When it stops, Halley names the place that broke and writes it on Stellar, where [other contracts can read it](contracts/orbit-registry/src/lib.rs).
 
-Every hour, another test dollar takes [the Full Orbit](docs/proof.md#one-long-trip-over-the-bridge-and-back): Stellar's exchange, Soroswap, Blend, and Circle's bridge to another network and back.
+Every hour, another test dollar takes [the Full Orbit](docs/proof.md#one-long-trip-over-the-bridge-and-back): Stellar's exchange, Soroswap or Aquarius, Blend, and Circle's bridge to another network and back. On 29 December our guard [turned Aquarius down on the way out and traded there on the way home](docs/proof.md#our-guard-on-aquarius).
 
 ## Who it is for
 

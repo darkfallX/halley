@@ -271,6 +271,7 @@ Each trip ran through our server, as a visitor would run it, on the test network
 |---|---|---|---|
 | R02 Stellar's exchange | 1 USDC to XLM and back. A price nobody offers was turned down by the network | 11 of 11 | 15 of 15 |
 | R03 Soroswap | The guard refused Soroswap's price for the way out and wrote that on Stellar. The dollar used Stellar's exchange instead, and came home through Soroswap under the guard | 12 of 12 | 16 of 16 |
+| R03 again on 29 December, now with Aquarius beside it | The guard refused Soroswap's price for the way out. The dollar used Stellar's exchange, and came home through Aquarius under the guard | 14 of 14 | 16 of 16 |
 | R04 Blend | Lent 10 XLM, took back 4, then the rest. Borrowing with nothing pledged was refused | 14 of 14 | 11 of 11 |
 | R05 Circle to Arc and back | 1 USDC left, and came home less the delivery fee. A changed message and a second delivery were both refused | 11 of 11 | 19 of 19, on both networks |
 | R06 x402 and MPP | One report and five readings bought. Paying less, paying twice and reusing an old promise all failed. Four readings on a tab took one transaction | 35 of 35 | 17 of 17 |
