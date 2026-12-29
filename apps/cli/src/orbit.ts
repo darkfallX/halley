@@ -20,6 +20,7 @@ import { history, playHistory } from './history.ts'
 import { realMoney } from './mainnet.ts'
 import { backUpNow, restoreFrom, resumeLaps, showOperations } from './upkeep.ts'
 import { oldWords, say, total } from './rows.ts'
+import { checkMarks } from './marks.ts'
 import { checkSwap, showAccount, showSwaps } from './swaps.ts'
 import { typed } from './typed.ts'
 
@@ -64,6 +65,7 @@ const USAGE = `Usage:
   pnpm orbit mirror [--route R02] [--json]   (looks at the real network, sends nothing)
   pnpm orbit swaps [--json]   (reads a week of real swaps and says which lost money. About two minutes, sends nothing)
   pnpm orbit swaps <account or transaction> [--json]   (what that account's own swaps lost in up to 90 days. Sends nothing)
+  pnpm orbit marks [--server https://...]   (looks up on Stellar whether our prices were there before the swaps that they judge)
   pnpm orbit swaps verify   (asks Stellar again about the real swap of 24 December that lost $21.28)
   pnpm orbit mainnet rehearse --no-broadcast [--route C01|C02] [--account G...]   (one real-money lap, up to the moment of signing. Real prices, sends nothing)
   pnpm orbit mainnet rehearse --testnet   (the same code flies for real, with test money)
@@ -97,6 +99,7 @@ if (values.help) console.log(USAGE)
 else if (positionals[0] === 'run') await run()
 else if (positionals[0] === 'verify' && values.bundle) await verify(values.bundle).catch(plainly)
 else if (positionals[0] === 'mirror') await mirror()
+else if (positionals[0] === 'marks') await checkMarks(values.server).catch(plainly)
 else if (positionals[0] === 'swaps' && positionals[1] === 'verify') await checkSwap().catch(plainly)
 else if (positionals[0] === 'swaps' && positionals[1]) await showAccount(positionals[1], values.json).catch(plainly)
 else if (positionals[0] === 'swaps') await showSwaps(values.json).catch(plainly)
