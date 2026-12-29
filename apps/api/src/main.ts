@@ -10,6 +10,7 @@ import { OWN, STEPS, findNotary, isOurs, readManifest, setAside, setUp, wasWiped
 import { TESTNET, connect, ending, patient } from '@orbit/stellar'
 import { Alerter } from './alerts.ts'
 import { Engine } from './engine.ts'
+import { Marker } from './marks.ts'
 import { Notary } from './notary.ts'
 import { sender } from './send.ts'
 import { buildServer } from './server.ts'
@@ -84,6 +85,7 @@ const lasting = lastingKey(keys.evidence)
 let notaryAt: string | null = null
 let notary: Notary | null = null
 const swaps = watchSeconds ? new SwapWatch(network, watchSeconds) : null
+const marker = swaps ? new Marker({ store, chain: labChain, key: keys.prices, swaps }) : null
 const accounts = watchSeconds ? new AccountCheck(network) : null
 let watchdog: ReturnType<typeof watchOver> | null = null
 let settingUp: Status['settingUp'] = null
@@ -101,6 +103,7 @@ const app = await buildServer({
   },
   send: sender(watch, ending(fetch)),
   swaps,
+  marks: () => marker,
   accounts,
   alerts,
   shop: { looks, reports },
@@ -134,7 +137,13 @@ try {
   process.exit(1)
 }
 console.log(`Halley is listening on ${app.listeningOrigin}. Laps run on the test network. The real network is only watched.`)
-const watcher = watchSeconds ? new Watcher(store, network, watchSeconds) : null
+let pricesReady = false
+const watcher = watchSeconds ? new Watcher(store, network, watchSeconds, look => pricesReady && marker?.seen(look)) : null
+if (marker)
+  void chain.fund(marker.account).then(
+    () => (pricesReady = true),
+    (error: Error) => console.error('prices:', error.message),
+  )
 watcher?.start()
 swaps?.start()
 // The watch of the week reads its prices first. Horizon gives both of them together only so many.
@@ -159,7 +168,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     accounts?.stop()
     await watchdog?.stop()
     await app.close()
-    await Promise.all([notary?.stop(), engine?.stop(), shelf?.stop(), watcher?.stop(), swaps?.stop(), alerter.stop()])
+    await Promise.all([notary?.stop(), engine?.stop(), shelf?.stop(), watcher?.stop(), swaps?.stop(), marker?.stop(), alerter.stop()])
     await store.close()
     process.exit(0)
   })

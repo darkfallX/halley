@@ -33,6 +33,7 @@ import { SEND_LIMITS, sendRoutes } from './send.ts'
 import { mirrorOf, statusOf, view } from './status.ts'
 import { type AccountCheck, AskedTooMuch, NoSuchAccount, type SwapWatch, whoIs } from '@orbit/mirror'
 import { alertRoutes } from './alerts.ts'
+import type { Marker } from './marks.ts'
 import { type Turns, roundRoutes } from './rounds.ts'
 import type { Shelf } from './shelf.ts'
 import { type Manifest, R01_STEPS } from '@orbit/routes'
@@ -70,6 +71,8 @@ export type ServerOptions = {
   watchSeconds?: number | null
   /** Reads other people's real swaps. Null when this copy does not watch the real network. */
   swaps?: SwapWatch | null
+  /** Our prices, marked by those swaps. */
+  marks?: () => Pick<Marker, 'report'> | null
   /** Reads the swaps of one account when somebody asks. Null when this copy does not watch the real network. */
   accounts?: Pick<AccountCheck, 'look'> | null
   /** What pays for everything here, for the running report. */
@@ -269,6 +272,17 @@ export async function buildServer(o: ServerOptions) {
     '/v1/swaps',
     { schema: { summary: 'Seven days of real swaps on Soroswap and Aquarius, next to what the same money was worth. They are not ours.' } },
     async (_request, reply) => (await swaps()) ?? refuse(reply, 503, 'NOT_WATCHING', 'this copy does not watch the real network'),
+  )
+  const marks = shared(limits.mirrorMs, async () => o.marks?.()?.report() ?? null)
+  app.get(
+    '/v1/marks',
+    {
+      schema: {
+        summary:
+          "Halley's prices, each written on Stellar's test network before the swaps it is held against, and how every real swap marked them: right, wrong and missed",
+      },
+    },
+    async (_request, reply) => (await marks()) ?? refuse(reply, 503, 'NOT_WATCHING', 'this copy does not watch the real network'),
   )
   const accountsKept = new Map<string, Promise<AccountSwaps>>()
   let accountsNow = 0

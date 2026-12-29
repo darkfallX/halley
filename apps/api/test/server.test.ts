@@ -229,7 +229,7 @@ it('tells browsers not to guess, on every kind of answer', async () => {
 it('lets a page on any other website read and ask how much can go, and start nothing', async () => {
   const allowed = async (method: 'GET' | 'POST' | 'OPTIONS', url: string) =>
     (await app.inject({ method, url, headers: { origin: 'https://wallet.example' } })).headers['access-control-allow-origin']
-  for (const url of ['/v1/status', '/v1/mirror', '/v1/swaps', '/v1/operations', '/v1/addresses'])
+  for (const url of ['/v1/status', '/v1/mirror', '/v1/marks', '/v1/swaps', '/v1/operations', '/v1/addresses'])
     expect(await allowed('GET', url), url).toBe('*')
   const may = await app.inject({ method: 'OPTIONS', url: '/v1/capacity' })
   expect(may.statusCode).toBe(204)
@@ -382,6 +382,7 @@ it('publishes its own description and hides nothing behind it', async () => {
     '/v1/incidents',
     '/v1/journeys',
     '/v1/losses.svg',
+    '/v1/marks',
     '/v1/mirror',
     '/v1/mirror/looks/{digest}',
     '/v1/operations',
@@ -429,8 +430,11 @@ it('tells about real swaps only when it watches the real network', async () => {
     readyAccounts: () => 0,
     everyMinutes: null,
     swaps: { report: () => report } as never,
+    marks: () => ({ report: async () => ({ notes: 3 }) }) as never,
   })
   expect((await other.inject('/v1/swaps')).json()).toEqual(report)
+  expect((await app.inject('/v1/marks')).statusCode).toBe(503)
+  expect((await other.inject('/v1/marks')).json()).toEqual({ notes: 3 })
   await other.close()
 })
 
