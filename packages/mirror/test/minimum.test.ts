@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { CannotRead, type PriceNow, REAL_LOSS, protectedBy, raiseMinimum, swapInside } from '@orbit/sdk'
+import { CannotRead, Halley, type PriceNow, REAL_LOSS, protectedBy, raiseMinimum, swapInside } from '@orbit/sdk'
 import {
   Account,
   Address,
@@ -14,7 +14,7 @@ import {
   nativeToScVal,
   xdr,
 } from '@stellar/stellar-sdk'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { Watch } from '../src/index.ts'
 
 const watch: Watch = JSON.parse(await readFile('config/mainnet/watch.json', 'utf8'))
@@ -181,6 +181,26 @@ describe('raising the least of a swap', () => {
         why: expect.stringContaining(why) as string,
       })
     expect(() => protectedBy(price(), tx, 40, now)).toThrow(RangeError)
+  })
+
+  it('asks for a price only when there is a swap to raise, and lives with a server that is silent', async () => {
+    const asked: string[] = []
+    vi.stubGlobal('fetch', async (url: string) => {
+      asked.push(url)
+      throw new Error('silent')
+    })
+    const halley = new Halley('http://halley.test')
+    const plain = payment(Operation.payment({ destination: me.publicKey(), asset: Asset.native(), amount: '1' })).toXDR()
+    expect(await halley.protect(plain)).toMatchObject({ answer: 'cannot tell', transaction: plain })
+    expect(asked).toEqual([])
+    const swap = payment(classic()).toXDR()
+    expect(await halley.protect(swap)).toMatchObject({
+      answer: 'cannot tell',
+      transaction: swap,
+      why: 'There is no fresh price right now.',
+    })
+    expect(asked).toEqual(['http://halley.test/v1/price'])
+    vi.unstubAllGlobals()
   })
 
   it('leaves alone what somebody signed inside, because a change would break it', () => {
