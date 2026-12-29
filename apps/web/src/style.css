@@ -1909,3 +1909,14 @@ footer p {
 .pay .whose .money {
   flex: 4 1 280px;
 }
+/* The lists below an answer read like on every other page. */
+.pay > .sheets {
+  width: 100%;
+  margin-top: clamp(28px, 5vw, 60px);
+  padding: 0;
+  text-align: left;
+}
+/* An amount can be longer than a word. It stays on one line, on a phone too. */
+.whose ~ .answer strong {
+  font-size: clamp(52px, 11vw, 120px);
+}

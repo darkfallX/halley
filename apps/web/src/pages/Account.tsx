@@ -124,11 +124,7 @@ function Said({ who, example }: { who: string; example: boolean }) {
 
 const NotYet = ({ of: { error, lost, again } }: { of: Loaded<AccountSwaps> }) => (
   <div className="answer">
-    {error ? (
-      <Trouble {...(lost ? {} : { again })}>{error}</Trouble>
-    ) : (
-      <Waiting>Reading the account's record. It can take some seconds</Waiting>
-    )}
+    {error ? <Trouble {...(lost ? {} : { again })}>{error}</Trouble> : <Waiting>Reading the account's record</Waiting>}
   </div>
 )
 
