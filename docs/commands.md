@@ -123,6 +123,7 @@ Needs Node 22.18 or newer and pnpm 10. Changing the contracts also needs Rust 1.
 | `packages/setup` | Makes the lab on the test network, and tells a copy's own addresses and receipts from ours |
 | `apps/web` | The website: Vite and React, built to plain files that `apps/api` serves |
 | `apps/web/src/parts/Ring.tsx` | The ring that shows where the dollar is, or where it stopped |
+| `apps/addon` | The browser add-on. `node apps/addon/build.ts` builds it into `apps/addon/dist` |
 | `apps/api` | The web API and the worker, in one process |
 | `apps/cli` | The commands above |
 | `apps/web/check` | The checks that use a real browser |

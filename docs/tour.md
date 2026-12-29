@@ -14,7 +14,11 @@ Press [Fix](https://orbitapi-production-374bf4ee.up.railway.app/fix), then **Try
 
 [![Fix a payment: 407.75 or nothing](pictures/fix.webp)](https://orbitapi-production-374bf4ee.up.railway.app/fix)
 
-Below it are the thirty real swaps that we ran again, and the same check on a wallet's signing screen.
+[The add-on](https://orbitapi-production-374bf4ee.up.railway.app/addon) does the same by itself, on the exchanges that people already use. Press **Swap** on the practice exchange there, without Halley and with it.
+
+[![Soroswap's test site says that something went wrong. Beside it, Halley says why: 91.09 XLM, or nothing](pictures/addon.webp)](https://orbitapi-production-374bf4ee.up.railway.app/addon)
+
+The Fix page also has the thirty real swaps that we ran again, and the same check on a wallet's signing screen.
 
 ![The wallet's signing screen. The app asks for 387.19, it is worth 409.63, ask for at least 407.58](pictures/wallet.webp)
 

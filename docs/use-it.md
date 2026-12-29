@@ -31,6 +31,9 @@ const { transaction, answer, why, minimum, fair } = await halley.protect(unsigne
 
 It reads swaps between USDC, EURC and XLM at Soroswap, at Aquarius and on Stellar's own exchange. The payment stays in your app: only `GET /v1/price` is asked, and only for a swap. It never lowers a minimum. [A real wallet with this inside](../examples/varial).
 
+## In a browser, without touching your app
+[The add-on](../apps/addon/README.md) does the same between any of these sites and the wallet: Soroswap, Aquarius and StellarX, with Varial (once called Freighter) or LOBSTR. It also runs on `http://localhost`, so you can see what it would do to the swaps of the app you are building.
+
 ## Ask which place pays a fair price
 
 ```js
