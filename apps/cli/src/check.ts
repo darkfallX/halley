@@ -185,6 +185,15 @@ const CLAIMS: [string, string[]][] = [
     ],
   ],
   [
+    'Of thirty real swaps run again, Stellar cancelled the fifteen that lost and paid the fifteen that were fair',
+    [
+      "holds thirty real swaps that Soroswap's own formula pays to the last digit",
+      'takes the fair ones with the lowest numbers',
+      'asks for what the money was worth before the swap',
+      'saw every loss cancelled and every fair swap paid',
+    ],
+  ],
+  [
     'An honest swap is never called a loss, and a week is vouched for only once every price was read',
     [
       'never calls an honest swap a loss because the price was just moving',
