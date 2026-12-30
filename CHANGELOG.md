@@ -1,5 +1,11 @@
 # What changed
 
+## 1.9.0, 30 December 2026
+- **Fewer words on every page.** Numbers, times and buttons say what sentences said before, and the details open with a press. The test-money labels are all still in sight.
+- The front page's proof is two times on a clock: Halley writes its price at 06:30:02, and somebody loses $5.88 at 06:30:14.
+- The add-on's notice (1.6.3) is a short list: what your money is worth now, what the site accepts, and what you could lose.
+- Checking an account no longer suggests that Halley would have stopped every loss it shows.
+
 ## 1.8.1, 30 December 2026
 - **The practice swap shows the loss first.** Press Swap without Halley, see the $21.28 go, and press again with it. What Halley says now has its own place between the exchange and the wallet, and covers nothing.
 - The add-on's notice says how much you could lose, that it leaves 0.5% for small moves, and that a cancelled swap can cost a tiny network fee.
