@@ -78,8 +78,8 @@ export default function Swaps() {
             <details>
               <summary>How we check</summary>
               <p>
-                Lost means 0.5% or more below Stellar's own exchange. We take three of its prices around that minute, and use the lowest, so
-                a moving price never makes an honest swap look bad.
+                Lost means at least 0.5% and 10 cents below Stellar's own exchange. We take three of its prices around that minute, and use
+                the lowest, so a moving price never makes an honest swap look bad.
               </p>
               <p>
                 Read: {commas(ready.read)}. Left out: {commas(ready.notChecked.partOfMore)} steps of longer trades, and{' '}
@@ -96,7 +96,7 @@ export default function Swaps() {
 
 const headline = ({ lost }: RealSwaps) =>
   lost === 0
-    ? 'No real swap lost 0.5% this week'
+    ? 'No real swap lost 0.5% and 10 cents this week'
     : lost === 1
       ? 'One real swap lost money this week'
       : `${lost} real swaps lost money this week`

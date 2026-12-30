@@ -57,8 +57,8 @@ function Said({ who, example }: { who: string; example: boolean }) {
             <details>
               <summary>How we check</summary>
               <p>
-                Lost means 0.5% or more below the real price. We take three prices around that minute from Stellar's own exchange, and use
-                the lowest.
+                Lost means at least 0.5% and 10 cents below the real price. We take three prices around that minute from Stellar's own
+                exchange, and use the lowest.
               </p>
               <p>
                 We read swaps between USDC, EURC and XLM, also inside payments. Offers that wait for a buyer are left out.

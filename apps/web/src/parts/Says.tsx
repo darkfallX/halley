@@ -18,7 +18,8 @@ function verdict({ checked, lost, notChecked, since, stopped }: AccountSwaps) {
   const when = stopped === 'much' ? `since ${day(since)}` : 'in the last 90 days'
   const many = (n: number) => `${commas(n)} swap${n === 1 ? '' : 's'}`
   if (lost) return `estimated loss, on ${commas(lost)} of ${many(checked)} ${when}.`
-  if (checked) return checked === 1 ? `Its one swap ${when} was fine.` : `None of its ${many(checked)} ${when} lost 0.5% or more.`
+  if (checked)
+    return checked === 1 ? `Its one swap ${when} was fine.` : `None of its ${many(checked)} ${when} lost 0.5% and 10 cents or more.`
   if (notChecked.notFollowed) return `Its ${many(notChecked.notFollowed)} ${when} were in coins we do not follow.`
   if (notChecked.noPrice) return `There was no price to hold its ${many(notChecked.noPrice)} ${when} against.`
   return `This account swapped nothing ${when}.`

@@ -95,7 +95,7 @@ const Lines = ({ checked, lost, children }: { checked: string; lost: string; chi
       Swaps checked<b>{checked}</b>
     </p>
     <p>
-      Lost 0.5% or more<b>{lost}</b>
+      Lost 0.5% and 10¢ or more<b>{lost}</b>
     </p>
     <div className="lost">
       Gone<b>{children}</b>
