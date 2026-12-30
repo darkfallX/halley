@@ -2,15 +2,15 @@
 
 Every page of Halley, in the order a visitor meets them. No account, wallet or key is needed. [Open it](https://orbitapi-production-374bf4ee.up.railway.app).
 
-## 1. See the dollar in orbit
+## 1. Flick through real losses
 
-[Open Halley](https://orbitapi-production-374bf4ee.up.railway.app). The gold dot is the dollar. A full ring means it came home. A gap shows where it stopped. Scroll down for a real swap that went wrong, and for this week's.
+[Open Halley](https://orbitapi-production-374bf4ee.up.railway.app). Each card is a real swap that lost money in one week of December. Other people made them. Press **With Halley**: we ran the same swaps again with test money, and the black cards are the ones that Stellar cancelled. One stays white, because we missed it. Scroll on for the three ways to use Halley, a check of your own swaps, and all thirty swaps that we ran again.
 
-[![The front page: one dollar, in permanent orbit around Stellar](pictures/home.webp)](https://orbitapi-production-374bf4ee.up.railway.app)
+[![The front page: get a fair price, or keep your money. A hand of real swaps, and the largest lost $21.28](pictures/home.webp)](https://orbitapi-production-374bf4ee.up.railway.app)
 
 ## 2. Fix a payment before you sign it
 
-Press [Fix](https://orbitapi-production-374bf4ee.up.railway.app/fix), then **Try a real one**. It is the swap of 24 December, and its app asked for 387.19. Halley puts in the real price, less 0.5%. Stellar then cancels the swap if less would arrive. Paste an unsigned swap of your own and it does the same, in your browser.
+Open [Fix a payment](https://orbitapi-production-374bf4ee.up.railway.app/fix), then **Try a real one**. It is the swap of 24 December, and its app asked for 387.19. Halley puts in the real price, less 0.5%. Stellar then cancels the swap if less would arrive. Paste an unsigned swap of your own and it does the same, in your browser.
 
 [![Fix a payment: 407.75 or nothing](pictures/fix.webp)](https://orbitapi-production-374bf4ee.up.railway.app/fix)
 
@@ -37,7 +37,7 @@ The Swaps page also shows [what the wrong way costs now](https://orbitapi-produc
 
 ## 4. Change a pool
 
-Press **Break it in secret**. You get a separate copy of the test route. Your browser creates the key that can change it. Pick one of 12 faults or leave the route healthy.
+Open [Break it in secret](https://orbitapi-production-374bf4ee.up.railway.app/break) and press **Take a copy**. You get a separate copy of the test route. Your browser creates the key that can change it. Pick one of 12 faults or leave the route healthy.
 
 | Choose what to change | Set how much |
 |---|---|
@@ -67,7 +67,7 @@ The transactions establish when the change, refusal and answer landed. Once the 
 
 ## 9. Check a payout
 
-Press **Send** to ask about an amount. Halley only reads mainnet. A **go** gives you the route, expected amount and the smallest amount to accept. **Wait** means there’s a reason to hold off. **Cannot tell** means we couldn’t establish an answer.
+Open [Can I send this now?](https://orbitapi-production-374bf4ee.up.railway.app/size) to ask about an amount. Halley only reads mainnet. A **go** gives you the route, expected amount and the smallest amount to accept. **Wait** means there’s a reason to hold off. **Cannot tell** means we couldn’t establish an answer.
 
 | The quote on 27 December | The three offers for that payout |
 |---|---|
