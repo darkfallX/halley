@@ -28,10 +28,9 @@ export const CARDS = [
 /** What the proof says. Each number has a place where a visitor can look at it. */
 export const THIRTY = { stopped: 12, missed: 3, fair: 15, saved: '$39.51', of: '$40.94' }
 export const PROOF = {
-  thirty: `Same amounts, same exchange code, test money. Halley saved ${THIRTY.saved} of the ${THIRTY.of} people lost in one week.`,
-  before:
-    'On 30 December our price was on Stellar 12 seconds before somebody lost $5.88, from dollars to euros. By that price, Halley says no.',
+  thirty: `${THIRTY.saved} of ${THIRTY.of} would have stayed. 30 real swaps, run again with test money.`,
+  before: "On 30 December somebody lost $5.88 at Soroswap. Halley's price was already on Stellar's test network. It says no.",
   day: 'In 24 hours, 288 of 288 came home.',
   exam: 'In 65 sealed trials it got 56 right and none wrong. Nine never finished.',
-  february: 'A replay. For 79 seconds, a dollar would have come home as $0.0099.',
+  february: 'A replay. A dollar comes home as $0.0099.',
 }

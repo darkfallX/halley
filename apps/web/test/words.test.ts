@@ -18,7 +18,6 @@ it('the February price is what the replay says', async () => {
   const cheap = lap.stretches.find(s => homeAs(s.why) === '0.0099')!
   expect(PROOF.february).toContain('$0.0099')
   expect(cheap.state).toBe('alarm')
-  expect(PROOF.february).toContain(`${cheap.to - cheap.from} seconds`)
   expect(PROOF.february).toContain('replay')
 }, 60_000)
 it('the exam is the one that was sealed beforehand, and every answer in it counts', () => {
@@ -80,7 +79,9 @@ it('the thirty swaps ended as the front page says, and it shows one that we miss
 it('our price was on Stellar as long before the loss as the front page says', () => {
   const loss = euros.find(s => s.written)!
   const seconds = (Date.parse(loss.at) - Date.parse(loss.written!.at)) / 1_000
-  expect(PROOF.before).toContain(`${seconds} seconds before somebody lost $${money(loss.loss!)}, from dollars to euros`)
+  for (const page of ['pages/Home.tsx', 'parts/Euros.tsx'])
+    expect(readFileSync(`apps/web/src/${page}`, 'utf8')).toContain(`Our price came ${seconds} seconds before the loss`)
+  expect(PROOF.before).toContain(`lost $${money(loss.loss!)} at Soroswap`)
 })
 it('the example receipt is a Full Orbit that came home', () => {
   expect(existsSync(`evidence/orbits/${ORBIT}/manifest.json`)).toBe(true)

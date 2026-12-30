@@ -8,36 +8,22 @@ const fair = again.swaps.filter(s => !s.lost)
 const mine = again.swaps.find(s => s.lost)!
 const real = chosen.swaps.find(s => s.tx === mine.real)!
 
-/** The way a company pays people in euros. One loss, and our price was on Stellar before it. */
+/** From dollars to euros, the way a company pays people there. One loss, and our price was on Stellar before it. */
 export const Euros = () => (
   <section className="sheet" id="euros">
-    <h2>From dollars to euros</h2>
+    <h2>Our price came 12 seconds before the loss</h2>
     <p>
-      This is how a company with digital dollars pays somebody in euros. There were 15 such swaps at Soroswap from 23 to 30 December. We ran
-      the {again.swaps.length} that we could rebuild exactly again. The other four were fair.
+      On 30 December somebody swapped {about(real.paid)} digital dollars at Soroswap, and got {about(real.got)} euros. That was $5.88 too
+      little. Halley's price was on Stellar's test network before it, and asks for at least {Number(mine.now.least).toFixed(2)}.
     </p>
-    <dl className="facts">
-      <div>
-        <dt>Had lost money</dt>
-        <dd>
-          1 of 1
-          <small>
-            cancelled by Stellar. {about(real.paid)} dollars had brought {about(real.got)} euros, $5.88 too little.{' '}
-            <Tx href={explorer.mainnet(real.tx)}>The real one</Tx>, and <Tx href={explorer.testnet(mine.now.tx)}>run again</Tx>
-          </small>
-        </dd>
-      </div>
-      <div>
-        <dt>Had been fair</dt>
-        <dd>
-          {fair.filter(s => s.now.ended === 'paid').length} of {fair.length}
-          <small>went through, and paid the same to the last digit.</small>
-        </dd>
-      </div>
-    </dl>
+    <div className="go">
+      <Tx href={explorer.testnet(real.written!.tx)}>Our price, 06:30:02</Tx>
+      <Tx href={explorer.mainnet(real.tx)}>The swap, 06:30:14</Tx>
+      <Tx href={explorer.testnet(mine.now.tx)}>Run again, cancelled</Tx>
+    </div>
     <p>
-      <b>Our price was there first.</b> Halley wrote it on Stellar's test network 12 seconds before that loss, and it asks for at least{' '}
-      {Number(mine.now.least).toFixed(2)} euros. <Tx href={explorer.testnet(real.written!.tx)}>See the price</Tx>
+      That week had 15 such swaps from dollars to euros. We could rebuild {again.swaps.length}. The other {fair.length} of those were fair,
+      and all {fair.filter(s => s.now.ended === 'paid').length} went through with Halley.
     </p>
   </section>
 )

@@ -9,11 +9,11 @@ import { Faults } from '../parts/Start.tsx'
 import { AGAIN, HEADLINE, LEAD, ORBIT, PITCH, PROMISE, PROOF, THIRTY } from '../words.ts'
 
 const JUDGES: [what: string, about: string, to: string][] = [
-  ['Press Swap', 'On a practice exchange, with Halley and without.', '/addon'],
-  ['See a real loss run again', 'The swap of 24 December, with test money.', `/break/${AGAIN}`],
+  ['Press Swap', 'Without Halley, then with it.', '/addon'],
+  ['A real loss, run again', 'With test money.', `/break/${AGAIN}`],
   ['Play back February', PROOF.february, '/incidents'],
-  ['Check a receipt', 'Change one digit, and your browser notices.', `/receipt/${ORBIT}`],
-  ['Everything else', 'Links, contracts, code and every call.', '/build'],
+  ['Check a receipt', 'Change one digit, and it notices.', `/receipt/${ORBIT}`],
+  ['Everything else', 'Contracts, code and every call.', '/build'],
 ]
 
 export const Home = () => (
@@ -39,15 +39,11 @@ export const Home = () => (
     </InPile>
     <InPile id="proof">
       <div>
-        <h2>We ran 30 real swaps again.</h2>
-        <p className="big">{PROOF.thirty}</p>
-        <p>{PROOF.before}</p>
+        <h2>Our price came 12 seconds before the loss.</h2>
+        <p className="big">{PROOF.before}</p>
         <div className="go">
-          <Link className="b" to="/fix#thirty">
-            See all thirty
-          </Link>
-          <Link className="b two" to="/fix#euros">
-            Dollars to euros
+          <Link className="b" to="/fix#euros">
+            See the proof
           </Link>
         </div>
       </div>
@@ -61,6 +57,7 @@ export const Home = () => (
             />
           ))}
         </div>
+        <p>{PROOF.thirty}</p>
         <ul className="legend">
           <li>
             <i className="stopped" />
@@ -77,7 +74,7 @@ export const Home = () => (
           <li>
             <i />
             <span>
-              <b>{THIRTY.fair}</b> fair swaps went through, all of them
+              <b>{THIRTY.fair}</b> fair swaps went through
             </span>
           </li>
         </ul>
