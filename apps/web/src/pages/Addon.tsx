@@ -17,10 +17,7 @@ export default function Addon() {
           Swap where you always do. <br />
           Halley checks the price.
         </h1>
-        <p className="big">
-          Add it to your browser once. When you press Swap, it raises your minimum to the real price before your wallet opens. If less would
-          arrive, Stellar cancels the swap.
-        </p>
+        <p className="big">The add-on raises your minimum to the real price before you sign. Try it here.</p>
         <Practice />
         <div className="go">
           <a className="b two" href="#install">
