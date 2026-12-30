@@ -49,7 +49,10 @@ export class Alerts {
   /** Returns what changed. A problem that we can no longer see stays open, marked as one we cannot tell about. */
   async apply(signals: Signal[]): Promise<{ opened: string[]; closed: string[] }> {
     const [opened, closed]: [string[], string[]] = [[], []]
+    const known = new Set((await this.#db.query<{ key: string }>('select key from alerts where closed_at is null')).rows.map(a => a.key))
     for (const s of signals) {
+      // Nearly always nothing is wrong, and then there is nothing to write down.
+      if (s.good !== false && !known.has(s.key)) continue
       if (s.good === null) {
         await this.#db.query(`update alerts set detail = detail || '{"now": "unknown"}' where key = $1 and closed_at is null`, [s.key])
         continue
