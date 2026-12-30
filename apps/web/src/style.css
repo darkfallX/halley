@@ -2355,8 +2355,89 @@ textarea {
   grid-template-columns: repeat(6, 1fr);
   gap: clamp(6px, 0.8vw, 12px);
 }
-.thirty + p {
-  margin-top: 18px;
+.moments {
+  margin: 26px 0 14px;
+}
+.moments div {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 18px;
+  align-items: baseline;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.moments dt {
+  font-size: clamp(24px, 2.6vw, 34px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.moments dd {
+  margin: 0;
+  font-size: 19px;
+}
+.stayed {
+  margin-top: 22px;
+  font-size: 19px;
+}
+.stayed b {
+  display: block;
+  color: var(--ink);
+  font-size: clamp(38px, 4.4vw, 64px);
+  letter-spacing: -0.05em;
+  line-height: 1.05;
+}
+.round-sheet .facts {
+  grid-template-columns: repeat(3, auto);
+  justify-content: start;
+  gap: 22px clamp(22px, 4vw, 64px);
+  margin-bottom: 8px;
+}
+.round-sheet .facts dd {
+  font-size: clamp(38px, 4.4vw, 64px);
+  line-height: 1.05;
+}
+.legend + .hint {
+  margin-top: 16px;
+}
+.desk small {
+  display: block;
+  margin-top: 4px;
+}
+/* What Halley says beside a swap. */
+.says {
+  margin-top: 22px;
+  padding: 22px 24px 24px;
+  border-radius: 28px;
+  background: #0a0d14;
+  color: #fff;
+}
+.says header {
+  display: flex;
+  justify-content: space-between;
+  color: #a3acba;
+  font-weight: 700;
+}
+.says strong {
+  display: block;
+  margin: 6px 0 14px;
+  font-size: clamp(24px, 2.2vw, 32px);
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+.says dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 16px;
+  margin: 0;
+}
+.says dt {
+  color: #a3acba;
+}
+.says dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 .sheet .go + p {
   margin-top: 18px;

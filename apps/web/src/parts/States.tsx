@@ -27,13 +27,9 @@ export function SettingUp() {
   if (!now) return null
   return (
     <div className="state setup" role="status">
-      <p>This copy is new, so it is making its own test pools. Anything you send waits until they are ready.</p>
+      <p>Making new test pools. Anything you send waits for them.</p>
       <progress value={now.done} max={now.of} aria-label="Setting up" />
-      <small>
-        {now.problem
-          ? 'The test network did not answer as it should. We keep trying.'
-          : `Step ${now.done} of ${now.of}. It takes a minute or two, once.`}
-      </small>
+      <small>{now.problem ? 'The test network did not answer. We keep trying.' : `Step ${now.done} of ${now.of}. A minute or two.`}</small>
     </div>
   )
 }
@@ -41,9 +37,17 @@ export function SettingUp() {
 /** For a page about one thing that did not come. "There is no such thing" and "we could not ask" are different answers. */
 export const NotHere = ({ of: { lost, error, again }, what, children }: { of: Loaded<unknown>; what: string; children: ReactNode }) => (
   <>
-    <h1>{lost ? 'We cannot find it.' : 'No signal.'}</h1>
+    <h1>{lost ? 'Not found' : 'No signal'}</h1>
     {lost ? <p>There is no such {what} here.</p> : <Trouble again={again}>{error}</Trouble>}
     <div className="go">{children}</div>
+  </>
+)
+
+/** "10 USDC → 9 EURC" for the eye, and a word for the ear. */
+export const Became = () => (
+  <>
+    <span aria-hidden="true">→</span>
+    <span className="unseen">brought</span>
   </>
 )
 

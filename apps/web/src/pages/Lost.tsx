@@ -6,10 +6,10 @@ export default function Lost() {
     <main className="page">
       <section className="top">
         <Ring at="lost">
-          <h1>Nothing orbits here.</h1>
-          <p>That page does not exist. The dollar is somewhere else.</p>
-          <Link className="b" to="/fly">
-            Find the dollar
+          <h1>Nothing orbits here</h1>
+          <p>Page not found.</p>
+          <Link className="b" to="/">
+            Back home
           </Link>
         </Ring>
       </section>
