@@ -36,7 +36,7 @@ function All() {
       <section className="top">
         <Ring>
           <h1>Break it in secret.</h1>
-          <p>Pick a fault in your own test pool. Can Halley spot what you changed?</p>
+          <p>Change one thing in your own copy of our test pools. Halley has to say what, and where.</p>
           <Start>Take a copy</Start>
         </Ring>
         <div>
