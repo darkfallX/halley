@@ -13,7 +13,7 @@ import { Plans } from './plans.ts'
 import { RoundsStore } from './rounds.ts'
 import { MIGRATIONS } from './schema.ts'
 import { StampsStore } from './stamps.ts'
-import { SMALL_LOG, tidy } from './tidy.ts'
+import { SMALL_LOG, SMALL_SHELF, tidy } from './tidy.ts'
 
 export { Conflict, LimitReached } from './common.ts'
 export { type AlertRow, type Delivery, type DeliveryRow, shown as shownAlert } from './alerts.ts'
@@ -92,7 +92,7 @@ export type AttemptInput = { network: string; hash: string; source: string; gene
 /** PostgreSQL running inside this process. Pass a folder to keep the data. */
 export async function openStore(folder?: string) {
   const letGo = folder ? claim(folder) : () => {}
-  const db = new PGlite({ ...(folder && { dataDir: folder }), startParams: [...PGlite.defaultStartParams, ...SMALL_LOG] })
+  const db = new PGlite({ ...(folder && { dataDir: folder }), startParams: [...PGlite.defaultStartParams, ...SMALL_LOG, ...SMALL_SHELF] })
   await db.exec('create table if not exists migrations (n int primary key)')
   for (const [n, sql] of MIGRATIONS.entries()) {
     await db.transaction(async tx => {
@@ -115,6 +115,7 @@ export class Store {
   readonly marks: MarksStore
   readonly #letGo: () => void
   readonly #folder: string | undefined
+  readonly #kept = { runs: new Map<string, Promise<unknown>>(), looks: new Map<string, Promise<unknown>>() }
   constructor(db: PGlite, letGo = () => {}, folder?: string) {
     this.db = db
     this.#letGo = letGo
@@ -124,6 +125,23 @@ export class Store {
     this.rounds = new RoundsStore(db)
     this.stamps = new StampsStore(db)
     this.marks = new MarksStore(db)
+  }
+  /**
+   * An answer that is asked for again and again, although it changes only when something is written. Everything the database is
+   * told goes in one line, so an answer asked for after a write has begun always holds that write.
+   */
+  #keep<T>(of: 'runs' | 'looks', question: string, ask: () => Promise<T>): Promise<T> {
+    const kept = this.#kept[of]
+    const known = kept.get(question) as Promise<T> | undefined
+    if (known) return known
+    const answer = ask()
+    kept.set(question, answer)
+    answer.catch(() => kept.get(question) === answer && kept.delete(question))
+    return answer
+  }
+  /** Meant for every write to these tables. Whoever writes to them without the store has to say so too. */
+  forget(...of: ('runs' | 'looks')[]) {
+    for (const one of of) this.#kept[one].clear()
   }
   async close() {
     await this.db.close()
@@ -149,6 +167,7 @@ export class Store {
         if (old.request_digest !== requestDigest) throw new Conflict('this key was already used for a different request', 'KEY_REUSED')
         return { id: old.id, created: false }
       }
+      this.forget('runs')
       // Only a genuinely new run costs the session anything.
       if (sessionId) await takeTurn(tx, sessionId)
       for (const [seq, name] of r.steps.entries())
@@ -175,7 +194,8 @@ export class Store {
   }
 
   /** Takes the oldest waiting run on these routes. Two workers can never take the same one. */
-  claimRun(routes: string[]): Promise<RunRow | null> {
+  async claimRun(routes: string[]): Promise<RunRow | null> {
+    if (!(await this.runsWaiting(routes, true))) return null
     return this.#commit(async tx => {
       const run = (
         await tx.query<Packed<RunRow>>(
@@ -199,9 +219,11 @@ export class Store {
     return { ...run, steps: (await this.db.query<Step>('select name, state from steps where run_id = $1 order by seq', [id])).rows }
   }
 
-  async latestRuns(actor: string, limit: number) {
+  latestRuns(actor: string, limit: number): Promise<readonly RunRow[]> {
     const found = `select ${RUN_COLUMNS} from runs where actor = $1 order by created_at desc limit $2`
-    return (await this.db.query<Packed<RunRow>>(found, [actor, limit])).rows.map(opened<RunRow>)
+    return this.#keep('runs', `${actor} ${limit}`, async () =>
+      (await this.db.query<Packed<RunRow>>(found, [actor, limit])).rows.map(opened<RunRow>),
+    )
   }
 
   /** The newest finished runs of each route, whoever started them. */
@@ -236,12 +258,12 @@ export class Store {
     return (await this.db.query('delete from holds where route = $1 returning 1', [route])).rows.length === 1
   }
 
-  // The parts of a larger run are not counted: its owner was already counted once.
-  async runsWaiting(routes: string[]) {
+  // The parts of a larger run are not counted, unless `parts` is true: its owner was already counted once.
+  async runsWaiting(routes: string[], parts = false) {
     return (
       await this.db.query<{ n: number }>(
-        `select count(*)::int n from runs where state = 'REQUESTED' and parent_id is null and route = any($1)`,
-        [routes],
+        `select count(*)::int n from runs where state = 'REQUESTED' and (parent_id is null or $2) and route = any($1)`,
+        [routes, parts],
       )
     ).rows[0]!.n
   }
@@ -278,6 +300,7 @@ export class Store {
   }
 
   saveResult(id: string, report: object, bundle: Record<string, string>) {
+    this.forget('runs')
     return this.db.query('update runs set report = $2, bundle = $3 where id = $1', [id, JSON.stringify(report), JSON.stringify(bundle)])
   }
 
@@ -294,6 +317,16 @@ export class Store {
         `select id, route, state from runs where state in ('VALIDATING', 'PLANNED', 'READY', 'RUNNING', 'RECONCILING') order by created_at`,
       )
     ).rows
+  }
+
+  /** Is there anything that a worker could take up? One small question, so that it can be asked every few seconds. */
+  async workWaiting(): Promise<boolean> {
+    return (
+      await this.db.query<{ any: boolean }>(
+        `select exists (select from runs where state = 'REQUESTED' or (route = 'R10' and state in ('VALIDATING', 'PLANNED', 'READY', 'RUNNING', 'RECONCILING')))
+           or exists (select from experiments where state = 'waiting') as any`,
+      )
+    ).rows[0]!.any
   }
 
   /** Laps that have ended while their dollar may still be away. */
@@ -345,6 +378,7 @@ export class Store {
         await this.#moveRun(tx, id, 'VALIDATING', {})
         await this.#moveRun(tx, id, 'BLOCKED', { reason: 'cancelled before it started' })
       } else if (run?.route !== 'R10' || RUN_NEXT[run.state].length === 0) return null
+      this.forget('runs')
       await tx.query('update runs set cancelled = true where id = $1', [id])
       return run.state === 'REQUESTED' ? 'closed' : 'starts nothing more'
     })
@@ -476,6 +510,7 @@ export class Store {
 
   async saveObservation(network: string, at: string, body: object): Promise<string> {
     const hash = digest('observation', body)
+    this.forget('looks')
     await this.db.query('insert into observations (network, observed_at, digest, body) values ($1, $2, $3, $4)', [
       network,
       at,
@@ -486,17 +521,18 @@ export class Store {
   }
 
   /** Newest first. */
-  async observations<T>(network: string, limit: number) {
-    return (
-      await this.db.query<{ digest: string; observed_at: Date; body: T }>(
-        'select digest, observed_at, body from observations where network = $1 order by observed_at desc, id desc limit $2',
-        [network, limit],
-      )
-    ).rows
+  observations<T>(network: string, limit: number): Promise<readonly { digest: string; observed_at: Date; body: T }[]> {
+    const newest = 'select digest, observed_at, body from observations where network = $1 order by observed_at desc, id desc limit $2'
+    return this.#keep(
+      'looks',
+      `${network} ${limit}`,
+      async () => (await this.db.query<{ digest: string; observed_at: Date; body: T }>(newest, [network, limit])).rows,
+    )
   }
 
   /** The events and how far we have read are saved together, so a crash can never skip any. */
   saveEvents(network: string, events: SavedEvent[], nextLedger: number, gap: { from: number; to: number } | null) {
+    this.forget('looks')
     return this.db.transaction(async tx => {
       for (const e of events) {
         await tx.query('insert into chain_events values ($1, $2, $3, $4, $5, $6, $7, $8) on conflict do nothing', [
@@ -558,7 +594,7 @@ export class Store {
   }
   /** Keeps the disk from filling up. Meant for every hour. */
   tidy(now?: Date) {
-    return tidy(this.db, now)
+    return tidy(this.db, now).finally(() => this.forget('looks'))
   }
   /** Bytes left on the disk that holds the database, and how many there are. Null if it is only in memory. */
   async disk() {
@@ -752,22 +788,24 @@ export class Store {
       )
     ).rows
   }
-  async watchSummary(network: string) {
-    const [looks, events, gaps] = await Promise.all([
-      this.db.query<{ n: number; since: Date | null }>(
-        'select count(*)::int n, min(observed_at) since from observations where network = $1',
-        [network],
-      ),
-      this.db.query<{ n: number }>(
-        'select ((select count(*) from chain_events where network = $1) + coalesce((select let_go from event_progress where network = $1), 0))::int n',
-        [network],
-      ),
-      this.db.query<{ from: number; to: number }>(
-        'select from_ledger "from", to_ledger "to" from event_gaps where network = $1 order by 1',
-        [network],
-      ),
-    ])
-    return { looks: looks.rows[0]!.n, since: looks.rows[0]!.since, events: events.rows[0]!.n, gaps: gaps.rows }
+  watchSummary(network: string) {
+    return this.#keep('looks', `${network} in all`, async () => {
+      const [looks, events, gaps] = await Promise.all([
+        this.db.query<{ n: number; since: Date | null }>(
+          'select count(*)::int n, min(observed_at) since from observations where network = $1',
+          [network],
+        ),
+        this.db.query<{ n: number }>(
+          'select ((select count(*) from chain_events where network = $1) + coalesce((select let_go from event_progress where network = $1), 0))::int n',
+          [network],
+        ),
+        this.db.query<{ from: number; to: number }>(
+          'select from_ledger "from", to_ledger "to" from event_gaps where network = $1 order by 1',
+          [network],
+        ),
+      ])
+      return { looks: looks.rows[0]!.n, since: looks.rows[0]!.since, events: events.rows[0]!.n, gaps: gaps.rows }
+    })
   }
 
   /** Uses up one of the session's turns, like a lap does. The same key gives back the same experiment. */
@@ -847,6 +885,7 @@ export class Store {
   async #moveRun(tx: Transaction, id: string, to: RunState, body: Record<string, unknown>) {
     const from = (await tx.query<{ state: RunState }>('select state from runs where id = $1 for update', [id])).rows[0]?.state
     if (!from || !canMoveRun(from, to)) throw new Conflict(`run cannot go from ${from} to ${to}`)
+    this.forget('runs')
     await tx.query('update runs set state = $2 where id = $1', [id, to])
     await this.#emit(tx, id, 'run.state', { from, to, ...body })
   }

@@ -8,7 +8,10 @@ import { mirrorOf } from '../src/status.ts'
 
 let store: Store
 beforeAll(async () => void (store = await openStore()), 60_000)
-beforeEach(() => store.db.exec('truncate observations, alerts, subscriptions, deliveries, seen_alerts'))
+beforeEach(async () => {
+  await store.db.exec('truncate observations, alerts, subscriptions, deliveries, seen_alerts')
+  store.forget('looks')
+})
 afterEach(() => void vi.useRealTimers())
 afterAll(() => store.close())
 
@@ -196,11 +199,13 @@ it('does not call it a limit before it has watched for most of a day, and says t
   expect([await limits(), await incidents()]).toEqual([[false, null, null], []])
   // Hours in which we could not tell, or in which it was frozen, are not hours in which it was too small.
   await store.db.exec('truncate observations')
+  store.forget('looks')
   for (let hours = 24; hours > 0; hours--)
     await look(hours * 3_600, hours > 18 ? FULL : hours > 15 ? sizes('healthy', 'unknown', 'unknown') : FROZEN)
   for (const ago of [180, 120, 60, 0]) await look(ago, FULL)
   expect(await limits()).toEqual([false, null, null])
   await store.db.exec('truncate observations')
+  store.forget('looks')
   await aDayOf(FULL)
   for (const ago of [60, 0]) await look(ago, FULL)
   expect(await limits()).toEqual([false, true, true])

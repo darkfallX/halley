@@ -15,7 +15,10 @@ import { statusOf } from '../src/status.ts'
 
 let store: Store
 beforeAll(async () => void (store = await openStore()), 60_000)
-beforeEach(() => store.db.exec('truncate experiments, crossings, stamps, runs, steps, attempts, events, outbox, leases, sessions'))
+beforeEach(async () => {
+  await store.db.exec('truncate experiments, crossings, stamps, runs, steps, attempts, events, outbox, leases, sessions')
+  store.forget('runs')
+})
 afterAll(() => store.close())
 
 const manifest = JSON.parse(await readFile('config/testnet/manifest.json', 'utf8'))
@@ -178,6 +181,7 @@ async function flown(hoursAgo: number, o: { stops?: string; ours?: boolean } = {
   const run = (await store.claimRun(['R10']))!
   await conduct(run, { ...options, store, wake: worker(o).wake })
   await store.db.query(`update runs set created_at = now() - $2 * interval '1 hour' where id = $1`, [run.id, hoursAgo])
+  store.forget('runs')
   return run.id
 }
 
@@ -239,6 +243,7 @@ it('opens an incident at the app that stopped the dollar, never for our own faul
   await flown(0)
   expect(await look()).toMatchObject({ [sight]: true, [lent]: true, 'testnet/R10/cross': true })
   await store.db.exec(`update runs set created_at = created_at - interval '3 hours'`)
+  store.forget('runs')
   expect(await look()).toEqual({ [sight]: false })
   expect(orbitSignals(await store.latestRuns(PUBLIC_ORBIT, 24), { everyMinutes: null, upSeconds: 9e9 })).toEqual([])
 })
@@ -253,6 +258,7 @@ it('counts every slot, and hides no orbit that did not get home', async () => {
     [dropped, 2],
   ] as const)
     await store.db.query('update runs set created_at = $2 where id = $1', [id, new Date(began - slotsAgo * HOUR + 5_000)])
+  store.forget('runs')
   const from = began - 4 * HOUR
   const report = orbitStatistics(await store.runsSince(PUBLIC_ORBIT, new Date(from)), from, Date.now(), 60)
   expect(report).toMatchObject({ due: 4, dueAndHome: 1, started: 3, home: 1, stopped: 1, ourFault: 1, notSent: 0, travelling: 0 })

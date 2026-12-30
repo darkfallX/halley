@@ -61,7 +61,7 @@ export function newsOf(run: RunRow): OrbitNews {
  * What the newest orbit that could tell said about each real app. One that ended because of us says nothing about any app,
  * and old news is no news.
  */
-export function orbitSignals(newestFirst: RunRow[], o: { everyMinutes: number | null; upSeconds: number }): Signal[] {
+export function orbitSignals(newestFirst: readonly RunRow[], o: { everyMinutes: number | null; upSeconds: number }): Signal[] {
   if (!o.everyMinutes) return []
   const patience = 2.5 * o.everyMinutes * MINUTE
   const recent = newestFirst.filter(run => Date.now() - run.created_at.getTime() < patience)

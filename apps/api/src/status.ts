@@ -77,7 +77,7 @@ export async function statusOf(o: Settings): Promise<Status> {
 const DAY = 86_400_000
 const key = (l: { route: string; amount: string }) => `${l.route}/${l.amount}`
 /** Newest first. A stretch without looks is `null`, three times: it is like three looks that told us nothing. */
-type Seen = ({ digest: string; body: Observation } | null)[]
+type Seen = readonly ({ digest: string; body: Observation } | null)[]
 
 /** The steady answer about one thing. While it is bad: the newest look that said no, and the one that began it. */
 function steady(seen: Seen, of: (look: Observation) => Verdict | undefined): Watched {
@@ -101,7 +101,7 @@ const MOST_OF_A_DAY = 20
 
 /** When each amount last got home each way, and the hours in which it was too much. The server and its alerts share it, so they say the same. */
 const memory = new WeakMap<Store, { newest: string | undefined; ways: Map<string, { home: number; hours: Set<number> }> }>()
-async function lately(store: Store, newest: NonNullable<Seen[number]>[]) {
+async function lately(store: Store, newest: readonly NonNullable<Seen[number]>[]) {
   let known = memory.get(store)
   // A day of looks is much to read, so it is only kept up. It is read again when we missed looks in between.
   if (!known || !newest.some(s => s.digest === known!.newest)) {

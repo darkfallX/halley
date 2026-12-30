@@ -31,6 +31,7 @@ beforeEach(async () => {
   await store.db.exec(
     'truncate rounds, deliveries, seen_alerts, subscriptions, alerts, crossings, stamps, runs, steps, attempts, events, outbox, leases, sessions, observations, capacity_reports, experiments',
   )
+  store.forget('runs', 'looks')
   woken = measured = 0
   lab = JSON.parse(await readFile('config/testnet/manifest.json', 'utf8'))
   app = await buildServer({
@@ -324,6 +325,7 @@ it('shows how every public lap so far has ended', async () => {
   await publicLap('first', 'slot-1')
   await finish('first', 'COMPLETED', { stoppedAt: null })
   await store.db.exec(`update runs set created_at = now() - interval '20 minutes'`)
+  store.forget('runs')
   expect((await app.inject('/v1/status')).json().record).toMatchObject({ due: 4, home: 1, neverLeft: 3 })
 })
 
@@ -348,6 +350,7 @@ it('tells home, travelling, stopped and unknown apart', async () => {
   expect(laps.map(l => l.how)).toEqual(['our fault', 'home', 'stopped', 'home'])
   expect(await dollar()).toBe('home') // our fault is never blamed on the exchange
   await store.db.exec(`update runs set created_at = created_at - interval '1 hour'`)
+  store.forget('runs')
   expect(await dollar()).toBe('unknown') // an old success is not good news
 })
 
@@ -550,6 +553,7 @@ it('shows what the watcher saw, and stops vouching for it once it is old', async
   await look(0, []) // one look saw nothing at all
   expect((await mirror()).routes[1]).toMatchObject({ now: 'unknown', confirmed: 'good' })
   await store.db.exec(`update observations set observed_at = observed_at - interval '10 minutes'`)
+  store.forget('looks')
   expect(await mirror()).toMatchObject({
     current: false,
     routes: [
