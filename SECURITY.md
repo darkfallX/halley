@@ -3,7 +3,7 @@
 ## Report something
 Please use [a private report](https://github.com/darkfallX/halley/security/advisories/new) on GitHub, not a public issue. Say what you did, what you saw and what you expected. We read every report.
 
-You may attack your own copy (`pnpm demo`) as hard as you like, and any private copy of the route that you take on [the public link](https://orbitapi-production-374bf4ee.up.railway.app/break). That is what they are for. Please do not flood the public server.
+You may attack your own copy (`pnpm demo`) as hard as you like, and any private copy of the route that you take on [the public link](https://gethalley.up.railway.app/break). That is what they are for. Please do not flood the public server.
 
 ## How Halley protects itself
 | | |
