@@ -58,9 +58,14 @@ toolkit('axios').defaults.adapter = 'fetch'
 export type Call = { method: string; args: string[] }
 export type { DisclosureBundle, DisclosureRequest }
 
+/** Each thread takes memory. A server with half a gigabyte has room for one: it proves the same, only slower. */
+const SMALL_SERVER = 600 * 2 ** 20
+const allowed = process.constrainedMemory()
+const THREADS = allowed > 0 && allowed < SMALL_SERVER ? 1 : Math.min(4, availableParallelism())
+
 /**
  * Proofs use a public list of numbers that Aztec publishes. It is fetched once from crs.aztec.network and kept here.
- * At most four threads, so that proving leaves room for the laps, and no more than there are processors: each one takes memory.
+ * Never more than a few threads, so that proving leaves room for the laps.
  */
 const NUMBERS = '.data/proving'
 /** Whoever could swap this file could fool a reader with a false proof, so it is fixed. It is 128 bytes and never changes. */
@@ -69,7 +74,7 @@ setUltraHonkBackendLoader(async () => {
   mkdirSync(NUMBERS, { recursive: true })
   return class extends UltraHonkBackend {
     constructor(bytecode: string) {
-      super(bytecode, { threads: Math.min(4, availableParallelism()), crsPath: NUMBERS })
+      super(bytecode, { threads: THREADS, crsPath: NUMBERS })
     }
   }
 })
