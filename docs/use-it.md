@@ -77,7 +77,7 @@ What an account's own swaps got, next to the real price, for up to 90 days. Read
 curl "https://gethalley.up.railway.app/v1/accounts/63f6a405df8d59937b33b7ef613c71f753fb83422da3de7178669c6d2d8431d0/swaps"
 ```
 
-In the client it is `halley.accountSwaps(account)`. `lost` and `lostInAll` say how many swaps lost 0.5% or more, and how much together. `since` and `stopped` say how far back it could read.
+In the client it is `halley.accountSwaps(account)`. `lost` and `lostInAll` say how many swaps lost at least 0.5% and ten cents, and how much together. `since` and `stopped` say how far back it could read.
 
 ## What it uses of Stellar
 | | What Halley does with it | On Stellar |

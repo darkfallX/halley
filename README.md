@@ -33,9 +33,9 @@ On 24 December, it swapped 383.81 digital euros for digital dollars. [The pool p
 
 **They got $21.28 less than the euros were worth, 5% of the payment, and it still passed their minimum.** In the same few seconds, [another account](https://stellar.expert/explorer/public/tx/6c1a3a9104d4b2256652fc5c9fb8daf8f8672c4fcc7ce10ce358508cdabfbc8b) bought most of those euros and sold them for $18.68 more.
 
-These swaps are not ours. We found them because Halley reads the real swaps on two Stellar exchanges and compares each price with Stellar's own. In [the week we kept](evidence/swaps/2026-12-28-week.json) it checked 1,709, and 15 of them lost 0.5% or more. [See this week's](https://gethalley.up.railway.app/swaps).
+These swaps are not ours. We found them because Halley reads the real swaps on two Stellar exchanges and compares each price with Stellar's own. In [the week we kept](evidence/swaps/2026-12-28-week.json) it checked 1,709, and 15 of them lost at least 0.5% and ten cents. [See this week's](https://gethalley.up.railway.app/swaps).
 
-Between 8 October and 29 December that account made 322 swaps, and **47 of them lost 0.5% or more, $210.94 together** ([the record](evidence/swaps/2026-12-29-one-account.json)). [See it live](https://gethalley.up.railway.app/account/63f6a405df8d59937b33b7ef613c71f753fb83422da3de7178669c6d2d8431d0), or [check your own account](https://gethalley.up.railway.app/account). It only reads: no wallet and no key.
+Between 8 October and 29 December that account made 322 swaps, and **47 of them lost at least 0.5% and ten cents, $210.94 together** ([the record](evidence/swaps/2026-12-29-one-account.json)). [See it live](https://gethalley.up.railway.app/account/63f6a405df8d59937b33b7ef613c71f753fb83422da3de7178669c6d2d8431d0), or [check your own account](https://gethalley.up.railway.app/account). It only reads: no wallet and no key.
 
 ### Their minimum didn't stop it
 
@@ -77,9 +77,9 @@ This is the way a company with digital dollars pays people in euros. We took the
 
 [**The add-on**](apps/addon) does it by itself. Press Swap on Soroswap or Aquarius, and your wallet opens with the fair minimum already in the payment. The site doesn't have to change anything, and neither does the wallet.
 
-[![Soroswap's test site says that something went wrong. Beside it, Halley says why: 91.09 XLM, or nothing](docs/pictures/addon.webp)](https://gethalley.up.railway.app/addon)
+[![Soroswap's test site says that something went wrong. Beside it, Halley says why: 93.18 XLM, or nothing](docs/pictures/addon.webp)](https://gethalley.up.railway.app/addon)
 
-We pressed Swap on Soroswap's own test site, with test money. Its pool offered 26.84 lumens for 10 dollars that were worth about 91. [Without Halley the swap went through](https://stellar.expert/explorer/testnet/tx/02229e50c805b57961f2e25a7567ec10b901fe779e84869aa01d1a16d98bf64b). [With Halley it was cancelled](https://stellar.expert/explorer/testnet/tx/cabeaedb687a1554613de0e6f516374618c3a8681cda414238db2b52aac91aae), and the dollars stayed. On Aquarius's test site it asked for 2.04 euros where the site accepted 0.30, and [Stellar cancelled that one too](https://stellar.expert/explorer/testnet/tx/ebf5e47760e820c5a3383e2c74ef74a3ab6ba3a12977ea12432fbe69134938e9).
+We pressed Swap on Soroswap's own test site, with test money. Its pool offered 26.84 lumens for 10 dollars that were worth about 91. [Without Halley the swap went through](https://stellar.expert/explorer/testnet/tx/02229e50c805b57961f2e25a7567ec10b901fe779e84869aa01d1a16d98bf64b). [With Halley it was cancelled](https://stellar.expert/explorer/testnet/tx/cabeaedb687a1554613de0e6f516374618c3a8681cda414238db2b52aac91aae), and the dollars stayed. The picture is from the next day, when we pressed it again and it was [cancelled again](https://stellar.expert/explorer/testnet/tx/f01c59669fb39549cd17e0a8058c67f383714b9ed4b99e8abc13a866e3a411bb). On Aquarius's test site it asked for 2.04 euros where the site accepted 0.30, and [Stellar cancelled that one too](https://stellar.expert/explorer/testnet/tx/ebf5e47760e820c5a3383e2c74ef74a3ab6ba3a12977ea12432fbe69134938e9).
 
 [Press Swap yourself, with nothing to install](https://gethalley.up.railway.app/addon), or [get it](apps/addon/README.md) for Chrome, Edge or Brave. It holds no key, and your payment never leaves your browser.
 
@@ -125,7 +125,7 @@ node exam.mjs --recheck evidence/exam/every-break.json
 
 | What you score | One link |
 |---|---|
-| **Working product** | [The add-on](https://gethalley.up.railway.app/addon) works on sites that are not ours. And [the public dollar](https://gethalley.up.railway.app/fly) goes out every five minutes: in [one 24-hour run](docs/first-public-day.md), all 288 came home |
+| **Working product** | [The add-on](https://gethalley.up.railway.app/addon) works on sites that are not ours. And [the public dollar](https://gethalley.up.railway.app/fly) goes out every five minutes: in [one 24-hour run, 25 to 26 December](docs/first-public-day.md), all 288 came home |
 | **Innovation** | [The minimum comes from outside the pool](packages/sdk/src/minimum.ts), and goes into the payment itself. And [a contract asks whether the dollar came home](contracts/orbit-consumer/src/lib.rs) before it trades |
 | **Market fit** | [Thirty real swaps, run again](evidence/swaps/thirty.json), and [what any account's own swaps lost](https://gethalley.up.railway.app/account) |
 | **Code quality** | [Every claim, and the tests that hold it](docs/checks.md). It [starts from nothing on three systems](docs/fresh-copies) |

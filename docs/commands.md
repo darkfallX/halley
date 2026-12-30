@@ -41,7 +41,7 @@ A command that needs a running server asks the one on this computer. Add `--serv
 | `pnpm orbit history fetch --dataset february` | Builds a record again from the original ledgers. About 70 to 170 MB each |
 | `node apps/cli/src/incident-drill.ts` | Puts moments from both incidents in front of our contracts with test money. Stop the server first |
 | `pnpm orbit experiment --scenario poor-execution` | Breaks something on purpose, on test contracts made just for it. `real-swap` runs the swap of 24 December again. Leave out the name to see all 13. Needs a running server |
-| `pnpm orbit swaps [--json]` | The real swaps of the last seven days on Soroswap and Aquarius, and which lost 0.5% or more. Needs no server or key, sends nothing, and takes a few minutes |
+| `pnpm orbit swaps [--json]` | The real swaps of the last seven days on Soroswap and Aquarius, and which lost at least 0.5% and ten cents. Needs no server or key, sends nothing, and takes a few minutes |
 | `pnpm orbit swaps <account or transaction> [--json]` | What one account's own swaps lost: at exchanges and inside payments, in up to 90 days or its last 1,000 operations. Needs no server or key, sends nothing |
 | `node apps/cli/src/thirty.ts --verify` | Asks Stellar again about thirty real swaps that we ran again with a fair least, by today's rule and by the first one. Leave out `--verify` to run those that are missing. Needs no server |
 | `node apps/cli/src/euros.ts --verify` | The same for 11 of the 15 swaps from dollars to euros of one week, and whether our price was on Stellar before the one that lost |
