@@ -6,24 +6,14 @@ import { AGAIN, ORBIT } from '../words.ts'
 import { Code } from '../parts/Code.tsx'
 import { Trouble, Tx, Waiting } from '../parts/States.tsx'
 
-const TRY: [what: string, about: string, to: string, say: string][] = [
-  [
-    'Fix a payment',
-    'Take a swap that nobody signed yet, and raise its minimum to the real price. Your browser does it.',
-    '/fix',
-    'Fix one',
-  ],
-  ['The add-on, without installing it', 'Press Swap on a practice exchange, with Halley and without.', '/addon', 'Press Swap'],
-  [
-    'A real swap, run again',
-    'On 24 December somebody lost $21.28 in one swap. We ran it again with test money: once as they did, once through Halley.',
-    `/break/${AGAIN}`,
-    'See both',
-  ],
-  ['Break it in secret', 'You change one thing. Halley has to say what, and where.', '/break', 'Break it'],
-  ['Check an account', 'Paste a Stellar account, and see what its own swaps lost. It only reads.', '/account', 'Check one'],
-  ["This week's real swaps", 'Read from Stellar and checked against its own exchange, while you watch.', '/swaps', 'See them'],
-  ['Check a receipt', 'Your browser checks every signature. Change one digit, and it notices.', `/receipt/${ORBIT}`, 'Check it'],
+const TRY: [what: string, to: string, say: string][] = [
+  ['Swap with the add-on', '/addon', 'Press Swap'],
+  ['A real $21.28 loss, run again', `/break/${AGAIN}`, 'See both'],
+  ['Break it in secret', '/break', 'Break it'],
+  ['Fix a swap before signing', '/fix', 'Fix one'],
+  ['See what an account lost', '/account', 'Check one'],
+  ["This week's real swaps", '/swaps', 'See them'],
+  ['Try to forge a receipt', `/receipt/${ORBIT}`, 'Check it'],
 ]
 
 const CONTRACT = `let lap = RegistryClient::new(&env, &registry)
@@ -38,9 +28,9 @@ if lap.health != Health::Returned {
 }`
 const SEND = `${location.origin}/v1/send?from=USDC&to=EURC&amount=1000`
 const ANSWERS = [
-  ['go', 'With the place, the path and the least to accept. It holds for one minute, and it is a quote, not a promise.'],
-  ['wait', 'Not this much, or not now. It says why.'],
-  ['cannot tell', 'We could not find out. Never take it for a yes.'],
+  ['go', 'Where, and the least to accept. A quote for one minute, not a promise.'],
+  ['wait', 'Not this much, or not now, and why.'],
+  ['cannot tell', 'Never take it for a yes.'],
 ]
 const CURL = `curl ${location.origin}/v1/status`
 const INSTALL = `npm install ${location.origin}/halley-sdk.tgz`
@@ -80,17 +70,17 @@ export default function Build() {
     <main className="page">
       <section className="lead">
         <div>
-          <h1>Let your app ask first.</h1>
-          <p>Get a live quote on mainnet, or try the guard on testnet.</p>
+          <h1>Let your app ask first</h1>
+          <p>A live quote from the real network, or the guard on the test network.</p>
           <div className="go">
             <a className="b" href="#link">
-              Ask with a link
+              With a link
             </a>
             <a className="b two" href="#contract">
-              Ask from a contract
+              From a contract
             </a>
             <a className="b two" href="#app">
-              Ask from an app
+              From an app
             </a>
           </div>
           <a className="tx" href="#judges">
@@ -101,14 +91,11 @@ export default function Build() {
       <div className="sheets">
         <section className="sheet" id="judges">
           <h2>If you are judging</h2>
-          <p>Start with the real swap, then break it yourself. You won’t need a wallet.</p>
+          <p>No wallet needed. Only test money moves.</p>
           <ul className="rows">
-            {TRY.map(([what, about, to, say]) => (
+            {TRY.map(([what, to, say]) => (
               <li key={to}>
-                <div>
-                  <h3>{what}</h3>
-                  <p>{about}</p>
-                </div>
+                <h3>{what}</h3>
                 <Link className="b two" to={to}>
                   {say}
                 </Link>
@@ -118,7 +105,7 @@ export default function Build() {
         </section>
         <section className="sheet" id="link">
           <h2>With a link</h2>
-          <p>May 1,000 USDC go out as EURC, on the real Stellar network, right now?</p>
+          <p>May 1,000 USDC go out as EURC right now, on the real network?</p>
           <Code text={SEND} name="Link" />
           <dl className="calls">
             {ANSWERS.map(([answer, means]) => (
@@ -129,8 +116,7 @@ export default function Build() {
             ))}
           </dl>
           <p>
-            The limit is 0.5% below the reference price. Set yours with <code>&maxLoss=0.2</code>. Your payment still needs to enforce the
-            minimum.
+            The limit is 0.5% below the real price, or yours: <code>&maxLoss=0.2</code>. Your payment must still carry the minimum.
           </p>
           <div className="go">
             <a className="b two" href={SEND} target="_blank" rel="noreferrer">
@@ -140,10 +126,7 @@ export default function Build() {
         </section>
         <section className="sheet" id="contract">
           <h2>From a contract</h2>
-          <p>
-            Before it trades, a contract asks: did the dollar come home? Our own treasury does this. When the dollar was stuck, it stopped
-            trading by itself, and withdrawals kept working.
-          </p>
+          <p>Our own treasury asks this before each trade.</p>
           <Code text={CONTRACT} name="Rust" />
           {lab.error && <Trouble again={lab.again}>{lab.error}</Trouble>}
           {lab.data && (
@@ -156,17 +139,17 @@ export default function Build() {
               ))}
             </ul>
           )}
-          <p className="hint">All on Stellar's test network, with test money.</p>
+          <p className="hint">On Stellar's test network, with test money.</p>
         </section>
         <section className="sheet" id="app">
           <h2>From an app</h2>
           <p>No key and no account.</p>
           <Code text={CURL} name="Terminal" />
-          <p>Or install our small client. It takes silence and old answers for a no.</p>
+          <p>Or our small client. Silence and old answers count as a no.</p>
           <Code text={INSTALL} name="Terminal" />
           <Code text={CLIENT} name="TypeScript" />
           <h3>Hear about it</h3>
-          <p>Your address hears when something stops, and when it is over.</p>
+          <p>When something stops, and when it is over.</p>
           <Code text={ALERT} name="TypeScript" />
           {lab.data && (
             <p className="hint">
@@ -176,14 +159,14 @@ export default function Build() {
         </section>
         <section className="sheet">
           <h2>Everything it answers</h2>
-          <p>Some answers are signed reports that a program can pay for in test USDC. The list has them all.</p>
-          {error && <Trouble again={again}>We could not get the list just now.</Trouble>}
+          {error && <Trouble again={again}>No list just now.</Trouble>}
           {!data && !error && <Waiting>Getting the list</Waiting>}
           {data && (
             <details>
               <summary>
                 All {data.length} calls <span>open the list</span>
               </summary>
+              <p>Some are signed reports that a program can pay for in test USDC.</p>
               <dl className="calls">
                 {data.map(c => (
                   <div key={c.way + c.path}>
