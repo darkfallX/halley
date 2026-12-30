@@ -16,15 +16,26 @@
 
 </div>
 
-## This really happened
+## Our price came 12 seconds before the loss
 
-On 24 December 2026, somebody on Stellar swapped 383.81 digital euros for digital dollars. [The pool paid $388.35](https://stellar.expert/explorer/public/tx/63f6a405df8d59937b33b7ef613c71f753fb83422da3de7178669c6d2d8431d0). On Stellar's own exchange, in those same minutes, the euros were worth $409.63.
+On 30 December 2026, two things happened on Stellar:
+
+| Time (UTC) | |
+|---|---|
+| **06:30:02** | [Halley wrote its price](https://stellar.expert/explorer/testnet/tx/d8a9d4eb8a33ad67d6f61fbf5c87682cd4ee02aaec30a4ad8d0423f1a48ab712) on the test network. By that price, 196.64 digital dollars should bring at least 184.06 digital euros |
+| **06:30:14** | [Somebody swapped exactly that](https://stellar.expert/explorer/public/tx/0efabdb6e1eb821b423578260d1c8c98a62195aafbe85d6dd4d01179de9c593f) at Soroswap, with real money. They got 180.04 euros, and **lost $5.88** |
+
+We ran that swap again on the test network, with Halley's minimum in it. [Stellar cancelled it](https://stellar.expert/explorer/testnet/tx/f95714b6336212d62fbe416665fd24ba03351dbe8a670a5ca20e2ca22d03cfed), and the dollars stayed.
+
+### The same account had lost more
+
+On 24 December, it swapped 383.81 digital euros for digital dollars. [The pool paid $388.35](https://stellar.expert/explorer/public/tx/63f6a405df8d59937b33b7ef613c71f753fb83422da3de7178669c6d2d8431d0). On Stellar's own exchange, in those same minutes, the euros were worth $409.63.
 
 **They got $21.28 less than the euros were worth, 5% of the payment, and it still passed their minimum.** In the same few seconds, [another account](https://stellar.expert/explorer/public/tx/6c1a3a9104d4b2256652fc5c9fb8daf8f8672c4fcc7ce10ce358508cdabfbc8b) bought most of those euros and sold them for $18.68 more.
 
-That swap was not ours. We found it because Halley reads the real swaps on two Stellar exchanges and compares each price with Stellar's own. In [the week we kept](evidence/swaps/2026-12-28-week.json) it checked 1,709, and 15 of them lost 0.5% or more. [See this week's](https://gethalley.up.railway.app/swaps).
+These swaps are not ours. We found them because Halley reads the real swaps on two Stellar exchanges and compares each price with Stellar's own. In [the week we kept](evidence/swaps/2026-12-28-week.json) it checked 1,709, and 15 of them lost 0.5% or more. [See this week's](https://gethalley.up.railway.app/swaps).
 
-The account behind that swap lost more than once. Between 8 October and 29 December it made 322 swaps, and **47 of them lost 0.5% or more, $210.94 together** ([the record](evidence/swaps/2026-12-29-one-account.json)). [See it live](https://gethalley.up.railway.app/account/63f6a405df8d59937b33b7ef613c71f753fb83422da3de7178669c6d2d8431d0), or [check your own account](https://gethalley.up.railway.app/account). It only reads: no wallet and no key.
+Between 8 October and 29 December that account made 322 swaps, and **47 of them lost 0.5% or more, $210.94 together** ([the record](evidence/swaps/2026-12-29-one-account.json)). [See it live](https://gethalley.up.railway.app/account/63f6a405df8d59937b33b7ef613c71f753fb83422da3de7178669c6d2d8431d0), or [check your own account](https://gethalley.up.railway.app/account). It only reads: no wallet and no key.
 
 ### Their minimum didn't stop it
 
@@ -58,11 +69,9 @@ The three that went through lost $1.43 together. Stellar's own price alone would
 
 Fourteen of the 15 losses came from one account. We also checked older swaps, back to September: with those it is 120 losses of ten accounts, and [here is what Halley does with each kind](docs/proof.md#who-lost-and-where). The fair ones are those with the lowest transaction numbers, so nobody could choose them. [All thirty, with their transactions](evidence/swaps/thirty.json). Ask Stellar yourself: `node apps/cli/src/thirty.ts --verify`.
 
-### From dollars to euros, with our price there first
+### From dollars to euros
 
-**On 30 December, Halley [wrote its price on Stellar](https://stellar.expert/explorer/testnet/tx/d8a9d4eb8a33ad67d6f61fbf5c87682cd4ee02aaec30a4ad8d0423f1a48ab712). Twelve seconds later, somebody swapped 196.64 digital dollars at Soroswap, and [the euros they got were worth $5.88 less](https://stellar.expert/explorer/public/tx/0efabdb6e1eb821b423578260d1c8c98a62195aafbe85d6dd4d01179de9c593f).** By the price that was already there, the least to accept was 184.06 euros, and 180.04 arrived. It was the same account as on 24 December.
-
-This is the way a company with digital dollars pays people in euros. So we took the 15 such swaps at Soroswap from 23 to 30 December, and ran the 11 that we could rebuild exactly again on the test network. The other four were fair. With Halley's minimum, [the bad one was cancelled](https://stellar.expert/explorer/testnet/tx/f95714b6336212d62fbe416665fd24ba03351dbe8a670a5ca20e2ca22d03cfed). The ten fair ones went through, and paid the same. [All 11](evidence/swaps/dollars-to-euros.json), or ask Stellar: `node apps/cli/src/euros.ts --verify`.
+This is the way a company with digital dollars pays people in euros. We took the 15 such swaps at Soroswap from 23 to 30 December, and ran the 11 that we could rebuild exactly again on the test network. The other four were fair. With Halley's minimum, the one that lost $5.88 was cancelled. The ten fair ones went through, and paid the same. [All 11](evidence/swaps/dollars-to-euros.json), or ask Stellar: `node apps/cli/src/euros.ts --verify`.
 
 ### In your browser, on the sites you already use
 
@@ -70,7 +79,7 @@ This is the way a company with digital dollars pays people in euros. So we took 
 
 [![Soroswap's test site says that something went wrong. Beside it, Halley says why: 91.09 XLM, or nothing](docs/pictures/addon.webp)](https://gethalley.up.railway.app/addon)
 
-We pressed Swap on Soroswap's own test site, with test money. Its pool offered 26.84 lumens for 10 dollars that were worth about 91. [Without Halley the swap went through](https://stellar.expert/explorer/testnet/tx/02229e50c805b57961f2e25a7567ec10b901fe779e84869aa01d1a16d98bf64b). [With Halley it was cancelled](https://stellar.expert/explorer/testnet/tx/cabeaedb687a1554613de0e6f516374618c3a8681cda414238db2b52aac91aae), and the dollars stayed. On Aquarius's test site it asked for 2.04 euros where the site would have taken 0.30, and [Stellar cancelled that one too](https://stellar.expert/explorer/testnet/tx/ebf5e47760e820c5a3383e2c74ef74a3ab6ba3a12977ea12432fbe69134938e9).
+We pressed Swap on Soroswap's own test site, with test money. Its pool offered 26.84 lumens for 10 dollars that were worth about 91. [Without Halley the swap went through](https://stellar.expert/explorer/testnet/tx/02229e50c805b57961f2e25a7567ec10b901fe779e84869aa01d1a16d98bf64b). [With Halley it was cancelled](https://stellar.expert/explorer/testnet/tx/cabeaedb687a1554613de0e6f516374618c3a8681cda414238db2b52aac91aae), and the dollars stayed. On Aquarius's test site it asked for 2.04 euros where the site accepted 0.30, and [Stellar cancelled that one too](https://stellar.expert/explorer/testnet/tx/ebf5e47760e820c5a3383e2c74ef74a3ab6ba3a12977ea12432fbe69134938e9).
 
 [Press Swap yourself, with nothing to install](https://gethalley.up.railway.app/addon), or [get it](apps/addon/README.md) for Chrome, Edge or Brave. It holds no key, and your payment never leaves your browser.
 
