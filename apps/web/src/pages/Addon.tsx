@@ -1,18 +1,12 @@
 import kept from '../../../../evidence/swaps/addon.json'
 import { Link } from 'react-router'
 import { explorer } from '../lib/format.ts'
+import { Download, STEPS } from '../parts/Get.tsx'
 import { Practice } from '../parts/Practice.tsx'
 import { Tx } from '../parts/States.tsx'
 import { about } from '../parts/Week.tsx'
 
 const { without, withHalley, worth, aquarius } = kept
-const STEPS: [what: string, how: string][] = [
-  ['Unpack it', 'You get a folder called halley-addon. Keep it where it is.'],
-  ['Open your add-ons', 'Type chrome://extensions in the address bar, or edge://extensions in Edge. Switch on Developer mode.'],
-  ['Load the folder', 'Press Load unpacked, and choose halley-addon.'],
-  ['Open your exchange again', 'Then swap as you always do.'],
-]
-
 /** The add-on: try it here, see what it did on a real site, and get it. */
 export default function Addon() {
   const isHere = document.documentElement.dataset.halley === 'on'
@@ -23,7 +17,7 @@ export default function Addon() {
           Swap where you always do. <br />
           Halley checks the price.
         </h1>
-        <p>
+        <p className="big">
           Add it to your browser once. When you press Swap, it raises your minimum to the real price before your wallet opens. If less would
           arrive, Stellar cancels the swap.
         </p>
@@ -83,9 +77,7 @@ export default function Addon() {
           <h2>{isHere ? 'It is on in this browser' : 'Get it in a minute'}</h2>
           <p>For Chrome, Edge and Brave on a computer. It is not in their stores yet, so you load it yourself.</p>
           <div className="go">
-            <a className="b" href="/halley-addon.zip" download>
-              Download the add-on
-            </a>
+            <Download />
           </div>
           <ol className="steps">
             {STEPS.map(([what, how]) => (
