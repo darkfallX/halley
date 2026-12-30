@@ -79,6 +79,12 @@ A warning alone can be clicked away. On 12 March 2026, somebody [swapped about $
 
 <br clear="right">
 
+### Offered to the teams who build the swaps
+
+An app that uses Soroswap's own toolkit can only set its minimum from the pool's offer. [We wrote the missing option and proposed it to Soroswap](https://github.com/soroswap/sdk/pull/17), with 6 tests: the app names the least it accepts, and hears before anybody signs if the pool pays less.
+
+Two more builders got something they can use: [a market price beside the rate being signed](https://github.com/SmtDcs/crossflow/pull/1) for CrossFlow, and [a test of Corridor's price limit on 1,777 real swaps](https://github.com/LORDS-001/Corridor/issues/1). All three are open proposals.
+
 ### Our price is on record first
 
 Every minute, Halley writes its price on Stellar's test network. Every real swap that comes after it marks that price: would we have cancelled it, and did it lose? [See the marks](https://gethalley.up.railway.app/swaps#marks), right and wrong ones, or check them against Stellar with `pnpm orbit marks --server https://gethalley.up.railway.app`.
