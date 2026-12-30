@@ -54,6 +54,9 @@ function firstWords(): Plugin {
           if (file?.type === 'chunk') for (const more of file.imports) needed.add(more)
         }
         const links = [...needed].filter(name => !html.includes(name)).map(name => `<link rel="modulepreload" crossorigin href="/${name}">`)
+        // Its largest words are the first thing to see, so their letters come with the page as well.
+        const letters = files.filter(file => /nunito-latin-(500|800)-normal.*\.woff2$/.test(file.fileName))
+        links.push(...letters.map(file => `<link rel="preload" as="font" type="font/woff2" crossorigin href="/${file.fileName}">`))
         const early = `${links.join('\n    ')}\n    </head>`
         return module
           .withFirstWords(html)
