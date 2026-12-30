@@ -93,7 +93,7 @@ On 30 December 2026, two things happened on Stellar:
 | Time (UTC) | |
 |---|---|
 | **06:30:02** | [Halley wrote its price](https://stellar.expert/explorer/testnet/tx/d8a9d4eb8a33ad67d6f61fbf5c87682cd4ee02aaec30a4ad8d0423f1a48ab712) on the test network. By that price, 196.64 digital dollars should bring at least 184.06 digital euros |
-| **06:30:14** | [Somebody swapped exactly that](https://stellar.expert/explorer/public/tx/0efabdb6e1eb821b423578260d1c8c98a62195aafbe85d6dd4d01179de9c593f) at Soroswap, with real money. They got 180.04 euros, and **lost $5.88** |
+| **06:30:14** | [Somebody swapped exactly that](https://stellar.expert/explorer/public/tx/0efabdb6e1eb821b423578260d1c8c98a62195aafbe85d6dd4d01179de9c593f) at Soroswap, with real money. They got 180.04 euros, and **lost $5.88**. It was the account from 24 December again |
 
 We ran that swap again on the test network, with Halley's minimum in it. [Stellar cancelled it](https://stellar.expert/explorer/testnet/tx/f95714b6336212d62fbe416665fd24ba03351dbe8a670a5ca20e2ca22d03cfed), and the dollars stayed.
 
