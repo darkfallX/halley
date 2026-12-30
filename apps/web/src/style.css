@@ -1841,6 +1841,9 @@ textarea {
   align-content: center;
   padding: clamp(88px, 11vh, 110px) clamp(28px, 5vw, 80px) clamp(28px, 5vw, 60px);
 }
+.page .big {
+  text-wrap: balance;
+}
 .half h2 + .big {
   margin-top: 22px;
 }
@@ -2161,7 +2164,7 @@ textarea {
   font-weight: 800;
   letter-spacing: -0.055em;
   line-height: 1.1;
-  opacity: 0.5;
+  opacity: 0.62;
   transition:
     opacity 0.3s,
     transform 0.5s var(--ease);
@@ -2179,7 +2182,7 @@ textarea {
   transition: transform 0.5s var(--spring);
 }
 .pick button:hover {
-  opacity: 0.75;
+  opacity: 0.8;
 }
 .pick button[aria-pressed="true"] {
   opacity: 1;
@@ -2408,13 +2411,26 @@ textarea {
 }
 .page > .lead,
 .page > .pay {
-  padding: clamp(124px, 19vh, 190px) clamp(20px, 5vw, 80px) clamp(48px, 8vh, 88px);
+  padding: clamp(108px, 15vh, 160px) clamp(20px, 5vw, 80px) clamp(48px, 8vh, 88px);
 }
 .page > .top {
   min-height: calc(100svh - 2 * var(--edge));
   padding: 96px 16px 28px;
 }
-.page h1 {
+/* One ground for the whole box. */
+.code pre {
+  background: none;
+}
+@media (min-width: 821px) {
+  .say h1 {
+    font-size: clamp(30px, 5.4svh, 54px);
+  }
+  .say h1.longer {
+    font-size: clamp(26px, 4.6svh, 46px);
+  }
+}
+/* The words inside a ring have their own size. */
+.page h1:not(.say h1) {
   font-size: clamp(40px, 6vw, 92px);
   letter-spacing: -0.05em;
   line-height: 1;
@@ -2422,7 +2438,7 @@ textarea {
 .page h1 + p {
   margin-top: 16px;
 }
-.page h1.longer {
+.page h1.longer:not(.say h1) {
   font-size: clamp(32px, 4.4vw, 64px);
 }
 .page .ask:has(.long-field) {
@@ -2471,6 +2487,9 @@ textarea {
 }
 .paste + .hint {
   margin-top: 10px;
+}
+.fixed {
+  scroll-margin: 96px 0 40px;
 }
 .card .fixed {
   justify-items: start;
@@ -2605,6 +2624,9 @@ textarea {
   }
   .page > .top {
     padding: 28px 10px 84px;
+  }
+  .fixed {
+    scroll-margin: 20px 0 96px;
   }
   .page [id] {
     scroll-margin-top: 20px;
