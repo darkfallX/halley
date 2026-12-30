@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { halley, plainly, sentence, useLoad, useNow } from '../lib/api.ts'
 import { howLong } from '../lib/format.ts'
+import { TRIALS } from '../lib/labels.ts'
 import { Ring } from '../parts/Ring.tsx'
 import { Start, Wait } from '../parts/Start.tsx'
 import { NotHere, SettingUp, Trouble, Waiting } from '../parts/States.tsx'
@@ -35,8 +36,8 @@ function All() {
     <main className="page">
       <section className="top">
         <Ring>
-          <h1>Break it in secret.</h1>
-          <p>Change one thing in your own copy of our test pools. Halley has to say what, and where.</p>
+          <h1>Break it in secret</h1>
+          <p>Change one thing. Halley has to say what, and where.</p>
           <Start>Take a copy</Start>
         </Ring>
         <div>
@@ -51,7 +52,7 @@ function All() {
         {rounds.data && <Score rounds={rounds.data} />}
         <section className="sheet" id="more">
           <h2>Thirteen longer trials</h2>
-          <p>Each sends in three traders: one where nothing is wrong, one with only a limit, and one with Halley.</p>
+          <p>Three traders each: a healthy copy, a limit only, and Halley.</p>
           {state.error && <Trouble>{state.error}</Trouble>}
           {list.error && <Trouble again={list.again}>{list.error}</Trouble>}
           {!list.data && !list.error && <Waiting>Getting the list</Waiting>}
@@ -61,13 +62,13 @@ function All() {
               return (
                 <li key={s.id}>
                   <div>
-                    <h3>{s.title}</h3>
-                    <p>{s.fault}.</p>
+                    <h3>{TRIALS[s.id]?.[0] ?? s.title}</h3>
+                    <p>{TRIALS[s.id]?.[1] ?? s.fault}</p>
                     <small>
-                      About {howLong(s.seconds)}
+                      {howLong(s.seconds)}
                       {old && (
                         <>
-                          .{' '}
+                          {' '}
                           <Link className="tx" to={`/break/${old.id}`}>
                             See one we ran
                           </Link>
@@ -137,7 +138,7 @@ function One({ id }: { id: string }) {
             </NotHere>
           ) : !e ? (
             <>
-              <h1>One moment.</h1>
+              <h1>One moment</h1>
               <Waiting>Looking for this experiment</Waiting>
             </>
           ) : ended(e) ? (
@@ -145,7 +146,7 @@ function One({ id }: { id: string }) {
           ) : (
             <>
               <div aria-live="polite">
-                <h1 className="longer">{broken ? <span className="alarm">It is broken now.</span> : (info?.title ?? 'Breaking it.')}</h1>
+                <h1 className="longer">{broken ? <span className="alarm">It is broken now</span> : (info?.title ?? 'Breaking it')}</h1>
                 <p className="fact">{newest ? `${newest.text}.` : 'Waiting for its turn.'}</p>
               </div>
               <p className="hint">
@@ -160,12 +161,8 @@ function One({ id }: { id: string }) {
           {e.report && ended(e) && <Shown report={e.report} />}
           <section className="sheet">
             <h2>{ended(e) ? 'Every step' : 'So far'}</h2>
-            {info && <p>What should happen: {info.expect}.</p>}
-            {e.timeline.length ? (
-              <Timeline moments={e.timeline} live={!ended(e)} />
-            ) : (
-              <Waiting>Nothing yet. Another experiment may be running first</Waiting>
-            )}
+            {info && <p>Expected: {info.expect}.</p>}
+            {e.timeline.length ? <Timeline moments={e.timeline} live={!ended(e)} /> : <Waiting>Another one may be running first</Waiting>}
           </section>
         </div>
       )}
@@ -178,17 +175,16 @@ function Outcome({ e, info }: { e: Experiment; info: ScenarioInfo | undefined })
   const good = r.checks.filter(c => c.ok).length
   const words =
     {
-      'as expected': e.scenario === 'real-swap' ? 'Halley refused it.' : 'Halley held.',
-      'not as expected': 'Halley did not hold.',
-      'could not finish': 'It could not finish.',
-    }[r.state as string] ?? 'Finished.'
+      'as expected': e.scenario === 'real-swap' ? 'Halley refused it' : 'Halley held',
+      'not as expected': 'Halley did not hold',
+      'could not finish': 'It could not finish',
+    }[r.state as string] ?? 'Finished'
   return (
     <div aria-live="polite">
       <h1 className={r.state === 'not as expected' ? 'alarm' : ''}>{words}</h1>
-      <p className="fact">{r.problem ? `${sentence(r.problem)} That is our own fault, not an answer.` : info?.title}</p>
+      <p className="fact">{r.problem ? `${sentence(r.problem)} Our own fault, not an answer.` : info?.title}</p>
       <p>
-        {good} of {r.checks.length} checks came out as they should, in{' '}
-        {howLong((Date.parse(r.finishedAt) - Date.parse(r.startedAt)) / 1000)}.
+        {good} of {r.checks.length} checks as expected, in {howLong((Date.parse(r.finishedAt) - Date.parse(r.startedAt)) / 1000)}.
       </p>
       <div className="go">
         <Link className="b" to={`/receipt/${e.id}`}>
@@ -216,14 +212,14 @@ const Shown = ({ report: r }: { report: ExperimentReport }) => (
         ))}
     </div>
     {r.limits.length > 0 && (
-      <>
-        <h3>What this does not show</h3>
+      <details>
+        <summary>What this does not show</summary>
         <ul className="notes">
           {r.limits.map(l => (
             <li key={l}>{sentence(l)}</li>
           ))}
         </ul>
-      </>
+      </details>
     )}
   </section>
 )

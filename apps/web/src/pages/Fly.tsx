@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { halley, isLost, plainly, sentence, useLoad, useNow, useStatus } from '../lib/api.ts'
 import { ago, coins, explorer, howLong, tally } from '../lib/format.ts'
 import { type Progress, type StepNow, fresh, isOver, learn, whereNow } from '../lib/progress.ts'
+import { TRIPS } from '../lib/labels.ts'
 import { way, wayEnded } from '../lib/way.ts'
 import { Ring } from '../parts/Ring.tsx'
 import { NotHere, SettingUp, Trouble, Tx, Waiting } from '../parts/States.tsx'
@@ -109,8 +110,8 @@ function Send() {
   }
   return (
     <>
-      <h1>Send your own dollar.</h1>
-      <p>Out through one pool and home through another, on Stellar's test network. No wallet.</p>
+      <h1>Send your own dollar</h1>
+      <p>Out through one pool, home through another. Test money, no wallet.</p>
       <form className="ask" onSubmit={send}>
         <label>
           <span className="unseen">Test dollars</span>
@@ -128,11 +129,7 @@ function Send() {
         </button>
       </form>
       <p id="amount-help" className={wrong ? 'hint alarm' : 'hint'}>
-        {wrong
-          ? 'Choose an amount from 0.001 to 1000.'
-          : usual
-            ? `Usually ${howLong(usual)}, there and back.`
-            : 'Under a minute, there and back.'}
+        {wrong ? 'Choose an amount from 0.001 to 1000.' : usual ? `Usually ${howLong(usual)}` : 'Under a minute'}
       </p>
       {error && <Trouble>{error}</Trouble>}
     </>
@@ -153,8 +150,8 @@ function Following({ live, trip }: { live: Live; trip: JourneyInfo | undefined }
   if (!run)
     return (
       <>
-        <h1>Looking for it.</h1>
-        <Waiting>Asking Halley where this dollar is</Waiting>
+        <h1>Looking for it</h1>
+        <Waiting>One moment</Waiting>
       </>
     )
   const seconds = p.startedAt ? (Date.parse(p.done && p.at ? p.at : new Date(now).toISOString()) - Date.parse(p.startedAt)) / 1000 : 0
@@ -181,7 +178,7 @@ function Under({ live }: { live: Live }) {
   return (
     <div className="under">
       {run.route === 'R01' && <Marks steps={p.steps} names={['Pool A', 'Pool C', 'The guard']} />}
-      {error && <Trouble again={again}>We lost touch with it. {error}</Trouble>}
+      {error && <Trouble again={again}>This may be old. {error}</Trouble>}
       {!p.done && <SettingUp />}
       {!p.done && p.startedAt && <p className="hint">{howLong((now - Date.parse(p.startedAt)) / 1000)} so far</p>}
       {p.done && (
@@ -207,34 +204,32 @@ function LapNow({ p }: { p: Progress }) {
   if (!step)
     return (
       <>
-        <h1>Getting ready.</h1>
-        <p>
-          {p.state === 'REQUESTED' ? 'Others are flying, so yours waits its turn.' : 'Checking the pools and the prices before it leaves.'}
-        </p>
+        <h1>Getting ready</h1>
+        <p>{p.state === 'REQUESTED' ? 'Waiting its turn.' : 'Checking the pools and the prices.'}</p>
       </>
     )
   if (p.now === 2)
     return (
       <>
-        <h1>Now a trade that must be refused.</h1>
-        <p>10,000 is far too much for Pool A. Our guard has to say no.</p>
+        <h1>Now a trade that must be refused</h1>
+        <p>10,000 is far too much for Pool A.</p>
         {step.refusedWith !== undefined && <p className="fact">Refused, and written on Stellar.</p>}
       </>
     )
   const say: Record<string, string> = {
     OBSERVED: `Asking ${step.venue} for its price`,
     QUOTED: `${step.venue} offers ${atoms(step.quote)}`,
-    SIMULATED: 'Trying it out first, without sending anything',
+    SIMULATED: 'Trying it first, without sending',
     POLICY_CHECKED: 'Our guard allows it',
     RESERVED: 'Our guard allows it',
     AUTHORIZED: 'Signed',
-    SUBMITTED: 'Sent to Stellar, waiting for it to settle',
-    CONFIRMED: 'Settled on Stellar. Counting what arrived',
+    SUBMITTED: 'Sent to Stellar',
+    CONFIRMED: 'Settled. Counting what arrived',
     RECONCILED: `${atoms(step.paid)} went in. ${atoms(step.received)} came out.`,
   }
   return (
     <>
-      <h1>{p.now === 0 ? 'Out through Pool A.' : 'Home through Pool C.'}</h1>
+      <h1>{p.now === 0 ? 'Out through Pool A' : 'Home through Pool C'}</h1>
       <p className="fact">{say[step.to] ?? 'On its way'}</p>
     </>
   )
@@ -245,7 +240,7 @@ function TripNow({ p, trip }: { p: Progress; trip: JourneyInfo | undefined }) {
   if (!step)
     return (
       <>
-        <h1>{trip?.name ?? 'Getting ready'}.</h1>
+        <h1>{trip?.name ?? 'Getting ready'}</h1>
         <p>Waiting for a free account.</p>
       </>
     )
@@ -253,7 +248,7 @@ function TripNow({ p, trip }: { p: Progress; trip: JourneyInfo | undefined }) {
   return (
     <>
       <p className="fact">{step.app}</p>
-      <h1 className="longer">{step.what}.</h1>
+      <h1 className="longer">{step.what}</h1>
       <p>
         Step {p.now + 1} of {trip.steps.length}
         {hash && (
@@ -267,10 +262,10 @@ function TripNow({ p, trip }: { p: Progress; trip: JourneyInfo | undefined }) {
 }
 
 const LEG_WORDS: Record<string, string> = {
-  exchange: 'It becomes another coin.',
-  choose: 'The guard checks the price.',
-  lend: 'It gets lent out.',
-  cross: 'It leaves Stellar.',
+  exchange: 'It becomes another coin',
+  choose: 'The guard checks the price',
+  lend: 'It gets lent out',
+  cross: 'It leaves Stellar',
 }
 function OrbitNow({ p }: { p: Progress }) {
   const legs = p.steps.filter(Boolean)
@@ -278,8 +273,8 @@ function OrbitNow({ p }: { p: Progress }) {
   const over = legs.filter(isOver).length
   return (
     <>
-      <h1>{carrying ? LEG_WORDS[carrying.leg!] : 'Setting off.'}</h1>
-      <p>{over} of 12 parts have finished. The dollar goes through four apps in turn, while eight more trials run beside it.</p>
+      <h1>{carrying ? LEG_WORDS[carrying.leg!] : 'Setting off'}</h1>
+      <p>{over} of 12 parts finished</p>
       {carrying?.left && <p className="fact">{coins(carrying.left)} flies on.</p>}
     </>
   )
@@ -290,7 +285,7 @@ function Ended({ run, p, seconds }: { run: Run; p: Progress; seconds: number }) 
   if (run.cancelled)
     return (
       <>
-        <h1>Called off.</h1>
+        <h1>Called off</h1>
         <p>It never left, so nothing was spent.</p>
       </>
     )
@@ -304,7 +299,7 @@ function Ended({ run, p, seconds }: { run: Run; p: Progress; seconds: number }) 
           : null
     return (
       <>
-        <h1>{back ? 'Home.' : 'All of it worked.'}</h1>
+        <h1>{back ? 'Home' : 'All of it worked'}</h1>
         {back && (
           <p className="fact">
             {coins(back[0]!)} went out. {coins(back[1]!)} came home.
@@ -312,7 +307,7 @@ function Ended({ run, p, seconds }: { run: Run; p: Progress; seconds: number }) 
         )}
         <p>
           {report
-            ? `It took ${howLong(seconds)}. The pools and the guard's checks cost the rest.`
+            ? `It took ${howLong(seconds)}. The rest is the pools' price.`
             : orbit
               ? `${orbit.counts.completed} of ${orbit.counts.eligible} parts finished, in ${howLong(seconds)}.`
               : `${journey?.name ?? 'The trip'}: ${journey?.steps.length ?? p.steps.length} steps, in ${howLong(seconds)}.`}
@@ -330,7 +325,7 @@ function Ended({ run, p, seconds }: { run: Run; p: Progress; seconds: number }) 
   if (!where && !leg && !unclear) return <Dropped run={run} p={p} />
   return (
     <>
-      <h1>{where ? `Stopped at ${where}.` : unclear ? 'Stopped.' : 'One part stopped.'}</h1>
+      <h1>{where ? `Stopped at ${where}` : unclear ? 'Stopped' : 'One part stopped'}</h1>
       <p className="fact">{leg ? `${leg.name}: ${leg.why}.` : sentence(said?.why ?? failed?.why ?? 'it did not go through')}</p>
       {report && !p.late && (
         <p>
@@ -354,11 +349,11 @@ function Dropped({ run: { report, journey, orbit, route }, p }: { run: Run; p: P
   const now = route === 'R01' ? whereNow(p) : passed ? '' : 'It never left, so nothing was spent.'
   return (
     <>
-      <h1>We dropped this one.</h1>
+      <h1>We dropped this one</h1>
       <p className="fact">{why ? sentence(why) : 'It ended before anything could stop it.'}</p>
       <p>
-        That is our own fault, and says nothing about the {route === 'R01' ? 'pools' : 'apps'}.{' '}
-        {report?.homeAfter ? 'Nothing was lost.' : now} {p.late && <Tx href={link(p.late.hash)}>See it on the public record</Tx>}
+        Our own fault, not the {route === 'R01' ? 'pools' : 'apps'}'. {report?.homeAfter ? 'Nothing was lost.' : now}{' '}
+        {p.late && <Tx href={link(p.late.hash)}>See it on the public record</Tx>}
       </p>
     </>
   )
@@ -427,19 +422,17 @@ function PublicDollar() {
     <section className="sheet">
       <h2>The public dollar</h2>
       <p>
-        One dollar goes round by itself, all day. Nobody presses anything.
+        By itself, all day.
         {data?.record?.due ? ` ${tally(data.record).join(' ')}` : ''}
       </p>
       {error && (
         <Trouble again={again}>
-          {data ? 'We lost touch, so this may be old. ' : ''}
+          {data ? 'This may be old. ' : ''}
           {error}
         </Trouble>
       )}
       {!data && !error && <Waiting>Asking where it is</Waiting>}
-      {data?.onHold && (
-        <Trouble>Laps are on hold, because money did not add up: {data.onHold.why}. None leaves until a person has looked.</Trouble>
-      )}
+      {data?.onHold && <Trouble>On hold, because money did not add up: {data.onHold.why}. None leaves until a person has looked.</Trouble>}
       {data && (
         <>
           <dl className="facts">
@@ -459,7 +452,7 @@ function PublicDollar() {
             <Fact name="Waiting to fly">{data.waiting}</Fact>
           </dl>
           {data.laps.length === 0 ? (
-            <p>No laps here yet. The first one starts by itself.</p>
+            <p>No laps yet. The first starts by itself.</p>
           ) : (
             <>
               <h3>{data.laps.length === 1 ? 'The first lap' : `The last ${data.laps.length} laps`}</h3>
@@ -517,10 +510,7 @@ function LongWay() {
   return (
     <section className="sheet">
       <h2>The long way round</h2>
-      <p>
-        {everyMinutes === 60 ? 'Once an hour' : `Every ${howLong(everyMinutes * 60)}`}, a dollar goes through four real apps, over to
-        another network and back.
-      </p>
+      <p>{everyMinutes === 60 ? 'Once an hour' : `Every ${howLong(everyMinutes * 60)}`}: four real apps, another network, and back.</p>
       <dl className="facts">
         <Fact name={last ? `${HOW[last.how]}${last.place ? ` at ${last.place}` : ''}` : 'Came home'}>
           {ended ? ago(ended, now) : 'Not yet'}
@@ -555,17 +545,18 @@ export const Fact = ({ name, children }: { name: string; children: ReactNode }) 
 function Trips({ trips, error, again }: { trips: JourneyInfo[] | null; error: string | null; again: () => void }) {
   const history = useLoad(halley.routes, 20_000)
   const { start, busy, error: failed } = useStart()
+  const [all, setAll] = useState(false)
   const past = (route: string) => {
     const h = history.data?.find(r => r.route === route)
-    if (!h?.tried) return 'Not flown here yet'
+    if (!h?.tried) return 'Not flown yet'
     const time = h.seconds && howLong(h.seconds)
     if (h.tried === 1) return h.completed ? `The last one finished${time ? ` in ${time}` : ''}` : 'The last one did not finish'
-    return `${h.completed === h.tried ? 'All' : h.completed} of the last ${h.tried} finished${time ? `, usually in ${time}` : ''}`
+    return `${h.completed} of the last ${h.tried} finished${time ? `, usually in ${time}` : ''}`
   }
   return (
     <section className="sheet">
       <h2>Fly it through real apps</h2>
-      <p>These are the apps' own test versions, and real transactions between them.</p>
+      <p>The apps' own test versions, with real test transactions.</p>
       {failed && <Trouble>{failed}</Trouble>}
       {error && <Trouble again={again}>{error}</Trouble>}
       {!trips && !error && <Waiting>Getting the list</Waiting>}
@@ -574,18 +565,18 @@ function Trips({ trips, error, again }: { trips: JourneyInfo[] | null; error: st
           <li className="first">
             <div>
               <h3>The Full Orbit</h3>
-              <p>One dollar through all four apps, off to another network and back.</p>
+              <p>Four apps, another network, and back.</p>
               <small>{past('R10')}</small>
             </div>
             <button className="b" disabled={busy !== null} onClick={() => start('R10', halley.startOrbit.bind(halley, undefined))}>
               {busy === 'R10' ? 'Starting' : 'Start one'}
             </button>
           </li>
-          {trips.map(t => (
+          {trips.slice(0, all ? undefined : 2).map(t => (
             <li key={t.id}>
               <div>
                 <h3>{t.name}</h3>
-                <p>{inShort(t.about)}</p>
+                <p>{TRIPS[t.id] ?? inShort(t.about)}</p>
                 <small>{past(t.id)}</small>
               </div>
               <button className="b two" disabled={busy !== null} onClick={() => start(t.id, () => halley.startJourney(t.id))}>
@@ -594,6 +585,13 @@ function Trips({ trips, error, again }: { trips: JourneyInfo[] | null; error: st
             </li>
           ))}
         </ul>
+      )}
+      {!all && trips && trips.length > 2 && (
+        <div className="go">
+          <button className="b two small" onClick={() => setAll(true)}>
+            Show all {trips.length + 1}
+          </button>
+        </div>
       )}
     </section>
   )

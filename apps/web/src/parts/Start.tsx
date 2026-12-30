@@ -73,11 +73,9 @@ export function Faults() {
       {error ? (
         <Trouble>{error}</Trouble>
       ) : busy ? (
-        <Waiting>
-          {busy === 'taking' ? 'Taking a private copy of the pools for you' : 'Every copy is taken. Making a new one for you'}
-        </Waiting>
+        <Waiting>{busy === 'taking' ? 'Taking a copy of the pools' : 'Every copy is taken. Making a new one'}</Waiting>
       ) : (
-        <p className="hint">Halley is not told which one you pick.</p>
+        <p className="hint">Test money only</p>
       )}
     </div>
   )
@@ -86,7 +84,7 @@ export function Faults() {
 export const Wait = ({ rounds }: { rounds: Rounds | null }) => (
   <p className="hint">
     {rounds?.readyInSeconds
-      ? `Every copy is taken. The next one is ready in about ${rounds.readyInSeconds} seconds.`
-      : 'Takes about half a minute. Test money only, and nothing to install.'}
+      ? `Every copy is taken. The next is ready in about ${rounds.readyInSeconds} s.`
+      : 'About half a minute. Test money only.'}
   </p>
 )
