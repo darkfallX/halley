@@ -9,11 +9,10 @@ export function Pools({ kind: { emptied, known, others, off } }: { kind: KindRep
   if (!first) return null
   return (
     <section className="sheet">
-      <h2>One was empty. Five were still full.</h2>
+      <h2>One was empty. Five were still full</h2>
       <p>
-        From {at(first.at)} UTC on, the first pool paid nothing. A watch like ours looks once a minute and says stop after two bad looks in
-        a row. The second look would have started by {at(known.byOurs)}, {howLong(known.byOursBeforeSecond)} before the next pool was
-        emptied. The answer comes when that look is done.
+        The first paid nothing from {at(first.at)} UTC. A watch like ours looks every minute, and says stop after two bad looks. The second
+        would have started by {at(known.byOurs)}, {howLong(known.byOursBeforeSecond)} before the next pool was emptied.
       </p>
       <ul className="rows">
         {emptied.map(e => (
@@ -21,8 +20,7 @@ export function Pools({ kind: { emptied, known, others, off } }: { kind: KindRep
             <div>
               <h3>{pairOf(e.name)}</h3>
               <small>
-                Emptied at {at(e.at)}. A dollar would have brought back {centsOf(e.back.before)} just before, and {centsOf(e.back.after)}{' '}
-                after.
+                {at(e.at)}. A dollar brought back {centsOf(e.back.before)} before, {centsOf(e.back.after)} after.
               </small>
             </div>
             <b>
@@ -31,20 +29,22 @@ export function Pools({ kind: { emptied, known, others, off } }: { kind: KindRep
           </li>
         ))}
       </ul>
-      <h3>What this does not show</h3>
-      <ul className="notes">
-        <li>It would not have saved the first pool.</li>
-        <li>
-          It could only have reduced the loss, and only if the pools' owner had listened and acted. That day swaps were switched off from{' '}
-          {at(off.from)}, {howLong(off.from - first.at)} after the first pool was emptied.
-        </li>
-        <li>Halley did not watch these pools on that day. It did not exist yet. This is a recording, played back.</li>
-        <li>
-          Stopping all pools of the same kind is an idea we had afterwards, so it proves less. It would also have stopped {others.pools}{' '}
-          pools that nobody emptied.
-        </li>
-        <li>{alarmsOf(others)}</li>
-      </ul>
+      <details>
+        <summary>What this does not show</summary>
+        <ul className="notes">
+          <li>It would not have saved the first pool.</li>
+          <li>
+            It could only have reduced the loss, and only if the pools' owner had listened and acted. That day swaps were switched off from{' '}
+            {at(off.from)}, {howLong(off.from - first.at)} after the first pool was emptied.
+          </li>
+          <li>Halley did not watch these pools that day. This is a replay.</li>
+          <li>
+            Stopping all pools of the same kind is an idea we had afterwards, so it proves less. It would also have stopped {others.pools}{' '}
+            pools that nobody emptied.
+          </li>
+          <li>{alarmsOf(others)}</li>
+        </ul>
+      </details>
     </section>
   )
 }

@@ -15,23 +15,21 @@ const PAST = [
     tab: 'February',
     day: '22 February 2026',
     speed: 30,
-    about:
-      'Somebody emptied a small market for a treasury coin, USTRY, and set a false price. A lending pool believed it, and lent out far too much.',
+    about: 'A false price for a treasury coin, USTRY. A lending pool believed it, and lent far too much.',
   },
   {
     name: 'august',
     tab: 'August',
     day: '25 August 2026',
     speed: 1200,
-    about: 'The Comet pool of BLND and USDC was drained in hundreds of small steps, over about 13 hours.',
+    about: 'The Comet pool of BLND and USDC, drained in small steps over about 13 hours.',
   },
   {
     name: 'december',
     tab: 'December',
     day: '6 December 2026',
     speed: 60,
-    about:
-      'Six pools of the same kind were emptied, one after another, in about five minutes. When the first was empty, the other five were still full.',
+    about: 'Six pools of one kind, emptied one after another in about five minutes.',
   },
 ] as const
 const SPEEDS = [10, 30, 60, 300, 1200, 3600]
@@ -81,9 +79,9 @@ export default function Incidents() {
     setPlaying(!playing)
   }
   const dollar = homeAs(says?.why ?? '')
-  const calm = says?.state === 'ok' ? 'A dollar would come home.' : 'Nobody could tell yet.'
+  const calm = says?.state === 'ok' ? 'A dollar would come home' : 'Nobody could tell yet'
   // More than a dollar for a dollar is a warning too.
-  const stop = dollar && Number(dollar) < 1 ? `A dollar comes home as $${dollar}.` : 'Too good to be true.'
+  const stop = dollar && Number(dollar) < 1 ? `A dollar comes home as $${dollar}` : 'Too good to be true'
   return (
     <main className="page">
       <section className="lead">
@@ -97,19 +95,19 @@ export default function Incidents() {
           </div>
           {error && !data ? (
             <>
-              <h1>What went wrong.</h1>
+              <h1>What went wrong</h1>
               <Trouble again={again}>{error}</Trouble>
             </>
           ) : !replay ? (
             <>
-              <h1>What went wrong.</h1>
+              <h1>What went wrong</h1>
               <Waiting>Playing back {past.day} from Stellar's own records</Waiting>
             </>
           ) : (
             <>
               <h1 className={says?.state === 'alarm' ? 'alarm' : ''}>{says?.state === 'alarm' ? stop : calm}</h1>
               <p className="fact clock">
-                {clock(time * 1000)} UTC, {past.day}
+                Replay, {past.day}, {clock(time * 1000)} UTC
               </p>
               {replay.kind ? <p>{goneBy(replay.kind, time)}</p> : <Lost losses={data.losses} at={time} />}
               <Player replay={replay} losses={data.losses} time={time} seek={t => (setPlaying(false), setAt(t))} lap={lap} />
@@ -149,7 +147,7 @@ export default function Incidents() {
             {replay.kind && <Pools kind={replay.kind} />}
             <section className="sheet">
               <h2>{replay.kind ? 'Who would have said stop' : 'Who would have stopped it'}</h2>
-              <p>{past.about} Halley did not exist then. This is a replay, and nothing is sent.</p>
+              <p>{past.about} Halley did not exist then.</p>
               <ul className="rules">
                 {replay.rules.map(r => (
                   <Rule key={r.id} rule={r} replay={replay} time={time} />
@@ -243,7 +241,7 @@ function Player({
       />
       <p className="ends">
         <span>{clock(from * 1000)}</span>
-        <span>The small marks below the line are losses</span>
+        <span>the small marks are losses</span>
         <span>{clock(to * 1000)}</span>
       </p>
     </div>
@@ -265,19 +263,21 @@ function Rule({ rule: r, replay, time }: { rule: RuleReplay; replay: Replay; tim
         <Strip rule={r} from={replay.from} to={replay.to} />
         <i style={{ left: `${((time - replay.from) / (replay.to - replay.from)) * 100}%` }} />
       </div>
-      <p>
+      <details>
+        <summary>
+          Said stop at {r.atLosses.refused} of {all} losses
+        </summary>
         {says && (
-          <>
+          <p>
             Since {clock(says.from * 1000)}: {says.why}.
-          </>
+          </p>
         )}
-      </p>
-      <small>
-        {r.firstAlarm
-          ? `First said stop ${early === null || early === undefined ? 'later' : early > 0 ? `${howLong(early)} before the first loss` : `${howLong(-early)} after the first loss`}. `
-          : 'Never said stop. '}
-        Just before each loss it said stop {r.atLosses.refused} of {all} times.
-      </small>
+        <small>
+          {r.firstAlarm
+            ? `First said stop ${early === null || early === undefined ? 'later' : early > 0 ? `${howLong(early)} before the first loss` : `${howLong(-early)} after the first loss`}.`
+            : 'Never said stop.'}
+        </small>
+      </details>
     </li>
   )
 }
@@ -297,7 +297,7 @@ function Moments({ name, moments }: { name: string; moments: { id: string; title
   return (
     <section className="sheet">
       <h2>Trade through it yourself</h2>
-      <p>We rebuild one second of that day on test pools, and you decide what to approve.</p>
+      <p>One second of that day, as recorded, on test pools.</p>
       {state.error && <Trouble>{state.error}</Trouble>}
       <ul className="rows">
         {moments.map(m => (
@@ -305,7 +305,7 @@ function Moments({ name, moments }: { name: string; moments: { id: string; title
             <div>
               <h3>{m.title}</h3>
               <small>
-                {clock(m.at * 1000)} UTC{m.changed ? `. We changed one thing: ${m.changed}` : ', exactly as recorded'}
+                {clock(m.at * 1000)} UTC{m.changed && `. We changed one thing: ${m.changed}`}
               </small>
             </div>
             <button className="b two" disabled={state.busy !== null} onClick={() => fork(m.id)}>
@@ -327,7 +327,7 @@ function Reason({ of }: { of: Incident }) {
   if (!reason) return null
   return (
     <p>
-      {sentence(reason.text)} {reason.look && <Tx href={`/v1/mirror/looks/${reason.look}`}>See the look that shows it</Tx>}
+      {sentence(reason.text)} {reason.look && <Tx href={`/v1/mirror/looks/${reason.look}`}>The look that shows it</Tx>}
     </p>
   )
 }
@@ -337,13 +337,15 @@ function Now() {
   const { data: mirror, error: blind } = useLoad(halley.mirror, 30_000)
   const open = data?.filter(i => !i.ended && i.network === 'mainnet').length ?? 0
   const now = useNow(true, 10_000)
-  const [most, setMost] = useState(3)
+  // Every open one is in sight. One that is over is enough to show what they look like.
+  const [more, setMore] = useState(1)
+  const most = Math.max(more, data?.filter(i => !i.ended).length ?? 0)
   return (
     <section className="sheet">
       <h2>What we see now</h2>
       {error && <Trouble again={again}>{error}</Trouble>}
       {!data && !error && <Waiting>Getting the list</Waiting>}
-      {blind && <Trouble>We could not find out how old our last look at the real network is.</Trouble>}
+      {blind && <Trouble>We could not tell how old our last look is.</Trouble>}
       {data && mirror && !error && !blind && <p className="fact">{watched(mirror, open, now)}</p>}
       {data && data.length > 0 && (
         <ul className="rows">
@@ -353,7 +355,7 @@ function Now() {
                 {i.id === FALSE_ALARM ? (
                   <>
                     <h3>False alarm on the $10 route</h3>
-                    <p>We counted a repeated trade incorrectly on December 25. The Stellar DEX was working. We fixed our calculation.</p>
+                    <p>Our own mistake on 25 December. The Stellar DEX was working.</p>
                   </>
                 ) : (
                   <>
@@ -382,7 +384,7 @@ function Now() {
       )}
       {data && data.length > most && (
         <div className="go">
-          <button className="b two small" onClick={() => setMost(most + 20)}>
+          <button className="b two small" onClick={() => setMore(most + 20)}>
             Show older ones
           </button>
         </div>
@@ -396,23 +398,19 @@ function Sources({ name }: { name: string }) {
   const of = data?.find(d => d.name === name)
   return (
     <section className="sheet">
-      <h2>Where the record comes from</h2>
       {error && <Trouble again={again}>{error}</Trouble>}
       {of && (
-        <>
+        <details>
+          <summary>Where the record comes from, and what it cannot show</summary>
           <p>
-            {commas(of.ledgers.count)} of Stellar's own ledgers, from {of.ledgers.first} to {of.ledgers.last}, taken from its public
-            archive. Anyone can fetch them again and compare.
+            {commas(of.ledgers.count)} of Stellar's own ledgers, {of.ledgers.first} to {of.ledgers.last}, from its public archive.
           </p>
-          <details>
-            <summary>What it cannot show</summary>
-            <ul className="notes">
-              {of.notes.map(n => (
-                <li key={n}>{n}</li>
-              ))}
-            </ul>
-          </details>
-        </>
+          <ul className="notes">
+            {of.notes.map(n => (
+              <li key={n}>{n}</li>
+            ))}
+          </ul>
+        </details>
       )}
     </section>
   )
