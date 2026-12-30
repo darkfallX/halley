@@ -6,18 +6,21 @@ export const amount = (units: string) => {
   return n.toLocaleString('en-US', n && n < 1 ? { maximumSignificantDigits: 3 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
-type Words = { title: string; about: string; more?: string }
+type Words = { title: string; about?: string; facts?: [name: string, value: string][]; more?: string }
 /** What the notice says, in plain words. Null for a payment that is no swap: nobody needs to hear about that. */
 export function words({ answer, why, swap, minimum, fair }: Said): Words | null {
   if (!swap) return null
   const [paid, asked] = [`${amount(swap.paid)} ${swap.from}`, `${amount(swap.minimum)} ${swap.to}`]
-  if (answer === 'cannot tell') return { title: 'Not checked.', about: `${why} The site asks for at least ${asked}.` }
-  const worth = `Your ${paid} are worth ${amount(fair!)} ${swap.to} right now.`
-  if (answer === 'fair already') return { title: 'Fair already.', about: `${worth} The site asks for at least ${asked}.` }
+  if (answer === 'cannot tell') return { title: 'Not checked', about: why, facts: [['The site accepts', asked]] }
+  const facts: [string, string][] = [
+    [`${paid} now`, `${amount(fair!)} ${swap.to}`],
+    ['The site accepts', asked],
+  ]
+  if (answer === 'fair already') return { title: 'Fair already', facts }
   return {
     title: `${amount(minimum!)} ${swap.to}, or nothing.`,
-    about: `Here you could lose ${amount(`${BigInt(fair!) - BigInt(swap.minimum)}`)} ${swap.to}. ${worth} This site accepts ${asked}.`,
-    more: 'We leave 0.5% for small moves. If Stellar cancels, your money stays, less a tiny network fee. The site may only say that it failed.',
+    facts: [...facts, ['You could lose', `${amount(`${BigInt(fair!) - BigInt(swap.minimum)}`)} ${swap.to}`]],
+    more: '0.5% is left for small moves. If Stellar cancels, your money stays, less a tiny network fee. The site may only say that it failed.',
   }
 }
 
@@ -34,6 +37,9 @@ const LOOK = `
   i { width: 12px; height: 12px; border-radius: 50%; background: #ffb800 }
   strong { display: block; margin: 10px 0 4px; font-size: 25px; font-weight: 800; line-height: 1.15; letter-spacing: -.02em }
   p { margin: 0 }
+  dl { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; margin: 10px 0 0 }
+  dt { color: #a3acba }
+  dd { margin: 0; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums }
   small { display: block; margin-top: 8px; color: #a3acba; font-size: 14px }
   footer { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px }
   button {
@@ -81,7 +87,13 @@ function show(
   else box.popover = 'manual'
   const head = make('header')
   head.append(make('i'), 'Halley')
-  box.append(head, make('strong', say.title), make('p', say.about))
+  box.append(head, make('strong', say.title))
+  if (say.about) box.append(make('p', say.about))
+  if (say.facts) {
+    const list = make('dl')
+    for (const [name, value] of say.facts) list.append(make('dt', name), make('dd', value))
+    box.append(list)
+  }
   if (say.more) box.append(make('small', say.more))
   const foot = make('footer')
   for (const [text, press] of buttons) {

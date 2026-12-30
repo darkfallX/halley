@@ -82,7 +82,7 @@ export function Practice() {
             </dd>
           </dl>
           <button className="b" onClick={() => swap(isOn)} disabled={isAsking}>
-            {isAsking ? 'Checking the price' : 'Swap'}
+            {isAsking ? 'Checking' : 'Swap'}
           </button>
         </section>
         <div ref={notice} className="notice" />
@@ -91,21 +91,24 @@ export function Practice() {
           <div role="status">
             {signs ? (
               <>
-                <p>It asks you to accept at least</p>
+                <p>You accept at least</p>
                 <strong>
                   {about(signs)} {to}
                 </strong>
                 {isKept ? (
-                  <p>The pool pays less, so Stellar would cancel the swap. Your {from} stay.</p>
+                  <p>Stellar would cancel it. Your money stays.</p>
                 ) : (
                   <p>
-                    It goes through. But that day your {from} were worth {about(REAL_LOSS.fair)}: <b>${about(REAL_LOSS.lost)} gone.</b>
+                    It goes through. <b>${about(REAL_LOSS.lost)} gone.</b>
+                    <small>
+                      Worth {about(REAL_LOSS.fair)} {to} that day
+                    </small>
                   </p>
                 )}
-                {isOn && said?.answer === 'cannot tell' && <p>There was no fresh price just now, so Halley changed nothing.</p>}
+                {isOn && said?.answer === 'cannot tell' && <p>No fresh price just now, so Halley changed nothing.</p>}
               </>
             ) : (
-              <p>Press Swap, and see what it would ask you to sign.</p>
+              <p>Press Swap.</p>
             )}
           </div>
           {signs && !isOn && (
@@ -122,7 +125,7 @@ export function Practice() {
           )}
         </section>
       </div>
-      <p className="hint">Somebody's real swap of 24 December. Nothing is signed or sent here.</p>
+      <p className="hint">Somebody's real swap of 24 December. Nothing is signed or sent.</p>
     </div>
   )
 }

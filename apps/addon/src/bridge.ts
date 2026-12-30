@@ -15,10 +15,10 @@ async function price(): Promise<PriceNow | 'leave it' | null> {
   if (off) return 'leave it'
   if (leaveUntil > Date.now()) {
     await chrome.storage.local.set({ leaveUntil: 0 })
-    showLine('Left alone.', 'This swap goes to your wallet as the site wrote it.')
+    showLine('Left alone', 'This swap goes to your wallet as the site wrote it.')
     return 'leave it'
   }
-  if (!prices.ready()) showLine('One moment.', 'Halley is fetching the price. Then your wallet opens.')
+  if (!prices.ready()) showLine('One moment', 'Fetching the price. Then your wallet opens.')
   return prices.get()
 }
 

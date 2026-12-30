@@ -127,14 +127,19 @@ describe('the notice', () => {
   it('says what could be lost, what the money is worth and what the site accepts', async () => {
     expect(await said()).toEqual({
       title: '407.58 USDC, or nothing.',
-      about: 'Here you could lose 22.44 USDC. Your 383.81 EURC are worth 409.63 USDC right now. This site accepts 387.19 USDC.',
-      more: 'We leave 0.5% for small moves. If Stellar cancels, your money stays, less a tiny network fee. The site may only say that it failed.',
+      facts: [
+        ['383.81 EURC now', '409.63 USDC'],
+        ['The site accepts', '387.19 USDC'],
+        ['You could lose', '22.44 USDC'],
+      ],
+      more: '0.5% is left for small moves. If Stellar cancels, your money stays, less a tiny network fee. The site may only say that it failed.',
     })
   })
   it('says when it could not check', async () => {
     expect(await said({ price: async () => null })).toEqual({
-      title: 'Not checked.',
-      about: 'There is no fresh price right now. The site asks for at least 387.19 USDC.',
+      title: 'Not checked',
+      about: 'There is no fresh price right now.',
+      facts: [['The site accepts', '387.19 USDC']],
     })
   })
   it('has nothing to say about a payment that is no swap', () => {
