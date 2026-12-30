@@ -4,7 +4,7 @@
 
 **One dollar, in permanent orbit around Stellar. If it stops, you know exactly where.**
 
-**Pay the right amount, or nothing moves.** Halley writes the fair price into your payment before you sign it. If less would arrive, Stellar cancels it.
+**Get a fair price, or keep your money.** Halley writes the fair price into your swap before you sign it. If less would arrive, Stellar cancels it.
 
 [![Checks](https://github.com/darkfallX/halley/actions/workflows/checks.yml/badge.svg)](https://github.com/darkfallX/halley/actions/workflows/checks.yml)
 [![Exam](https://github.com/darkfallX/halley/actions/workflows/exam.yml/badge.svg)](https://github.com/darkfallX/halley/actions/workflows/exam.yml)
@@ -56,7 +56,13 @@ We took every swap at Soroswap that lost money in a week, 15 of them, and 15 fai
 
 The three that went through lost $1.43 together. Stellar's own price alone would stop them too, and [we ran that as well: 15 of 15](docs/proof.md#the-lower-of-two-prices). But that week it would also have turned away 41 fair swaps, and Halley's rule 5. A loss here is what the same money was bringing on Stellar's own exchange in those minutes, less what arrived.
 
-Fourteen of the 15 losses came from one account. The fair ones are those with the lowest transaction numbers, so nobody could choose them. [All thirty, with their transactions](evidence/swaps/thirty.json). Ask Stellar yourself: `node apps/cli/src/thirty.ts --verify`.
+Fourteen of the 15 losses came from one account. We also checked older swaps, back to September: with those it is 120 losses of ten accounts, and [here is what Halley does with each kind](docs/proof.md#who-lost-and-where). The fair ones are those with the lowest transaction numbers, so nobody could choose them. [All thirty, with their transactions](evidence/swaps/thirty.json). Ask Stellar yourself: `node apps/cli/src/thirty.ts --verify`.
+
+### From dollars to euros, with our price there first
+
+**On 30 December, Halley [wrote its price on Stellar](https://stellar.expert/explorer/testnet/tx/d8a9d4eb8a33ad67d6f61fbf5c87682cd4ee02aaec30a4ad8d0423f1a48ab712). Twelve seconds later, somebody swapped 196.64 digital dollars at Soroswap, and [the euros they got were worth $5.88 less](https://stellar.expert/explorer/public/tx/0efabdb6e1eb821b423578260d1c8c98a62195aafbe85d6dd4d01179de9c593f).** By the price that was already there, the least to accept was 184.06 euros, and 180.04 arrived.
+
+This is the way a company with digital dollars pays people in euros. So we took every such swap at Soroswap from 23 to 30 December that went through one pool, and ran all 11 again on the test network. With Halley's minimum, [the bad one was cancelled](https://stellar.expert/explorer/testnet/tx/f95714b6336212d62fbe416665fd24ba03351dbe8a670a5ca20e2ca22d03cfed). The ten fair ones went through, and paid the same. [All 11](evidence/swaps/dollars-to-euros.json), or ask Stellar: `node apps/cli/src/euros.ts --verify`.
 
 ### In your browser, on the sites you already use
 
@@ -135,7 +141,7 @@ Every hour, another test dollar takes [the Full Orbit](docs/proof.md#one-long-tr
 
 ## Who it is for
 
-A company that holds digital dollars and pays people in euros. It can [paste its account](https://gethalley.up.railway.app/account) and see in seconds what its own swaps lost. From then on it keeps its wallet and the way it sends money. The engineer who builds the swap adds one line before it is signed.
+A company that holds digital dollars and pays people in euros. It can [paste its account](https://gethalley.up.railway.app/account) and see in seconds what its own swaps lost. From then on it keeps its wallet and the way it sends money. The engineer who builds the swap adds one call before it is signed.
 
 The size of the payment decides what a mistake costs. On 28 December, turning 1,000 dollars into euros [would have lost $109 on one exchange](evidence/mainnet/2026-12-28-send-go.json), and nothing on the one beside it. [See what it is now](https://gethalley.up.railway.app/swaps#losses).
 
@@ -164,6 +170,7 @@ It answers for the real network and sends nothing. No key needed. [Install it, f
 | What we did | Result |
 |---|---|
 | [Thirty real swaps, run again with Halley's minimum](evidence/swaps/thirty.json) | $39.51 of $40.94 in losses stopped, 15 of 15 fair ones paid |
+| [Every dollars-to-euros swap of a week, run again](evidence/swaps/dollars-to-euros.json) | The one that lost was cancelled, 10 of 10 fair ones paid |
 | [One round of each secret break](evidence/exam/every-break.json) | 13 of 13 right |
 | [65 rounds, announced before we ran them](evidence/exam/README.md) | 56 right, none wrong, 9 never finished |
 | [Three real incidents of 2026, played back](https://gethalley.up.railway.app/incidents) | In February, a stop 10 minutes before the first bad loan |
@@ -189,6 +196,7 @@ pnpm orbit swaps                              # the real swaps of the last seven
 pnpm orbit swaps G...                         # what one account's own swaps lost
 pnpm orbit swaps verify                       # look our real swap up on Stellar yourself
 node apps/cli/src/thirty.ts --verify          # look up all thirty
+node apps/cli/src/euros.ts --verify           # and the 11 from dollars to euros
 pnpm check --quick                            # every test and every claim
 ```
 
