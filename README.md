@@ -109,6 +109,12 @@ We took every swap at Soroswap that lost money in a week, 15 of them, and 15 fai
 
 The three that went through lost $1.43 together. A stricter rule [stops those too](docs/proof.md#the-lower-of-two-prices), but that week it would have turned away 41 fair swaps, and Halley's rule 5. Fourteen of the 15 losses came from one account, so we also checked [120 losses of ten accounts](docs/proof.md#who-lost-and-where).
 
+### We found a fault in Stellar's own library
+
+On 25 December, a reply from Stellar broke off halfway, and our test dollars [froze in mid-trip](docs/first-long-run.md#the-next-one-frozen-after-20-hours). We wanted to know why, so we kept digging, and found a fault in the JavaScript library that Stellar gives to every app builder: when the reply to a payment is cut off, one call says nothing went wrong and hands back an empty answer. The payment may have gone through, and the app can't tell.
+
+[We reported it to Stellar's team](https://github.com/stellar/js-stellar-sdk/issues/1987), with a test that anyone can run. [Halley already guards against it](packages/stellar/src/patient.ts).
+
 ### And the rest
 
 | What we did | Result |
@@ -162,7 +168,7 @@ node exam.mjs --recheck evidence/exam/every-break.json
 | **Working product** | [The add-on](https://gethalley.up.railway.app/addon), on sites that are not ours |
 | **Innovation** | [What makes it different](#what-makes-it-different) |
 | **Market fit** | [Thirty real swaps, run again](evidence/swaps/thirty.json), and [what any account's own swaps lost](https://gethalley.up.railway.app/account) |
-| **Code quality** | [Every claim, and the tests that hold it](docs/checks.md). It [starts from nothing on three systems](docs/fresh-copies) |
+| **Code quality** | [Every claim, and the tests that hold it](docs/checks.md). It [starts from nothing on three systems](docs/fresh-copies). Our testing also [found a fault in Stellar's own library](https://github.com/stellar/js-stellar-sdk/issues/1987) |
 
 ## How it is built
 
