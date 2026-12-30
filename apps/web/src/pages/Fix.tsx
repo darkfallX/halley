@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { Code } from '../parts/Code.tsx'
 import { inCode } from '../parts/Get.tsx'
+import { Euros } from '../parts/Euros.tsx'
 import { Paste } from '../parts/Paste.tsx'
 import { Tx } from '../parts/States.tsx'
 import { Thirty } from '../parts/Thirty.tsx'
@@ -10,14 +11,13 @@ export default function Fix() {
   return (
     <main className="page">
       <section className="pay">
-        <h1>Pay the right amount, or nothing moves.</h1>
-        <p className="big">
-          Paste a swap before you sign it. We raise its minimum to the real price. If less would arrive, Stellar cancels it.
-        </p>
+        <h1>Fix a swap before you sign it.</h1>
+        <p className="big">Paste it here. We raise its minimum to the real price. If less would arrive, Stellar cancels it.</p>
         <Paste />
       </section>
       <div className="sheets">
         <Thirty />
+        <Euros />
         <section className="sheet">
           <h2>In your browser</h2>
           <p>The add-on does this by itself. Press Swap on Soroswap or Aquarius, and your wallet opens with a fair minimum.</p>
@@ -48,7 +48,7 @@ export default function Fix() {
         </section>
         <section className="sheet">
           <h2>In your app</h2>
-          <p>One line before you sign. It has no dependencies, and it needs no key.</p>
+          <p>One call before you sign. It has no dependencies, and it needs no key.</p>
           <Code text={inCode()} name="TypeScript" />
           <div className="go">
             <Link className="b two" to="/build#app">
