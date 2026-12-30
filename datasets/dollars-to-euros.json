@@ -1,0 +1,235 @@
+{
+ "about": "Swaps from digital dollars to digital euros that other people made at Soroswap on the real network, from 23 to 30 December 2026. None is ours.",
+ "chosen": "Every one between 23 December, 14:34 UTC and 30 December, 13:45 UTC that went through one pool and says the least that its payer took: 11 of 15. The other four were fair: three went through two pools, and one does not say its least in a way that we read.",
+ "pool": "What the pool held just before, worked out from its own events in the same transaction. In all of them, Soroswap's formula gives the real result to the last digit.",
+ "worth": "What the money was worth in euros by the two prices that were known just before, 7 decimals. For the newest swap they are the ones that Halley had already written on Stellar's test network (`written`). For the others see apps/cli/src/two-prices.ts.",
+ "loss": "Against Stellar's own exchange in those minutes, in dollars, 7 decimals. Below zero, it brought more.",
+ "swaps": [
+  {
+   "tx": "1b0fdf3deda95eafb27da7c527e8bc8f1a95c891319c1c9c5f470a8d6e632da2",
+   "at": "2026-12-24T19:49:45Z",
+   "lost": false,
+   "loss": "-25309",
+   "lossBps": -36,
+   "from": "USDC",
+   "to": "EURC",
+   "paid": "6880387",
+   "got": "6450867",
+   "minimum": "6441341",
+   "pool": {
+    "in": "79333652918",
+    "out": "74611393250"
+   },
+   "worth": {
+    "outside": "6425727",
+    "stellar": "6427793"
+   }
+  },
+  {
+   "tx": "1874656cf8817bf92225a5c643363d6b8847c5924481833dfb7cb04af60561b5",
+   "at": "2026-12-24T19:50:05Z",
+   "lost": false,
+   "loss": "-22746",
+   "lossBps": -35,
+   "from": "USDC",
+   "to": "EURC",
+   "paid": "6480611",
+   "got": "6075027",
+   "minimum": "6061111",
+   "pool": {
+    "in": "79340533305",
+    "out": "74604942383"
+   },
+   "worth": {
+    "outside": "6052368",
+    "stellar": "6055422"
+   }
+  },
+  {
+   "tx": "36c2db6ae50ec425d80883fcabbde01a26ec0839385e492e7c8bfc41daa8bc61",
+   "at": "2026-12-24T19:50:20Z",
+   "lost": false,
+   "loss": "-21744",
+   "lossBps": -33,
+   "from": "USDC",
+   "to": "EURC",
+   "paid": "6498545",
+   "got": "6090843",
+   "minimum": "6077759",
+   "pool": {
+    "in": "79347013916",
+    "out": "74598867356"
+   },
+   "worth": {
+    "outside": "6069117",
+    "stellar": "6072179"
+   }
+  },
+  {
+   "tx": "df85d69ebd97e5babdbe549234c699bdb877e22bf27d0f83766ffa7624116471",
+   "at": "2026-12-24T19:50:25Z",
+   "lost": false,
+   "loss": "-210115",
+   "lossBps": -17,
+   "from": "USDC",
+   "to": "EURC",
+   "paid": "118817946",
+   "got": "111188525",
+   "minimum": "111044626",
+   "pool": {
+    "in": "79353512461",
+    "out": "74592776513"
+   },
+   "worth": {
+    "outside": "110966379",
+    "stellar": "111022376"
+   }
+  },
+  {
+   "tx": "7a0daef335ec01dc0210f4fa54faabce18ea0ae45b95968ca4ec731f8a46d8fd",
+   "at": "2026-12-25T08:54:13Z",
+   "lost": false,
+   "loss": "-155928",
+   "lossBps": -17,
+   "from": "USDC",
+   "to": "EURC",
+   "paid": "90539971",
+   "got": "84952944",
+   "minimum": "84910467",
+   "pool": {
+    "in": "79281653867",
+    "out": "74698146126"
+   },
+   "worth": {
+    "outside": "84596086",
+    "stellar": "84848670"
+   }
+  },
+  {
+   "tx": "f660d13b67f66d91356041ff67ac7205f069bd5a4683b6951774d17e33318475",
+   "at": "2026-12-27T15:59:37Z",
+   "lost": false,
+   "loss": "-28516",
+   "lossBps": -12,
+   "from": "USDC",
+   "to": "EURC",
+   "paid": "23098913",
+   "got": "21668699",
+   "minimum": "21657864",
+   "pool": {
+    "in": "79325931622",
+    "out": "74659899697"
+   },
+   "worth": {
+    "outside": "21591481",
+    "stellar": "21641981"
+   }
+  },
+  {
+   "tx": "f5b5712413fda55f52913188f377e1622ee12838898000eadc41190611264f33",
+   "at": "2026-12-27T19:57:44Z",
+   "lost": false,
+   "loss": "-33508",
+   "lossBps": -8,
+   "from": "USDC",
+   "to": "EURC",
+   "paid": "38997935",
+   "got": "36568318",
+   "minimum": "36564431",
+   "pool": {
+    "in": "79340707171",
+    "out": "74658121663"
+   },
+   "worth": {
+    "outside": "36440550",
+    "stellar": "36549827"
+   }
+  },
+  {
+   "tx": "a8da9f4d0d966a9078f33d5409a905015da50ed9bd87f2c8d875b0a69a311411",
+   "at": "2026-12-27T20:03:39Z",
+   "lost": false,
+   "loss": "-88393",
+   "lossBps": -12,
+   "from": "USDC",
+   "to": "EURC",
+   "paid": "70913965",
+   "got": "66521671",
+   "minimum": "66513281",
+   "pool": {
+    "in": "79311787485",
+    "out": "74689737731"
+   },
+   "worth": {
+    "outside": "66263608",
+    "stellar": "66462306"
+   }
+  },
+  {
+   "tx": "3a95d0c3d146b71b9f88e0e106979539f24ba1d7d8a776d72dcaf78af845eaab",
+   "at": "2026-12-28T12:07:40Z",
+   "lost": false,
+   "loss": "-15759",
+   "lossBps": -39,
+   "from": "USDC",
+   "to": "EURC",
+   "paid": "4023686",
+   "got": "3794074",
+   "minimum": "3784842",
+   "pool": {
+    "in": "79140917064",
+    "out": "74853110039"
+   },
+   "worth": {
+    "outside": "3769168",
+    "stellar": "3780234"
+   }
+  },
+  {
+   "tx": "c08639dee5e84c7be1a06c7c2e9c8bf7fc7129f9373b94eaa57f348e0533d9a6",
+   "at": "2026-12-29T05:41:00Z",
+   "lost": false,
+   "loss": "4433",
+   "lossBps": 16,
+   "from": "USDC",
+   "to": "EURC",
+   "paid": "2745268",
+   "got": "2577363",
+   "minimum": "2577363",
+   "pool": {
+    "in": "79314974440",
+    "out": "74690601795"
+   },
+   "worth": {
+    "outside": "2573287",
+    "stellar": "2581564"
+   }
+  },
+  {
+   "tx": "0efabdb6e1eb821b423578260d1c8c98a62195aafbe85d6dd4d01179de9c593f",
+   "at": "2026-12-30T06:30:14Z",
+   "lost": true,
+   "loss": "58831507",
+   "lossBps": 299,
+   "from": "USDC",
+   "to": "EURC",
+   "paid": "1966380069",
+   "got": "1800360498",
+   "minimum": "1794957714",
+   "pool": {
+    "in": "79343995384",
+    "out": "74664009951"
+   },
+   "worth": {
+    "outside": "1849826343",
+    "stellar": "1856143870"
+   },
+   "written": {
+    "tx": "d8a9d4eb8a33ad67d6f61fbf5c87682cd4ee02aaec30a4ad8d0423f1a48ab712",
+    "at": "2026-12-30T06:30:02Z",
+    "price": "USDC 0.9998091 EURC 1.0628050 XLM 0.1096032",
+    "stellar": "EURC 1.0593899 XLM 0.1097816"
+   }
+  }
+ ]
+}
