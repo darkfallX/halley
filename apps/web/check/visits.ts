@@ -46,14 +46,14 @@ async function sendOne(browser: Browser, visit: Visit) {
   const pressed = Date.now()
   await browser.until(`/^\\/fly\\/.+/.test(location.pathname)`, 60)
   visit.answered = Date.now() - pressed
-  await browser.until(`/^(Home\\.|Stopped|We dropped|Called off|One part)/.test(document.querySelector('h1')?.innerText ?? '')`, 300)
+  await browser.until(`/^(Home$|Stopped|We dropped|Called off|One part)/.test(document.querySelector('h1')?.innerText ?? '')`, 300)
   visit.ended = await browser.run<string>(`document.querySelector('h1').innerText`)
   visit.home = Date.now() - pressed
-  if (visit.ended === 'Home.') {
+  if (visit.ended === 'Home') {
     await browser.press('See the receipt')
     const asked = Date.now()
     // Not when the page opens, but when the visitor's own browser has checked everything and says so.
-    await browser.until(`document.querySelector('h1')?.innerText === 'It all adds up.'`, 120)
+    await browser.until(`document.querySelector('h1')?.innerText === 'It all adds up'`, 120)
     visit.receipt = Date.now() - asked
   }
 }
