@@ -205,6 +205,8 @@ export type Ready = {
   disk: { free: number; size: number } | null
   /** In bytes: what this program uses now, and the most it has used since it started. */
   memory: { used: number; most: number }
+  /** Seconds of processor time that this program has used since it started. */
+  cpuSeconds: number
 }
 
 /** One thing we keep an eye on. `good: null` means that we cannot tell. */

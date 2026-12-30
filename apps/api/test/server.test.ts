@@ -262,7 +262,8 @@ it('counts one household as one visitor', () => {
 
 it('tells an outside watchdog the truth, and reports how the laps have been running', async () => {
   // Nothing has run yet, but this copy has only just started, so that is no fault.
-  const { memory, ...ready } = (await app.inject('/v1/ready')).json()
+  const { memory, cpuSeconds, ...ready } = (await app.inject('/v1/ready')).json()
+  expect(cpuSeconds).toBeGreaterThan(0)
   expect(ready).toMatchObject({ ready: true, problems: [], disk: null })
   expect(memory.used).toBeGreaterThan(10 * 2 ** 20)
   expect(memory.most / memory.used).toBeGreaterThan(0.9)

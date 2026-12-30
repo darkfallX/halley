@@ -51,7 +51,7 @@ What to expect, measured there on 25 December 2026:
 ## While it runs
 | Look at | How | Good |
 |---|---|---|
-| Is it up, and is it doing its work? | `/v1/ready` | 200. It also says how much disk is left, and how much memory is used |
+| Is it up, and is it doing its work? | `/v1/ready` | 200. It also says how much disk is left, and how much memory and processor time is used |
 | The last day | `pnpm orbit operations --hours 24` | Laps due and laps home match. Every failure has a reason |
 | What stopped | `pnpm orbit incidents` | Nothing open |
 | Copies of the database | `.data/backups` | A new one every 6 hours |

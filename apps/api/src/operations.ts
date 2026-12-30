@@ -51,9 +51,17 @@ export function operationsRoutes(app: FastifyInstance, o: Tools) {
       if (waiting !== null && waiting > ANSWER_WITHIN) problems.push('a transaction has had no answer for too long')
       if (disk && disk.free < LOW_DISK) problems.push('the disk is nearly full')
       const memory = { used: process.memoryUsage.rss(), most: process.resourceUsage().maxRSS * 1024 }
-      return reply
-        .code(problems.length ? 503 : 200)
-        .send({ ready: !problems.length, problems, settingUp: status.settingUp, upSeconds: Math.floor(up), disk, memory } satisfies Ready)
+      const { user, system } = process.cpuUsage()
+      const answer: Ready = {
+        ready: !problems.length,
+        problems,
+        settingUp: status.settingUp,
+        upSeconds: Math.floor(up),
+        disk,
+        memory,
+        cpuSeconds: Math.round((user + system) / 1e6),
+      }
+      return reply.code(problems.length ? 503 : 200).send(answer)
     },
   )
 
