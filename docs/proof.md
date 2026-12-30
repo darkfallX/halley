@@ -147,7 +147,7 @@ Those 120 losses came from ten accounts. This is what the lower of the two price
 | Stellar's own exchange | 3 | 29 | 0 | $0 of $132.53 |
 | **All** | **10** | **120** | **70** | **$308.46 of $512.05** |
 
-One account can stand in two rows. The 29 on Stellar's own exchange all got within 0.5% of the price outside: that exchange was just paying more than the rest of the world, and they missed the extra. One account made 60 of the 61 losses at Soroswap. [Each loss, with a number in place of the account](../evidence/swaps/who-lost.json).
+One account can stand in two rows. The 29 on Stellar's own exchange all got within 0.5% of the price outside: that exchange was just paying more than the rest of the world, and they missed the extra. One account made 60 of the 61 losses at Soroswap, and 94% of the money kept is that account's. The other nine lost 31 times outside Stellar's own exchange, and Halley cancels 24 of those. [Each loss, with a number in place of the account](../evidence/swaps/who-lost.json).
 
 ### The Pool C test on Stellar
 
