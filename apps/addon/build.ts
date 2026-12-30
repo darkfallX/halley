@@ -12,7 +12,7 @@ import { zip } from './zip.ts'
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { server: { type: 'string', default: 'https://orbitapi-production-374bf4ee.up.railway.app' } },
+  options: { server: { type: 'string', default: 'https://gethalley.up.railway.app' } },
 })
 const here = fileURLToPath(new URL('.', import.meta.url))
 const folder = join(here, 'dist/halley-addon')

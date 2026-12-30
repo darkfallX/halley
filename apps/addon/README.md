@@ -3,9 +3,9 @@
 Swap where you always do. When a site hands a swap to your wallet, this add-on raises the least you accept to what your money is worth
 right now. If less would arrive, Stellar cancels the swap and your money stays.
 
-[Try it without installing](https://orbitapi-production-374bf4ee.up.railway.app/addon), or get it:
+[Try it without installing](https://gethalley.up.railway.app/addon), or get it:
 
-1. Download [halley-addon.zip](https://orbitapi-production-374bf4ee.up.railway.app/halley-addon.zip) and unpack it.
+1. Download [halley-addon.zip](https://gethalley.up.railway.app/halley-addon.zip) and unpack it.
 2. Open `chrome://extensions` (in Edge `edge://extensions`) and switch on Developer mode.
 3. Press "Load unpacked" and choose the folder `halley-addon`.
 4. Open your exchange again, and swap.

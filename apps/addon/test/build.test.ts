@@ -14,7 +14,7 @@ const manifest = JSON.parse(read('manifest.json'))
 
 it('may only do what it needs: remember its switch, and ask for one price', () => {
   expect(manifest.permissions).toEqual(['storage'])
-  expect(manifest.host_permissions).toEqual(['https://orbitapi-production-374bf4ee.up.railway.app/v1/price'])
+  expect(manifest.host_permissions).toEqual(['https://gethalley.up.railway.app/v1/price'])
   for (const { matches } of manifest.content_scripts) for (const site of matches) expect(site).not.toMatch(/^\*|^https?:\/\/\*\/|all_urls/)
 })
 it('has every file that it names', () => {
