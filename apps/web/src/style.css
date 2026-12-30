@@ -1669,6 +1669,7 @@ textarea {
 }
 .inky,
 .on-inky .page > :first-child {
+  color-scheme: dark;
   --ground: #0a0d14;
   --bg: #0a0d14;
   --ink: #f6f7f9;
@@ -1859,6 +1860,7 @@ textarea {
 }
 .inky .card,
 .desk > section {
+  color-scheme: light;
   --bg: #fff;
   --ink: #0a0d14;
   --soft: #566173;
