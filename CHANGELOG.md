@@ -1,5 +1,8 @@
 # What changed
 
+## 1.7.4, 30 December 2026
+- On a server with half a gigabyte of memory, the private step proves with one thread. That takes longer and needs less room.
+
 ## 1.7.3, 30 December 2026
 - **Halley runs on a smaller server.** It asks its database only what may have changed: 1,305 questions in five minutes instead of 8,543. The trips, checks and pages are the same.
 - `/v1/ready` also says how much processor time was used.
