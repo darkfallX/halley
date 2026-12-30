@@ -1,7 +1,7 @@
 {
   "name": "@orbit/addon",
   "description": "The browser add-on: a fair minimum on the sites that people already use",
-  "version": "1.6.1",
+  "version": "1.6.2",
   "private": true,
   "type": "module",
   "exports": {

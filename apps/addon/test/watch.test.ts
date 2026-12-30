@@ -124,11 +124,11 @@ describe('the notice', () => {
     await s.arrived()
     return words(s.said[0]!)
   }
-  it('says what the money is worth and what the site would have taken', async () => {
+  it('says what could be lost, what the money is worth and what the site accepts', async () => {
     expect(await said()).toEqual({
       title: '407.58 USDC, or nothing.',
-      about: 'Your 383.81 EURC are worth 409.63 USDC right now. This site would have taken 387.19 USDC.',
-      more: 'If less would arrive, Stellar cancels the swap and your money stays. The site may then only say that it failed.',
+      about: 'Here you could lose 22.44 USDC. Your 383.81 EURC are worth 409.63 USDC right now. This site accepts 387.19 USDC.',
+      more: 'We leave 0.5% for small moves. If Stellar cancels, your money stays, less a tiny network fee. The site may only say that it failed.',
     })
   })
   it('says when it could not check', async () => {

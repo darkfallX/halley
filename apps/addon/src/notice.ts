@@ -16,13 +16,15 @@ export function words({ answer, why, swap, minimum, fair }: Said): Words | null 
   if (answer === 'fair already') return { title: 'Fair already.', about: `${worth} The site asks for at least ${asked}.` }
   return {
     title: `${amount(minimum!)} ${swap.to}, or nothing.`,
-    about: `${worth} This site would have taken ${asked}.`,
-    more: 'If less would arrive, Stellar cancels the swap and your money stays. The site may then only say that it failed.',
+    about: `Here you could lose ${amount(`${BigInt(fair!) - BigInt(swap.minimum)}`)} ${swap.to}. ${worth} This site accepts ${asked}.`,
+    more: 'We leave 0.5% for small moves. If Stellar cancels, your money stays, less a tiny network fee. The site may only say that it failed.',
   }
 }
 
 const LOOK = `
   :host { all: initial }
+  :host(.inside) { display: block }
+  :host(.inside) section { position: static; width: auto; height: 100% }
   section {
     position: fixed; inset: auto 20px 20px auto; margin: 0; box-sizing: border-box; width: min(380px, calc(100vw - 32px));
     padding: 20px 22px; border: 1px solid #2f3542; border-radius: 24px; background: #0a0d14; color: #f6f7f9;
@@ -55,7 +57,12 @@ export function hideNotice() {
 }
 
 /** Shows words over everything on the page, in a part of its own that the site's looks do not reach. */
-function show(say: Words, buttons: [text: string, press: (button: HTMLButtonElement) => void][], stays: boolean) {
+function show(
+  say: Words,
+  buttons: [text: string, press: (button: HTMLButtonElement) => void][],
+  stays: boolean,
+  inside?: HTMLElement | null,
+) {
   hideNotice()
   const host = document.createElement('halley-notice')
   const root = host.attachShadow({ mode: 'closed' })
@@ -70,7 +77,8 @@ function show(say: Words, buttons: [text: string, press: (button: HTMLButtonElem
   }
   const box = make('section')
   box.setAttribute('role', 'status')
-  box.popover = 'manual'
+  if (inside) host.className = 'inside'
+  else box.popover = 'manual'
   const head = make('header')
   head.append(make('i'), 'Halley')
   box.append(head, make('strong', say.title), make('p', say.about))
@@ -83,20 +91,20 @@ function show(say: Words, buttons: [text: string, press: (button: HTMLButtonElem
   }
   if (buttons.length) box.append(foot)
   root.append(box)
-  document.documentElement.append(host)
+  ;(inside ?? document.documentElement).append(host)
   // Above the site's own windows, whatever it does.
-  box.showPopover?.()
+  if (!inside) box.showPopover?.()
   shown = host
   if (!stays) setTimeout(() => host.remove(), GONE_AFTER_MS)
 }
 
 export const showLine = (title: string, about: string) => show({ title, about }, [], false)
 
-/** What Halley did with a swap. A raised one stays until somebody has read it. */
-export function showNotice(said: Said, leaveNext: () => void) {
+/** What Halley did with a swap. A raised one stays until somebody has read it. Our own practice page gives it a place inside. */
+export function showNotice(said: Said, leaveNext: () => void, inside?: HTMLElement | null) {
   const say = words(said)
   if (!say) return
-  if (said.answer !== 'raised') return show(say, [['OK', hideNotice]], false)
+  if (said.answer !== 'raised') return show(say, [['OK', hideNotice]], Boolean(inside), inside)
   const leave = (button: HTMLButtonElement) => {
     leaveNext()
     button.disabled = true
@@ -109,5 +117,6 @@ export function showNotice(said: Said, leaveNext: () => void) {
       ['Leave my next swap alone', leave],
     ],
     true,
+    inside,
   )
 }
