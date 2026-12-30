@@ -1,5 +1,11 @@
 # What changed
 
+## 1.7.0, 30 December 2026
+- **A new website.** The front page is a pile of round sheets that slide over each other. On the first one lies a hand of seven real swaps that lost money: flick through them, and switch Halley on. The next sheets are the three ways to use it, a check of your own swaps, the thirty swaps that we ran again, and a place to break it in secret.
+- **Every way to use it is on the front page:** the add-on, pasting a payment, and one line in an app. Asking what an account lost gives its answer right there.
+- **Smoother on a slow phone.** Writing a number with its commas loaded the browser's rules for every language, and that stopped a scroll for most of a second. The site now writes its numbers and days itself.
+- The menu floats, at the thumb on a phone.
+
 ## 1.6.2, 29 December 2026
 - The thirty real swaps ran again by the price rule that Halley uses since 1.5.0. It stops 12 of the 15 losses, $39.51 of $40.94, and lets all 15 fair swaps through. The 15 of 15 that we showed came from the stricter rule before it, and stands beside it now.
 - The front page leads to the add-on.
