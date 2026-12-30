@@ -16,11 +16,11 @@ export default function Fix() {
         <Paste />
       </section>
       <div className="sheets">
-        <Thirty />
         <Euros />
+        <Thirty />
         <section className="sheet">
           <h2>In your browser</h2>
-          <p>The add-on does this by itself. Press Swap on Soroswap or Aquarius, and your wallet opens with a fair minimum.</p>
+          <p>The add-on does this by itself, on Soroswap and Aquarius.</p>
           <div className="go">
             <Link className="b" to="/addon">
               Try the add-on
@@ -29,10 +29,7 @@ export default function Fix() {
         </section>
         <section className="sheet">
           <h2>In a wallet</h2>
-          <p>
-            We put it on the signing screen of a copy of Varial, the Stellar wallet that used to be called Freighter. You see what the app
-            asks for, what your money is worth, and one switch.
-          </p>
+          <p>On the signing screen of a copy of Varial, the Stellar wallet that used to be called Freighter.</p>
           <figure className="shot">
             <img
               src="/wallet.webp"
@@ -48,7 +45,7 @@ export default function Fix() {
         </section>
         <section className="sheet">
           <h2>In your app</h2>
-          <p>One call before you sign. It has no dependencies, and it needs no key.</p>
+          <p>One call before you sign. No key.</p>
           <Code text={inCode()} name="TypeScript" />
           <div className="go">
             <Link className="b two" to="/build#app">
