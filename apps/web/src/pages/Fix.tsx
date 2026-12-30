@@ -1,6 +1,4 @@
 import { Link } from 'react-router'
-import { Code } from '../parts/Code.tsx'
-import { inCode } from '../parts/Get.tsx'
 import { Euros } from '../parts/Euros.tsx'
 import { Paste } from '../parts/Paste.tsx'
 import { Tx } from '../parts/States.tsx'
@@ -11,47 +9,54 @@ export default function Fix() {
   return (
     <main className="page">
       <section className="pay">
-        <h1>Fix a swap before you sign it.</h1>
-        <p className="big">Paste it here. We raise its minimum to the real price. If less would arrive, Stellar cancels it.</p>
+        <h1>Fix a swap before you sign</h1>
+        <p className="big">We raise its minimum to the real price.</p>
         <Paste />
       </section>
       <div className="sheets">
         <Euros />
         <Thirty />
         <section className="sheet">
-          <h2>In your browser</h2>
-          <p>The add-on does this by itself, on Soroswap and Aquarius.</p>
-          <div className="go">
-            <Link className="b" to="/addon">
-              Try the add-on
-            </Link>
-          </div>
-        </section>
-        <section className="sheet">
-          <h2>In a wallet</h2>
-          <p>On the signing screen of a copy of Varial, the Stellar wallet that used to be called Freighter.</p>
-          <figure className="shot">
-            <img
-              src="/wallet.webp"
-              width="688"
-              height="1248"
-              loading="lazy"
-              alt="The wallet's signing screen with the fair minimum on it"
-            />
-          </figure>
-          <div className="go">
-            <Tx href="https://github.com/darkfallX/halley/tree/main/examples/varial">Build it yourself</Tx>
-          </div>
-        </section>
-        <section className="sheet">
-          <h2>In your app</h2>
-          <p>One call before you sign. No key.</p>
-          <Code text={inCode()} name="TypeScript" />
-          <div className="go">
-            <Link className="b two" to="/build#app">
-              Install it
-            </Link>
-          </div>
+          <h2>Or without pasting</h2>
+          <ul className="rows">
+            <li>
+              <div>
+                <h3>In your browser</h3>
+                <p>By itself, on Soroswap and Aquarius.</p>
+              </div>
+              <Link className="b" to="/addon">
+                Try the add-on
+              </Link>
+            </li>
+            <li>
+              <div>
+                <h3>In your app</h3>
+                <p>One call. No key.</p>
+              </div>
+              <Link className="b two" to="/build#app">
+                See the code
+              </Link>
+            </li>
+            <li>
+              <div>
+                <h3>In a wallet</h3>
+                <p>Our copy of Varial, once called Freighter.</p>
+              </div>
+              <Tx href="https://github.com/darkfallX/halley/tree/main/examples/varial">Build it yourself</Tx>
+            </li>
+          </ul>
+          <details>
+            <summary>What the wallet shows</summary>
+            <figure className="shot">
+              <img
+                src="/wallet.webp"
+                width="688"
+                height="1248"
+                loading="lazy"
+                alt="The wallet's signing screen with the fair minimum on it"
+              />
+            </figure>
+          </details>
         </section>
       </div>
     </main>

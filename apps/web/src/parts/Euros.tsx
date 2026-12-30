@@ -1,7 +1,7 @@
 import chosen from '../../../../datasets/dollars-to-euros.json'
 import again from '../../../../evidence/swaps/dollars-to-euros.json'
 import { explorer } from '../lib/format.ts'
-import { Tx } from './States.tsx'
+import { Became, Tx } from './States.tsx'
 import { about } from './Week.tsx'
 
 const fair = again.swaps.filter(s => !s.lost)
@@ -13,17 +13,30 @@ export const Euros = () => (
   <section className="sheet" id="euros">
     <h2>Our price came 12 seconds before the loss</h2>
     <p>
-      On 30 December somebody swapped {about(real.paid)} digital dollars at Soroswap, and got {about(real.got)} euros. That was $5.88 too
-      little. Halley's price was on Stellar's test network before it, and asks for at least {Number(mine.now.least).toFixed(2)}.
+      Somebody's swap at Soroswap, 30 December: {about(real.paid)} USDC <Became /> {about(real.got)} EURC.
     </p>
+    <dl className="facts">
+      <div>
+        <dt>Lost</dt>
+        <dd>$5.88</dd>
+      </div>
+      <div>
+        <dt>Got</dt>
+        <dd>{about(real.got)}</dd>
+      </div>
+      <div>
+        <dt>Halley asks for</dt>
+        <dd>{Number(mine.now.least).toFixed(2)}</dd>
+      </div>
+    </dl>
     <div className="go">
-      <Tx href={explorer.testnet(real.written!.tx)}>Our price, 06:30:02</Tx>
+      <Tx href={explorer.testnet(real.written!.tx)}>Our price, 06:30:02, test network</Tx>
       <Tx href={explorer.mainnet(real.tx)}>The swap, 06:30:14</Tx>
       <Tx href={explorer.testnet(mine.now.tx)}>Run again, cancelled</Tx>
     </div>
     <p>
-      That week had 15 such swaps from dollars to euros. We could rebuild {again.swaps.length}. The other {fair.length} of those were fair,
-      and all {fair.filter(s => s.now.ended === 'paid').length} went through with Halley.
+      {again.swaps.length} of that week's 15 swaps from dollars to euros could be rebuilt. The other {fair.length} were fair, and all{' '}
+      {fair.filter(s => s.now.ended === 'paid').length} went through.
     </p>
   </section>
 )
