@@ -125,7 +125,7 @@ export function Practice() {
           )}
         </section>
       </div>
-      <p className="hint">Somebody's real swap of 24 December. Nothing is signed or sent.</p>
+      <p className="hint">Somebody's real swap of 24 December, at today's price. Nothing is signed or sent.</p>
     </div>
   )
 }
