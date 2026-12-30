@@ -6,32 +6,35 @@ import { halley } from '../lib/api.ts'
 import { SAMPLE } from '../lib/sample.ts'
 import { about } from './Week.tsx'
 
-const { from, to, paid, minimum } = swapInside(SAMPLE)
+const { from, to, paid } = swapInside(SAMPLE)
 
 /**
  * A pretend exchange and a pretend wallet around the real add-on: the same program, the same message, and the price of this minute.
  * The swap is the one of 24 December. Nobody can sign it, and nothing is sent.
  */
 export function Practice() {
-  const [isOn, setOn] = useState(true)
+  const [isOn, setOn] = useState(false)
   const [isAsking, setAsking] = useState(false)
   const [signs, setSigns] = useState<string | null>(null)
   const [said, setSaid] = useState<Said | null>(null)
   const leaveNext = useRef(false)
   const wallet = useRef<HTMLElement>(null)
+  const notice = useRef<HTMLDivElement>(null)
   useEffect(() => hideNotice, [])
-  // On a phone the wallet is further down, and the notice lies over the lower half.
+  // On a phone the answer is further down: first what Halley says, and then the wallet.
   useEffect(() => {
-    if (signs && matchMedia('(max-width: 700px)').matches) wallet.current?.scrollIntoView()
-  }, [signs])
+    if (signs && matchMedia('(max-width: 700px)').matches) (said ? notice : wallet).current?.scrollIntoView()
+  }, [signs, said])
   const pick = (on: boolean) => {
     hideNotice()
     setOn(on)
     setSigns(null)
     setSaid(null)
   }
-  const swap = () => {
+  const swap = (withIt: boolean) => {
+    setOn(withIt)
     setAsking(true)
+    setSigns(null)
     setSaid(null)
     hideNotice()
     const page = {
@@ -40,7 +43,7 @@ export function Practice() {
         setAsking(false)
       },
     }
-    if (isOn)
+    if (withIt)
       watch(page, {
         price: async () => {
           if (!leaveNext.current) return halley.price()
@@ -49,7 +52,7 @@ export function Practice() {
         },
         said: now => {
           setSaid(now)
-          showNotice(now, () => (leaveNext.current = true))
+          showNotice(now, () => (leaveNext.current = true), notice.current)
         },
       })
     page.postMessage({ source: 'FREIGHTER_EXTERNAL_MSG_REQUEST', type: 'SUBMIT_TRANSACTION', transactionXdr: SAMPLE } as never)
@@ -73,16 +76,17 @@ export function Practice() {
             <dd>
               {about(paid)} {from}
             </dd>
-            <dt>Its pool pays</dt>
+            <dt>You get</dt>
             <dd>
               {about(REAL_LOSS.got)} {to}
             </dd>
           </dl>
-          <button className="b" onClick={swap} disabled={isAsking}>
+          <button className="b" onClick={() => swap(isOn)} disabled={isAsking}>
             {isAsking ? 'Checking the price' : 'Swap'}
           </button>
         </section>
-        <section ref={wallet} aria-label="A practice wallet" className={signs ? undefined : 'asleep'}>
+        <div ref={notice} className="notice" />
+        <section ref={wallet} tabIndex={-1} aria-label="A practice wallet" className={signs ? undefined : 'asleep'}>
           <h2>Your wallet</h2>
           <div role="status">
             {signs ? (
@@ -91,22 +95,34 @@ export function Practice() {
                 <strong>
                   {about(signs)} {to}
                 </strong>
-                <p>
-                  {isKept
-                    ? `The pool pays less, so Stellar would cancel the swap. Your ${from} stay.`
-                    : `The pool pays that, so the swap goes through. On 24 December, $${about(REAL_LOSS.lost)} was gone like this.`}
-                </p>
+                {isKept ? (
+                  <p>The pool pays less, so Stellar would cancel the swap. Your {from} stay.</p>
+                ) : (
+                  <p>
+                    It goes through. But that day your {from} were worth {about(REAL_LOSS.fair)}: <b>${about(REAL_LOSS.lost)} gone.</b>
+                  </p>
+                )}
                 {isOn && said?.answer === 'cannot tell' && <p>There was no fresh price just now, so Halley changed nothing.</p>}
               </>
             ) : (
               <p>Press Swap, and see what it would ask you to sign.</p>
             )}
           </div>
+          {signs && !isOn && (
+            <button
+              className="b"
+              onClick={() => {
+                // This button goes away, and the keyboard stays where the answer will be.
+                wallet.current?.focus({ preventScroll: true })
+                swap(true)
+              }}
+            >
+              Again, with Halley
+            </button>
+          )}
         </section>
       </div>
-      <p className="hint">
-        The real swap of 24 December, at the price of this minute. At least {about(minimum)} {to} was asked for. Nothing is signed or sent.
-      </p>
+      <p className="hint">Somebody's real swap of 24 December. Nothing is signed or sent here.</p>
     </div>
   )
 }

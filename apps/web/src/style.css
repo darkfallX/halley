@@ -1601,6 +1601,25 @@ textarea {
   width: 100%;
   text-align: left;
 }
+.notice {
+  display: none;
+  scroll-margin-top: 6px;
+}
+.notice:has(halley-notice) {
+  display: block;
+}
+.desk > section:focus {
+  outline: 0;
+}
+/* The site, then Halley, then the wallet. The order in which it happens. */
+@media (min-width: 1000px) {
+  .practice:has(halley-notice) {
+    width: min(100%, 1140px);
+  }
+  .desk:has(halley-notice) {
+    grid-template-columns: 1fr 1.15fr 1fr;
+  }
+}
 .desk > section {
   scroll-margin-top: 6px;
   display: grid;
@@ -2335,6 +2354,12 @@ textarea {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
   gap: clamp(6px, 0.8vw, 12px);
+}
+.thirty + p {
+  margin-top: 18px;
+}
+.sheet .go + p {
+  margin-top: 18px;
 }
 .thirty i {
   aspect-ratio: 1.5;
