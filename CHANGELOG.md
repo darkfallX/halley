@@ -1,5 +1,8 @@
 # What changed
 
+## 1.7.5, 30 December 2026
+- **A shorter address: [gethalley.up.railway.app](https://gethalley.up.railway.app).** The same server, accounts and receipts. The add-on asks the new address, so download it again if you had it.
+
 ## 1.7.4, 30 December 2026
 - On a server with half a gigabyte of memory, the private step proves with one thread. That takes longer and needs less room.
 
