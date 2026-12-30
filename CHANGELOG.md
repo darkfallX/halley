@@ -1,5 +1,11 @@
 # What changed
 
+## 1.8.0, 30 December 2026
+- **From dollars to euros.** We ran every such swap at Soroswap from 23 to 30 December again that went through one pool. The one that lost $5.88 is cancelled, and all ten fair ones go through. Halley's price was on Stellar 12 seconds before that loss. `node apps/cli/src/euros.ts --verify`
+- **Who lost, and where:** the 120 losses that we checked, back to September, came from ten accounts. `node apps/cli/src/two-prices.ts` now counts them by place.
+- The code example stops when there is no fresh price, so that nobody signs an unprotected payment by mistake.
+- The first button on the front page lets you try a swap, with nothing to install.
+
 ## 1.7.5, 30 December 2026
 - **A shorter address: [gethalley.up.railway.app](https://gethalley.up.railway.app).** The same server, accounts and receipts. The add-on asks the new address, so download it again if you had it.
 
