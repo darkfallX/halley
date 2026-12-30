@@ -25,11 +25,10 @@ export const whenAt = (done: number) => Math.acos(1 - 2 * Math.min(1, Math.max(0
 
 /**
  * From `now` to `to` the dot has so many degrees to go, and passes the ends of these parts after so much of the way. A dollar only
- * ever goes forward. With `either`, it takes the shorter way, as when somebody scrolls back through a story.
+ * ever goes forward.
  */
-export function wayTo(now: number, to: number, all: number, either = false) {
+export function wayTo(now: number, to: number, all: number) {
   const ahead = (((to - now) % 360) + 360) % 360
-  if (either && ahead > 180) return { degrees: ahead - 360, passes: [] }
   const passes: { part: number; after: number }[] = []
   const step = 360 / all
   for (let end = step - GAP; end < now + ahead; end += step)

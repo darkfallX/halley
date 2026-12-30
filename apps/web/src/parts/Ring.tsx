@@ -29,7 +29,6 @@ export function Ring({
   at = 0,
   broken = null,
   lit = null,
-  either = false,
   children,
 }: {
   parts?: number
@@ -37,8 +36,6 @@ export function Ring({
   broken?: number | null
   /** A part that the visitor is choosing. */
   lit?: number | null
-  /** The dot may also go back, because this is a story and not a trip. */
-  either?: boolean
   children?: ReactNode
 }) {
   const dot = useRef<HTMLDivElement>(null)
@@ -61,7 +58,7 @@ export function Ring({
     }
     const fly = () => {
       const to = broken !== null ? crackAt(broken, parts) : ((at as number) * 360) / parts
-      const { degrees, passes } = wayTo(now, to, parts, either)
+      const { degrees, passes } = wayTo(now, to, parts)
       const arrive = () => {
         rest(to)
         going?.cancel()
@@ -71,8 +68,8 @@ export function Ring({
         if (home && !calm) turn(to, ORBIT_MS)
       }
       if (calm || Math.abs(degrees) < 0.5) return arrive()
-      const duration = 700 + Math.abs(degrees) * 5.5
-      setShown({ ...OPEN, passed: Math.floor(((degrees < 0 ? now + degrees : now) * parts) / 360) })
+      const duration = 700 + degrees * 5.5
+      setShown({ ...OPEN, passed: Math.floor((now * parts) / 360) })
       for (const { part, after } of passes) timers.push(setTimeout(() => setShown({ ...OPEN, passed: part + 1 }), duration * whenAt(after)))
       going = e.animate({ transform: [`rotate(${now}deg)`, `rotate(${now + degrees}deg)`] }, { duration, easing: GLIDE, fill: 'forwards' })
       going.onfinish = arrive
