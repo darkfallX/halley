@@ -1,5 +1,8 @@
 # What changed
 
+## 1.7.2, 30 December 2026
+- `minimatch`, a helper of the web server's file reader, is now the version without the flaw in GHSA-p9q2-3w37-w9wr.
+
 ## 1.7.1, 30 December 2026
 - The arrows under the cards stay clear of the edges on a narrow phone.
 
