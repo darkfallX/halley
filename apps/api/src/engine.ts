@@ -72,6 +72,8 @@ export class Engine {
   #orbiting: Promise<void> | null = null
   #fetching: Promise<void> | null = null
   #lapsOver = 0
+  /** The last slot that has its public lap. */
+  #sentOff = 0
   readonly #away = new Map<string, Promise<void>>()
   #timers: NodeJS.Timeout[] = []
   #stopping = false
@@ -134,7 +136,7 @@ export class Engine {
       await kit.looks.closeIdle().then(n => n && console.log(`closed ${n} tab(s) that nobody was using`), complain('tabs'))
     }
     await kit.looks.open().then(collect, complain('shop'))
-    this.#timers.push(setInterval(upkeep, 6 * 3_600_000), setInterval(collect, 300_000), setInterval(this.wake, 5_000))
+    this.#timers.push(setInterval(upkeep, 6 * 3_600_000), setInterval(collect, 300_000), setInterval(this.#look, 5_000))
     if (everyMinutes) {
       this.#timers.push(setInterval(() => void this.#schedule(everyMinutes).catch(complain('schedule')), 5_000))
       await this.#schedule(everyMinutes)
@@ -151,6 +153,13 @@ export class Engine {
     this.#stopping = true
     this.#timers.forEach(clearInterval)
     await Promise.allSettled([...this.#laps, ...this.#away.values(), this.#filling, this.#orbiting, this.#fetching])
+  }
+
+  /** Whoever adds work also calls `wake`. This finds what was left over, and tops up the accounts. */
+  #look = () => {
+    if (this.#stopping) return
+    this.#fill()
+    void this.#o.store.workWaiting().then(waiting => waiting && this.wake(), complain('worker'))
   }
 
   wake = () => {
@@ -179,8 +188,8 @@ export class Engine {
 
   /** One public lap per time slot. The slot is the key, so a restart cannot start a second one. */
   async #schedule(minutes: number) {
-    if (await this.#o.store.held('R01')) return
     const slot = Math.floor(Date.now() / (minutes * 60_000))
+    if (slot === this.#sentOff || (await this.#o.store.held('R01'))) return
     const made = await this.#o.store.createRun(randomUUID(), {
       network: 'testnet',
       actor: PUBLIC_LAP,
@@ -189,6 +198,7 @@ export class Engine {
       params: { atoms: ONE.toString() },
       steps: R01_STEPS,
     })
+    this.#sentOff = slot
     if (made.created) this.wake()
   }
 
