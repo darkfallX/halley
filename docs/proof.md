@@ -16,7 +16,7 @@ node exam.mjs --recheck evidence/exam/announced-65.json     # all 65, including 
 
 The recheck returns `0` if everything passed, `1` for a wrong result and `2` for incomplete evidence. **Expect exit 2 on the original 65.** We ran these tests ourselves. A fresh round on your own machine is a good way to check our work.
 
-![A standalone check identifying which price changed](pictures/exam.webp)
+![A standalone check: the test dollar was frozen in secret, and Halley named it](pictures/exam.webp)
 
 ![A 24-hour check on 26 December counted 288 test laps home](pictures/laps.webp)
 
