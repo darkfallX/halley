@@ -1,7 +1,7 @@
 {
   "name": "@orbit/sdk",
   "description": "Ask Halley before you pay on Stellar. No dependencies, runs in browsers and Node",
-  "version": "1.9.0",
+  "version": "1.9.1",
   "private": true,
   "type": "module",
   "exports": "./src/index.ts"

@@ -1,5 +1,11 @@
 # What changed
 
+## 1.9.1, 30 December 2026
+- The practice swap says that it is priced today. That is why its minimum differs a little from the front page, which shows the price of 24 December.
+- "Lost" means the same everywhere: at least 0.5% and ten cents below the real price.
+- The 24-hour run carries its date.
+- New pictures in the README, the tour and the add-on's page, after the shorter pages of 1.9.0.
+
 ## 1.9.0, 30 December 2026
 - **Fewer words on every page.** Numbers, times and buttons say what sentences said before, and the details open with a press. The test-money labels are all still in sight.
 - The front page's proof is two times on a clock: Halley writes its price at 06:30:02, and somebody loses $5.88 at 06:30:14.
