@@ -16,10 +16,10 @@ import { parseArgs } from 'node:util'
 import { parseUnits } from '@orbit/domain'
 import { loadKeys } from '@orbit/keys'
 import { Bench, units } from '@orbit/lab'
-import { halleysMinimum, lowerOf, raiseMinimum, swapInside } from '@orbit/sdk'
+import { halleysMinimum, lowerOf } from '@orbit/sdk'
 import { readManifest } from '@orbit/setup'
-import { type Signed, TESTNET, address, call, connect, i128, list, publicRecord, u64 } from '@orbit/stellar'
-import { Address, type Transaction, TransactionBuilder } from '@stellar/stellar-sdk'
+import { TESTNET, connect, publicRecord } from '@orbit/stellar'
+import { type Raised, type Sent, setUp } from './again.ts'
 import { say, total } from './rows.ts'
 import { readRows } from './two-prices.ts'
 
@@ -35,7 +35,6 @@ type Case = {
   pool: { in: string; out: string }
   least: string
 }
-type Sent = { tx: string; ended: 'paid' | 'cancelled'; arrived: string }
 type Again = {
   real: string
   lost: boolean
@@ -48,7 +47,6 @@ type Again = {
   /** The same payment with a least by today's rule, in a new pool with the same amounts. */
   now: Raised & { router: string; payer: string }
 }
-type Raised = Sent & { least: string; code: number | null }
 const FILE = 'evidence/swaps/thirty.json'
 const { swaps } = JSON.parse(await readFile('datasets/thirty-swaps.json', 'utf8')) as { swaps: Case[] }
 const { values } = parseArgs({ options: { only: { type: 'string' }, verify: { type: 'boolean' } } })
@@ -89,52 +87,6 @@ async function fly() {
   const [lost, fair] = [done.filter(a => a.lost), done.filter(a => !a.lost)]
   console.log(`\n${lost.filter(a => a.now?.ended === 'cancelled').length} of ${lost.length} that lost were cancelled by Stellar.`)
   console.log(`${fair.filter(a => a.now?.ended === 'paid').length} of ${fair.length} fair ones went through.`)
-}
-
-/** A new pool that holds what the real one held, and somebody with the money to pay. */
-async function setUp(b: Bench, s: Case) {
-  // Our two test coins stand in for the coins of the real swap: euros for what was paid, dollars for what was bought.
-  const { router } = await b.soroswap(BigInt(s.pool.out), BigInt(s.pool.in))
-  const payer = await b.account('the payer', { eur: BigInt(s.paid) })
-  const me = payer.publicKey()
-  const swap = () =>
-    call(
-      router,
-      'swap_exact_tokens_for_tokens',
-      i128(BigInt(s.paid)),
-      i128(BigInt(s.minimum)),
-      list([address(b.eur), address(b.usd)]),
-      address(me),
-      u64(BigInt(Math.floor(Date.now() / 1_000) + 300)),
-    )
-  const draft = (await b.chain.simulate(me, swap())).toXDR()
-  // The very code that a wallet would use. Here it also has to know the coins and the exchange that were made for this test.
-  const id = (contract: string) => Buffer.from(new Address(contract).toBuffer()).toString('hex')
-  const known = { coins: { [id(b.eur)]: 'EURC', [id(b.usd)]: 'USDC' }, routers: { [id(router)]: 'Soroswap' } } as const
-  const raise = (wanted: string) => {
-    const least = BigInt(wanted) > BigInt(s.minimum) ? wanted : s.minimum
-    const better = raiseMinimum(draft, least, known)
-    if (swapInside(better, known).minimum !== least) throw new Error('the least was not raised')
-    return { better, least }
-  }
-  const send = async (envelope: string): Promise<Sent & { signed: Signed }> => {
-    const before = await b.holds(me)
-    const signed = b.chain.sign(TransactionBuilder.fromXDR(envelope, TESTNET.passphrase) as Transaction, payer)
-    const outcome = await b.chain.submit(signed)
-    if (outcome.status === 'expired') throw new Error('Stellar never picked it up')
-    const after = await b.holds(me)
-    const arrived = after.usd - before.usd
-    // Cancelled means that everything is where it was.
-    if (outcome.status === 'failed' && (arrived || after.eur !== before.eur)) throw new Error('money moved in a cancelled swap')
-    return { tx: signed.hash, ended: outcome.status === 'success' ? 'paid' : 'cancelled', arrived: units(arrived), signed }
-  }
-  const sendRaised = async (wanted: string): Promise<Raised> => {
-    const { better, least } = raise(wanted)
-    const { signed, ...sent } = await send(better)
-    const code = sent.ended === 'cancelled' ? ((await b.chain.failureCode(signed.hash)) ?? null) : null
-    return { ...sent, least: units(BigInt(least)), code }
-  }
-  return { router, payer: me, swap, send, sendRaised }
 }
 
 /** By today's rule. Whether it ends as paid follows from the numbers alone: a loss that is smaller than our limit goes through. */
