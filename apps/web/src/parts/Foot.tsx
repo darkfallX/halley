@@ -8,6 +8,6 @@ export const Foot = () => (
       <Link to="/swaps">Real swaps</Link>
       <Link to="/build">For builders and judges</Link>
     </nav>
-    <p>Test money only. The pools you can break are ours.</p>
+    <p>Test money only. On the real network we only read.</p>
   </footer>
 )

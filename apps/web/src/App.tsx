@@ -130,11 +130,11 @@ export function App() {
   return (
     <StatusContext value={status}>
       <a className="skip" href="#content">
-        Skip to the words
+        Skip to content
       </a>
       <Bar here={sheet?.id} />
       <div id="content" className={sheet && `on-${sheet.ground}`}>
-        <Suspense fallback={<Waiting>Opening the page</Waiting>}>
+        <Suspense fallback={<Waiting>Opening</Waiting>}>
           <Routes location={shown}>
             <Route
               path="/"
