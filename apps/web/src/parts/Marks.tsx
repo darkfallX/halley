@@ -11,8 +11,8 @@ export function Marks({ now }: { now: number }) {
     <section className="sheet" id="marks">
       <h2>Our price is on record first</h2>
       <p>
-        Every minute, Halley writes its price on Stellar's test network. When a real swap comes after it, that price marks it: would we have
-        cancelled it, and did it lose? Nobody can change a price afterwards. Neither can we.
+        Every minute, Halley writes its price on Stellar's test network. Every real swap after it marks that price. Nobody can change one
+        afterwards. Neither can we.
       </p>
       {!data && error && <Trouble again={again}>{error}</Trouble>}
       {!data && !error && <Waiting>Reading the record</Waiting>}
@@ -66,14 +66,13 @@ function Record({ of: { account, since, notes, newest, scores, before, telling }
       )}
       {old && (
         <p>
-          Until 29 December we used only the price outside Stellar. With {percent(old.limitBps)} to lose at most, it would have cancelled{' '}
-          {old.wronglyRefused} of {commas(old.wronglyRefused + old.rightlyPassed)} fair ones. A coin can be a little cheaper on Stellar. So
-          now we also look at what Stellar's own exchange just paid, and take the lower of the two.
+          Until 29 December we used only the price outside Stellar, and would have cancelled {old.wronglyRefused} of{' '}
+          {commas(old.wronglyRefused + old.rightlyPassed)} fair ones. Now we take the lower of that and Stellar's own.
         </p>
       )}
       {telling.length > 0 && (
         <ul className="rows">
-          {telling.slice(0, 5).map(({ swap: s, saidBps, price }) => (
+          {telling.slice(0, 3).map(({ swap: s, saidBps, price }) => (
             <li key={s.tx}>
               <div>
                 <h3>

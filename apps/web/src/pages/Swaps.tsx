@@ -22,11 +22,8 @@ export default function Swaps() {
           <h1>{ready ? headline(ready) : 'Real swaps, checked.'}</h1>
           {ready ? (
             <>
-              <p>
-                Out of {commas(checkedIn(ready))} that we could check in the last seven days. Lost means 0.5% or more below what the same
-                money was worth on Stellar's own exchange.
-              </p>
-              <p className="hint">Read {ago(ready.until!, now)}. These swaps are not ours, and we send nothing.</p>
+              <p>Out of {commas(checkedIn(ready))} in seven days. Lost means 0.5% or more below Stellar's own exchange.</p>
+              <p className="hint">Read {ago(ready.until!, now)}. These swaps are not ours.</p>
             </>
           ) : (
             <NoSwaps of={load} />
@@ -46,17 +43,16 @@ export default function Swaps() {
           <h2>The one we ran again</h2>
           <p>
             On 24 December, {about(REAL_LOSS.paid)} digital euros brought {cents(REAL_LOSS.got)} at Soroswap. They were worth{' '}
-            {cents(REAL_LOSS.fair)}. In the same few seconds, somebody else bought most of those euros and sold them for{' '}
-            {cents(`${BigInt(REAL_LOSS.next.got) - BigInt(REAL_LOSS.next.paid)}`)} more.
+            {cents(REAL_LOSS.fair)}.
           </p>
           <dl className="calls">
             <div>
               <dt>{cents(REAL_LOSS.minimum)}</dt>
-              <dd>The least the payer said they would take. The swap passed it.</dd>
+              <dd>The least the payer would take. The swap passed it.</dd>
             </div>
             <div>
               <dt>{cents(halleysMinimum(REAL_LOSS.fair))}</dt>
-              <dd>The least Halley would have asked for. Stellar would have cancelled the swap.</dd>
+              <dd>The least Halley asks for. Stellar cancels the swap.</dd>
             </div>
           </dl>
           <div className="go">
@@ -74,13 +70,12 @@ export default function Swaps() {
           <section className="sheet">
             <h2>How we check</h2>
             <p>
-              We read {commas(ready.read)} swaps on {ready.places.map(p => p.place).join(' and ')} from Stellar's own records. We leave out{' '}
-              {commas(ready.notChecked.partOfMore)} that were steps of a longer trade, and {commas(ready.notChecked.otherCoins)} of coins
-              that we do not follow.
+              We take three prices around that minute from Stellar's own exchange, and use the lowest. So a price that was just moving never
+              makes an honest swap look bad.
             </p>
-            <p>
-              For the others we take three prices around that minute from Stellar's own exchange, and use the lowest. So a price that was
-              just moving never makes an honest swap look bad.
+            <p className="hint">
+              Read: {commas(ready.read)}. Left out: {commas(ready.notChecked.partOfMore)} steps of longer trades, and{' '}
+              {commas(ready.notChecked.otherCoins)} in other coins.
             </p>
           </section>
         )}
