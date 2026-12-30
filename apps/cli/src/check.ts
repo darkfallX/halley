@@ -206,6 +206,15 @@ const CLAIMS: [string, string[]][] = [
     ],
   ],
   [
+    'Of eleven real swaps from dollars to euros run again, Stellar cancelled the one that lost and paid the ten that were fair, and our price was there before that loss',
+    [
+      "holds eleven swaps from dollars to euros that Soroswap's own formula pays to the last digit",
+      'cancels the one that lost, and pays the ten fair ones',
+      'had its price on Stellar before the one that lost',
+      'counts 120 losses of ten accounts by where they were sent',
+    ],
+  ],
+  [
     'The browser add-on raises the least of a swap on its way to the wallet, leaves everything else alone, and tells nobody',
     [
       'gets a fair minimum, and nothing else in the message changes',
