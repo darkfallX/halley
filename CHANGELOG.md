@@ -1,5 +1,9 @@
 # What changed
 
+## 1.7.3, 30 December 2026
+- **Halley runs on a smaller server.** It asks its database only what may have changed: 1,305 questions in five minutes instead of 8,543. The trips, checks and pages are the same.
+- `/v1/ready` also says how much processor time was used.
+
 ## 1.7.2, 30 December 2026
 - `minimatch`, a helper of the web server's file reader, is now the version without the flaw in GHSA-p9q2-3w37-w9wr.
 
