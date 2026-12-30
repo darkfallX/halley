@@ -115,6 +115,9 @@ async function overAnything(browser: Browser, targets: string[], where: string) 
       const r = range.getBoundingClientRect(), s = getComputedStyle(e), size = parseFloat(s.fontSize), color = s.color
       for (let up = e; up; up = up.parentElement) if (parseFloat(getComputedStyle(up).opacity) < 0.98) return null // still fading in or out
       if (r.width < 4 || r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.right > innerWidth) return null
+      // Another card or sheet may lie over it. Nobody reads it there, so there is nothing to judge.
+      const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
+      if (top && !e.contains(top) && !top.contains(e)) return null
       // The words inside it go too: a big number beside a small label is not what lies behind the label.
       e.insertAdjacentHTML('afterbegin', '<style id="wordless">[data-wordless], [data-wordless] * { color: transparent !important; text-shadow: none !important; transition: none !important }</style>')
       e.dataset.wordless = ''
