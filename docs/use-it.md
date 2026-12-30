@@ -21,13 +21,14 @@ import { Halley } from 'halley-sdk'
 
 const halley = new Halley('https://gethalley.up.railway.app')
 const { transaction, answer, why, minimum, fair } = await halley.protect(unsigned, 0.5) // lose 0.5% at most
+if (answer === 'cannot tell') throw new Error(why) // nothing was changed, so don't sign yet
 ```
 
 | `answer` | What it means | `transaction` |
 |---|---|---|
 | `raised` | The least was too low. It is now the real price less your limit | A new one, not signed yet |
 | `fair already` | The least was high enough | The one you gave |
-| `cannot tell` | It is no swap that we can read, or there is no fresh price. `why` says which | The one you gave |
+| `cannot tell` | It is no swap that we can read, or there is no fresh price. `why` says which | The one you gave, **not made safe**. Stop here, or ask the person |
 
 It reads swaps between USDC, EURC and XLM at Soroswap, at Aquarius and on Stellar's own exchange. The payment stays in your app: only `GET /v1/price` is asked, and only for a swap. It never lowers a minimum. [A real wallet with this inside](../examples/varial).
 

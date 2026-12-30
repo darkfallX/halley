@@ -39,10 +39,11 @@ import { Halley } from 'halley-sdk'
 
 const halley = new Halley('https://gethalley.up.railway.app')
 const { transaction, answer, why } = await halley.protect(unsigned)
+if (answer === 'cannot tell') throw new Error(why) // no fresh price, so nothing was changed: don't sign yet
 // Sign `transaction` in place of the one you had.
 ```
 
-Halley changes one number, the least that you accept. Everything else stays the same, byte for byte. The payment never leaves your app: Halley only sends a price. When it has no fresh price, it changes nothing and says so. [Try it in your browser](https://gethalley.up.railway.app/fix), with a payment of your own or with the real one.
+Halley changes one number, the least that you accept. Everything else stays the same, byte for byte. The payment never leaves your app: Halley only sends a price. When it has no fresh price, it changes nothing and says so, and the third line stops your app before anybody signs. [Try it in your browser](https://gethalley.up.railway.app/fix), with a payment of your own or with the real one.
 
 ### Thirty real swaps, run again
 
