@@ -35,7 +35,7 @@ In the same few seconds, [another account](https://stellar.expert/explorer/publi
 
 It was not one bad day. Between 8 October and 29 December the same account made 322 swaps, and **47 of them lost at least 0.5% and ten cents, $210.94 together** ([the record](evidence/swaps/2026-12-29-one-account.json)).
 
-These swaps are other people's. Halley found them by reading the real swaps on two Stellar exchanges: in [the week we kept](evidence/swaps/2026-12-28-week.json) it checked 1,709, and 15 lost money. [See this week's](https://gethalley.up.railway.app/swaps), or [check your own account](https://gethalley.up.railway.app/account). It needs no wallet and no key.
+These swaps are other people's. Halley found them by reading the real swaps on two Stellar exchanges: in [the week we kept](evidence/swaps/2026-12-28-week.json) it checked 1,709, and 15 lost at least that much. [See this week's](https://gethalley.up.railway.app/swaps), or [check your own account](https://gethalley.up.railway.app/account). It needs no wallet and no key.
 
 ## Why their protection failed
 
@@ -68,7 +68,8 @@ import { Halley } from 'halley-sdk'
 
 const halley = new Halley('https://gethalley.up.railway.app')
 const { transaction, answer, why } = await halley.protect(unsigned)
-if (answer === 'cannot tell') throw new Error(why) // no fresh price, so nothing was changed: don't sign yet
+// No fresh price? Then nothing was changed. Don't sign yet.
+if (answer === 'cannot tell') throw new Error(why)
 // Sign `transaction` in place of the one you had.
 ```
 
@@ -76,13 +77,11 @@ Everything else in the payment stays the same, byte for byte, and it never leave
 
 ### In a wallet
 
-<img src="docs/pictures/wallet.webp" width="260" align="right" alt="The wallet's signing screen: the app asks for 387.19, it is worth 409.63, ask for at least 407.58">
-
 [We put it on the signing screen](examples/varial) of a copy of Varial, the Stellar wallet that used to be called Freighter. It shows what the app asks for, what your money is worth right now, and one switch.
 
 [GitHub builds that wallet](https://github.com/darkfallX/halley/actions/workflows/wallet.yml) and signs swaps in a real browser. The signature is on 407.58.
 
-<br clear="right">
+<p align="center"><img src="docs/pictures/wallet.webp" width="260" alt="The wallet's signing screen: the app asks for 387.19, it is worth 409.63, ask for at least 407.58"></p>
 
 ## The proof
 
