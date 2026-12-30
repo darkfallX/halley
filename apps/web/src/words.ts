@@ -1,6 +1,8 @@
 /** The front page's own words. The build writes them into the page, and a test compares every number here with its proof. */
-export const HEADLINE = 'Get a fair price, or keep your money.'
-export const LEAD = 'Halley checks the price before you swap on Stellar. If too little would arrive, the swap is cancelled.'
+export const HEADLINE = 'Get a fair price, or keep your money'
+export const LEAD = 'Swap protection for Stellar.'
+/** What a search engine and a link preview say, where there is nothing to look at. */
+export const ABOUT = 'Halley checks the price before you swap on Stellar. If too little would arrive, the swap is cancelled.'
 export const PITCH = 'One dollar, in permanent orbit around Stellar.'
 export const PROMISE = 'If it stops, you know exactly where.'
 
@@ -27,10 +29,15 @@ export const CARDS = [
 
 /** What the proof says. Each number has a place where a visitor can look at it. */
 export const THIRTY = { stopped: 12, missed: 3, fair: 15, saved: '$39.51', of: '$40.94' }
+/** Our price and the loss after it, by Stellar's own clock on 30 December. The first is on the test network. */
+export const BEFORE = [
+  { at: '06:30:02', what: "Halley writes its price on Stellar's test network" },
+  { at: '06:30:14', what: 'Somebody loses $5.88 at Soroswap' },
+]
+/** The trials that were sealed before anybody ran them. */
+export const EXAM = { of: 65, right: 56, wrong: 0, open: 9 }
 export const PROOF = {
-  thirty: `${THIRTY.saved} of ${THIRTY.of} would have stayed. 30 real swaps, run again with test money.`,
-  before: "On 30 December somebody lost $5.88 at Soroswap. Halley's price was already on Stellar's test network. It says no.",
-  day: 'In 24 hours, 288 of 288 came home.',
-  exam: 'In 65 sealed trials it got 56 right and none wrong. Nine never finished.',
-  february: 'A replay. A dollar comes home as $0.0099.',
+  thirty: '30 real swaps, run again with test money.',
+  day: '288 of 288 came home in 24 hours, with test money.',
+  february: 'A replay. $1 comes home as $0.0099.',
 }

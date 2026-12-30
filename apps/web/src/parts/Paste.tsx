@@ -72,9 +72,7 @@ export function Paste() {
         </div>
       </form>
       <p className="hint" id={hint} role={secret ? 'alert' : undefined}>
-        {secret
-          ? 'That is a secret key. Never paste it anywhere. We did not send it, and we cleared the field.'
-          : 'The payment never leaves this page. We only fetch a price.'}
+        {secret ? 'That is a secret key. Never paste it anywhere. We cleared it, and sent nothing.' : 'It never leaves your browser.'}
       </p>
       {asked && (
         <div className="fixed" ref={said}>
@@ -91,7 +89,7 @@ export function Paste() {
   )
 }
 
-const HEAD: Record<Protected['answer'], string> = { raised: 'or nothing.', 'fair already': 'Fair already.', 'cannot tell': 'No change.' }
+const HEAD: Record<Protected['answer'], string> = { raised: 'or nothing', 'fair already': 'Fair already', 'cannot tell': 'No change' }
 function Said({ price, payment }: { price: PriceNow; payment: string }) {
   const now = useNow(true, 5_000)
   const { answer, why, swap, minimum, fair, transaction } = protectedBy(price, payment, 0.5, now)
@@ -104,20 +102,29 @@ function Said({ price, payment }: { price: PriceNow; payment: string }) {
           {HEAD[answer]}
         </strong>
         {swap && fair ? (
-          <p>
-            The {about(swap.paid)} {swap.from} are worth {about(fair)} {swap.to} right now. The app asked for {about(swap.minimum)}.
-          </p>
+          <dl className="calls">
+            <div>
+              <dt>
+                {about(swap.paid)} {swap.from} now
+              </dt>
+              <dd>
+                {about(fair)} {swap.to}
+              </dd>
+            </div>
+            <div>
+              <dt>The app accepts</dt>
+              <dd>{about(swap.minimum)}</dd>
+            </div>
+          </dl>
         ) : (
           <p>{why}</p>
         )}
         {isRaised && (
-          <small>
-            {payment === SAMPLE ? 'The same payment as on 24 December, at the price of this minute.' : 'Nothing else in it changed.'}
-          </small>
+          <small>{payment === SAMPLE ? "The payment of 24 December, at this minute's price." : 'Nothing else in it changed.'}</small>
         )}
       </div>
       {isRaised && <Code text={transaction} name={swap?.signed ? 'Sign this one again' : 'Sign this one'} />}
-      {fair && <Tx href={explorer.testnet(price.tx)}>The price it used, written on Stellar</Tx>}
+      {fair && <Tx href={explorer.testnet(price.tx)}>The price, on Stellar</Tx>}
     </>
   )
 }

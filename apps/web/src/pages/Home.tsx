@@ -6,14 +6,14 @@ import { Last } from '../parts/Last.tsx'
 import { Hand } from '../parts/Hand.tsx'
 import { InPile, Pile } from '../parts/Pile.tsx'
 import { Faults } from '../parts/Start.tsx'
-import { AGAIN, HEADLINE, LEAD, ORBIT, PITCH, PROMISE, PROOF, THIRTY } from '../words.ts'
+import { AGAIN, BEFORE, EXAM, HEADLINE, LEAD, ORBIT, PITCH, PROMISE, PROOF, THIRTY } from '../words.ts'
 
-const JUDGES: [what: string, about: string, to: string][] = [
-  ['Press Swap', 'Without Halley, then with it.', '/addon'],
-  ['A real loss, run again', 'With test money.', `/break/${AGAIN}`],
-  ['Play back February', PROOF.february, '/incidents'],
-  ['Check a receipt', 'Change one digit, and it notices.', `/receipt/${ORBIT}`],
-  ['Everything else', 'Contracts, code and every call.', '/build'],
+const JUDGES: [what: string, to: string, about?: string][] = [
+  ['Try a swap', '/addon'],
+  ['A real loss, run again', `/break/${AGAIN}`, 'Test money.'],
+  ['Play back February', '/incidents', PROOF.february],
+  ['Check a receipt', `/receipt/${ORBIT}`],
+  ['For builders', '/build'],
 ]
 
 export const Home = () => (
@@ -39,8 +39,16 @@ export const Home = () => (
     </InPile>
     <InPile id="proof">
       <div>
-        <h2>Our price came 12 seconds before the loss.</h2>
-        <p className="big">{PROOF.before}</p>
+        <h2>Our price came 12 seconds before the loss</h2>
+        <dl className="moments">
+          {BEFORE.map(({ at, what }) => (
+            <div key={at}>
+              <dt>{at}</dt>
+              <dd>{what}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="hint">30 December, UTC</p>
         <div className="go">
           <Link className="b" to="/fix#euros">
             See the proof
@@ -57,12 +65,17 @@ export const Home = () => (
             />
           ))}
         </div>
-        <p>{PROOF.thirty}</p>
+        <p className="stayed">
+          <b>
+            {THIRTY.saved} of {THIRTY.of}
+          </b>{' '}
+          would have stayed.
+        </p>
         <ul className="legend">
           <li>
             <i className="stopped" />
             <span>
-              <b>{THIRTY.stopped}</b> bad swaps stopped
+              <b>{THIRTY.stopped}</b> losses stopped
             </span>
           </li>
           <li>
@@ -78,16 +91,31 @@ export const Home = () => (
             </span>
           </li>
         </ul>
+        <p className="hint">{PROOF.thirty}</p>
       </div>
     </InPile>
     <InPile id="break">
       <div>
         <h2>Break it in secret</h2>
-        <p className="big">Change one thing in our test pools. Halley has to say what, and where.</p>
-        <p>{PROOF.exam}</p>
+        <p className="big">Can Halley find what you broke?</p>
+        <dl className="facts">
+          <div>
+            <dt>Right</dt>
+            <dd>{EXAM.right}</dd>
+          </div>
+          <div>
+            <dt>Wrong</dt>
+            <dd>{EXAM.wrong}</dd>
+          </div>
+          <div>
+            <dt>Never finished</dt>
+            <dd>{EXAM.open}</dd>
+          </div>
+        </dl>
+        <p className="hint">{EXAM.of} sealed trials</p>
         <div className="go">
           <Link className="b two" to="/break">
-            More ways to break it
+            More ways
           </Link>
         </div>
       </div>
@@ -96,9 +124,8 @@ export const Home = () => (
     <InPile id="build">
       <div>
         <h2>{PITCH}</h2>
-        <p className="big">
-          {PROMISE} It goes around day and night, with test money. {PROOF.day}
-        </p>
+        <p className="big">{PROMISE}</p>
+        <p>{PROOF.day}</p>
         <div className="go">
           <Link className="b" to="/fly">
             Follow the dollar
@@ -110,13 +137,13 @@ export const Home = () => (
         <Last />
       </div>
       <div className="card">
-        <h3>If you are judging</h3>
+        <h3>Judging? Start here</h3>
         <ul className="lines">
-          {JUDGES.map(([what, about, to]) => (
+          {JUDGES.map(([what, to, about]) => (
             <li key={to}>
               <span>
                 <b>{what}</b>
-                <small>{about}</small>
+                {about && <small>{about}</small>}
               </span>
               <Link className="tx" to={to} aria-label={`${what}: open`}>
                 Open
@@ -124,7 +151,7 @@ export const Home = () => (
             </li>
           ))}
         </ul>
-        <p className="hint">Test money only. The pools you can break are ours.</p>
+        <p className="hint">Test money only.</p>
       </div>
     </InPile>
   </Pile>

@@ -1,13 +1,15 @@
+import { REAL_LOSS, halleysMinimum } from '@orbit/sdk'
 import { type ReactNode, useState } from 'react'
 import { Link } from 'react-router'
 import { Code } from './Code.tsx'
 import { Paste } from './Paste.tsx'
+import { cents } from './Week.tsx'
 
-export const STEPS: [what: string, how: string][] = [
-  ['Unpack it', 'You get a folder called halley-addon. Keep it where it is.'],
-  ['Open your add-ons', 'Type chrome://extensions in the address bar, or edge://extensions in Edge. Switch on Developer mode.'],
+export const STEPS: [what: string, how?: string][] = [
+  ['Unpack it', 'Keep the folder halley-addon.'],
+  ['Open your add-ons', 'Type chrome://extensions, edge://extensions or brave://extensions. Switch on Developer mode.'],
   ['Load the folder', 'Press Load unpacked, and choose halley-addon.'],
-  ['Open your exchange again', 'Then swap as you always do.'],
+  ['Open your exchange again'],
 ]
 export const Download = ({ children = 'Download the add-on' }: { children?: string }) => (
   <a className="b" href="/halley-addon.zip" download>
@@ -26,41 +28,47 @@ if (answer === 'cannot tell') throw new Error(why)
 
 // Sign \`transaction\` in place of the one you had.`
 
-const WAYS: [name: string, title: string, about: string, what: () => ReactNode][] = [
+/** What Halley says beside a swap, with the numbers of 24 December. */
+const Says = () => (
+  <div className="says">
+    <header>
+      <span>Halley</span>
+      <span>24 Dec</span>
+    </header>
+    <strong>{cents(halleysMinimum(REAL_LOSS.fair)).slice(1)} USDC, or nothing.</strong>
+    <dl>
+      <dt>{cents(REAL_LOSS.paid).slice(1)} EURC is worth</dt>
+      <dd>{cents(REAL_LOSS.fair).slice(1)}</dd>
+      <dt>The site accepts</dt>
+      <dd>{cents(REAL_LOSS.minimum).slice(1)}</dd>
+    </dl>
+  </div>
+)
+
+const WAYS: [name: string, title: string, about: string | null, what: () => ReactNode][] = [
   [
     'In your browser',
-    'Swap where you always do',
-    'It works at Soroswap and Aquarius, in Chrome, Edge and Brave on a computer. It holds no key.',
+    'Soroswap and Aquarius',
+    'Chrome, Edge and Brave, on a computer.',
     () => (
       <>
-        <ol className="tasks">
-          {STEPS.map(([what]) => (
-            <li key={what}>
-              <b>{what}</b>
-            </li>
-          ))}
-        </ol>
+        <Says />
         <div className="go">
           <Link className="b" to="/addon#install">
             Get the add-on
           </Link>
           <Link className="b two" to="/addon">
-            Try it here first
+            Try a swap
           </Link>
         </div>
       </>
     ),
   ],
-  [
-    'By hand',
-    'Paste a swap before you sign it',
-    'We raise its minimum to the real price. If less would arrive, Stellar cancels it.',
-    Paste,
-  ],
+  ['By hand', 'Paste a swap before you sign it', null, Paste],
   [
     'In your app',
     'One call before the signature',
-    'No account, no key, and nothing else to install.',
+    null,
     () => (
       <>
         <Code text={inCode()} name="TypeScript" />
@@ -69,7 +77,7 @@ const WAYS: [name: string, title: string, about: string, what: () => ReactNode][
             Install it
           </Link>
           <Link className="b two" to="/size">
-            Ask before you send
+            Get a quote
           </Link>
         </div>
       </>
@@ -83,7 +91,7 @@ export function Get() {
   return (
     <>
       <div>
-        <h2>Three ways to use it</h2>
+        <h2>Use Halley</h2>
         <div className="pick" role="group" aria-label="Where you swap">
           {WAYS.map(([name], nth) => (
             <button key={name} aria-pressed={nth === way} onClick={() => setWay(nth)}>
@@ -96,7 +104,7 @@ export function Get() {
         {WAYS.map(([name, title, about, What], nth) => (
           <div key={name} className={nth === way ? 'on' : undefined}>
             <h3>{title}</h3>
-            <p>{about}</p>
+            {about && <p>{about}</p>}
             <What />
           </div>
         ))}

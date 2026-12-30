@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { StaticRouter } from 'react-router'
-import { HEADLINE, LEAD } from './words.ts'
+import { ABOUT, HEADLINE } from './words.ts'
 
 // Only the build runs this, where there is no page yet. The colours need something to be written on.
 Object.assign(globalThis, { document: { documentElement: { dataset: {} }, querySelector: () => null } })
@@ -14,7 +14,7 @@ const safe = (text: string) => text.replaceAll('&', '&amp;').replaceAll('"', '&q
  * It is the same page from the same words, so nothing has to be kept in step by hand. The server takes it out for every other page.
  */
 export function withFirstWords(html: string): string {
-  const words = safe(LEAD)
+  const words = safe(ABOUT)
   const page = renderToStaticMarkup(
     <StaticRouter location="/">
       <App />

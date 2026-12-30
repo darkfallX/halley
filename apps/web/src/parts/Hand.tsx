@@ -1,6 +1,7 @@
 import { type CSSProperties, type PointerEvent, useEffect, useRef, useState } from 'react'
 import { isCalm } from '../lib/motion.ts'
 import { CARDS } from '../words.ts'
+import { Became } from './States.tsx'
 
 const ALL = CARDS.length
 const SIDE = (ALL - 1) / 2
@@ -16,19 +17,29 @@ const Arrow = ({ back }: { back?: boolean }) => (
 )
 
 type Card = (typeof CARDS)[number]
-const Face = ({ card, kept, hidden }: { card: Card; kept?: boolean; hidden: boolean }) => (
-  <span className={kept ? 'face kept' : 'face'} aria-hidden={hidden}>
+/** `now` is what happened when we ran it again with Halley: the money stayed, or Halley missed it. */
+const Face = ({ card, now, hidden }: { card: Card; now?: 'kept' | 'missed' | false; hidden: boolean }) => (
+  <span className={now === 'kept' ? 'face kept' : 'face'} aria-hidden={hidden}>
     <span className="when">
       <span>{card.day}</span>
       <span>Soroswap</span>
     </span>
     <span className="what">
-      {kept ? 'Halley said no' : 'Lost'}
-      <b>{kept ? 'Nothing lost' : `$${card.lost}`}</b>
+      {now === 'kept' ? 'Halley said no' : now ? 'Halley missed it' : 'Lost'}
+      <b>{now === 'kept' ? 'Nothing lost' : `$${card.lost}`}</b>
     </span>
     <span className="swap">
-      <b>{card.paid}</b> {kept ? 'stayed, instead of' : 'brought'} <b>{card.got}</b>
-      <small>{kept ? 'Run again with test money' : 'Somebody\u2019s real swap'}</small>
+      <b>{card.paid}</b>{' '}
+      {now === 'kept' ? (
+        'stayed'
+      ) : (
+        <>
+          <b>
+            <Became /> {card.got}
+          </b>
+        </>
+      )}
+      <small>{now ? 'Run again with test money' : 'Somebody\u2019s real swap'}</small>
     </span>
   </span>
 )
@@ -110,8 +121,8 @@ export function Hand() {
               aria-hidden={far > 0}
               onClick={() => dragged.current || show(nth)}
             >
-              <Face card={card} hidden={isOn && card.stopped} />
-              {card.stopped && <Face card={card} kept hidden={!isOn} />}
+              <Face card={card} now={isOn && !card.stopped && 'missed'} hidden={isOn && card.stopped} />
+              {card.stopped && <Face card={card} now="kept" hidden={!isOn} />}
             </button>
           )
         })}

@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { type ExperimentReport, type Operations, REAL_LOSS } from '@orbit/sdk'
 import { expect, it } from 'vitest'
 import { homeAs } from '../src/lib/playback.ts'
-import { AGAIN, CARDS, EXAMPLE, ORBIT, PROOF, THIRTY } from '../src/words.ts'
+import { AGAIN, BEFORE, CARDS, EXAM, EXAMPLE, ORBIT, PROOF, THIRTY } from '../src/words.ts'
 
 const money = (atoms: string | number) =>
   (Number(atoms) / 1e7).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -23,9 +23,8 @@ it('the February price is what the replay says', async () => {
 it('the exam is the one that was sealed beforehand, and every answer in it counts', () => {
   const { rounds } = JSON.parse(readFileSync('evidence/exam/announced-65.json', 'utf8')) as { rounds: { answer?: object }[] }
   const answers = rounds.filter(r => r.answer).length
-  expect(PROOF.exam).toContain(`In ${rounds.length} sealed trials it got ${answers} right and none wrong`)
-  expect(rounds.length - answers).toBe(9)
-  expect(PROOF.exam).toContain('Nine never finished')
+  expect(EXAM).toEqual({ of: rounds.length, right: answers, wrong: 0, open: rounds.length - answers })
+  expect(EXAM.open).toBe(9)
   expect(readFileSync('evidence/exam/README.md', 'utf8')).toMatch(new RegExp(`Right \\| ${answers} \\|\\n\\| Wrong \\| 0 \\|`))
 })
 it('the real loss has the numbers from Stellar, and the replay paid the same to the last digit', () => {
@@ -81,7 +80,8 @@ it('our price was on Stellar as long before the loss as the front page says', ()
   const seconds = (Date.parse(loss.at) - Date.parse(loss.written!.at)) / 1_000
   for (const page of ['pages/Home.tsx', 'parts/Euros.tsx'])
     expect(readFileSync(`apps/web/src/${page}`, 'utf8')).toContain(`Our price came ${seconds} seconds before the loss`)
-  expect(PROOF.before).toContain(`lost $${money(loss.loss!)} at Soroswap`)
+  expect(BEFORE.map(b => b.at)).toEqual([loss.written!.at, loss.at].map(at => at.slice(11, 19)))
+  expect(BEFORE[1]!.what).toContain(`loses $${money(loss.loss!)} at Soroswap`)
 })
 it('the example receipt is a Full Orbit that came home', () => {
   expect(existsSync(`evidence/orbits/${ORBIT}/manifest.json`)).toBe(true)
