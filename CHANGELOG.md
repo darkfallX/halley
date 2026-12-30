@@ -1,5 +1,11 @@
 # What changed
 
+## 1.8.1, 30 December 2026
+- **The practice swap shows the loss first.** Press Swap without Halley, see the $21.28 go, and press again with it. What Halley says now has its own place between the exchange and the wallet, and covers nothing.
+- The add-on's notice says how much you could lose, that it leaves 0.5% for small moves, and that a cancelled swap can cost a tiny network fee.
+- Less to read on every page. The front page's proof opens with the price that came 12 seconds before a loss.
+- Who lost, and where: how much of it was one account, and what Halley does for the other nine.
+
 ## 1.8.0, 30 December 2026
 - **From dollars to euros.** We took the 15 such swaps at Soroswap from 23 to 30 December, and ran the 11 that we could rebuild exactly again. The one that lost $5.88 is cancelled, and all ten fair ones go through. Halley's price was on Stellar 12 seconds before that loss. `node apps/cli/src/euros.ts --verify`
 - **Who lost, and where:** the 120 losses that we checked, back to September, came from ten accounts. `node apps/cli/src/two-prices.ts` now counts them by place.
