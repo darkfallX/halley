@@ -6,6 +6,8 @@ import { type Kept, type Step, pack, unpack } from './packed.ts'
 
 /** The database's own log may grow to this. By default it grows until the disk is full, because nothing here trims it. */
 export const SMALL_LOG = ['-c', 'max_wal_size=32MB', '-c', 'min_wal_size=32MB']
+/** What it keeps at hand. By default it takes 128 MB of memory, for tables that are a few MB each. */
+export const SMALL_SHELF = ['-c', 'shared_buffers=16MB']
 /** For so long, everything is kept just as it was written down. After that, nobody is watching a run any more. */
 const WHOLE_MS = 86_400_000
 const ENDED = Object.entries(RUN_NEXT).flatMap(([state, next]) => (next.length ? [] : state))
