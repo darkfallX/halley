@@ -13,8 +13,8 @@ export const Euros = () => (
   <section className="sheet" id="euros">
     <h2>From dollars to euros</h2>
     <p>
-      This is how a company with digital dollars pays somebody in euros. We ran every such swap at Soroswap from 23 to 30 December again
-      that went through one pool: {again.swaps.length} of them.
+      This is how a company with digital dollars pays somebody in euros. We took every such swap at Soroswap from 23 to 30 December that
+      went through one pool, {again.swaps.length} of them, and ran them again.
     </p>
     <dl className="facts">
       <div>
@@ -23,7 +23,7 @@ export const Euros = () => (
           1 of 1
           <small>
             cancelled by Stellar. {about(real.paid)} dollars had brought {about(real.got)} euros, $5.88 too little.{' '}
-            <Tx href={explorer.mainnet(real.tx)}>The real one</Tx> <Tx href={explorer.testnet(mine.now.tx)}>Run again</Tx>
+            <Tx href={explorer.mainnet(real.tx)}>The real one</Tx>, and <Tx href={explorer.testnet(mine.now.tx)}>run again</Tx>
           </small>
         </dd>
       </div>
