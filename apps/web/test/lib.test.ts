@@ -4,10 +4,11 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { canonical as serverCanonical } from '@orbit/domain'
 import type { CapacityCandidate, CapacityReport, JourneyInfo, Loss, MaySend, RuleReplay, Run, RunEvent, Status } from '@orbit/sdk'
-import { expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { HALLEY, canonical, checkFiles, claims, lookUp } from '../src/lib/check.ts'
 import { amountIn, atomsOf } from '../src/lib/ask.ts'
-import { ago, coins, howLong, tally } from '../src/lib/format.ts'
+import { ago, coins, commas, day, howLong, tally } from '../src/lib/format.ts'
+import { about } from '../src/parts/Week.tsx'
 import { fit, lossOf, mostOf, roomiest, standing } from '../src/lib/limits.ts'
 import { lostBy, sayingAt } from '../src/lib/playback.ts'
 import { type Progress, fresh, learn, whereNow } from '../src/lib/progress.ts'
@@ -288,4 +289,14 @@ it('compares only returned quotes and shows the exact difference for the saved p
   expect(comparison([missing, places[0]!]).spread).toBeNull()
   expect(comparison([places[0]!, places[0]!]).spread).toBe(0n)
   expect(comparison([missing]).rows[0]?.amount).toBeNull()
+})
+
+describe("numbers and days without the browser's own rules, which are slow to load", () => {
+  it('come out the same as with them', () => {
+    for (const n of [0, 7, 999, 1_000, 1_825, 25_388, 1_234_567, -1_234.5]) expect(commas(n)).toBe(n.toLocaleString('en-US'))
+    for (const atoms of ['3838130228', '10000000000', '15050000', '49999', '50000', '0'])
+      expect(about(atoms)).toBe((Number(atoms) / 1e7).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }))
+    for (const at of ['2026-12-24T23:59:59Z', '2026-02-01T00:00:00Z'])
+      expect(day(at)).toBe(new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' }))
+  })
 })
