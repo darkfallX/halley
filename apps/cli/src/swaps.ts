@@ -29,7 +29,8 @@ export async function showSwaps(json?: boolean) {
   console.log(
     `${seen.since?.slice(0, 16)} to ${seen.until?.slice(0, 16)} UTC: ${seen.read.toLocaleString('en')} swaps, all made by other people.`,
   )
-  for (const { place, checked, lost } of seen.places) console.log(`  ${place.padEnd(9)} ${checked} checked, ${lost} lost 0.5% or more`)
+  for (const { place, checked, lost } of seen.places)
+    console.log(`  ${place.padEnd(9)} ${checked} checked, ${lost} lost 0.5% and ten cents or more`)
   const { otherCoins, partOfMore, noPrice } = seen.notChecked
   console.log(`  Not checked: ${otherCoins} of other coins, ${partOfMore} that were steps of a longer trade, ${noPrice} without a price\n`)
   for (const s of seen.worst) console.log(line(s))
@@ -46,7 +47,9 @@ export async function showAccount(asked: string, json?: boolean) {
   console.log(`${seen.since.slice(0, 16)} to ${seen.until.slice(0, 16)} UTC: ${checked} swaps checked, worth ${cents(seen.worth)}.`)
   console.log(`  Not checked: ${notChecked.notFollowed} with other coins or paid on to others, ${notChecked.noPrice} without a price`)
   if (seen.stopped === 'much') console.log('  Older ones were not read: there was too much to read at once.')
-  console.log(`\n${lost ? `${lost} lost 0.5% or more, ${cents(seen.lostInAll)} together.` : checked ? 'None lost 0.5% or more.' : ''}`)
+  console.log(
+    `\n${lost ? `${lost} lost 0.5% and ten cents or more, ${cents(seen.lostInAll)} together.` : checked ? 'None lost 0.5% and ten cents or more.' : ''}`,
+  )
   for (const s of seen.worst) console.log(line(s))
 }
 const line = (s: AccountSwap) =>
