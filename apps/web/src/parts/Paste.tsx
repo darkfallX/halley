@@ -1,5 +1,5 @@
 import { type PriceNow, type Protected, protectedBy } from '@orbit/sdk'
-import { type FormEvent, useEffect, useId, useState } from 'react'
+import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { halley, useNow } from '../lib/api.ts'
 import { useAnswer } from '../lib/ask.ts'
 import { explorer } from '../lib/format.ts'
@@ -19,6 +19,7 @@ export function Paste() {
   const { answer, asking, error, ask } = useAnswer(price)
   const [secret, setSecret] = useState(false)
   const hint = useId()
+  const said = useRef<HTMLDivElement>(null)
   const fix = (payment: string) => {
     // A secret key must not even stay on the screen.
     const isSecret = /\bS[A-Z2-7]{55}\b/i.test(payment)
@@ -32,6 +33,11 @@ export function Paste() {
     const again = setInterval(() => void ask(undefined), AGAIN_MS)
     return () => clearInterval(again)
   }, [asked])
+  // On a small screen the answer would come below the edge. A new price a minute later must not move the page again.
+  const isAnswered = asked !== null && answer !== null
+  useEffect(() => {
+    if (isAnswered) said.current?.scrollIntoView({ block: 'nearest' })
+  }, [isAnswered, asked])
   const submit = (e: FormEvent) => {
     e.preventDefault()
     fix(text)
@@ -71,7 +77,7 @@ export function Paste() {
           : 'The payment never leaves this page. We only fetch a price.'}
       </p>
       {asked && (
-        <div className="fixed">
+        <div className="fixed" ref={said}>
           {answer ? (
             <Said price={answer} payment={asked} />
           ) : error ? (
