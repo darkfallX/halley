@@ -1,7 +1,7 @@
 # Commands and layout
 
 ## Commands
-A command that needs a running server asks the one on this computer. Add `--server <address>` for another one. Ours is `https://orbitapi-production-374bf4ee.up.railway.app`.
+A command that needs a running server asks the one on this computer. Add `--server <address>` for another one. Ours is `https://gethalley.up.railway.app`.
 
 | Command | What it does |
 |---|---|

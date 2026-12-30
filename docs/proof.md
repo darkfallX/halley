@@ -36,7 +36,7 @@ On 22 February 2026, three loans went out against a distorted price. We replayed
 
 The lap rule first called for a stop 10 minutes and 36 seconds before the first loan. In one 79-second stretch, a dollar would have come back as $0.0099. A five-minute schedule would have sampled that stretch for only 26% of possible start times. Timing matters. This was a replay.
 
-[Play February, August or December](https://orbitapi-production-374bf4ee.up.railway.app/incidents). We designed some rules after we knew what happened. [The register labels each rule and compares the results](evidence-register.md#replaying-the-2026-incidents-23-dec-2026).
+[Play February, August or December](https://gethalley.up.railway.app/incidents). We designed some rules after we knew what happened. [The register labels each rule and compares the results](evidence-register.md#replaying-the-2026-incidents-23-dec-2026).
 
 ## One pool, two payments
 
@@ -108,7 +108,7 @@ On [Aquarius's test site](https://testnet.aqua.network), 20 lumens were worth ab
 
 ### Our price is on Stellar before the swap
 
-Every minute, Halley writes its price on the test network. About 20 minutes after a real swap, it is marked by the newest price that was there before it. A mark is never changed, and [every one counts](https://orbitapi-production-374bf4ee.up.railway.app/swaps#marks). `pnpm orbit marks --server https://orbitapi-production-374bf4ee.up.railway.app` asks Stellar's own two servers whether our price was there in time, whether it says what we claim, and whether the swap paid that much.
+Every minute, Halley writes its price on the test network. About 20 minutes after a real swap, it is marked by the newest price that was there before it. A mark is never changed, and [every one counts](https://gethalley.up.railway.app/swaps#marks). `pnpm orbit marks --server https://gethalley.up.railway.app` asks Stellar's own two servers whether our price was there in time, whether it says what we claim, and whether the swap paid that much.
 
 ### The lower of two prices
 
@@ -170,4 +170,4 @@ A refusal before a swap can appear as a successful call that moved nothing. When
 - [The check report](checks.md) names the commit, the test results and which claims they cover. [GitHub checks](../.github/workflows/checks.yml) run on pushes.
 - We changed one thing at a time in a copy of the code. [The tests caught 1,588 of 1,590 changes](planted-mistakes.md).
 - [Timed visits](visits.json) follow test dollars from a fresh browser to their receipts. These are automated runs.
-- [The public server reports its version](https://orbitapi-production-374bf4ee.up.railway.app/v1/version). You can compare it to the checkout you’re running.
+- [The public server reports its version](https://gethalley.up.railway.app/v1/version). You can compare it to the checkout you’re running.

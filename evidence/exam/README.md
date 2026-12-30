@@ -16,7 +16,7 @@ The first check reads the two orders, actual transfers and transaction order fro
 Exit 0 means every check passed. Exit 1 means a result was wrong. Exit 2 means there was incomplete evidence. The original 65 return 2.
 
 ## A long exam, announced before it began
-65 rounds against [our public copy](https://orbitapi-production-374bf4ee.up.railway.app) on 26 December 2026: each of the 12 breaks five times, and five times nothing. The order and the sizes were drawn at random. [This file](announced-65.txt) held them. Before the first round we published only its sha256:
+65 rounds against [our public copy](https://gethalley.up.railway.app) on 26 December 2026: each of the 12 breaks five times, and five times nothing. The order and the sizes were drawn at random. [This file](announced-65.txt) held them. Before the first round we published only its sha256:
 
 `b54d04651ac98dc7b79adf7d9f98810b769a4266c2040a8e07ea68ca7493a523`
 
@@ -33,7 +33,9 @@ Exit 0 means every check passed. Exit 1 means a result was wrong. Exit 2 means t
 
 Mark them again without our server: `node exam.mjs --recheck evidence/exam/announced-65.json`. Every round is in [that file](announced-65.json).
 
-The ledger shows when we published the answer. It cannot show when someone first read a public transaction. [Play a round yourself](https://orbitapi-production-374bf4ee.up.railway.app/break) to choose a change on your own device.
+The recorded files name the address that our public copy had then. On 30 December 2026 it moved to a shorter one: same server, same accounts.
+
+The ledger shows when we published the answer. It cannot show when someone first read a public transaction. [Play a round yourself](https://gethalley.up.railway.app/break) to choose a change on your own device.
 
 ## The repeat on 27 December
 

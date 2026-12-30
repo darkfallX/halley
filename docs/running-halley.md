@@ -25,7 +25,7 @@ The image has no keys. It makes its own test accounts on the first start, which 
 It used 310 to 420 MB of memory here, on one processor, with a full trip and its private step. Half a gigabyte of memory and of disk are enough to begin with, and [what it keeps](#what-it-keeps) says how that disk lasts.
 
 ### On Railway
-[Our public copy](https://orbitapi-production-374bf4ee.up.railway.app) runs there, on the trial plan: 1 GB of memory and half a gigabyte of disk. Railway builds the image from the repository.
+[Our public copy](https://gethalley.up.railway.app) runs there, on the trial plan: 1 GB of memory and half a gigabyte of disk. Railway builds the image from the repository.
 1. New project, from this GitHub repository. If it offers several services, keep `api` and delete the rest. Leave the root directory, the build command and the start command empty, so that it uses the `Dockerfile`.
 2. Add a volume to that service, mounted at `/app/.data`.
 3. Set three variables:

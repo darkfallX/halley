@@ -1,6 +1,6 @@
 # Its first full day in public
 
-[The public copy](https://orbitapi-production-374bf4ee.up.railway.app) flew for 24 hours, from 25 December 2026 at 15:55 UTC, and nobody touched it. Every dollar came home. We changed nothing on the server in that time, so this is one version, the one of commit `e830acd`.
+[The public copy](https://gethalley.up.railway.app) flew for 24 hours, from 25 December 2026 at 15:55 UTC, and nobody touched it. Every dollar came home. We changed nothing on the server in that time, so this is one version, the one of commit `e830acd`.
 
 **How to check it without us.** Stellar holds a note of every lap, signed by our own three reporters. `node exam.mjs --laps` counts the last 24 hours of them and asks Stellar only. Right after this day it said 288 laps written down, 288 home, never more than 7.1 minutes apart. The day has 289 laps because one left in its last seconds.
 

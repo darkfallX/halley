@@ -481,7 +481,7 @@ Real money is off. This version has no signer for the real network and nothing t
 
 ### On a public server, 25 Dec 2026
 
-[The public copy](https://orbitapi-production-374bf4ee.up.railway.app) runs on Railway, on a trial plan: 1 GB of memory and a disk of 454 MB. It made its own accounts and pools there, and signs with a key that we do not have.
+[The public copy](https://gethalley.up.railway.app) runs on Railway, on a trial plan: 1 GB of memory and a disk of 454 MB. It made its own accounts and pools there, and signs with a key that we do not have.
 
 | Check | Found | How |
 |---|---|---|

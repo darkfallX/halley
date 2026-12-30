@@ -4,13 +4,13 @@
 Ask about a payment with one read-only request. No key needed.
 
 ```sh
-curl "https://orbitapi-production-374bf4ee.up.railway.app/v1/send?from=USDC&to=EURC&amount=1000"
+curl "https://gethalley.up.railway.app/v1/send?from=USDC&to=EURC&amount=1000"
 ```
 
 The client has no runtime dependencies.
 
 ```sh
-npm install https://orbitapi-production-374bf4ee.up.railway.app/halley-sdk.tgz
+npm install https://gethalley.up.railway.app/halley-sdk.tgz
 ```
 
 ## Fix a payment before you sign it
@@ -19,7 +19,7 @@ Give it the unsigned payment as text (XDR), and sign what comes back.
 ```js
 import { Halley } from 'halley-sdk'
 
-const halley = new Halley('https://orbitapi-production-374bf4ee.up.railway.app')
+const halley = new Halley('https://gethalley.up.railway.app')
 const { transaction, answer, why, minimum, fair } = await halley.protect(unsigned, 0.5) // lose 0.5% at most
 ```
 
@@ -39,7 +39,7 @@ It reads swaps between USDC, EURC and XLM at Soroswap, at Aquarius and on Stella
 ```js
 import { Halley, mayPay } from 'halley-sdk'
 
-const halley = new Halley('https://orbitapi-production-374bf4ee.up.railway.app')
+const halley = new Halley('https://gethalley.up.railway.app')
 const answer = await mayPay(halley, { from: 'USDC', to: 'EURC', amount: '1000' })
 
 if (answer.pay) console.log(answer.place, answer.path, answer.atLeast, answer.contract)
@@ -73,7 +73,7 @@ if lap.health != Health::Returned { return Err(Reason::RouteUnhealthy); }       
 What an account's own swaps got, next to the real price, for up to 90 days. Read-only. Ask by account, or by the transaction of one of its swaps.
 
 ```sh
-curl "https://orbitapi-production-374bf4ee.up.railway.app/v1/accounts/63f6a405df8d59937b33b7ef613c71f753fb83422da3de7178669c6d2d8431d0/swaps"
+curl "https://gethalley.up.railway.app/v1/accounts/63f6a405df8d59937b33b7ef613c71f753fb83422da3de7178669c6d2d8431d0/swaps"
 ```
 
 In the client it is `halley.accountSwaps(account)`. `lost` and `lostInAll` say how many swaps lost 0.5% or more, and how much together. `since` and `stopped` say how far back it could read.
@@ -83,11 +83,11 @@ In the client it is `halley.accountSwaps(account)`. `lost` and `lostInAll` say h
 |---|---|---|
 | **Soroban contracts** | Seven of our own, in Rust. They trade, refuse, remember and stamp | [Contracts](proof.md#contracts) |
 | **Protocol 30, ML-DSA in contracts** | The notary checks a quantum-safe signature on the receipt of your dollar and of every hourly trip | [A stamp](https://stellar.expert/explorer/testnet/tx/cbc3219a5220d18d3e33eb0c8c422f04a0c3be7de053a6d6d8a8ff7405166674) |
-| **Stellar's exchange and path payments** | The hourly trip, and every real quote | [What we ask](https://orbitapi-production-374bf4ee.up.railway.app/v1/send?from=USDC&to=EURC&amount=1000) |
+| **Stellar's exchange and path payments** | The hourly trip, and every real quote | [What we ask](https://gethalley.up.railway.app/v1/send?from=USDC&to=EURC&amount=1000) |
 | **Soroswap** | Our adapter lets the guard trade there | [Refused](https://stellar.expert/explorer/testnet/tx/c30c0464e8581bd0c1cd7116983e9cb6e84dec659204ba522a04d76d570bcea0), [taken](https://stellar.expert/explorer/testnet/tx/0e28d6eca5150269b6bdf53010b8331816b0c6c3961019ca2d267848e3bd3f55) |
 | **Blend** | Lends the dollar and takes it back | [Lent](https://stellar.expert/explorer/testnet/tx/dda96d50bc3c3c954c7f5bd1676b8999cd1d26eeb2dfa49b0c806a17465d4123), [back](https://stellar.expert/explorer/testnet/tx/0b6c28510905c16caf2b8b0b4aa72fad550192440cd8177cb9033124c90ba178) |
 | **Circle's CCTP** | Over the bridge to Arc, and home | [Left](https://stellar.expert/explorer/testnet/tx/e2b2273706a93792428ede8accc5664a24c2bd0e4553e3e2d65ba579b073ecac), [home](https://stellar.expert/explorer/testnet/tx/6636a163b66dea2ab4cfcd1ff4b5081cb6df4bcba016c43e41a36c6ad05baa19) |
-| **Reflector and RedStone** | Two of the price sources for the real network | [What each says](https://orbitapi-production-374bf4ee.up.railway.app/size) |
+| **Reflector and RedStone** | Two of the price sources for the real network | [What each says](https://gethalley.up.railway.app/size) |
 
 ## More it can do
 The same check, for other kinds of money.
