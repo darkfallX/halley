@@ -1,5 +1,8 @@
 # What changed
 
+## 1.7.1, 30 December 2026
+- The arrows under the cards stay clear of the edges on a narrow phone.
+
 ## 1.7.0, 30 December 2026
 - **A new website.** The front page is a pile of round sheets that slide over each other. On the first one lies a hand of seven real swaps that lost money: flick through them, and switch Halley on. The next sheets are the three ways to use it, a check of your own swaps, the thirty swaps that we ran again, and a place to break it in secret.
 - **Every way to use it is on the front page:** the add-on, pasting a payment, and one line in an app. Asking what an account lost gives its answer right there.

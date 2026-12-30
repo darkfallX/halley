@@ -2637,14 +2637,8 @@ textarea {
     padding-bottom: 104px;
   }
 }
-@media (max-width: 370px) {
-  .bar nav a {
-    padding: 0 7px;
-    font-size: 15px;
-  }
-  .bar .logo {
-    width: 42px;
-  }
+/* The arrows stay clear of the edges. */
+@media (max-width: 409px) {
   .ways-two button {
     padding: 0 11px;
     font-size: 16px;
@@ -2652,6 +2646,15 @@ textarea {
   .step {
     width: 44px;
     height: 44px;
+  }
+}
+@media (max-width: 370px) {
+  .bar nav a {
+    padding: 0 7px;
+    font-size: 15px;
+  }
+  .bar .logo {
+    width: 42px;
   }
 }
 /* A low laptop screen still shows the whole hand. */
