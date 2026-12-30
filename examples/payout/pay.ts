@@ -6,7 +6,7 @@ import { Halley, mayPay } from '../../packages/sdk/src/index.ts'
 
 const { values } = parseArgs({
   options: {
-    server: { type: 'string', default: 'https://orbitapi-production-374bf4ee.up.railway.app' },
+    server: { type: 'string', default: 'https://gethalley.up.railway.app' },
     from: { type: 'string', default: 'USDC' },
     to: { type: 'string', default: 'EURC' },
     amount: { type: 'string', default: '2500' },

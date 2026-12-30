@@ -27,7 +27,7 @@ jobs:
       - shell: bash
         env:
           VISITS: ${{ inputs.visits }}
-        run: pnpm check:visits --server https://orbitapi-production-374bf4ee.up.railway.app --visits "$VISITS" --out visits.json
+        run: pnpm check:visits --server https://gethalley.up.railway.app --visits "$VISITS" --out visits.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

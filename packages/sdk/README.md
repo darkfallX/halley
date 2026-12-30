@@ -3,13 +3,13 @@
 Before you send money over Stellar and turn it into another coin on the way, ask [Halley](https://github.com/darkfallX/halley) if it would arrive. No dependencies. Runs in browsers and in Node 20 or newer.
 
 ```sh
-npm install https://orbitapi-production-374bf4ee.up.railway.app/halley-sdk.tgz
+npm install https://gethalley.up.railway.app/halley-sdk.tgz
 ```
 
 ```js
 import { Halley, mayPay } from 'halley-sdk'
 
-const halley = new Halley('https://orbitapi-production-374bf4ee.up.railway.app')
+const halley = new Halley('https://gethalley.up.railway.app')
 const answer = await mayPay(halley, { from: 'USDC', to: 'EURC', amount: '1000' })
 
 if (answer.pay) console.log(`Send it through ${answer.place}, and accept no less than ${answer.atLeast} EURC`)
@@ -26,4 +26,4 @@ else console.log(`Not now. ${answer.why}`)
 | `halley.startLap('1')`, `halley.watch(id)` | Send a test dollar round, and follow it live |
 | `halley.evidence(id)` | The signed receipt of a trip, and its quantum-safe stamp on Stellar |
 
-Everything it can call is in [the API description](https://orbitapi-production-374bf4ee.up.railway.app/v1/openapi.json).
+Everything it can call is in [the API description](https://gethalley.up.railway.app/v1/openapi.json).

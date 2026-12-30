@@ -663,7 +663,7 @@ index 0000000..4f8d65f
 +import { Halley, Protected } from "halley-sdk";
 +
 +const halley = new Halley(
-+  "https://orbitapi-production-374bf4ee.up.railway.app",
++  "https://gethalley.up.railway.app",
 +);
 +// A price is good for three minutes, so a window that stays open asks again.
 +const ASK_AGAIN_MS = 60_000;

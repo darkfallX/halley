@@ -24,7 +24,7 @@ const HELP = `node exam.mjs [options]
 
 It ends with 0 if every answer was right, with 1 if one was wrong, and with 2 if it could not find out.`
 
-const PUBLIC = 'https://orbitapi-production-374bf4ee.up.railway.app'
+const PUBLIC = 'https://gethalley.up.railway.app'
 const RPC = ['https://soroban-testnet.stellar.org', 'https://soroban-rpc.testnet.stellar.gateway.fm']
 const RECORD = 'https://horizon-testnet.stellar.org'
 const NETWORK = 'Test SDF Network ; September 2015'
