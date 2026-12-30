@@ -1,5 +1,5 @@
 /**
- * Runs real swaps from dollars to euros again on the test network: every one of a week at Soroswap that went through one pool.
+ * Runs real swaps from dollars to euros again on the test network: those of one week at Soroswap that we can rebuild exactly, 11 of 15.
  * Each gets a new pool with Soroswap's own code and the very amounts that the real pool held. The one that lost money is paid
  * twice, as it was and with the least that Halley sets. The fair ones are paid with that least only.
  *
