@@ -12,7 +12,7 @@
 
 [**Open Halley**](https://orbitapi-production-374bf4ee.up.railway.app) · [Get the add-on](https://orbitapi-production-374bf4ee.up.railway.app/addon) · [Fix a payment](https://orbitapi-production-374bf4ee.up.railway.app/fix) · [Check your account](https://orbitapi-production-374bf4ee.up.railway.app/account) · [Break it in secret](https://orbitapi-production-374bf4ee.up.railway.app/break) · [Watch the walkthrough (8 min)](https://youtu.be/EMei7cFGeoE) · [Short film](https://x.com/Darkfall_x/status/2137573129040081157)
 
-[![A real swap of 24 December. The ring is broken: $21.28 less than the euros were worth](docs/pictures/real.webp)](https://orbitapi-production-374bf4ee.up.railway.app/#real)
+[![Get a fair price, or keep your money. A hand of real swaps that lost money, and the largest lost $21.28](docs/pictures/home.webp)](https://orbitapi-production-374bf4ee.up.railway.app)
 
 </div>
 
