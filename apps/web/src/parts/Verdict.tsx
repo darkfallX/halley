@@ -32,7 +32,7 @@ export function Verdict({
   if (asking)
     return (
       <Big word="Asking" kind="quiet">
-        <p>Checking quotes for this amount. Keep your payment on hold.</p>
+        <p>Hold your payment.</p>
       </Big>
     )
   if (!atoms)
@@ -43,15 +43,15 @@ export function Verdict({
     )
   if (!said || !may)
     return (
-      <Big word={error ? 'No answer.' : 'Ask.'} kind="quiet">
-        {error ? <Trouble>{error}</Trouble> : <p>We have not asked about {coins(atoms)} yet.</p>}
+      <Big word={error ? 'No answer' : 'Ask'} kind="quiet">
+        {error ? <Trouble>{error}</Trouble> : <p>For {coins(atoms)}.</p>}
       </Big>
     )
   const asked = ago(said.at, now)
   const { to } = said.question
   if (may === 'go')
     return (
-      <Big word="Go." kind="go">
+      <Big word="Go" kind="go">
         <p>
           About {coins(atomsOf(said.arrives!), 2)} {to} would arrive, through {said.place}.
         </p>
@@ -62,21 +62,21 @@ export function Verdict({
     )
   if (may === 'wait')
     return (
-      <Big word="Wait." kind="wait">
+      <Big word="Wait" kind="wait">
         <p>{said.why}</p>
         <small>Asked {asked}.</small>
       </Big>
     )
   if (may === 'too old')
     return (
-      <Big word="Ask again." kind="quiet">
-        <p>It was a go, but that only holds for a minute.</p>
+      <Big word="Ask again" kind="quiet">
+        <p>A quote holds for one minute.</p>
       </Big>
     )
   return (
-    <Big word="Cannot tell." kind="quiet">
+    <Big word="Cannot tell" kind="quiet">
       <p>{said.why}</p>
-      <small>We couldn’t verify a quote. Try again before sending.</small>
+      <small>Try again before sending.</small>
     </Big>
   )
 }

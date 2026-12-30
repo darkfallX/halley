@@ -101,22 +101,20 @@ export default function Size() {
             </button>
           ))}
         </div>
-        {real && <p className="hint">We only look. No real money moves.</p>}
+        {real && <p className="hint">We only look. No money moves.</p>}
       </section>
       <div className="sheets">
         {real && may && may !== 'cannot tell' && send.answer && send.answer.places.length > 0 ? (
           <section className="sheet" key={send.answer.at}>
-            <h2>What each place quoted</h2>
+            <h2>The quotes</h2>
             <p>
-              For {coins(atoms)} {from} on Stellar mainnet.{' '}
-              {may === 'too old'
-                ? 'These quotes have expired. Ask again for new ones.'
-                : `Your limit is ${maxLoss}% below the reference price.`}
+              For {coins(atoms)} {from} on the real network.{' '}
+              {may === 'too old' ? 'These quotes have expired.' : `Your limit is ${maxLoss}% below the real price.`}
             </p>
             <Quotes answer={send.answer} />
             {/* This answer takes longer. Its line is here from the start, so that nothing moves under a reader when it arrives. */}
             <details>
-              <summary>The most each place takes</summary>
+              <summary>How much each place takes</summary>
               {report && saved && !sizes.asking && report.question.amount === String(atoms) ? (
                 <Places report={report} id={saved.id} atoms={atoms} now={now} from={from} to={to} />
               ) : sizes.error ? (
@@ -128,10 +126,10 @@ export default function Size() {
           </section>
         ) : real && (send.error || may === 'cannot tell') ? (
           <section className="sheet">
-            <h2>Want to see an example?</h2>
+            <h2>An example</h2>
             <details>
               <summary>1,000 USDC to EURC on 26 December 2026</summary>
-              <p>These mainnet quotes have expired. We saved them to show what one payout looked like. No money moved.</p>
+              <p>Saved quotes from the real network, now expired. No money moved.</p>
               <Quotes answer={savedQuote.answer} />
             </details>
           </section>
@@ -168,31 +166,31 @@ function Fits({
   if (asking && !report)
     return (
       <Big word="Asking" kind="quiet">
-        <p>Each place is asked with bigger and bigger amounts.</p>
+        <p>With bigger and bigger amounts.</p>
       </Big>
     )
   if (!report || !seen)
     return (
-      <Big word={error ? 'No answer.' : 'How much?'} kind="quiet">
+      <Big word={error ? 'No answer' : 'How much?'} kind="quiet">
         {trouble || <p>Type an amount first.</p>}
       </Big>
     )
   const [most, best] = [roomiest(report), seen.through]
   if (seen.answer === 'fits' || seen.answer === 'between')
     return (
-      <Big word="It fits." kind="go">
+      <Big word="It fits" kind="go">
         <p>
           {brief(best!.name)} takes {coins(atoms)}.
-          {best!.firstFailing ? ` Its limit is ${coins(best!.largestPassing!, 2)}.` : ' We found no limit in what we tried.'}
+          {best!.firstFailing ? ` Its limit is ${coins(best!.largestPassing!, 2)}.` : ' We found no limit.'}
         </p>
-        {seen.answer === 'between' && <small>We tried amounts on both sides of this one, not this one itself. Ask to try it.</small>}
+        {seen.answer === 'between' && <small>This exact amount was not tried. Ask to try it.</small>}
         {trouble}
       </Big>
     )
   if (seen.answer === 'does not fit') {
     const above = most?.limitedBy?.why ?? report.candidates[0]?.limitedBy?.why
     return (
-      <Big word="Too much." kind="wait">
+      <Big word="Too much" kind="wait">
         <p>
           {most
             ? `The most that can go is ${coins(most.largestPassing!, 2)}, through ${brief(most.name)}.`
@@ -205,9 +203,9 @@ function Fits({
   }
   const why = report.candidates.flatMap(c => [c.limitedBy?.why, c.asked?.why]).find(Boolean) ?? report.problems[0]
   return (
-    <Big word="Cannot tell." kind="quiet">
+    <Big word="Cannot tell" kind="quiet">
       <p>{sentence(why ?? 'some answers were missing')}</p>
-      <small>That is about what we could find out. It does not mean the money would be lost.</small>
+      <small>Answers were missing. That does not mean the money would be lost.</small>
       {trouble}
     </Big>
   )
@@ -217,7 +215,7 @@ function most(c: CapacityReport['candidates'][number]) {
   const atoms = mostOf(c)
   return atoms === 'nothing' ? 'Nothing' : atoms === 'cannot tell' ? 'Cannot tell' : coins(atoms, 2)
 }
-const SURE = { exact: 'to the last digit', sampled: 'we tried amounts on both sides', incomplete: 'some answers were missing' }
+const SURE = { exact: 'to the last digit', sampled: 'tried amounts around it', incomplete: 'some answers were missing' }
 function Places({
   report,
   id,
@@ -248,8 +246,8 @@ function Places({
   return (
     <>
       <p>
-        {NAMES[from] ? `These are our own coins, called ${from} and ${to} on Stellar. ` : ''}Asked {ago(report.at, now)}. We allow a loss of{' '}
-        {percent(report.limits.stopLossBps)} at most.
+        {NAMES[from] ? `Our own test coins, ${from} and ${to}. ` : ''}Asked {ago(report.at, now)}. At most{' '}
+        {percent(report.limits.stopLossBps)} may be lost.
       </p>
       <div className="scrolls">
         <table>
@@ -294,18 +292,15 @@ function Places({
       {asked && report.candidates.some(c => c.asked?.verdict !== 'unknown') && (
         <div className="next">
           <div>
-            <h3>Try {coins(asked)} for real, on test pools</h3>
-            <p>
-              We build test pools that pay exactly what these places offered. Our guard checks each one, you approve one, and only that one
-              is traded.
-            </p>
+            <h3>Trade {coins(asked)} on test pools</h3>
+            <p>They pay what these places offered. You approve one.</p>
           </div>
           <button className="b" disabled={state.busy} onClick={() => rebuild()}>
             {state.busy ? 'Building' : 'Build the pools'}
           </button>
         </div>
       )}
-      {asked && BigInt(asked) !== atoms && <p className="hint">These answers are for {coins(asked)}. Ask again to try the amount above.</p>}
+      {asked && BigInt(asked) !== atoms && <p className="hint">These answers are for {coins(asked)}. Ask again for the amount above.</p>}
       {state.error && <Trouble>{state.error}</Trouble>}
     </>
   )
@@ -333,7 +328,7 @@ function Quotes({
       </ul>
       {spread !== null && (
         <p>
-          The highest and lowest quotes differ by {coins(spread)} {to}.
+          {coins(spread)} {to} between the highest and the lowest.
         </p>
       )}
     </>

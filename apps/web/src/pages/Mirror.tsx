@@ -19,18 +19,16 @@ export function Mirror() {
   const amounts = look ? [...new Set(look.laps.map(l => l.amount))] : []
   return (
     <section className="sheet" id="real">
-      <h2>What would happen to real dollars</h2>
-      <p>
-        Every minute we follow a dollar through the real network on paper, and four bigger amounts too. We only look. No real money moves.
-      </p>
+      <h2>Real dollars, right now</h2>
+      <p>How much less would come home. Worked out every minute. No real money moves.</p>
       {error && (
         <Trouble again={again}>
-          {data ? 'We lost touch, so this may be old. ' : ''}
+          {data ? 'This may be old. ' : ''}
           {error}
         </Trouble>
       )}
       {!data && !error && <Waiting>Getting the last look</Waiting>}
-      {data && !look && <p>No look at the real network yet. The first one takes about a minute.</p>}
+      {data && !look && <p>No look yet. The first takes about a minute.</p>}
       {look && (
         <>
           <p className="fact">{sight(data, now)}</p>
@@ -59,8 +57,14 @@ export function Mirror() {
                         <td key={a} data-of={`$${coins(a)}`}>
                           {lap && (
                             <span className={`mark ${tone(lap.state)}`}>
-                              {verdict(lap, data?.routes.find(r => r.route === route && r.amount === a)?.limit)}
-                              <small>{detail(lap)}</small>
+                              {lap.lossBps !== null && tone(lap.state) === 'yes' ? (
+                                detail(lap)
+                              ) : (
+                                <>
+                                  {verdict(lap, data?.routes.find(r => r.route === route && r.amount === a)?.limit)}
+                                  <small>{detail(lap)}</small>
+                                </>
+                              )}
                             </span>
                           )}
                         </td>
