@@ -1,10 +1,11 @@
 import type { EmptiedPool, KindReplay } from '@orbit/sdk'
+import { commas } from './format.ts'
 
 type Coin = Pick<EmptiedPool, 'coin' | 'decimals'>
 /** An amount of any coin, short enough to read: "25,388 USDC" or "0.3052 BTC". The two never end up on different lines. */
 export function amountOf({ coin, decimals }: Coin, atoms: bigint | string) {
   const n = Number(BigInt(atoms)) / 10 ** decimals
-  return `${n.toLocaleString('en-US', { maximumFractionDigits: n < 1 ? 4 : n < 1_000 ? 2 : 0 })}\u00a0${coin}`
+  return `${commas(Number(n.toFixed(n < 1 ? 4 : n < 1_000 ? 2 : 0)))}\u00a0${coin}`
 }
 /** What had left the pools by then, each coin added up on its own. */
 export function goneBy({ emptied }: KindReplay, at: number): string {
