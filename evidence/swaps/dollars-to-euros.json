@@ -1,0 +1,164 @@
+{
+ "network": "testnet",
+ "madeBy": "node apps/cli/src/euros.ts",
+ "swaps": [
+  {
+   "real": "1b0fdf3deda95eafb27da7c527e8bc8f1a95c891319c1c9c5f470a8d6e632da2",
+   "lost": false,
+   "asItWas": null,
+   "now": {
+    "tx": "66ac3c3741654cd0a2ec18e30b4ec8a92ba842f0967f3ffbf56f7de801b0af74",
+    "ended": "paid",
+    "arrived": "0.6450867",
+    "least": "0.6441341",
+    "code": null
+   },
+   "router": "CAQMVRFK3WAQKRRAGBHDX7Y4WL2FUPMCJJXXVURUSZ2JZICEBVAHTZQR",
+   "payer": "GCG2AI6M5JD4U4ITT5MW2SHOJGXBUGFQOYEC74GE7IV7THDLSHEBVJA2"
+  },
+  {
+   "real": "1874656cf8817bf92225a5c643363d6b8847c5924481833dfb7cb04af60561b5",
+   "lost": false,
+   "asItWas": null,
+   "now": {
+    "tx": "538b79e90012bed61d20c1cc549495f44f5e90d62ef69c048df0e15246297e9c",
+    "ended": "paid",
+    "arrived": "0.6075027",
+    "least": "0.6061111",
+    "code": null
+   },
+   "router": "CA6PQSGBGXE7L2LQF6GETI4ELD56DXWQLCP3TCJRF2TMPTIRVT3QFQFN",
+   "payer": "GDQSRFT25RVVJF6LC2AWQQ3W4HDGBU6X2Y2JCJBNLOSVBRXSXSI5XLYR"
+  },
+  {
+   "real": "36c2db6ae50ec425d80883fcabbde01a26ec0839385e492e7c8bfc41daa8bc61",
+   "lost": false,
+   "asItWas": null,
+   "now": {
+    "tx": "b62e3b91ed92503726872d30f6ea756f4f3b95d94c43694757da6a28537c4824",
+    "ended": "paid",
+    "arrived": "0.6090843",
+    "least": "0.6077759",
+    "code": null
+   },
+   "router": "CA52SPQT2RS4XKSPU7B5ESTS265CSR46U4YE4PPQ3QVDRNYCST6MRSGF",
+   "payer": "GAHFPGLW53SBKCE2YGGSJSNNNJTOBQBTJ5MB2BRWSIQ563EIKED3PZHL"
+  },
+  {
+   "real": "df85d69ebd97e5babdbe549234c699bdb877e22bf27d0f83766ffa7624116471",
+   "lost": false,
+   "asItWas": null,
+   "now": {
+    "tx": "92da965b706131c627aa45c11368ccec1abb7eb4c069e29e54984f10b1c43e42",
+    "ended": "paid",
+    "arrived": "11.1188525",
+    "least": "11.1044626",
+    "code": null
+   },
+   "router": "CCQZWWVBZOF4XLX74KOWFACPQGNYM6NVRLCLHKNC6KH5FBWQTEO5RP3D",
+   "payer": "GCWCMXLI6RD7UXVC5KDXLPIZYZVJZ4JACPVDZA5CTREBFN4NP5C64JLX"
+  },
+  {
+   "real": "7a0daef335ec01dc0210f4fa54faabce18ea0ae45b95968ca4ec731f8a46d8fd",
+   "lost": false,
+   "asItWas": null,
+   "now": {
+    "tx": "8e035fab8554afcbd768c2b7f7fcfd8ee5635de4d0d67375e478868cff3bf781",
+    "ended": "paid",
+    "arrived": "8.4952944",
+    "least": "8.4910467",
+    "code": null
+   },
+   "router": "CCBKUHOCJSO6EOQYQPSUP4IP2CSQS6O5IBE5B6B2DIL35EUFFLI6EH4B",
+   "payer": "GB5Y3HE73DAGWJ2INLXRCK67WJKT2Z246LHOP7O2QHBYNOAPAZ6365TJ"
+  },
+  {
+   "real": "f660d13b67f66d91356041ff67ac7205f069bd5a4683b6951774d17e33318475",
+   "lost": false,
+   "asItWas": null,
+   "now": {
+    "tx": "4200582c6e244a3d57096bd008ea9fe72ed8cfa892c851284e64d17ce37704a1",
+    "ended": "paid",
+    "arrived": "2.1668699",
+    "least": "2.1657864",
+    "code": null
+   },
+   "router": "CCUWC4YQBCTICE3CFMC5J2SIYHVEQ4FHBEEUO62NTMKLGIXWU4UVGFJR",
+   "payer": "GAN22XZ2JDZM6RNSGT7C3RR4UPT7QAMQI3JFCJCPDW2G4MLSANR3ETRB"
+  },
+  {
+   "real": "f5b5712413fda55f52913188f377e1622ee12838898000eadc41190611264f33",
+   "lost": false,
+   "asItWas": null,
+   "now": {
+    "tx": "128784f90561bd6df86157f3f586af6c2c6978ebae3784ec692e0df0ef5b5449",
+    "ended": "paid",
+    "arrived": "3.6568318",
+    "least": "3.6564431",
+    "code": null
+   },
+   "router": "CASWWYUEJXYSKQ54JX367ZORHNQYKEGTTQSNR7F4OU2XQPIOC3UWDGJR",
+   "payer": "GAUHFB3G55NJWR2MPHY26ZQKNLJZEXCRNVKCM3MNSYVML25B6IP2QS6Q"
+  },
+  {
+   "real": "a8da9f4d0d966a9078f33d5409a905015da50ed9bd87f2c8d875b0a69a311411",
+   "lost": false,
+   "asItWas": null,
+   "now": {
+    "tx": "2fc67cd31519ce2966f3df8f1864c0575fe7dc92d1321e2c1867e43720d8ecb3",
+    "ended": "paid",
+    "arrived": "6.6521671",
+    "least": "6.6513281",
+    "code": null
+   },
+   "router": "CDDO64SOXVIESBDXAEUH2BSGQZQJ4WKN6ZUXGG4MKPYUB3HTOLXUD65O",
+   "payer": "GCG6LZDBDONMBA7H7QRZM7ENZBUL4WUI2SUGYGEUVHJLS54L6J2BSO73"
+  },
+  {
+   "real": "3a95d0c3d146b71b9f88e0e106979539f24ba1d7d8a776d72dcaf78af845eaab",
+   "lost": false,
+   "asItWas": null,
+   "now": {
+    "tx": "2f060e5f3104b28228cc3955e03b39199bbc2093752181146a96e7799d1ca059",
+    "ended": "paid",
+    "arrived": "0.3794074",
+    "least": "0.3784842",
+    "code": null
+   },
+   "router": "CBFDA7YBT55PWK3KFHEFGWZFYJ4KELUKBZ4JTKSBOUBXZQZRORG5YIOS",
+   "payer": "GCQT6QIZ6EY3J77C32XRDEZHC6YLOJJPW7IXCF4YXQZRFNXBU65EXAH5"
+  },
+  {
+   "real": "c08639dee5e84c7be1a06c7c2e9c8bf7fc7129f9373b94eaa57f348e0533d9a6",
+   "lost": false,
+   "asItWas": null,
+   "now": {
+    "tx": "e40e4769da9c61992b252f7d0245fa2d427c770e48c6ae7ed35be69cd76b6caf",
+    "ended": "paid",
+    "arrived": "0.2577363",
+    "least": "0.2577363",
+    "code": null
+   },
+   "router": "CAHGAM4QLX5IJT5MWLD3B7UQEBUYCIQJVTC3SF6BH4G5V4EFUKGVDK4F",
+   "payer": "GBXOT6II7ZBZEJTXQIMMYL546O6DSJBEWFLUV4R5NWULZQQ6X6JNLF5U"
+  },
+  {
+   "real": "0efabdb6e1eb821b423578260d1c8c98a62195aafbe85d6dd4d01179de9c593f",
+   "lost": true,
+   "asItWas": {
+    "tx": "8d83641ede5030ec6b43882ba89ed7e2295b3609ee342bb91ec49688b796ea11",
+    "ended": "paid",
+    "arrived": "180.0360498"
+   },
+   "now": {
+    "tx": "f95714b6336212d62fbe416665fd24ba03351dbe8a670a5ca20e2ca22d03cfed",
+    "ended": "cancelled",
+    "arrived": "0",
+    "least": "184.0577211",
+    "code": 507
+   },
+   "router": "CB4NXNOQZS52A5OZSW5OSV2YY2LABVGMZS7VEOA5F23FBRVN2QEN4UQM",
+   "payer": "GAFD3E6D7QA7LNZ6KALVDEPM7DV7UD5BLTTFMTP2BNBMHJ3IO5IS42DF"
+  }
+ ]
+}
