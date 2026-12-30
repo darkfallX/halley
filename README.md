@@ -60,9 +60,9 @@ Fourteen of the 15 losses came from one account. We also checked older swaps, ba
 
 ### From dollars to euros, with our price there first
 
-**On 30 December, Halley [wrote its price on Stellar](https://stellar.expert/explorer/testnet/tx/d8a9d4eb8a33ad67d6f61fbf5c87682cd4ee02aaec30a4ad8d0423f1a48ab712). Twelve seconds later, somebody swapped 196.64 digital dollars at Soroswap, and [the euros they got were worth $5.88 less](https://stellar.expert/explorer/public/tx/0efabdb6e1eb821b423578260d1c8c98a62195aafbe85d6dd4d01179de9c593f).** By the price that was already there, the least to accept was 184.06 euros, and 180.04 arrived.
+**On 30 December, Halley [wrote its price on Stellar](https://stellar.expert/explorer/testnet/tx/d8a9d4eb8a33ad67d6f61fbf5c87682cd4ee02aaec30a4ad8d0423f1a48ab712). Twelve seconds later, somebody swapped 196.64 digital dollars at Soroswap, and [the euros they got were worth $5.88 less](https://stellar.expert/explorer/public/tx/0efabdb6e1eb821b423578260d1c8c98a62195aafbe85d6dd4d01179de9c593f).** By the price that was already there, the least to accept was 184.06 euros, and 180.04 arrived. It was the same account as on 24 December.
 
-This is the way a company with digital dollars pays people in euros. So we took every such swap at Soroswap from 23 to 30 December that went through one pool, and ran all 11 again on the test network. With Halley's minimum, [the bad one was cancelled](https://stellar.expert/explorer/testnet/tx/f95714b6336212d62fbe416665fd24ba03351dbe8a670a5ca20e2ca22d03cfed). The ten fair ones went through, and paid the same. [All 11](evidence/swaps/dollars-to-euros.json), or ask Stellar: `node apps/cli/src/euros.ts --verify`.
+This is the way a company with digital dollars pays people in euros. So we took the 15 such swaps at Soroswap from 23 to 30 December, and ran the 11 that we could rebuild exactly again on the test network. The other four were fair. With Halley's minimum, [the bad one was cancelled](https://stellar.expert/explorer/testnet/tx/f95714b6336212d62fbe416665fd24ba03351dbe8a670a5ca20e2ca22d03cfed). The ten fair ones went through, and paid the same. [All 11](evidence/swaps/dollars-to-euros.json), or ask Stellar: `node apps/cli/src/euros.ts --verify`.
 
 ### In your browser, on the sites you already use
 
@@ -170,7 +170,7 @@ It answers for the real network and sends nothing. No key needed. [Install it, f
 | What we did | Result |
 |---|---|
 | [Thirty real swaps, run again with Halley's minimum](evidence/swaps/thirty.json) | $39.51 of $40.94 in losses stopped, 15 of 15 fair ones paid |
-| [Every dollars-to-euros swap of a week, run again](evidence/swaps/dollars-to-euros.json) | The one that lost was cancelled, 10 of 10 fair ones paid |
+| [Eleven of a week's 15 dollars-to-euros swaps, run again](evidence/swaps/dollars-to-euros.json) | The one that lost was cancelled, 10 of 10 fair ones paid |
 | [One round of each secret break](evidence/exam/every-break.json) | 13 of 13 right |
 | [65 rounds, announced before we ran them](evidence/exam/README.md) | 56 right, none wrong, 9 never finished |
 | [Three real incidents of 2026, played back](https://gethalley.up.railway.app/incidents) | In February, a stop 10 minutes before the first bad loan |
