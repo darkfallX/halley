@@ -1,7 +1,7 @@
 import { REAL_LOSS, type RealSwaps, halleysMinimum } from '@orbit/sdk'
 import { Link } from 'react-router'
 import { useNow } from '../lib/api.ts'
-import { ago, explorer } from '../lib/format.ts'
+import { ago, commas, explorer } from '../lib/format.ts'
 import { Losses } from '../parts/Losses.tsx'
 import { Marks } from '../parts/Marks.tsx'
 import { SwapList } from '../parts/SwapList.tsx'
@@ -23,8 +23,8 @@ export default function Swaps() {
           {ready ? (
             <>
               <p>
-                Out of {checkedIn(ready).toLocaleString('en-US')} that we could check in the last seven days. Lost means 0.5% or more below
-                what the same money was worth on Stellar's own exchange.
+                Out of {commas(checkedIn(ready))} that we could check in the last seven days. Lost means 0.5% or more below what the same
+                money was worth on Stellar's own exchange.
               </p>
               <p className="hint">Read {ago(ready.until!, now)}. These swaps are not ours, and we send nothing.</p>
             </>
@@ -74,9 +74,9 @@ export default function Swaps() {
           <section className="sheet">
             <h2>How we check</h2>
             <p>
-              We read {ready.read.toLocaleString('en-US')} swaps on {ready.places.map(p => p.place).join(' and ')} from Stellar's own
-              records. We leave out {ready.notChecked.partOfMore.toLocaleString('en-US')} that were steps of a longer trade, and{' '}
-              {ready.notChecked.otherCoins.toLocaleString('en-US')} of coins that we do not follow.
+              We read {commas(ready.read)} swaps on {ready.places.map(p => p.place).join(' and ')} from Stellar's own records. We leave out{' '}
+              {commas(ready.notChecked.partOfMore)} that were steps of a longer trade, and {commas(ready.notChecked.otherCoins)} of coins
+              that we do not follow.
             </p>
             <p>
               For the others we take three prices around that minute from Stellar's own exchange, and use the lowest. So a price that was

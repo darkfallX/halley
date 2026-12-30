@@ -2,7 +2,7 @@ import type { Incident, Loss, Replay, RuleReplay } from '@orbit/sdk'
 import { memo, useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { halley, plainly, sentence, useLoad, useNow } from '../lib/api.ts'
-import { ago, clock, coins, howLong, short } from '../lib/format.ts'
+import { ago, clock, coins, commas, howLong, short } from '../lib/format.ts'
 import { homeAs, lostBy, sayingAt } from '../lib/playback.ts'
 import { reasonOf, watched } from '../lib/watching.ts'
 import { Trouble, Tx, Waiting } from '../parts/States.tsx'
@@ -401,8 +401,8 @@ function Sources({ name }: { name: string }) {
       {of && (
         <>
           <p>
-            {of.ledgers.count.toLocaleString('en-US')} of Stellar's own ledgers, from {of.ledgers.first} to {of.ledgers.last}, taken from
-            its public archive. Anyone can fetch them again and compare.
+            {commas(of.ledgers.count)} of Stellar's own ledgers, from {of.ledgers.first} to {of.ledgers.last}, taken from its public
+            archive. Anyone can fetch them again and compare.
           </p>
           <details>
             <summary>What it cannot show</summary>

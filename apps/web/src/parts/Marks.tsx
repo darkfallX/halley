@@ -1,8 +1,8 @@
 import type { MarkScore, Marks as Report } from '@orbit/sdk'
 import { halley, useLoad } from '../lib/api.ts'
-import { ago, explorer, percent } from '../lib/format.ts'
+import { ago, commas, day, explorer, percent } from '../lib/format.ts'
 import { Trouble, Tx, Waiting } from './States.tsx'
-import { about, cents, day } from './Week.tsx'
+import { about, cents } from './Week.tsx'
 
 /** Halley's own prices, written on Stellar before the swaps that judge them. Good marks and bad ones. */
 export function Marks({ now }: { now: number }) {
@@ -31,14 +31,14 @@ function Record({ of: { account, since, notes, newest, scores, before, telling }
         <div>
           <dt>Prices written</dt>
           <dd>
-            {notes.toLocaleString('en-US')}
+            {commas(notes)}
             {since && <small>since {day(since)}</small>}
           </dd>
         </div>
         <div>
           <dt>Real swaps marked</dt>
           <dd>
-            {all.toLocaleString('en-US')}
+            {commas(all)}
             {!all && <small>A swap is marked about 20 minutes after it is made.</small>}
           </dd>
         </div>
@@ -67,8 +67,8 @@ function Record({ of: { account, since, notes, newest, scores, before, telling }
       {old && (
         <p>
           Until 29 December we used only the price outside Stellar. With {percent(old.limitBps)} to lose at most, it would have cancelled{' '}
-          {old.wronglyRefused} of {(old.wronglyRefused + old.rightlyPassed).toLocaleString('en-US')} fair ones. A coin can be a little
-          cheaper on Stellar. So now we also look at what Stellar's own exchange just paid, and take the lower of the two.
+          {old.wronglyRefused} of {commas(old.wronglyRefused + old.rightlyPassed)} fair ones. A coin can be a little cheaper on Stellar. So
+          now we also look at what Stellar's own exchange just paid, and take the lower of the two.
         </p>
       )}
       {telling.length > 0 && (
@@ -103,6 +103,6 @@ function verdict({ rightlyRefused, wronglyRefused, rightlyPassed, missed, kept }
   const losses = lost
     ? `Would have cancelled ${rightlyRefused} of ${lost} that lost money${rightlyRefused ? `, and kept ${cents(kept)}` : ''}.`
     : 'None of them lost money.'
-  const many = fair.toLocaleString('en-US')
+  const many = commas(fair)
   return `${losses} Would have cancelled ${wronglyRefused ? `${wronglyRefused} of ${many} fair ones too` : `none of the ${many} fair ones`}.`
 }

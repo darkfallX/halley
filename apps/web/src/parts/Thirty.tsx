@@ -1,9 +1,9 @@
 import chosen from '../../../../datasets/thirty-swaps.json'
 import again from '../../../../evidence/swaps/thirty.json'
 import { Link } from 'react-router'
-import { explorer } from '../lib/format.ts'
+import { day, explorer } from '../lib/format.ts'
 import { Tx } from './States.tsx'
-import { about, day } from './Week.tsx'
+import { about } from './Week.tsx'
 
 const ROWS = chosen.swaps.flatMap(s => {
   const mine = again.swaps.find(a => a.real === s.tx)
