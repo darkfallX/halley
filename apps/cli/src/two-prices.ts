@@ -28,6 +28,22 @@ export function countRules(rows: Row[], limitBps: number) {
 }
 export const readRows = async () => JSON.parse(await readFile('evidence/swaps/two-prices.json', 'utf8')) as Record<'week' | 'older', Row[]>
 
+type Lost = [tx: string, account: number, place: string]
+/** Every loss in those swaps by the place where the payer sent it: how many people, and what today's rule stops. */
+export async function byPlace() {
+  const { week, older } = await readRows()
+  const rows = new Map([...week, ...older].map(row => [row[0], row]))
+  const { lost } = JSON.parse(await readFile('evidence/swaps/who-lost.json', 'utf8')) as { lost: Lost[] }
+  return [...new Set(lost.map(l => l[2]))].map(place => {
+    const here = lost.filter(l => l[2] === place)
+    const all = here.map(l => rows.get(l[0])!)
+    const caught = all.filter(row => countRules([row], 50)[2]!.caught)
+    const dollars = (some: Row[]) => some.reduce((sum, r) => sum + Number(r[5]), 0) / 1e7
+    const accounts = new Set(here.map(l => l[1])).size
+    return { place, accounts, lost: all.length, dollars: dollars(all), caught: caught.length, saved: dollars(caught) }
+  })
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { week, older } = await readRows()
   for (const [name, rows] of [
@@ -40,4 +56,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       for (const { rule, caught, wrong } of countRules(rows, limit))
         console.log(`  ${(limit / 100).toFixed(1)}%  ${rule.padEnd(21)} catches ${caught} of ${lost}, and refuses ${wrong} fair ones`)
   }
+  console.log('\nThe losses by the place where the payer sent the swap, at 0.5%')
+  for (const { place, accounts, lost, dollars, caught, saved } of await byPlace())
+    console.log(`  ${place.padEnd(23)} ${accounts} accounts, stops ${caught} of ${lost}, $${saved.toFixed(2)} of $${dollars.toFixed(2)}`)
 }
