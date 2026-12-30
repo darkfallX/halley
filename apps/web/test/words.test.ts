@@ -38,26 +38,27 @@ it('the real loss has the numbers from Stellar, and the replay paid the same to 
   expect(REAL_LOSS.tx).toMatch(new RegExp(`^${front.tx}`))
   expect(front).toMatchObject({ paid: `${money(REAL_LOSS.paid)} EURC`, got: `${money(REAL_LOSS.got)} USDC`, lost: money(REAL_LOSS.lost) })
 })
+const read = <T>(file: string) => (JSON.parse(readFileSync(file, 'utf8')) as { swaps: T[] }).swaps
+type Again = { real: string; lost: boolean; now: { ended: string } }
+type Real = Record<'tx' | 'at' | 'from' | 'to' | 'paid' | 'got', string> & { loss?: string; written?: { at: string } }
 /** Both files are about the same thirty swaps, which other people made. */
-const again = (
-  JSON.parse(readFileSync('evidence/swaps/thirty.json', 'utf8')) as { swaps: { real: string; lost: boolean; now: { ended: string } }[] }
-).swaps
+const again = read<Again>('evidence/swaps/thirty.json')
+const euros = read<Real>('datasets/dollars-to-euros.json')
 const { week } = JSON.parse(readFileSync('evidence/swaps/two-prices.json', 'utf8')) as { week: (string | number)[][] }
 const lostIn = (tx: string) => Number(week.find(row => row[0] === tx)![5])
 it('every card in the hand is a real loss, as it was and as it ended when we ran it again', () => {
-  const { swaps } = JSON.parse(readFileSync('datasets/thirty-swaps.json', 'utf8')) as {
-    swaps: Record<'tx' | 'at' | 'from' | 'to' | 'paid' | 'got', string>[]
-  }
+  const swaps = [...read<Real>('datasets/thirty-swaps.json'), ...euros]
+  const all = [...again, ...read<Again>('evidence/swaps/dollars-to-euros.json')]
   for (const card of CARDS) {
     const real = swaps.find(s => s.tx.startsWith(card.tx))!
-    const now = again.find(s => s.real.startsWith(card.tx))!
+    const now = all.find(s => s.real.startsWith(card.tx))!
     expect(now.lost).toBe(true)
     expect(card).toEqual({
       tx: card.tx,
       day: `${Number(real.at.slice(8, 10))} Dec`,
       paid: `${money(real.paid)} ${real.from}`,
       got: `${money(real.got)} ${real.to}`,
-      lost: money(lostIn(real.tx)),
+      lost: money(real.loss ?? lostIn(real.tx)),
       stopped: now.now.ended === 'cancelled',
     })
   }
@@ -75,6 +76,11 @@ it('the thirty swaps ended as the front page says, and it shows one that we miss
   })
   expect(again).toHaveLength(THIRTY.stopped + THIRTY.missed + THIRTY.fair)
   expect(CARDS.some(c => !c.stopped)).toBe(true)
+})
+it('our price was on Stellar as long before the loss as the front page says', () => {
+  const loss = euros.find(s => s.written)!
+  const seconds = (Date.parse(loss.at) - Date.parse(loss.written!.at)) / 1_000
+  expect(PROOF.before).toContain(`${seconds} seconds before somebody lost $${money(loss.loss!)}, from dollars to euros`)
 })
 it('the example receipt is a Full Orbit that came home', () => {
   expect(existsSync(`evidence/orbits/${ORBIT}/manifest.json`)).toBe(true)

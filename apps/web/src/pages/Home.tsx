@@ -22,11 +22,11 @@ export const Home = () => (
       <h1>{HEADLINE}</h1>
       <p className="big">{LEAD}</p>
       <div className="go">
-        <Link className="b" to="/#get">
-          Get the add-on
+        <Link className="b" to="/addon">
+          Try a swap
         </Link>
-        <Link className="b two" to="/#check">
-          Check your past swaps
+        <Link className="b two" to="/#get">
+          Get the add-on
         </Link>
       </div>
       <Hand />
@@ -41,9 +41,13 @@ export const Home = () => (
       <div>
         <h2>We ran 30 real swaps again.</h2>
         <p className="big">{PROOF.thirty}</p>
+        <p>{PROOF.before}</p>
         <div className="go">
           <Link className="b" to="/fix#thirty">
             See all thirty
+          </Link>
+          <Link className="b two" to="/fix#euros">
+            Dollars to euros
           </Link>
         </div>
       </div>

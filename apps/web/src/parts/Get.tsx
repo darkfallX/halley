@@ -58,7 +58,7 @@ const WAYS: [name: string, title: string, about: string, what: () => ReactNode][
   ],
   [
     'In your app',
-    'One line before the signature',
+    'One call before the signature',
     'No account, no key, and nothing else to install.',
     () => (
       <>
