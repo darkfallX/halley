@@ -724,6 +724,13 @@ const CLAIMS: [string, string[]][] = [
     ],
   ],
   [
+    'A reply that breaks off half way is a lost one, never an empty one',
+    [
+      'stops waiting when an answer breaks off half way and the time is up',
+      'makes the Stellar library say what went wrong when a server breaks off in the middle of an answer',
+    ],
+  ],
+  [
     'When public servers do not answer, a receipt is "cannot tell", never "false"',
     ['asks the public record again', 'apart from "we could not find out"'],
   ],
