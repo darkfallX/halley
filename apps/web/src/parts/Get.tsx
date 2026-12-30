@@ -21,7 +21,7 @@ export const inCode = () => `import { Halley } from 'halley-sdk'
 const halley = new Halley('${site()}')
 const { transaction, answer, why } = await halley.protect(unsigned)
 
-// No fresh price? Then nothing was changed, so don't sign yet.
+// No fresh price, so nothing changed. Don't sign yet.
 if (answer === 'cannot tell') throw new Error(why)
 
 // Sign \`transaction\` in place of the one you had.`
