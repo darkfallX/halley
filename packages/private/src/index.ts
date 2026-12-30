@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { availableParallelism } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { UltraHonkBackend } from '@aztec/bb.js'
 import type { xdr } from '@stellar/stellar-sdk'
@@ -59,7 +60,7 @@ export type { DisclosureBundle, DisclosureRequest }
 
 /**
  * Proofs use a public list of numbers that Aztec publishes. It is fetched once from crs.aztec.network and kept here.
- * Four threads, so that proving leaves room for the laps.
+ * At most four threads, so that proving leaves room for the laps, and no more than there are processors: each one takes memory.
  */
 const NUMBERS = '.data/proving'
 /** Whoever could swap this file could fool a reader with a false proof, so it is fixed. It is 128 bytes and never changes. */
@@ -68,7 +69,7 @@ setUltraHonkBackendLoader(async () => {
   mkdirSync(NUMBERS, { recursive: true })
   return class extends UltraHonkBackend {
     constructor(bytecode: string) {
-      super(bytecode, { threads: 4, crsPath: NUMBERS })
+      super(bytecode, { threads: Math.min(4, availableParallelism()), crsPath: NUMBERS })
     }
   }
 })
