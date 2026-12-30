@@ -13,8 +13,8 @@ export const Euros = () => (
   <section className="sheet" id="euros">
     <h2>From dollars to euros</h2>
     <p>
-      This is how a company with digital dollars pays somebody in euros. There were 15 such swaps at Soroswap from 23 to 30 December.
-      We ran the {again.swaps.length} that we could rebuild exactly again. The other four were fair.
+      This is how a company with digital dollars pays somebody in euros. There were 15 such swaps at Soroswap from 23 to 30 December. We ran
+      the {again.swaps.length} that we could rebuild exactly again. The other four were fair.
     </p>
     <dl className="facts">
       <div>
