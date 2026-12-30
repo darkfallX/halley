@@ -12,7 +12,7 @@ Every page of Halley, in the order a visitor meets them. No account, wallet or k
 
 Open [Fix a payment](https://gethalley.up.railway.app/fix), then **Try a real one**. It is the swap of 24 December, and its app asked for 387.19. Halley puts in the real price, less 0.5%. Stellar then cancels the swap if less would arrive. Paste an unsigned swap of your own and it does the same, in your browser.
 
-[![Fix a payment: 404.75 or nothing](pictures/fix.webp)](https://gethalley.up.railway.app/fix)
+[![Fix a payment: 403.65 or nothing](pictures/fix.webp)](https://gethalley.up.railway.app/fix)
 
 [The add-on](https://gethalley.up.railway.app/addon) does the same by itself, on the exchanges that people already use. Press **Swap** on the practice exchange there, without Halley and with it.
 
@@ -25,11 +25,11 @@ The Fix page also has the thirty real swaps that we ran again, and the same chec
 ## 3. See what real swaps lost
 [Swaps](https://gethalley.up.railway.app/swaps) reads the last seven days of real swaps on Soroswap and Aquarius, and puts each next to what the same money was worth on Stellar's own exchange. Every line links to the swap itself. These swaps are not ours. The big one of 24 December [was run again](https://gethalley.up.railway.app/break/ad416415-8445-4073-bc17-96698573582a) with test money.
 
-![15 real swaps lost money this week, out of 1,831 that we could check](pictures/week.webp)
+![18 real swaps lost money this week, out of 1,917 that we could check](pictures/week.webp)
 
 Further down, [our price is on record first](https://gethalley.up.railway.app/swaps#marks): written on Stellar every minute, and marked by the real swaps that come after it.
 
-![Our price is on record first: 1,165 prices written, 212 real swaps marked](pictures/marks.webp)
+![Our price is on record first: 2,011 prices written, 410 real swaps marked](pictures/marks.webp)
 
 **[Check your account](https://gethalley.up.railway.app/account)** does the same for one account: paste it, and see what its own swaps lost in up to 90 days, also the ones inside payments. No account at hand? [Take the one behind the swap of 24 December](https://gethalley.up.railway.app/account/63f6a405df8d59937b33b7ef613c71f753fb83422da3de7178669c6d2d8431d0).
 
@@ -55,7 +55,7 @@ Below the ring you can see what happened to the two orders for 100 test euros an
 
 ## 7. See which checks caught it
 
-After the change, the pool was up, prices agreed, the offer looked fair and the call could succeed. Only the simulation that counted what would arrive raised the alarm.
+After the change, the pool was up, prices agreed, the offer looked fair and the call could succeed. Only the simulation that counted what would arrive raised the alarm. Open **What each one saw** for all five.
 
 ![Four checks missed the shortfall. The balance simulation caught it.](pictures/checks.webp)
 
@@ -71,7 +71,7 @@ Open [Can I send this now?](https://gethalley.up.railway.app/size) to ask about 
 
 | A quote on 30 December | The three offers for that payout |
 |---|---|
-| ![A 1,000 USDC quote with the exact EURC minimum](pictures/send.webp) | ![The highest and lowest offers differed by just over 109 EURC](pictures/example.webp) |
+| ![A 1,000 USDC quote with the exact EURC minimum](pictures/send.webp) | ![The highest and lowest offers differed by almost 109 EURC](pictures/example.webp) |
 
 ## 10. Send a dollar of your own
 [Send one](https://gethalley.up.railway.app/fly) and watch it live. How long it takes depends on the test network. On the same page you see the public dollar's last 50 laps, and the long trips through real apps.
@@ -90,12 +90,12 @@ Every trip leaves signed files. Your browser checks them. Press **Try to cheat**
 ## 12. Play back a real incident
 [Three incidents of 2026](https://gethalley.up.railway.app/incidents), second by second, from Stellar's own ledgers. Press **First loss** and see who would have said stop.
 
-![22 February 2026, just before the first loss. Trust the newest price from the feed: fine. Would a dollar come home: stop, first said 10 minutes before the first loss](pictures/february.webp)
+![22 February 2026, just before the first loss. Trust the newest price from the feed: fine. Would a dollar come home: stop, and it said so at all three losses](pictures/february.webp)
 
 ## And on a phone
 <p>
 <img src="pictures/phone-home.webp" width="24%" alt="The front page on a phone">
-<img src="pictures/phone-fix.webp" width="24%" alt="Fixing a payment on a phone: 404.75 or nothing">
+<img src="pictures/phone-fix.webp" width="24%" alt="Fixing a payment on a phone: 403.57 or nothing">
 <img src="pictures/phone-verdict.webp" width="24%" alt="Halley's answer on a phone">
 <img src="pictures/phone-send.webp" width="24%" alt="Asking about a real payment on a phone">
 </p>
