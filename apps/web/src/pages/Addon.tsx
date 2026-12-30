@@ -29,8 +29,8 @@ export default function Addon() {
         <section className="sheet" id="real">
           <h2>On Soroswap's own site</h2>
           <p>
-            We pressed Swap there twice, on its test site, with test money. Its pool pays {about(without.got)} lumens for{' '}
-            {about(without.paid)} dollars that are worth about {about(worth)}.
+            We pressed Swap twice on its test site, with test money. {about(without.paid)} dollars were worth about {about(worth)} XLM
+            there.
           </p>
           <dl className="facts">
             <div>
@@ -38,8 +38,7 @@ export default function Addon() {
               <dd>
                 {about(without.got)} XLM
                 <small>
-                  came for {about(without.paid)} dollars. The swap went through.{' '}
-                  <Tx href={explorer.testnet(without.tx)}>See it on Stellar</Tx>
+                  was all that came. <Tx href={explorer.testnet(without.tx)}>See it on Stellar</Tx>
                 </small>
               </dd>
             </div>
@@ -48,7 +47,7 @@ export default function Addon() {
               <dd>
                 Cancelled
                 <small>
-                  At least {about(withHalley.minimum)} XLM was asked for. The dollars stayed.{' '}
+                  Halley asked for {about(withHalley.minimum)}. The dollars stayed.{' '}
                   <Tx href={explorer.testnet(withHalley.tx)}>See it on Stellar</Tx>
                 </small>
               </dd>
@@ -62,17 +61,16 @@ export default function Addon() {
               loading="lazy"
               alt="Soroswap's test site says that something went wrong. Beside it, Halley says why: 91.09 XLM, or nothing."
             />
-            <figcaption>The site only says that something went wrong. Halley says why.</figcaption>
+            <figcaption>The site says that something went wrong. Halley says why.</figcaption>
           </figure>
           <p>
-            Aquarius too: its test site would have taken {about(aquarius.leftAlone.minimum)} EURC for {about(aquarius.withHalley.paid)} XLM.
-            Halley asked for {about(aquarius.withHalley.minimum)}, and{' '}
-            <Tx href={explorer.testnet(aquarius.withHalley.tx)}>Stellar cancelled it</Tx>.
+            On Aquarius's test site too: it accepted {about(aquarius.leftAlone.minimum)} EURC, Halley asked for{' '}
+            {about(aquarius.withHalley.minimum)}, and <Tx href={explorer.testnet(aquarius.withHalley.tx)}>Stellar cancelled it</Tx>.
           </p>
         </section>
         <section className="sheet" id="install">
           <h2>{isHere ? 'It is on in this browser' : 'Get it in a minute'}</h2>
-          <p>For Chrome, Edge and Brave on a computer. It is not in their stores yet, so you load it yourself.</p>
+          <p>For Chrome, Edge and Brave on a computer. You load it yourself. It is not in their stores yet.</p>
           <div className="go">
             <Download />
           </div>
@@ -91,28 +89,31 @@ export default function Addon() {
             <li>
               <div>
                 <h3>It looks at swaps</h3>
-                <p>
-                  Between USDC, EURC and XLM, at Soroswap and Aquarius, with Varial (once called Freighter) or LOBSTR. On other exchanges it
-                  does not run.
-                </p>
+                <p>Between USDC, EURC and XLM, at Soroswap and Aquarius, with Varial or LOBSTR. Nowhere else.</p>
               </div>
             </li>
             <li>
               <div>
                 <h3>It holds no key</h3>
-                <p>Your wallet still shows you the payment, and you still sign it.</p>
+                <p>You still see the payment in your wallet, and you still sign it.</p>
+              </div>
+            </li>
+            <li>
+              <div>
+                <h3>Its price has names</h3>
+                <p>It compares six sources, Chainlink and Kraken among them, with Stellar's own exchange.</p>
               </div>
             </li>
             <li>
               <div>
                 <h3>It tells nobody</h3>
-                <p>It only fetches our price, while an exchange is open. Your payment and your account stay in your browser.</p>
+                <p>Your payment and your account stay in your browser.</p>
               </div>
             </li>
             <li>
               <div>
                 <h3>It never gets in the way</h3>
-                <p>No price? Then your wallet gets what the site asked for, and Halley says so. You can switch it off with one press.</p>
+                <p>No fresh price? Then it changes nothing, and says so.</p>
               </div>
             </li>
           </ul>

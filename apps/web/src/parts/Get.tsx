@@ -34,15 +34,16 @@ const WAYS: [name: string, title: string, about: string, what: () => ReactNode][
     () => (
       <>
         <ol className="tasks">
-          {STEPS.map(([what, how]) => (
+          {STEPS.map(([what]) => (
             <li key={what}>
               <b>{what}</b>
-              <p>{how}</p>
             </li>
           ))}
         </ol>
         <div className="go">
-          <Download />
+          <Link className="b" to="/addon#install">
+            Get the add-on
+          </Link>
           <Link className="b two" to="/addon">
             Try it here first
           </Link>
