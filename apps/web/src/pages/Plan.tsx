@@ -47,7 +47,7 @@ export default function Plan() {
             </NotHere>
           ) : !plan ? (
             <>
-              <h1>Your plan.</h1>
+              <h1>Your plan</h1>
               <Waiting>Looking for it</Waiting>
             </>
           ) : (
@@ -62,13 +62,16 @@ export default function Plan() {
           <section className="sheet">
             <h2>Where this comes from</h2>
             <p>{plan.terms.title}.</p>
-            <ul className="notes">
-              {[...plan.terms.places.map(p => `${p.name} stands for: ${p.standsFor}`), ...(plan.report?.limits ?? plan.terms.notes)].map(
-                n => (
-                  <li key={n}>{sentence(n)}</li>
-                ),
-              )}
-            </ul>
+            <details>
+              <summary>What it stands for, and what it cannot show</summary>
+              <ul className="notes">
+                {[...plan.terms.places.map(p => `${p.name} stands for: ${p.standsFor}`), ...(plan.report?.limits ?? plan.terms.notes)].map(
+                  n => (
+                    <li key={n}>{sentence(n)}</li>
+                  ),
+                )}
+              </ul>
+            </details>
           </section>
           {plan.timeline.length > 0 && (
             <section className="sheet">
@@ -95,20 +98,20 @@ function Head({ plan, chosen, act, busy }: { plan: PlanData; chosen: Offer | und
     if (!chosen || !got)
       return (
         <>
-          <h1>{plan.state === 'could not finish' ? 'It could not finish.' : 'Nothing was traded.'}</h1>
+          <h1>{plan.state === 'could not finish' ? 'It could not finish' : 'Nothing was traded'}</h1>
           <p>{sentence(plan.report?.problem ?? plan.report?.outcome.halley ?? 'no place was approved in time')}</p>
         </>
       )
     return (
       <div aria-live="polite">
-        <h1>{coins(BigInt(chosen.receives), 4)} arrived.</h1>
+        <h1>{coins(BigInt(chosen.receives), 4)} arrived</h1>
         <p className="fact">
-          {amount} went through {brief(chosen.name)}, as you approved.
+          {amount} went through {brief(chosen.name)}.
         </p>
         {first && first.place !== chosen.place && (
           <p>
             {brief(first.name)} would have paid {coins(first.receives, 4)}
-            {first.code ? ', and our guard refused it' : ''}.
+            {first.code ? ', and the guard refused it' : ''}.
           </p>
         )}
         <div className="go">
@@ -125,7 +128,7 @@ function Head({ plan, chosen, act, busy }: { plan: PlanData; chosen: Offer | und
   if (plan.approval && left > 0)
     return (
       <>
-        <h1>You approved {brief(chosen?.name ?? 'one')}.</h1>
+        <h1>You approved {brief(chosen?.name ?? 'one')}</h1>
         <p className="fact">
           At least {coins(plan.approval.atLeast, 4)} {buys(plan)}, or the whole trade is undone.
         </p>
@@ -146,9 +149,8 @@ function Head({ plan, chosen, act, busy }: { plan: PlanData; chosen: Offer | und
       <>
         <h1>Which one?</h1>
         <p className="fact">
-          Our guard has looked at{' '}
-          {plan.offers.length === 1 ? 'the only place' : plan.offers.length === 2 ? 'both places' : `all ${plan.offers.length} places`}. Now
-          you choose.
+          The guard has checked{' '}
+          {plan.offers.length === 1 ? 'the only place' : plan.offers.length === 2 ? 'both places' : `all ${plan.offers.length} places`}.
         </p>
         <div className="go">
           <a className="b" href="#offers">
@@ -160,7 +162,7 @@ function Head({ plan, chosen, act, busy }: { plan: PlanData; chosen: Offer | und
   const last = plan.timeline.at(-1)
   return (
     <>
-      <h1>Building your pools.</h1>
+      <h1>Building your pools</h1>
       <p className="fact">{last ? `${last.text}.` : 'Waiting for its turn.'}</p>
       <p className="hint">About a minute, for {amount}.</p>
     </>
@@ -173,8 +175,8 @@ function Offers({ plan, act, busy }: { plan: PlanData; act: Act; busy: string | 
     .reduce<Offer | null>((b, o) => (!b || BigInt(o.receives) > BigInt(b.receives) ? o : b), null)
   return (
     <section className="sheet" id="offers">
-      <h2>What our guard says</h2>
-      <p>Each answer is written on Stellar. The guard is asked once more just before the trade.</p>
+      <h2>What the guard says</h2>
+      <p>Written on Stellar. It checks once more before the trade.</p>
       <ul className="rows">
         {plan.offers.map(o => (
           <li key={o.place} className={o.code ? 'refused' : ''}>

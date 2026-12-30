@@ -44,7 +44,7 @@ function useChecks(files: Files | null) {
         if (!gone)
           setState({
             ...NOTHING,
-            problem: 'This browser cannot check this kind of signature. Try a newer one, or use the command line tool.',
+            problem: 'This browser cannot check this kind of signature. Try a newer one.',
           })
       }
     })()
@@ -111,7 +111,7 @@ export default function Receipt() {
             </NotHere>
           ) : !files ? (
             <>
-              <h1>The receipt.</h1>
+              <h1>The receipt</h1>
               <Waiting>Getting the signed files</Waiting>
             </>
           ) : (
@@ -119,20 +119,18 @@ export default function Receipt() {
               <div aria-live="polite">
                 <h1>
                   {checks.problem
-                    ? 'We cannot check it here.'
+                    ? 'We cannot check it here'
                     : wrong
-                      ? 'Something was changed.'
+                      ? 'Something was changed'
                       : done
                         ? silent
-                          ? 'Good so far.'
-                          : 'It all adds up.'
-                        : 'Checking it here.'}
+                          ? 'Good so far'
+                          : 'It all adds up'
+                        : 'Checking it here'}
                 </h1>
                 <p>
                   {checks.problem ??
-                    (forged
-                      ? 'You changed one digit in one file. The check caught it.'
-                      : 'Your own browser is doing this. It asks the public record, not us.')}
+                    (forged ? 'You changed one digit. The check caught it.' : 'Your browser asks the public record, not us.')}
                 </p>
               </div>
               <button className="b" onClick={() => (forged ? setForged(null) : forge())}>
@@ -164,7 +162,7 @@ export default function Receipt() {
               </li>
             </ul>
             {about.data?.stamp && !forged && <Stamped by={about.data.stamp} files={real.data!} />}
-            {silent > 0 && <p className="hint">{silent} could not be looked up just now, which says nothing about them.</p>}
+            {silent > 0 && <p className="hint">{silent} could not be looked up just now.</p>}
             <button className="b two" onClick={save}>
               Download it
             </button>
@@ -177,7 +175,7 @@ export default function Receipt() {
           <section className="sheet">
             <h2>Transactions</h2>
             {checks.claims.length === 0 ? (
-              <p>{checks.signed ? 'This one sent nothing on Stellar.' : 'Reading the files.'}</p>
+              <p>{checks.signed ? 'None on Stellar.' : 'Reading the files.'}</p>
             ) : (
               <ul className="ledger">
                 {checks.claims.map(c => {
@@ -216,11 +214,11 @@ export default function Receipt() {
             ))}
             <p className="hint">
               {parts.some(p => p.signature === THIS_SITE)
-                ? 'The copy of Halley behind this page signed it, with a key that only it has. Its transactions are on the public record all the same.'
-                : 'Our keys are built into this page. They are also in config/testnet in the code.'}{' '}
+                ? 'This copy of Halley signed it with its own key. Its transactions are on the public record.'
+                : 'Our keys are built into this page, and in config/testnet in the code.'}{' '}
               {command && (
                 <>
-                  To check every amount as well, unpack the download, and run this in a copy of our code: <code>{command}</code>
+                  To check every amount too, unpack the download and run this in our code: <code>{command}</code>
                 </>
               )}
             </p>

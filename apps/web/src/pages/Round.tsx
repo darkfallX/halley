@@ -1,5 +1,5 @@
 import type { Round as Data, Rounds } from '@orbit/sdk'
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
 import { useNow } from '../lib/api.ts'
 import { ago, explorer, howLong } from '../lib/format.ts'
@@ -60,7 +60,7 @@ function One({ id }: { id: string }) {
             </NotHere>
           ) : !r ? (
             <>
-              <h1>One moment.</h1>
+              <h1>One moment</h1>
               <Waiting>Looking for this round</Waiting>
             </>
           ) : r.answer || r.state === 'over' ? (
@@ -71,8 +71,8 @@ function One({ id }: { id: string }) {
             <Choose r={r} onDone={setMine} onLook={setLit} />
           ) : (
             <>
-              <h1>Someone else holds this copy.</h1>
-              <p>The answer will appear here once they have broken something.</p>
+              <h1>Someone else holds this copy</h1>
+              <p>The answer appears here.</p>
             </>
           )}
         </Ring>
@@ -124,14 +124,14 @@ function Choose({ r, onDone, onLook }: { r: Data; onDone: (mine: Mine) => void; 
   if (choice)
     return (
       <div role="status">
-        <h1>{yours ? 'On its way to Stellar.' : 'The moment it is yours.'}</h1>
-        <p>{yours ? 'Straight from this browser. We hear nothing about it.' : 'Your copy is still opening.'}</p>
+        <h1>{yours ? 'On its way to Stellar' : 'The moment it is yours'}</h1>
+        <p>{yours ? 'Straight from this browser, not through us.' : 'Your copy is still opening.'}</p>
       </div>
     )
   const tiny = !!cheat && cheat.by <= 50
   return (
     <>
-      <h1>{part === null ? 'Break what?' : `${BREAKS[part]!.part}.`}</h1>
+      <h1>{part === null ? 'Break what?' : `${BREAKS[part]!.part}`}</h1>
       {cheat ? (
         <>
           <label className="size">
@@ -145,7 +145,7 @@ function Choose({ r, onDone, onLook }: { r: Data; onDone: (mine: Mine) => void; 
               aria-valuetext={`${cheat.by / 100} percent`}
               onChange={e => setCheat({ ...cheat, by: Number(e.target.value) * 100 || 30 })}
             />
-            {tiny && <small>Too small for Halley. It will miss this one.</small>}
+            {tiny && <small>Too small for Halley. It will miss this.</small>}
           </label>
           <button className="b" onClick={() => go(cheat.card, cheat.by)}>
             Break it
@@ -185,14 +185,14 @@ function Looking({ r, mine }: { r: Data; mine: Mine | null }) {
   return (
     <>
       <div role="status">
-        <h1>{r.refusedAt ? 'It did not come home.' : 'Halley is looking.'}</h1>
+        <h1>{r.refusedAt ? 'It did not come home' : 'Halley is looking'}</h1>
         <p>
           {r.refusedAt
             ? 'Finding out where, and why.'
             : calm
-              ? 'Nothing found yet. It goes round again to be sure.'
+              ? 'Nothing found yet. Going round again.'
               : mine
-                ? 'Your browser sent the change straight to Stellar.'
+                ? 'You sent the change straight to Stellar.'
                 : 'Somebody changed one thing.'}
         </p>
       </div>
@@ -212,7 +212,7 @@ function Outcome({ r, mine }: { r: Data; mine: Mine | null }) {
   return (
     <>
       <div role="status">
-        <h1 className="longer">{first}</h1>
+        <h1 className="longer">{first!.replace(/\.$/, '')}</h1>
         {r.id === EXAMPLE ? <p>The test dollar stopped here.</p> : why && <p>{why}</p>}
       </div>
       {r.state === 'over' && <Start>Try your own test</Start>}
@@ -230,16 +230,14 @@ function Below({ r, mine }: { r: Data; mine: Mine | null }) {
         {r.id === EXAMPLE && <p className="hint">Recorded on Stellar testnet, 27 December 2026</p>}
         {r.id === EXAMPLE && r.payment?.direct?.got && r.payment.guarded?.got === null ? (
           <p className="fact">
-            For 100 test euros, the pool quoted {two(r.payment.arrives)} test dollars. Only {two(r.payment.direct.got)} arrived. The guard
-            let the payer keep all 100 test euros.
+            Quoted {two(r.payment.arrives)} test dollars. Only {two(r.payment.direct.got)} arrived. With the guard, the payer kept all 100
+            test euros.
           </p>
         ) : (
           said && fact && <p className="fact">{fact}</p>
         )}
         {more && <p>{more}</p>}
-        {r.state !== 'over' && (
-          <Waiting>{r.told ? 'Looking at what the money did' : 'Writing the answer on Stellar, so that we cannot change it'}</Waiting>
-        )}
+        {r.state !== 'over' && <Waiting>{r.told ? 'Looking at what the money did' : 'Writing the answer on Stellar'}</Waiting>}
         {(r.looks || r.payment) && r.state === 'over' && (
           <a className="tx" href="#money">
             Compare the two payments
@@ -250,13 +248,7 @@ function Below({ r, mine }: { r: Data; mine: Mine | null }) {
   }
   if (mine) return <p className="under fact">You {deed(mine.card, mine.cheat)}.</p>
   if (r.changedAt || !holds(r.id)) return null
-  return (
-    <p className="under hint">
-      {r.cards
-        ? 'This private copy is yours now, not ours. Tell nobody what you break.'
-        : 'Your private copy is opening. Choose meanwhile.'}
-    </p>
-  )
+  return <p className="under hint">{r.cards ? 'This copy is yours, not ours.' : 'Your copy is opening. Choose meanwhile.'}</p>
 }
 
 /** Money always has two decimals. */
@@ -276,8 +268,7 @@ function Money({ r }: { r: Data }) {
     <section className="sheet" id="money">
       <h2>Same 100 {input}. Same minimum.</h2>
       <p>
-        Before the test, {POOL[p.leg]} quoted {two(p.arrives)} {output}. The payer signed two orders, each allowing up to 0.5% less. We sent
-        both after the change.
+        {POOL[p.leg]} quoted {two(p.arrives)} {output}. Both orders allow 0.5% less. We sent them after the change.
       </p>
       <div className="three">
         <div className="careless">
@@ -286,7 +277,7 @@ function Money({ r }: { r: Data }) {
             {!p.direct
               ? 'It was never picked up.'
               : p.direct.got === null
-                ? 'Stellar undid it. Ordinary protection was enough here.'
+                ? 'Stellar undid it. Ordinary protection was enough.'
                 : small
                   ? `${two(p.direct.got)} ${output} arrived, within the limit.`
                   : `${two(p.direct.got)} ${output} arrived. That’s ${two(lost)} less than quoted.`}
@@ -309,20 +300,19 @@ function Money({ r }: { r: Data }) {
         {r.treasury && (
           <div className="halley">
             <h3>A treasury that asks first</h3>
-            <p>
-              {r.treasury.traded
-                ? 'It traded.'
-                : 'It traded before the change. Now it reads that the dollar is not home, and keeps its money.'}
-            </p>
+            <p>{r.treasury.traded ? 'It traded.' : 'The dollar is not home, so it keeps its money.'}</p>
             <Tx href={explorer.testnet(r.treasury.hash)}>See it on Stellar</Tx>
           </div>
         )}
       </div>
       {r.played?.card && cheats(r.played.card) && (
-        <p>
-          This test pool checks the minimum against its quote, then sends less. The guard checks the actual balances before the swap can
-          finish. A standard Stellar path payment already enforces its own minimum.
-        </p>
+        <details>
+          <summary>Why the minimum did not help</summary>
+          <p>
+            This test pool checks the minimum against its quote, then sends less. The guard checks the actual balances before the swap can
+            finish. A standard Stellar path payment already enforces its own minimum.
+          </p>
+        </details>
       )}
     </section>
   )
@@ -339,19 +329,20 @@ function Checks({ r }: { r: Data }) {
   const saw = r.looks!.filter(l => l.alarm).length
   return (
     <section className="sheet">
-      <h2>What five ordinary checks said</h2>
-      <p>
-        We asked them right after the change. {saw ? `${saw} of 5 noticed something.` : 'None of them noticed anything.'} A simulation can
-        spot a short payment before signing. The guard checks again during the trade.
-      </p>
-      <ul className="rows checks">
-        {r.looks!.map(l => (
-          <li key={l.id}>
-            <h3>{ASKED[l.id]}</h3>
-            <p className={l.alarm ? 'mark no' : 'mark yes'}>{l.says}</p>
-          </li>
-        ))}
-      </ul>
+      <h2>Five ordinary checks</h2>
+      <p>{saw ? `${saw} of 5 noticed the change.` : 'None noticed the change.'}</p>
+      <details>
+        <summary>What each one saw</summary>
+        <ul className="rows checks">
+          {r.looks!.map(l => (
+            <li key={l.id}>
+              <h3>{ASKED[l.id]}</h3>
+              <p className={l.alarm ? 'mark no' : 'mark yes'}>{l.says}</p>
+            </li>
+          ))}
+        </ul>
+        <p>A simulation can spot a short payment before signing. The guard checks again during the trade.</p>
+      </details>
     </section>
   )
 }
@@ -359,40 +350,33 @@ function Checks({ r }: { r: Data }) {
 function Proof({ r, mine }: { r: Data; mine: Mine | null }) {
   const played = r.played?.hash ?? mine?.hash
   const trip = r.answer?.answer.trip
-  const steps: [string, string | undefined, ReactNode][] = [
-    [
-      'Our own key lost its power over this copy',
-      r.handOver?.hash,
-      'Stellar lists who may change it: one key held by the person running the test.',
-    ],
-    ['The change', played, 'Submitted directly to Stellar.'],
-    ['Our dollar was refused', trip?.hash, 'Check the failed trade here.'],
-    ["Halley's answer", r.told!.hash, 'The transaction contains a fingerprint of the answer.'],
+  const steps: [string, string | undefined][] = [
+    ['Our own key lost its power over this copy', r.handOver?.hash],
+    ['The change', played],
+    ['Our dollar was refused', trip?.hash],
+    ["A fingerprint of Halley's answer", r.told!.hash],
   ]
   return (
     <section className="sheet">
-      <h2>What can you verify?</h2>
-      <p>
-        Stellar shows when each transaction landed. The change is public once it lands. The ledger can’t tell you when a server first read
-        it.
-      </p>
+      <h2>Check it yourself</h2>
+      <p>Stellar shows when each one landed. It cannot show when a server first read it.</p>
       <ol className="rows">
         {steps
           .filter(([, hash]) => hash)
-          .map(([what, hash, more]) => (
+          .map(([what, hash]) => (
             <li key={what}>
-              <div>
-                <h3>{what}</h3>
-                <p>{more}</p>
-              </div>
+              <h3>{what}</h3>
               <Tx href={explorer.testnet(hash!)}>See it on Stellar</Tx>
             </li>
           ))}
       </ol>
-      <p>Run a fresh test from your terminal with Node 22 or later.</p>
-      <pre className="scrolls" tabIndex={0}>
-        <code>{`curl -O ${location.origin}/exam.mjs\nnode exam.mjs`}</code>
-      </pre>
+      <details>
+        <summary>Run a fresh test from your terminal</summary>
+        <p>With Node 22 or later:</p>
+        <pre className="scrolls" tabIndex={0}>
+          <code>{`curl -O ${location.origin}/exam.mjs\nnode exam.mjs`}</code>
+        </pre>
+      </details>
     </section>
   )
 }
@@ -422,15 +406,15 @@ export function Score({ rounds }: { rounds: Rounds }) {
             <dt>{who}</dt>
             <dd>
               {sum(marks, RIGHT)} right, {sum(marks, WRONG)} wrong
-              {seconds && <small>Half of the answers came within {howLong(seconds.middle)}</small>}
+              {seconds && <small>half within {howLong(seconds.middle)}</small>}
             </dd>
           </div>
         ))}
       </dl>
-      <p>These are rounds, not people. Unmarked rounds can include our earlier tests.</p>
+      <p>Rounds, not people. Unmarked ones can include our earlier tests.</p>
       {rounds.latest.length ? (
         <ul className="rows">
-          {rounds.latest.slice(0, 4).map(l => (
+          {rounds.latest.slice(0, 2).map(l => (
             <li key={l.id}>
               <div>
                 <h3>{l.played?.card ? `Somebody ${deed(l.played.card, l.played.short)}` : 'Nothing we could read'}</h3>
@@ -448,7 +432,7 @@ export function Score({ rounds }: { rounds: Rounds }) {
           ))}
         </ul>
       ) : (
-        <p>Nobody has tried yet on this copy of Halley.</p>
+        <p>Nobody has tried yet.</p>
       )}
     </section>
   )
