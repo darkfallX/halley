@@ -3,15 +3,16 @@ import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
 import { App } from './App.tsx'
-import { keepMoving } from './lib/motion.ts'
+import { keepMoving, partAt, pathOf } from './lib/motion.ts'
 import { noteOurs } from './lib/ours.ts'
-import { goOnFrom } from './parts/Ring.tsx'
 
 noteOurs(location.search)
 
 const root = document.getElementById('root')!
-const moveOn = keepMoving(document.querySelector('.first'))
-goOnFrom(document.querySelector('.first .turn'))
+const first = document.querySelector('.first')
+const moveOn = keepMoving(first)
+const tapped = [...(first?.querySelectorAll('[data-tapped]') ?? [])].at(-1)
+const pressed = tapped && pathOf(tapped, first!)
 flushSync(() =>
   createRoot(root).render(
     <StrictMode>
@@ -22,3 +23,4 @@ flushSync(() =>
   ),
 )
 moveOn(root)
+if (pressed) (partAt(pressed, root) as HTMLElement | undefined)?.click()

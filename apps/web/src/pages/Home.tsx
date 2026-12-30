@@ -1,108 +1,130 @@
-import { type FormEvent, useEffect, useRef, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { Link } from 'react-router'
-import { useNow } from '../lib/api.ts'
-import { amountIn, atomsOf, quote, useAnswer } from '../lib/ask.ts'
-import { standing } from '../lib/limits.ts'
-import { Count } from '../parts/Count.tsx'
-import { Tx } from '../parts/States.tsx'
-import { Hero, Story } from '../parts/Story.tsx'
-import { Verdict } from '../parts/Verdict.tsx'
-import { Week } from '../parts/Week.tsx'
-import { PROOF } from '../words.ts'
+import { Check } from '../parts/Check.tsx'
+import { Get } from '../parts/Get.tsx'
+import { Last } from '../parts/Last.tsx'
+import { Hand } from '../parts/Hand.tsx'
+import { InPile, Pile } from '../parts/Pile.tsx'
+import { Faults } from '../parts/Start.tsx'
+import { AGAIN, HEADLINE, LEAD, ORBIT, PITCH, PROMISE, PROOF, THIRTY } from '../words.ts'
 
-export function Home() {
-  return (
-    <main className="home">
-      <Hero />
-      <Story />
-      <Week />
-      <Send />
-      <section className="proof" id="proof">
-        <h2>Don't take our word for it.</h2>
-        <dl>
-          {PROOF.map(({ number, means, say, to }) => (
-            <div key={number}>
-              <dt>
-                <Count>{number}</Count>
-              </dt>
-              <dd>
-                {means}{' '}
-                {to.startsWith('/') ? (
-                  <Link className="tx" to={to}>
-                    {say}
-                  </Link>
-                ) : (
-                  <Tx href={to}>{say}</Tx>
-                )}
-              </dd>
-            </div>
-          ))}
-        </dl>
-        <Link className="b two" to="/build">
-          For builders and judges
-        </Link>
-      </section>
-    </main>
-  )
-}
+const JUDGES: [what: string, about: string, to: string][] = [
+  ['Press Swap', 'On a practice exchange, with Halley and without.', '/addon'],
+  ['See a real loss run again', 'The swap of 24 December, with test money.', `/break/${AGAIN}`],
+  ['Play back February', PROOF.february, '/incidents'],
+  ['Check a receipt', 'Change one digit, and your browser notices.', `/receipt/${ORBIT}`],
+  ['Everything else', 'Links, contracts, code and every call.', '/build'],
+]
 
-const EVERY = 5_000
-/** The question every payer has, for the real network. It asks by itself once somebody gets here, and not before. */
-function Send() {
-  const [text, setText] = useState('1,000')
-  const [to, setTo] = useState('EURC')
-  const { answer, asking, error, ask } = useAnswer(quote)
-  const amount = amountIn(text)
-  const question = { from: 'USDC', to, amount: amount ?? '', maxLoss: 0.5 }
-  const now = useNow(!!answer, EVERY)
-  // The page looks at the clock every few seconds, so a "go" ends a little early and never late.
-  const may = amount ? standing(answer, question, now + EVERY) : null
-  const again = (to: string) => void (amount && ask({ from: 'USDC', to, amount, maxLoss: '0.5' }))
-  const here = useRef<HTMLElement>(null)
-  useEffect(() => {
-    const watch = new IntersectionObserver(([seen]) => {
-      if (!seen?.isIntersecting) return
-      watch.disconnect()
-      again(to)
-    })
-    watch.observe(here.current!)
-    return () => watch.disconnect()
-  }, [])
-  const submit = (e: FormEvent) => {
-    e.preventDefault()
-    again(to)
-  }
-  return (
-    <section className="pay" id="send" ref={here}>
-      <h2>Can I send this now?</h2>
-      <form className="ask" onSubmit={submit}>
-        <label className="money">
-          <span className="unseen">Amount in USDC</span>
-          <input inputMode="decimal" autoComplete="off" value={text} aria-invalid={!amount} onChange={e => setText(e.target.value)} />
-          <span aria-hidden="true">USDC</span>
-        </label>
-        <select
-          aria-label="Turn it into"
-          value={to}
-          onChange={e => {
-            setTo(e.target.value)
-            again(e.target.value)
-          }}
-        >
-          <option value="EURC">to EURC</option>
-          <option value="XLM">to XLM</option>
-        </select>
-        <button className="b" disabled={!amount || asking}>
-          Ask
-        </button>
-      </form>
-      <Verdict said={answer} may={may} now={now} atoms={amount ? atomsOf(amount) : 0n} asking={asking} error={error} />
-      <p className="hint">
-        Real quotes. Nothing is sent.{' '}
-        <Link className="tx" to={`/size?from=USDC&to=${to}${amount ? `&amount=${amount}` : ''}`}>
-          See every way
+export const Home = () => (
+  <Pile>
+    <section className="round-sheet gold promise">
+      <h1>{HEADLINE}</h1>
+      <p className="big">{LEAD}</p>
+      <div className="go">
+        <Link className="b" to="/#get">
+          Get the add-on
         </Link>
-      </p>
+        <Link className="b two" to="/#check">
+          Check your past swaps
+        </Link>
+      </div>
+      <Hand />
     </section>
-  )
-}
+    <InPile id="get">
+      <Get />
+    </InPile>
+    <InPile id="check">
+      <Check />
+    </InPile>
+    <InPile id="proof">
+      <div>
+        <h2>We ran 30 real swaps again.</h2>
+        <p className="big">{PROOF.thirty}</p>
+        <div className="go">
+          <Link className="b" to="/fix#thirty">
+            See all thirty
+          </Link>
+        </div>
+      </div>
+      <div>
+        <div className="thirty" aria-hidden="true">
+          {Array.from({ length: 30 }, (_, i) => (
+            <i
+              key={i}
+              style={{ '--n': i } as CSSProperties}
+              className={i < THIRTY.stopped ? 'stopped' : i < THIRTY.stopped + THIRTY.missed ? 'missed' : undefined}
+            />
+          ))}
+        </div>
+        <ul className="legend">
+          <li>
+            <i className="stopped" />
+            <span>
+              <b>{THIRTY.stopped}</b> bad swaps stopped
+            </span>
+          </li>
+          <li>
+            <i className="missed" />
+            <span>
+              <b>{THIRTY.missed}</b> small ones missed
+            </span>
+          </li>
+          <li>
+            <i />
+            <span>
+              <b>{THIRTY.fair}</b> fair swaps went through, all of them
+            </span>
+          </li>
+        </ul>
+      </div>
+    </InPile>
+    <InPile id="break">
+      <div>
+        <h2>Break it in secret</h2>
+        <p className="big">Change one thing in our test pools. Halley has to say what, and where.</p>
+        <p>{PROOF.exam}</p>
+        <div className="go">
+          <Link className="b two" to="/break">
+            More ways to break it
+          </Link>
+        </div>
+      </div>
+      <Faults />
+    </InPile>
+    <InPile id="build">
+      <div>
+        <h2>{PITCH}</h2>
+        <p className="big">
+          {PROMISE} It goes around day and night, with test money. {PROOF.day}
+        </p>
+        <div className="go">
+          <Link className="b" to="/fly">
+            Follow the dollar
+          </Link>
+          <a className="b two" href="https://github.com/darkfallX/halley" target="_blank" rel="noreferrer">
+            Read the code
+          </a>
+        </div>
+        <Last />
+      </div>
+      <div className="card">
+        <h3>If you are judging</h3>
+        <ul className="lines">
+          {JUDGES.map(([what, about, to]) => (
+            <li key={to}>
+              <span>
+                <b>{what}</b>
+                <small>{about}</small>
+              </span>
+              <Link className="tx" to={to} aria-label={`${what}: open`}>
+                Open
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <p className="hint">Test money only. The pools you can break are ours.</p>
+      </div>
+    </InPile>
+  </Pile>
+)

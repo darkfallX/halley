@@ -149,7 +149,7 @@ const CLAIMS: [string, string[]][] = [
   [
     'The real loss of 24 December has the numbers from Stellar, and the run with test money paid the same to the last digit',
     [
-      'the story of the real loss has the numbers from Stellar',
+      'the real loss has the numbers from Stellar',
       'shows that the better price was really there',
       'finds the real loss among honest swaps',
     ],

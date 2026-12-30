@@ -3,11 +3,12 @@ import { Route, Routes, useLocation } from 'react-router'
 import { StatusContext, halley, useLoad } from './lib/api.ts'
 import { startAt } from './lib/arrive.ts'
 import { glide } from './lib/motion.ts'
+import { sheetOf } from './lib/sheets.ts'
 import { Home } from './pages/Home.tsx'
 import { Bar } from './parts/Bar.tsx'
 import { Foot } from './parts/Foot.tsx'
 import { Waiting } from './parts/States.tsx'
-import { PITCH } from './words.ts'
+import { HEADLINE } from './words.ts'
 
 /** Each page comes when somebody first asks for it. */
 const page = (load: () => Promise<{ default: ComponentType }>) => Object.assign(lazy(load), { load })
@@ -76,7 +77,7 @@ function useGlide() {
 }
 
 /** What the browser calls the front page. */
-export const TITLE = `Halley: ${PITCH.replace(/\.$/, '')}`
+export const TITLE = `Halley: ${HEADLINE.replace(/\.$/, '')}`
 
 let lastPlace: string | null = null
 
@@ -85,10 +86,12 @@ function Page({ name, children }: { name: string | null; children: ReactNode }) 
   const { pathname, hash } = useLocation()
   useEffect(() => {
     const [arrival] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]
+    const cameFar = lastPlace !== null && lastPlace !== pathname.split('/')[1]
     const start = startAt(lastPlace, hash, scrollY, arrival?.type)
     if (start === 'top') scrollTo({ top: 0, behavior: 'instant' })
     // The browser may be gliding there already. An instant jump would add to that, and this one takes its place.
-    if (start === 'scene') document.getElementById(hash.slice(1))?.scrollIntoView()
+    // From another page there is nothing to glide past.
+    if (start === 'scene') document.getElementById(hash.slice(1))?.scrollIntoView(cameFar ? { behavior: 'instant' } : undefined)
     document.title = name ? `${name} · Halley` : TITLE
   }, [pathname, hash, name])
   // Another kind of page is a new place: a screen reader hears its heading, and the keyboard starts there.
@@ -122,13 +125,15 @@ export function App() {
   const status = useLoad(halley.status, 5_000)
   const shown = useGlide()
   useNext()
+  const isHome = shown.pathname === '/'
+  const sheet = sheetOf(shown.pathname)
   return (
     <StatusContext value={status}>
       <a className="skip" href="#content">
         Skip to the words
       </a>
-      <Bar />
-      <div id="content">
+      <Bar here={sheet?.id} />
+      <div id="content" className={sheet && `on-${sheet.ground}`}>
         <Suspense fallback={<Waiting>Opening the page</Waiting>}>
           <Routes location={shown}>
             <Route
@@ -246,7 +251,7 @@ export function App() {
           </Routes>
         </Suspense>
       </div>
-      <Foot />
+      {!isHome && <Foot />}
     </StatusContext>
   )
 }

@@ -38,6 +38,11 @@ export type Mine = Choice & { hash: string; ledger: number }
 /** The keys of copies that were taken in this tab. They are never written down, so a reload lets go of them. */
 const keys = new Map<string, Key>()
 export const holds = (id: string) => keys.has(id)
+/** What a visitor chose before the copy was theirs. It is known in this tab only, and used once. */
+const chosen = new Map<string, Choice>()
+export function firstChoice(id: string): Choice | null {
+  return chosen.get(id) ?? null
+}
 const saved = (id: string) => `halley-round-${id}`
 export function myChoice(id: string): Mine | null {
   try {
@@ -47,17 +52,19 @@ export function myChoice(id: string): Mine | null {
   }
 }
 
-/** Makes a key right here and takes a copy with its public half. */
-export async function takeCopy(): Promise<string> {
+/** Makes a key right here and takes a copy with its public half. What will be done to it stays here. */
+export async function takeCopy(card: string | null = null): Promise<string> {
   const key = await newKey().catch(() => {
     throw new Error('This browser is too old to make a key. A newer one can, or run the exam from a terminal.')
   })
   const { id } = await halley.takeCopy(key.account, isOurBrowser())
   keys.set(id, key)
+  if (card) chosen.set(id, { card, cheat: null })
   return id
 }
 
 export async function breakIt(round: Round, { card, cheat }: Choice): Promise<Mine> {
+  chosen.delete(round.id)
   const [key, prepared] = [keys.get(round.id), round.cards?.find(c => c.card === card)]
   if (!key || !prepared) throw new Error('This copy is not yours to break.')
   const signed = await signCard(prepared, key, cheat)

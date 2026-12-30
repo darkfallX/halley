@@ -1,8 +1,6 @@
-import { Link, NavLink } from 'react-router'
+import { Link } from 'react-router'
+import { IN_BAR, SHEETS, type Sheet } from '../lib/sheets.ts'
 import { useTheme } from '../lib/theme.ts'
-
-/** The ring and its dollar. */
-const Logo = () => <i className="logo-ring" aria-hidden="true" />
 
 export function Flip() {
   const { theme, flip } = useTheme()
@@ -17,17 +15,19 @@ export function Flip() {
   )
 }
 
-export const Bar = () => (
+/** It floats over the page: along the top on a computer, and at the thumb on a phone. */
+export const Bar = ({ here }: { here: Sheet['id'] | undefined }) => (
   <header className="bar">
     <Link className="logo" to="/">
-      <Logo />
-      Halley
+      <i className="logo-ring" aria-hidden="true" />
+      <span>Halley</span>
     </Link>
     <nav aria-label="Main">
-      <NavLink to="/fix">Fix</NavLink>
-      <NavLink to="/break">Break it</NavLink>
-      <NavLink to="/swaps">Swaps</NavLink>
-      <Link to="/#proof">Proof</Link>
+      {SHEETS.filter(s => IN_BAR.includes(s.id)).map(({ id, name }) => (
+        <Link key={id} to={`/#${id}`} aria-current={id === here ? 'true' : undefined}>
+          {name}
+        </Link>
+      ))}
     </nav>
     <Flip />
   </header>

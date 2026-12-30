@@ -16,8 +16,11 @@ export function glide(change: () => void): ViewTransition | null {
   return moving
 }
 
-const pathOf = (e: Element, root: Element): number[] =>
+export const pathOf = (e: Element, root: Element): number[] =>
   e === root ? [] : [...pathOf(e.parentElement!, root), [...e.parentElement!.children].indexOf(e)]
+
+/** Where to find the same part once the program has drawn the page again. */
+export const partAt = (path: number[], root: Element) => path.reduce<Element | undefined>((at, nth) => at?.children[nth], root)
 
 /**
  * The page is there before its program is, and its words are still gliding in. This notes what moves in it, and lets the same page,
@@ -33,7 +36,7 @@ export function keepMoving(old: Element | null): (drawn: Element) => void {
   })
   return drawn => {
     for (const { path, name, at, frames, timing } of moving) {
-      const e = path.reduce<Element | undefined>((at, nth) => at?.children[nth], drawn)
+      const e = partAt(path, drawn)
       const same = e?.getAnimations().find(a => (a as CSSAnimation).animationName === name)
       // What turns for ever is started by the page itself.
       const on = same ?? (timing.iterations === Infinity ? null : e?.animate(frames, timing))

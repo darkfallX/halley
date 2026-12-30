@@ -11,6 +11,7 @@ import {
   breakIt,
   cheats,
   deed,
+  firstChoice,
   headline,
   holds,
   myChoice,
@@ -93,7 +94,7 @@ const POOL = { A: 'Pool A', C: 'Pool C' }
 function Choose({ r, onDone, onLook }: { r: Data; onDone: (mine: Mine) => void; onLook: (part: number | null) => void }) {
   const [part, setPart] = useState<number | null>(null)
   const [cheat, setCheat] = useState<{ card: string; by: number } | null>(null)
-  const [choice, setChoice] = useState<Choice | null>(null)
+  const [choice, setChoice] = useState<Choice | null>(() => firstChoice(r.id))
   const [error, setError] = useState<string | null>(null)
   const yours = !!r.cards
   const look = (nth: number | null) => onLook(nth !== null && nth < 5 ? nth : null)
