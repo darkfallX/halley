@@ -38,6 +38,6 @@ export const BEFORE = [
 export const EXAM = { of: 65, right: 56, wrong: 0, open: 9 }
 export const PROOF = {
   thirty: '30 real swaps, run again with test money.',
-  day: '288 of 288 came home in 24 hours, with test money.',
+  day: '25 to 26 December: 288 of 288 came home in 24 hours, with test money.',
   february: 'A replay. $1 comes home as $0.0099.',
 }
