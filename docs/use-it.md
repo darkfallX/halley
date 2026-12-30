@@ -82,7 +82,7 @@ In the client it is `halley.accountSwaps(account)`. `lost` and `lostInAll` say h
 ## What it uses of Stellar
 | | What Halley does with it | On Stellar |
 |---|---|---|
-| **Soroban contracts** | Seven of our own, in Rust. They trade, refuse, remember and stamp | [Contracts](proof.md#contracts) |
+| **Soroban contracts** | Eight of our own, in Rust. They trade, refuse, remember and stamp | [Contracts](proof.md#contracts) |
 | **Protocol 30, ML-DSA in contracts** | The notary checks a quantum-safe signature on the receipt of your dollar and of every hourly trip | [A stamp](https://stellar.expert/explorer/testnet/tx/cbc3219a5220d18d3e33eb0c8c422f04a0c3be7de053a6d6d8a8ff7405166674) |
 | **Stellar's exchange and path payments** | The hourly trip, and every real quote | [What we ask](https://gethalley.up.railway.app/v1/send?from=USDC&to=EURC&amount=1000) |
 | **Soroswap** | Our adapter lets the guard trade there | [Refused](https://stellar.expert/explorer/testnet/tx/c30c0464e8581bd0c1cd7116983e9cb6e84dec659204ba522a04d76d570bcea0), [taken](https://stellar.expert/explorer/testnet/tx/0e28d6eca5150269b6bdf53010b8331816b0c6c3961019ca2d267848e3bd3f55) |
