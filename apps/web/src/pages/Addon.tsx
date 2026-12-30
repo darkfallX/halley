@@ -7,6 +7,8 @@ import { Tx } from '../parts/States.tsx'
 import { about } from '../parts/Week.tsx'
 
 const { without, withHalley, worth, aquarius } = kept
+/** The press in the picture, a day after the ones in `kept`. */
+const AGAIN = 'f01c59669fb39549cd17e0a8058c67f383714b9ed4b99e8abc13a866e3a411bb'
 const FACTS = [
   ['Your key', 'Never. You still sign in your wallet.'],
   ['Your payment', 'It stays in your browser.'],
@@ -71,11 +73,14 @@ export default function Addon() {
           <figure className="shot wide">
             <img
               src="/addon.webp"
-              width="1059"
-              height="717"
+              width="1400"
+              height="948"
               loading="lazy"
-              alt="Soroswap's test site says that something went wrong. Beside it, Halley says why: 91.09 XLM, or nothing."
+              alt="Soroswap's test site says that something went wrong. Beside it, Halley says why: 93.18 XLM, or nothing."
             />
+            <figcaption>
+              Pressed again on 30 December. <Tx href={explorer.testnet(AGAIN)}>Cancelled again</Tx>
+            </figcaption>
           </figure>
           <details>
             <summary>On Aquarius too</summary>

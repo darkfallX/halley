@@ -16,7 +16,7 @@ Open [Fix a payment](https://gethalley.up.railway.app/fix), then **Try a real on
 
 [The add-on](https://gethalley.up.railway.app/addon) does the same by itself, on the exchanges that people already use. Press **Swap** on the practice exchange there, without Halley and with it.
 
-[![Soroswap's test site says that something went wrong. Beside it, Halley says why: 91.09 XLM, or nothing](pictures/addon.webp)](https://gethalley.up.railway.app/addon)
+[![Soroswap's test site says that something went wrong. Beside it, Halley says why: 93.18 XLM, or nothing](pictures/addon.webp)](https://gethalley.up.railway.app/addon)
 
 The Fix page also has the thirty real swaps that we ran again, and the same check on a wallet's signing screen.
 
