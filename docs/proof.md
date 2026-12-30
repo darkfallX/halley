@@ -92,6 +92,17 @@ The first run was on 29 December in the morning. That afternoon we changed the r
 
 Fourteen of the 15 losses came from one account. `node apps/cli/src/thirty.ts --verify` asks Stellar about [all of them](../evidence/swaps/thirty.json).
 
+### From dollars to euros
+
+None of those thirty went from dollars to euros, and that is the way a company with digital dollars pays people in euros. So on 30 December we took every such swap at Soroswap between 23 December, 14:34 UTC and 30 December, 13:45 UTC that went through one pool and says the least that its payer took: 11 of 15. The other four were fair. Three went through two pools, and one does not say its least in a way that we read. We kept [the list](../datasets/dollars-to-euros.json) before the first run.
+
+| Real swaps | As they were | With Halley's minimum |
+|---|---|---|
+| 1 that lost money, $5.88 | [Paid 180.04 euros, as in real life](https://stellar.expert/explorer/testnet/tx/8d83641ede5030ec6b43882ba89ed7e2295b3609ee342bb91ec49688b796ea11) | [Cancelled. It asked for 184.06](https://stellar.expert/explorer/testnet/tx/f95714b6336212d62fbe416665fd24ba03351dbe8a670a5ca20e2ca22d03cfed) |
+| 10 fair ones | Went through | 10 went through, and paid the same |
+
+**Our price was there first.** Halley [wrote it on the test network](https://stellar.expert/explorer/testnet/tx/d8a9d4eb8a33ad67d6f61fbf5c87682cd4ee02aaec30a4ad8d0423f1a48ab712) at 06:30:02 UTC. [The swap](https://stellar.expert/explorer/public/tx/0efabdb6e1eb821b423578260d1c8c98a62195aafbe85d6dd4d01179de9c593f) was at 06:30:14, and it belongs to the account that also made 14 of the 15 losses above. For the ten fair ones the price outside is Bitstamp's, as in the table before. `node apps/cli/src/euros.ts --verify` asks Stellar about [every run](../evidence/swaps/dollars-to-euros.json), and whether our price was there in time.
+
 ### The add-on, on the exchanges' own sites
 On 29 December we pressed Swap on [Soroswap's test site](https://testnet.soroswap.finance), with [our add-on](../apps/addon/README.md) and without. The pool there paid 26.84 lumens for 10 dollars that were worth about 91. A small stand-in wallet of ours signed for a test account.
 
@@ -123,6 +134,20 @@ We wrote the rule down first, and then counted on real swaps that other people m
 | **The lower of the two** | **12 caught, 5 refused** | **58 caught, 364 refused** |
 
 Those 12 were $39.51 of the $40.94 that was lost that week. The older swaps are those of accounts that also traded in that week. A swap "lost" when it brought 0.5% and ten cents less than on Stellar's own exchange, so catching them with that exchange's own price is almost true by definition. For these counts the price outside is Bitstamp's, from the minutes before each swap. `node apps/cli/src/two-prices.ts` counts them again from [the saved swaps](../evidence/swaps/two-prices.json).
+
+### Who lost, and where
+
+Those 120 losses came from ten accounts. This is what the lower of the two prices does with them, by the place where the payer sent the swap:
+
+| Where | Accounts | Losses | Cancelled | Money kept |
+|---|---|---|---|---|
+| Soroswap | 2 | 61 | 47 | $291.15 of $340.40 |
+| Another exchange or app's contract | 5 | 26 | 23 | $17.30 of $20.43 |
+| Aquarius | 2 | 4 | 0 | $0 of $18.70 |
+| Stellar's own exchange | 3 | 29 | 0 | $0 of $132.53 |
+| **All** | **10** | **120** | **70** | **$308.46 of $512.05** |
+
+One account can stand in two rows. The 29 on Stellar's own exchange all got within 0.5% of the price outside: that exchange was just paying more than the rest of the world, and they missed the extra. One account made 60 of the 61 losses at Soroswap. [Each loss, with a number in place of the account](../evidence/swaps/who-lost.json).
 
 ### The Pool C test on Stellar
 
