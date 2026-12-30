@@ -19,11 +19,11 @@ export default function Swaps() {
     <main className="page">
       <section className="lead">
         <div>
-          <h1>{ready ? headline(ready) : 'Real swaps, checked.'}</h1>
+          <h1>{ready ? headline(ready) : 'Real swaps, checked'}</h1>
           {ready ? (
             <>
-              <p>Out of {commas(checkedIn(ready))} in seven days. Lost means 0.5% or more below Stellar's own exchange.</p>
-              <p className="hint">Read {ago(ready.until!, now)}. These swaps are not ours.</p>
+              <p>{commas(checkedIn(ready))} checked in seven days.</p>
+              <p className="hint">Read {ago(ready.until!, now)}. Other people's swaps, not ours.</p>
             </>
           ) : (
             <NoSwaps of={load} />
@@ -40,19 +40,26 @@ export default function Swaps() {
       </section>
       <div className="sheets">
         <section className="sheet">
-          <h2>The one we ran again</h2>
-          <p>
-            On 24 December, {about(REAL_LOSS.paid)} digital euros brought {cents(REAL_LOSS.got)} at Soroswap. They were worth{' '}
-            {cents(REAL_LOSS.fair)}.
-          </p>
-          <dl className="calls">
+          <h2>The swap we ran again</h2>
+          <p>{about(REAL_LOSS.paid)} EURC at Soroswap, 24 December.</p>
+          <dl className="facts">
             <div>
-              <dt>{cents(REAL_LOSS.minimum)}</dt>
-              <dd>The least the payer would take. The swap passed it.</dd>
+              <dt>Got</dt>
+              <dd>
+                {cents(REAL_LOSS.got)}
+                <small>their minimum was {cents(REAL_LOSS.minimum)}</small>
+              </dd>
             </div>
             <div>
-              <dt>{cents(halleysMinimum(REAL_LOSS.fair))}</dt>
-              <dd>The least Halley asks for. Stellar cancels the swap.</dd>
+              <dt>Worth</dt>
+              <dd>{cents(REAL_LOSS.fair)}</dd>
+            </div>
+            <div>
+              <dt>Halley's minimum</dt>
+              <dd>
+                {cents(halleysMinimum(REAL_LOSS.fair))}
+                <small>so Stellar cancels it</small>
+              </dd>
             </div>
           </dl>
           <div className="go">
@@ -65,18 +72,20 @@ export default function Swaps() {
         </section>
         <Marks now={now} />
         {ready && ready.worst.length > 0 && <SwapList title="The largest losses" swaps={ready.worst} />}
-        {ready && <SwapList title="The newest swaps" swaps={ready.latest} />}
+        {ready && <SwapList title="The newest swaps" swaps={ready.latest} open={0} />}
         {ready && (
           <section className="sheet">
-            <h2>How we check</h2>
-            <p>
-              We take three prices around that minute from Stellar's own exchange, and use the lowest. So a price that was just moving never
-              makes an honest swap look bad.
-            </p>
-            <p className="hint">
-              Read: {commas(ready.read)}. Left out: {commas(ready.notChecked.partOfMore)} steps of longer trades, and{' '}
-              {commas(ready.notChecked.otherCoins)} in other coins.
-            </p>
+            <details>
+              <summary>How we check</summary>
+              <p>
+                Lost means 0.5% or more below Stellar's own exchange. We take three of its prices around that minute, and use the lowest, so
+                a moving price never makes an honest swap look bad.
+              </p>
+              <p>
+                Read: {commas(ready.read)}. Left out: {commas(ready.notChecked.partOfMore)} steps of longer trades, and{' '}
+                {commas(ready.notChecked.otherCoins)} in other coins.
+              </p>
+            </details>
           </section>
         )}
       </div>
@@ -87,7 +96,7 @@ export default function Swaps() {
 
 const headline = ({ lost }: RealSwaps) =>
   lost === 0
-    ? 'No real swap lost 0.5% this week.'
+    ? 'No real swap lost 0.5% this week'
     : lost === 1
-      ? 'One real swap lost money this week.'
-      : `${lost} real swaps lost money this week.`
+      ? 'One real swap lost money this week'
+      : `${lost} real swaps lost money this week`

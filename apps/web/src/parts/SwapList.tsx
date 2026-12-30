@@ -1,10 +1,10 @@
 import { type AccountSwap, lostMoney } from '@orbit/sdk'
 import { explorer, percent } from '../lib/format.ts'
-import { Tx } from './States.tsx'
+import { Became, Tx } from './States.tsx'
 import { about, cents } from './Week.tsx'
 
 /** So many are open. The others wait for a press. */
-const FIRST = 3
+const FIRST = 2
 
 const Rows = ({ of }: { of: AccountSwap[] }) => (
   <ul className="rows">
@@ -15,11 +15,12 @@ const Rows = ({ of }: { of: AccountSwap[] }) => (
             {lostMoney(s) ? `${cents(s.lost)} less, ${percent(s.lossBps)}` : 'A fair price'}
           </h3>
           <p>
-            {about(s.paid)} {s.from} brought {about(s.got)} {s.to} at {s.place}
-            {lostMoney(s) && `. It was worth ${about(s.fair)}`}
-            {lostMoney(s) && s.minimum && `, and their minimum was ${about(s.minimum)}`}.
+            {about(s.paid)} {s.from} <Became /> {about(s.got)} {s.to} at {s.place}
           </p>
-          <small>{s.at.slice(0, 16).replace('T', ', ')} UTC</small>
+          <small>
+            {lostMoney(s) && `Worth ${about(s.fair)}. ${s.minimum ? `Their minimum was ${about(s.minimum)}. ` : ''}`}
+            {s.at.slice(0, 16).replace('T', ', ')} UTC
+          </small>
         </div>
         <Tx href={explorer.mainnet(s.tx)}>On Stellar</Tx>
       </li>
@@ -28,17 +29,17 @@ const Rows = ({ of }: { of: AccountSwap[] }) => (
 )
 
 /** Real swaps, each next to what the same money was worth. */
-export function SwapList({ title, swaps }: { title: string; swaps: AccountSwap[] }) {
+export function SwapList({ title, swaps, open = FIRST }: { title: string; swaps: AccountSwap[]; open?: number }) {
   return (
     <section className="sheet">
       <h2>{title}</h2>
-      <Rows of={swaps.slice(0, FIRST)} />
-      {swaps.length > FIRST && (
+      {open > 0 && <Rows of={swaps.slice(0, open)} />}
+      {swaps.length > open && (
         <details>
           <summary>
-            {swaps.length - FIRST} more <span>open the list</span>
+            {open ? `${swaps.length - open} more` : `The last ${swaps.length}`} <span>open the list</span>
           </summary>
-          <Rows of={swaps.slice(FIRST)} />
+          <Rows of={swaps.slice(open)} />
         </details>
       )}
     </section>

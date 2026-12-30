@@ -10,10 +10,7 @@ export function Marks({ now }: { now: number }) {
   return (
     <section className="sheet" id="marks">
       <h2>Our price is on record first</h2>
-      <p>
-        Every minute, Halley writes its price on Stellar's test network. Every real swap after it marks that price. Nobody can change one
-        afterwards. Neither can we.
-      </p>
+      <p>Every minute, on Stellar's test network. Nobody can change one afterwards.</p>
       {!data && error && <Trouble again={again}>{error}</Trouble>}
       {!data && !error && <Waiting>Reading the record</Waiting>}
       {data && <Record of={data} now={now} />}
@@ -39,7 +36,7 @@ function Record({ of: { account, since, notes, newest, scores, before, telling }
           <dt>Real swaps marked</dt>
           <dd>
             {commas(all)}
-            {!all && <small>A swap is marked about 20 minutes after it is made.</small>}
+            {!all && <small>about 20 minutes after each one</small>}
           </dd>
         </div>
         {newest && (
@@ -58,38 +55,44 @@ function Record({ of: { account, since, notes, newest, scores, before, telling }
         <dl className="calls">
           {scores.map(s => (
             <div key={s.limitBps}>
-              <dt>With {percent(s.limitBps)} to lose at most</dt>
+              <dt>Would have stopped, with {percent(s.limitBps)} allowed</dt>
               <dd>{verdict(s)}</dd>
             </div>
           ))}
         </dl>
       )}
       {old && (
-        <p>
-          Until 29 December we used only the price outside Stellar, and would have cancelled {old.wronglyRefused} of{' '}
-          {commas(old.wronglyRefused + old.rightlyPassed)} fair ones. Now we take the lower of that and Stellar's own.
-        </p>
+        <details>
+          <summary>How the price was before 29 December</summary>
+          <p>
+            It was only the price outside Stellar, and would have cancelled {old.wronglyRefused} of{' '}
+            {commas(old.wronglyRefused + old.rightlyPassed)} fair swaps. Now it is the lower of that and Stellar's own.
+          </p>
+        </details>
       )}
       {telling.length > 0 && (
-        <ul className="rows">
-          {telling.slice(0, 3).map(({ swap: s, saidBps, price }) => (
-            <li key={s.tx}>
-              <div>
-                <h3>
-                  {about(s.paid)} {s.from} to {s.to} at {s.place}
-                </h3>
-                <p>
-                  {saidBps === null ? 'We had no price on record in time.' : `Our price said ${percent(Math.max(0, saidBps))} less.`} It{' '}
-                  {s.lossBps >= 50 ? `lost ${percent(s.lossBps)}, ${cents(s.lost)}.` : 'was a fair price in the end.'}
-                </p>
-              </div>
-              <div className="go">
-                {price && <Tx href={explorer.testnet(price)}>Our price</Tx>}
-                <Tx href={explorer.mainnet(s.tx)}>The swap</Tx>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <details>
+          <summary>{telling.length === 1 ? 'One swap' : `${Math.min(3, telling.length)} swaps`}, next to our price</summary>
+          <ul className="rows">
+            {telling.slice(0, 3).map(({ swap: s, saidBps, price }) => (
+              <li key={s.tx}>
+                <div>
+                  <h3>
+                    {about(s.paid)} {s.from} to {s.to} at {s.place}
+                  </h3>
+                  <p>
+                    {saidBps === null ? 'No price on record in time.' : `Our price said ${percent(Math.max(0, saidBps))} less.`} It{' '}
+                    {s.lossBps >= 50 ? `lost ${percent(s.lossBps)}, ${cents(s.lost)}.` : 'was fair in the end.'}
+                  </p>
+                </div>
+                <div className="go">
+                  {price && <Tx href={explorer.testnet(price)}>Our price</Tx>}
+                  <Tx href={explorer.mainnet(s.tx)}>The swap</Tx>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
       <Tx href={explorer.account(account)}>Every price, on Stellar</Tx>
     </>
@@ -99,9 +102,7 @@ function Record({ of: { account, since, notes, newest, scores, before, telling }
 function verdict({ rightlyRefused, wronglyRefused, rightlyPassed, missed, kept }: MarkScore) {
   const lost = rightlyRefused + missed
   const fair = wronglyRefused + rightlyPassed
-  const losses = lost
-    ? `Would have cancelled ${rightlyRefused} of ${lost} that lost money${rightlyRefused ? `, and kept ${cents(kept)}` : ''}.`
-    : 'None of them lost money.'
+  const losses = lost ? `${rightlyRefused} of ${lost} losses${rightlyRefused ? `, ${cents(kept)}` : ''},` : 'No losses,'
   const many = commas(fair)
-  return `${losses} Would have cancelled ${wronglyRefused ? `${wronglyRefused} of ${many} fair ones too` : `none of the ${many} fair ones`}.`
+  return `${losses} and ${wronglyRefused || 'none'} of ${many} fair swaps`
 }

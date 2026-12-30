@@ -3,9 +3,9 @@ import { type FormEvent, useEffect, useId, useState } from 'react'
 import { type Pasted, pasted } from '../lib/account.ts'
 
 const WRONG: Record<Exclude<Pasted['kind'], 'good'>, string> = {
-  secret: 'That is a secret key. Never paste it anywhere. We did not send it, and we cleared the field.',
-  contract: 'That is a contract. We read accounts, which start with G.',
-  unknown: 'That is not a Stellar account. It starts with G and has 56 letters and numbers.',
+  secret: 'That is a secret key. Never paste it anywhere. We cleared it, and sent nothing.',
+  contract: 'That is a contract. An account starts with G.',
+  unknown: 'A Stellar account starts with G, and has 56 letters and numbers.',
 }
 /** The account behind the real loss, named by its transaction, because we never show whose it is. */
 export const EXAMPLE_ACCOUNT = REAL_LOSS.tx
@@ -51,7 +51,7 @@ export function Whose({ who, onPick }: { who?: string | undefined; onPick: (who:
         </button>
       </form>
       <p className="hint" id={hint} role={wrong ? 'alert' : undefined}>
-        {wrong ?? 'We only read. No wallet and no key.'}
+        {wrong ?? 'We only read. No wallet.'}
       </p>
       {who !== EXAMPLE_ACCOUNT && (
         <button className="b two small" onClick={() => onPick(EXAMPLE_ACCOUNT)}>

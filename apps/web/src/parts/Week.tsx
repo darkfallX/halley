@@ -17,9 +17,5 @@ export const useSwaps = () => useLoad(halley.swaps, 30_000)
 export function NoSwaps({ of: { data, error, again } }: { of: Loaded<RealSwaps> }) {
   if (!data && error) return <Trouble again={again}>{error}</Trouble>
   if (!data) return <Waiting>Reading this week's swaps</Waiting>
-  return (
-    <Trouble again={again}>
-      We are still reading this week's swaps. That takes a few minutes after a start, so please look again soon.
-    </Trouble>
-  )
+  return <Trouble again={again}>Still reading this week's swaps. That takes a few minutes after a start.</Trouble>
 }

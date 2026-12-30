@@ -5,7 +5,7 @@ import { halley, useLoad } from '../lib/api.ts'
 import { commas, day } from '../lib/format.ts'
 import { Count } from './Count.tsx'
 import { Says } from './Says.tsx'
-import { Trouble, Waiting } from './States.tsx'
+import { Became, Trouble, Waiting } from './States.tsx'
 import { NoSwaps, about, cents, checkedIn, useSwaps } from './Week.tsx'
 import { Whose } from './Whose.tsx'
 
@@ -25,7 +25,7 @@ export function Check() {
 
 function Theirs({ who }: { who: string }) {
   const { data, error, lost, again } = useLoad(() => halley.accountSwaps(who), null, who)
-  if (!data) return error ? <Trouble {...(lost ? {} : { again })}>{error}</Trouble> : <Waiting>Reading the account's record</Waiting>
+  if (!data) return error ? <Trouble {...(lost ? {} : { again })}>{error}</Trouble> : <Waiting>Checking its swaps</Waiting>
   return (
     <>
       <Says seen={data} />
@@ -44,7 +44,7 @@ const Worst = ({ of }: { of: AccountSwaps }) => (
       .map(s => (
         <li key={s.tx}>
           <span>
-            {about(s.paid)} {s.from} brought {about(s.got)} {s.to}
+            {about(s.paid)} {s.from} <Became /> {about(s.got)} {s.to}
             <small>{day(s.at)}</small>
           </span>
           <b className="alarm">{cents(s.lost)}</b>

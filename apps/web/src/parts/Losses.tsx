@@ -22,7 +22,7 @@ export function Losses() {
   return (
     <section className="pay wrong" id="losses" ref={here}>
       <h2>What does the wrong way cost?</h2>
-      <p>The same payment, dollars to euros, on the real Stellar network right now.</p>
+      <p>Dollars to euros, on the real network right now.</p>
       <div className="switch" role="group" aria-label="How much is sent">
         {AMOUNTS.map(a => (
           <button key={a} aria-pressed={a === amount} onClick={() => setAmount(a)}>
@@ -43,8 +43,7 @@ function Now({ amount }: { amount: string }) {
   const known = ways.filter(w => w.lossBps !== null)
   const worst = known.at(-1)
   // An old look must not pass for today's market.
-  if (!data.current || !worst)
-    return <Trouble again={again}>We cannot see the real network right now, so we will not guess. We look again every minute.</Trouble>
+  if (!data.current || !worst) return <Trouble again={again}>We cannot see the real network right now. We look again every minute.</Trouble>
   return (
     <>
       <Worst way={worst} amount={amount} />
@@ -63,14 +62,14 @@ function Worst({ way: { name, lossBps }, amount }: { way: Way; amount: string })
   if (lossBps! < A_LOSS)
     return (
       <div className="answer">
-        <strong key={amount}>Within 0.5%.</strong>
-        <p>The quotes we received for {sent} are within 0.5% of the reference price or better.</p>
+        <strong key={amount}>Within 0.5%</strong>
+        <p>Every quote for {sent} is close to the real price, or better.</p>
       </div>
     )
   return (
     <div className="answer wait">
       <strong key={amount}>{gone(amount, lossBps!)}</strong>
-      <p>less than the reference price, through {name.replace(/^The /, 'the ')}.</p>
+      <p>less than the real price, through {name.replace(/^The /, 'the ')}.</p>
     </div>
   )
 }
