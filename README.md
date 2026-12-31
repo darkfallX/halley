@@ -49,7 +49,22 @@ A warning is not enough either. On 12 March 2026, somebody [swapped about $50 mi
 2. **It changes one number in your payment,** the least you accept. For that swap: 407.58 in place of 387.19.
 3. **Stellar does the rest.** If less would arrive, the whole swap is cancelled and your money stays.
 
-Halley never holds your money or your key. Use it in three places.
+Halley never holds your money or your key.
+
+## Our price came 12 seconds before a loss
+
+On 30 December 2026, two things happened on Stellar:
+
+| Time (UTC) | |
+|---|---|
+| **06:30:02** | [Halley wrote its price](https://stellar.expert/explorer/testnet/tx/d8a9d4eb8a33ad67d6f61fbf5c87682cd4ee02aaec30a4ad8d0423f1a48ab712) on the test network. By that price, 196.64 digital dollars should bring at least 184.06 digital euros |
+| **06:30:14** | [Somebody swapped exactly that](https://stellar.expert/explorer/public/tx/0efabdb6e1eb821b423578260d1c8c98a62195aafbe85d6dd4d01179de9c593f) at Soroswap, with real money. They got 180.04 euros, and **lost $5.88**. It was the account from 24 December again |
+
+We ran that swap again on the test network, with Halley's minimum in it. [Stellar cancelled it](https://stellar.expert/explorer/testnet/tx/f95714b6336212d62fbe416665fd24ba03351dbe8a670a5ca20e2ca22d03cfed), and the dollars stayed.
+
+Halley writes its price there every minute, and every real swap that comes after it marks that price. [See the marks](https://gethalley.up.railway.app/swaps#marks), right and wrong ones.
+
+## Use it in three places
 
 ### In your browser
 
@@ -84,19 +99,6 @@ Everything else in the payment stays the same, byte for byte, and it never leave
 <p align="center"><img src="docs/pictures/wallet.webp" width="260" alt="The wallet's signing screen: the app asks for 387.19, it is worth 409.63, ask for at least 407.58"></p>
 
 ## The proof
-
-### Our price came 12 seconds before a loss
-
-On 30 December 2026, two things happened on Stellar:
-
-| Time (UTC) | |
-|---|---|
-| **06:30:02** | [Halley wrote its price](https://stellar.expert/explorer/testnet/tx/d8a9d4eb8a33ad67d6f61fbf5c87682cd4ee02aaec30a4ad8d0423f1a48ab712) on the test network. By that price, 196.64 digital dollars should bring at least 184.06 digital euros |
-| **06:30:14** | [Somebody swapped exactly that](https://stellar.expert/explorer/public/tx/0efabdb6e1eb821b423578260d1c8c98a62195aafbe85d6dd4d01179de9c593f) at Soroswap, with real money. They got 180.04 euros, and **lost $5.88**. It was the account from 24 December again |
-
-We ran that swap again on the test network, with Halley's minimum in it. [Stellar cancelled it](https://stellar.expert/explorer/testnet/tx/f95714b6336212d62fbe416665fd24ba03351dbe8a670a5ca20e2ca22d03cfed), and the dollars stayed.
-
-Halley writes its price there every minute, and every real swap that comes after it marks that price. [See the marks](https://gethalley.up.railway.app/swaps#marks), right and wrong ones.
 
 ### Thirty real swaps, run again
 
