@@ -1,5 +1,9 @@
 # What changed
 
+## 1.9.2, 31 December 2026
+- Receipts with a trip to Arc check out again. Arc's own server forgets a payment after about a week, so the page and the command line now ask a second public server too.
+- Two libraries updated to the versions that fix their published warnings.
+
 ## 1.9.1, 30 December 2026
 - The practice swap says that it is priced today. That is why its minimum differs a little from the front page, which shows the price of 24 December.
 - "Lost" means the same everywhere: at least 0.5% and ten cents below the real price.

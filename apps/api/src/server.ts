@@ -157,7 +157,7 @@ const whoAsks =
 const MAX_UNITS = 1_000n * 10_000_000n
 export const ID = { type: 'object', required: ['id'], properties: { id: { type: 'string', format: 'uuid' } } } as const
 
-const VERSION = '1.9.1'
+const VERSION = '1.9.2'
 
 export async function buildServer(o: ServerOptions) {
   const { store } = o
