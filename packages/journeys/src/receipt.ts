@@ -6,7 +6,7 @@ import type { Manifest } from '@orbit/routes'
 import type { JourneyReport, JourneyTx, Move } from '@orbit/sdk'
 import { TESTNET } from '@orbit/stellar'
 import type { Hex } from 'viem'
-import { ARC_USDC, arc, arcMoves } from './crossing.ts'
+import { ARC_USDC, arcMoves, arcReceipt } from './crossing.ts'
 import { horizon } from './money.ts'
 
 const HOW = `Run \`pnpm orbit journey verify --bundle <this folder>\`.
@@ -90,10 +90,7 @@ export async function verifyJourney(bundle: Bundle, m: Pick<Manifest, 'evidenceK
 }
 /** The same questions, put to Arc's own public record. */
 async function onArc(label: string, tx: JourneyTx): Promise<Row[]> {
-  const found = await arc.getTransactionReceipt({ hash: tx.hash as Hex }).catch(error => {
-    if (/could not be found/i.test(String(error))) return null
-    throw error
-  })
+  const found = await arcReceipt(tx.hash as Hex)
   const what = `${label} ${tx.ok ? 'went through' : 'was turned down'} on Arc in block ${tx.ledger}`
   if (!found) return [{ what, verdict: 'missing' }]
   const good = (found.status === 'success') === tx.ok && Number(found.blockNumber) === tx.ledger

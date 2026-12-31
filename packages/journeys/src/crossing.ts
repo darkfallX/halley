@@ -54,6 +54,22 @@ const arcChain = defineChain({
 })
 /** Each wait is twice as long as the one before, so this puts up with about as much silence as we do from Stellar. */
 export const arc = createPublicClient({ chain: arcChain, transport: http(undefined, { retryCount: 8, retryDelay: 500, timeout: 20_000 }) })
+/** Arc's own server forgets a transaction after about a week. This one keeps them longer. */
+const arcArchive = createPublicClient({
+  chain: arcChain,
+  transport: http('https://arc-testnet.drpc.org', { retryCount: 8, retryDelay: 500, timeout: 20_000 }),
+})
+/** What Arc's public record says about a transaction. Null only when neither server knows it. */
+export async function arcReceipt(hash: Hex) {
+  for (const server of [arc, arcArchive]) {
+    const found = await server.getTransactionReceipt({ hash }).catch(error => {
+      if (/could not be found/i.test(String(error))) return null
+      throw error
+    })
+    if (found) return found
+  }
+  return null
+}
 /** We heard nothing usable from Arc. That is never a "no". */
 export const arcWasSilent = (error: unknown) =>
   error instanceof BaseError && error.walk(e => e instanceof HttpRequestError || e instanceof TimeoutError) !== null
