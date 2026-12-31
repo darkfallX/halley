@@ -23,7 +23,7 @@ it('serves the page with a policy that only lets it talk to us and the public re
   const page = await app.inject('/')
   expect(page.statusCode).toBe(200)
   expect(page.headers['content-security-policy']).toContain(
-    "connect-src 'self' https://horizon-testnet.stellar.org https://soroban-testnet.stellar.org https://soroban-rpc.testnet.stellar.gateway.fm https://rpc.testnet.arc.io;",
+    "connect-src 'self' https://horizon-testnet.stellar.org https://soroban-testnet.stellar.org https://soroban-rpc.testnet.stellar.gateway.fm https://rpc.testnet.arc.io https://arc-testnet.drpc.org;",
   )
   expect(page.headers['cache-control']).toBe('no-cache')
   expect((await app.inject('/assets/app-1.js')).headers['cache-control']).toContain('immutable')

@@ -218,6 +218,29 @@ it('a transaction that says something else is not called good, and silence is no
   vi.unstubAllGlobals()
 })
 
+it("asks a second server for a payment on Arc that Arc's own server has forgotten", async () => {
+  const [claim] = claims({
+    'journey.json': JSON.stringify({ steps: [{ tx: { network: 'arc-testnet', hash: `0x${'b'.repeat(64)}`, ledger: 9, ok: true } }] }),
+  })
+  expect(claim!.network).toBe('arc-testnet')
+  const asked: string[] = []
+  const servers = (own: object, second: object, status = 200) =>
+    vi.stubGlobal('fetch', async (url: string) => {
+      asked.push(new URL(url).host)
+      return url.includes('arc.io') ? Response.json(own) : new Response(JSON.stringify(second), { status })
+    })
+  servers({ result: null }, { result: null })
+  expect(await lookUp(claim!, 1)).toBe('not found')
+  servers({ result: null }, {}, 429)
+  expect(await lookUp(claim!, 1)).toBe('no answer')
+  servers({ result: null }, { result: { status: '0x0', blockNumber: '0x9' } })
+  expect(await lookUp({ ...claim!, hash: `0x${'c'.repeat(64)}` }, 1)).toBe('differs')
+  servers({ result: null }, { result: { status: '0x1', blockNumber: '0x9' } })
+  expect(await lookUp(claim!, 1)).toBe('agrees')
+  expect(asked.slice(-2)).toEqual(['rpc.testnet.arc.io', 'arc-testnet.drpc.org'])
+  vi.unstubAllGlobals()
+})
+
 it("holds a contract's no against the fingerprint in Stellar's ledger", async () => {
   // Our guard refused both for real, on 23 December 2026: the first with code 14, the second with code 12.
   const [large, late] = [

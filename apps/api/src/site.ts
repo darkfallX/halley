@@ -7,7 +7,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 /** The page may only talk to us, to the public records it checks receipts against, and to Stellar, where visitors send their own breaks. */
 const POLICY = [
   "default-src 'self'",
-  "connect-src 'self' https://horizon-testnet.stellar.org https://soroban-testnet.stellar.org https://soroban-rpc.testnet.stellar.gateway.fm https://rpc.testnet.arc.io",
+  "connect-src 'self' https://horizon-testnet.stellar.org https://soroban-testnet.stellar.org https://soroban-rpc.testnet.stellar.gateway.fm https://rpc.testnet.arc.io https://arc-testnet.drpc.org",
   "style-src 'self' 'unsafe-inline'", // the page brings its look along, so that it is there with the first words
   "img-src 'self' data: blob:",
   "object-src 'none'",

@@ -143,9 +143,19 @@ async function onStellar(hash: string): Promise<Real | null | 'busy'> {
   const { successful, ledger, result_xdr } = (await answer.json()) as { successful: boolean; ledger: number; result_xdr: string }
   return { ok: successful, ledger, result: result_xdr }
 }
+/** Arc's own server forgets a transaction after about a week. The second one keeps them longer. */
+const ARC = ['https://rpc.testnet.arc.io', 'https://arc-testnet.drpc.org']
 async function onArc(hash: string): Promise<Real | null | 'busy'> {
-  const answer = await fetch('https://rpc.testnet.arc.io', {
+  for (const server of ARC) {
+    const real = await askArc(server, hash)
+    if (real) return real
+  }
+  return null
+}
+async function askArc(server: string, hash: string): Promise<Real | null | 'busy'> {
+  const answer = await fetch(server, {
     method: 'POST',
+    signal: AbortSignal.timeout(20_000),
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_getTransactionReceipt', params: [hash] }),
   })
