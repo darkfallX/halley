@@ -1,13 +1,13 @@
 # What was checked
 
-Made by `pnpm check` on 2026-12-30 12:01 UTC, at commit `ca31551`. Run it yourself: it needs no server, key or account.
+Made by `pnpm check` on 2026-12-31 14:15 UTC, at commit `f6714d7`. Run it yourself: it needs no server, key or account.
 
 | Check | Result | |
 |---|---|---|
 | Types | passed | No errors in strict mode |
-| Tests | passed | 922 of 922. 1 more only on another kind of computer: lock.test.ts is not fooled when a new container gives the old number to something else |
+| Tests | passed | 930 of 930. 1 more only on another kind of computer: lock.test.ts is not fooled when a new container gives the old number to something else |
 | Contract tests | passed | 98 passed |
-| Keys and passwords in the history | passed | Nothing found in 114,700 added lines. |
+| Keys and passwords in the history | passed | Nothing found in 117,117 added lines. |
 | Known flaws in the libraries | passed | No known vulnerabilities found |
 | Every receipt in this copy, against public records (a few minutes) | passed | 36 of 36 check out |
 | Original and public contract addresses on Stellar testnet | passed | 24 deployed contracts matched |
@@ -21,6 +21,7 @@ Made by `pnpm check` on 2026-12-30 12:01 UTC, at commit `ca31551`. Run it yourse
 | Our price is on Stellar before the swaps it is marked by, every mark is shown, and none is ever changed | passed, 5 tests |
 | A payment gets a fair least before it is signed, nothing else in it changes, and what we cannot read stays as it was | passed, 5 tests |
 | Of thirty real swaps run again by today's rule, Stellar cancelled twelve of the fifteen that lost, $39.51 of $40.94, and paid the fifteen that were fair | passed, 5 tests |
+| Of eleven real swaps from dollars to euros run again, Stellar cancelled the one that lost and paid the ten that were fair, and our price was there before that loss | passed, 4 tests |
 | The browser add-on raises the least of a swap on its way to the wallet, leaves everything else alone, and tells nobody | passed, 7 tests |
 | An honest swap is never called a loss, and a week is vouched for only once every price was read | passed, 5 tests |
 | A saved exam pauses during an outage and keeps the unfinished round | passed, 1 test |
@@ -81,6 +82,7 @@ Made by `pnpm check` on 2026-12-30 12:01 UTC, at commit `ca31551`. Run it yourse
 | A refusal is put down to the contract that gave it, in its own words. One that only means we were too late is our fault | passed, 11 tests |
 | When our own prices got too old, we set new ones and ask again, and only while nothing was sent | passed, 5 tests |
 | A trip is as patient with other people's servers, and calls our own silence our fault | passed, 8 tests |
+| A reply that breaks off half way is a lost one, never an empty one | passed, 2 tests |
 | When public servers do not answer, a receipt is "cannot tell", never "false" | passed, 2 tests |
 | A contract built from this source can be matched to the live one on any system, and one changed byte is found | passed, 2 tests |
 | Halley needs no settings, and will not start on one that is wrong or unsafe | passed, 2 tests |
