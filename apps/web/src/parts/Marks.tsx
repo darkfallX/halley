@@ -1,4 +1,4 @@
-import type { MarkScore, Marks as Report } from '@orbit/sdk'
+import { type MarkScore, type Marks as Report, lostMoney } from '@orbit/sdk'
 import { halley, useLoad } from '../lib/api.ts'
 import { ago, commas, day, explorer, percent } from '../lib/format.ts'
 import { Trouble, Tx, Waiting } from './States.tsx'
@@ -82,7 +82,7 @@ function Record({ of: { account, since, notes, newest, scores, before, telling }
                   </h3>
                   <p>
                     {saidBps === null ? 'No price on record in time.' : `Our price said ${percent(Math.max(0, saidBps))} less.`} It{' '}
-                    {s.lossBps >= 50 ? `lost ${percent(s.lossBps)}, ${cents(s.lost)}.` : 'was fair in the end.'}
+                    {lostMoney(s) ? `lost ${percent(s.lossBps)}, ${cents(s.lost)}.` : 'was fair in the end.'}
                   </p>
                 </div>
                 <div className="go">
