@@ -16,3 +16,6 @@ overrides:
   mppx: 0.8.2
   # Comes with the web server's file reader. This is the version that fixes GHSA-p9q2-3w37-w9wr.
   minimatch@>=11.0.0 <11.0.25: 11.0.25
+  # The same file reader, and the library that talks to Arc. Fixed versions for the warnings of December 2026.
+  glob@>=14.0.0 <15.0.14: 15.0.14
+  ws@>=8.0.0 <8.23.4: 8.23.4
