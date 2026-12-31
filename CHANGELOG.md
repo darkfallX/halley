@@ -1,5 +1,8 @@
 # What changed
 
+## 1.9.3, 31 December 2026
+- The list of swaps next to our price uses the same rule for "lost" as every other page: at least 0.5% and ten cents.
+
 ## 1.9.2, 31 December 2026
 - Receipts with a trip to Arc check out again. Arc's own server forgets a payment after about a week, so the page and the command line now ask a second public server too.
 - Two libraries updated to the versions that fix their published warnings.
