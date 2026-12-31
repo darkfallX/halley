@@ -16,7 +16,7 @@ That protection is one number: the least you accept. Theirs came from the same p
 [![Exam](https://github.com/darkfallX/halley/actions/workflows/exam.yml/badge.svg)](https://github.com/darkfallX/halley/actions/workflows/exam.yml)
 [![MIT](https://img.shields.io/badge/licence-MIT-0a0d14)](LICENSE)
 
-[Watch the walkthrough (8 min)](https://youtu.be/EMei7cFGeoE) · [Short film](https://x.com/Darkfall_x/status/2137573129040081157) · [Tour with pictures](docs/tour.md)
+[Watch the walkthrough (9½ min)](https://youtu.be/Gxdgwac6cBU) · [Short film (1 min)](https://x.com/Darkfall_x/status/2138618819275067804) · [Tour with pictures](docs/tour.md) · [Halley on X](https://x.com/flyhalley)
 
 </div>
 
