@@ -66,6 +66,8 @@ We ran that swap again on the test network, with Halley's minimum in it. [Stella
 
 Halley writes its price there every minute, and every real swap that comes after it marks that price. [See the marks](https://gethalley.up.railway.app/swaps#marks), right and wrong ones.
 
+**When Halley says no to a fair swap.** By 1 January those marks say that it would have stopped 8 of 9 losses, and refused 6 of 786 fair swaps. On [9,291 earlier swaps](docs/proof.md#the-lower-of-two-prices) it would have refused 4% of the fair ones. A wrong no costs a tiny network fee and another try, and the money stays. A bad swap that goes through is gone for good. After a no, [ask which place pays a fair price right now](https://gethalley.up.railway.app/size?from=USDC&to=EURC&amount=1000).
+
 ## Use it in three places
 
 ### In your browser
