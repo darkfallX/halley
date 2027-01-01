@@ -22,6 +22,7 @@ import { TESTNET, connect, publicRecord } from '@orbit/stellar'
 import { type Raised, type Sent, setUp } from './again.ts'
 import { say, total } from './rows.ts'
 import { readRows } from './two-prices.ts'
+import { whyRow } from './why.ts'
 
 type Case = {
   tx: string
@@ -118,8 +119,9 @@ async function again(b: Bench, s: Case): Promise<Kept> {
 }
 
 type Operations = { _embedded: { records: { asset_balance_changes?: { amount: string; to?: string }[] }[] } }
-/** Asks Stellar's public server about every transaction: how it ended, and how much arrived. */
+/** Asks Stellar's public server about every transaction: how it ended, how much arrived, and why it was cancelled. */
 async function verify() {
+  const chain = await connect()
   const rows: { what: string; verdict: string }[] = []
   for (const s of swaps) {
     const mine = saved.find(a => a.real === s.tx)
@@ -127,10 +129,10 @@ async function verify() {
       rows.push({ what: `${s.tx.slice(0, 8)} was run again`, verdict: 'missing' })
       continue
     }
-    for (const [name, sent, payer] of [
-      ['as it was', mine.asItWas, mine.payer],
-      [`today's rule, at least ${mine.now.least}`, mine.now, mine.now.payer],
-      [`Stellar's own price alone, at least ${mine.raised.least}`, mine.raised, mine.payer],
+    for (const [name, sent, payer, router] of [
+      ['as it was', mine.asItWas, mine.payer, mine.router],
+      [`today's rule, at least ${mine.now.least}`, mine.now, mine.now.payer, mine.now.router],
+      [`Stellar's own price alone, at least ${mine.raised.least}`, mine.raised, mine.payer, mine.router],
     ] as const) {
       if (!sent) continue
       const found = await publicRecord<{ successful: boolean; source_account: string }>(`/transactions/${sent.tx}`)
@@ -141,10 +143,9 @@ async function verify() {
         const came = page?._embedded.records.flatMap(r => r.asset_balance_changes ?? []).filter(c => c.to === payer) ?? []
         if (!came.some(c => parseUnits(c.amount, 7) === BigInt(s.got))) verdict = 'mismatch: another amount arrived'
       }
-      rows.push({
-        what: `${s.tx.slice(0, 8)} ${s.lost ? 'lost' : 'fair'}, ${name}: ${wanted ? `paid ${sent.arrived}` : 'cancelled by Stellar'}`,
-        verdict,
-      })
+      const swap = `${s.tx.slice(0, 8)} ${s.lost ? 'lost' : 'fair'}, ${name}`
+      rows.push({ what: `${swap}: ${wanted ? `paid ${sent.arrived}` : 'cancelled by Stellar'}`, verdict })
+      if (!wanted) rows.push(await whyRow(chain, swap, sent.tx, router))
     }
   }
   console.log(rows.map(say).join('\n'))

@@ -18,6 +18,7 @@ import { readManifest } from '@orbit/setup'
 import { connect, publicRecord } from '@orbit/stellar'
 import { type Raised, type RealCase, type Sent, setUp } from './again.ts'
 import { say, total } from './rows.ts'
+import { whyRow } from './why.ts'
 
 type Written = { tx: string; at: string; price: string; stellar: string }
 type Case = RealCase & { tx: string; at: string; lost: boolean; worth: { outside: string; stellar: string }; written?: Written }
@@ -74,6 +75,7 @@ type Operations = { _embedded: { records: { asset_balance_changes?: { amount: st
 type Data = { _embedded: { records: { name?: string; value?: string }[] } }
 /** Asks Stellar's public server how each one ended and what arrived, and whether our price was there before the newest swap. */
 async function verify() {
+  const chain = await connect()
   const rows: { what: string; verdict: string }[] = []
   for (const s of swaps) {
     const mine = saved.find(a => a.real === s.tx)
@@ -91,10 +93,9 @@ async function verify() {
         const came = page?._embedded.records.flatMap(r => r.asset_balance_changes ?? []).filter(c => c.to === mine.payer) ?? []
         if (!came.some(c => parseUnits(c.amount, 7) === BigInt(s.got))) verdict = 'mismatch: another amount arrived'
       }
-      rows.push({
-        what: `${s.tx.slice(0, 8)} ${s.lost ? 'lost' : 'fair'}, ${name}: ${paid ? `paid ${sent.arrived}` : 'cancelled by Stellar'}`,
-        verdict,
-      })
+      const swap = `${s.tx.slice(0, 8)} ${s.lost ? 'lost' : 'fair'}, ${name}`
+      rows.push({ what: `${swap}: ${paid ? `paid ${sent.arrived}` : 'cancelled by Stellar'}`, verdict })
+      if (!paid) rows.push(await whyRow(chain, swap, sent.tx, mine.router))
     }
     if (!s.written) continue
     const [note, page] = await Promise.all([

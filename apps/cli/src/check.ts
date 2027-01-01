@@ -203,6 +203,7 @@ const CLAIMS: [string, string[]][] = [
       'asks for what the money was worth before the swap',
       "cancels $39.51 of the $40.94 by today's rule",
       "saw every loss cancelled by Stellar's own price alone",
+      'was cancelled because too little would arrive, and for no other reason',
     ],
   ],
   [
