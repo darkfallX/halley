@@ -29,15 +29,27 @@ export function countRules(rows: Row[], limitBps: number) {
 export const readRows = async () => JSON.parse(await readFile('evidence/swaps/two-prices.json', 'utf8')) as Record<'week' | 'older', Row[]>
 
 type Lost = [tx: string, account: number, place: string]
+const readLost = async () => {
+  const { week, older } = await readRows()
+  const { lost } = JSON.parse(await readFile('evidence/swaps/who-lost.json', 'utf8')) as { lost: Lost[] }
+  return { rows: new Map([...week, ...older].map(row => [row[0], row])), lost }
+}
+const isCaught = (row: Row) => countRules([row], 50)[2]!.caught > 0
+
+/** How many accounts lost money, and for how many of them today's rule stops at least one loss. */
+export async function byAccount() {
+  const { rows, lost } = await readLost()
+  const helped = lost.filter(l => isCaught(rows.get(l[0])!))
+  return { accounts: new Set(lost.map(l => l[1])).size, helped: new Set(helped.map(l => l[1])).size }
+}
+
 /** Every loss in those swaps by the place where the payer sent it: how many people, and what today's rule stops. */
 export async function byPlace() {
-  const { week, older } = await readRows()
-  const rows = new Map([...week, ...older].map(row => [row[0], row]))
-  const { lost } = JSON.parse(await readFile('evidence/swaps/who-lost.json', 'utf8')) as { lost: Lost[] }
+  const { rows, lost } = await readLost()
   return [...new Set(lost.map(l => l[2]))].map(place => {
     const here = lost.filter(l => l[2] === place)
     const all = here.map(l => rows.get(l[0])!)
-    const caught = all.filter(row => countRules([row], 50)[2]!.caught)
+    const caught = all.filter(isCaught)
     const dollars = (some: Row[]) => some.reduce((sum, r) => sum + Number(r[5]), 0) / 1e7
     const accounts = new Set(here.map(l => l[1])).size
     return { place, accounts, lost: all.length, dollars: dollars(all), caught: caught.length, saved: dollars(caught) }
@@ -59,4 +71,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   console.log('\nThe losses by the place where the payer sent the swap, at 0.5%')
   for (const { place, accounts, lost, dollars, caught, saved } of await byPlace())
     console.log(`  ${place.padEnd(23)} ${accounts} accounts, stops ${caught} of ${lost}, $${saved.toFixed(2)} of $${dollars.toFixed(2)}`)
+  const { accounts, helped } = await byAccount()
+  console.log(`\n${accounts} accounts lost money. For ${helped} of them it stops at least one loss.`)
 }

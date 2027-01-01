@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { parseUnits } from '@orbit/domain'
 import { halleysMinimum, lostMoney, lowerOf, worthBy } from '@orbit/sdk'
 import { expect, it } from 'vitest'
-import { byPlace } from '../src/two-prices.ts'
+import { byAccount, byPlace } from '../src/two-prices.ts'
 
 type Case = Record<'tx' | 'at' | 'loss' | 'paid' | 'got' | 'minimum', string> & {
   from: 'USDC'
@@ -57,6 +57,8 @@ it('counts 120 losses of ten accounts by where they were sent', async () => {
   expect(places.find(p => p.place === 'Soroswap')).toMatchObject({ accounts: 2, lost: 61, caught: 47 })
   const { lost } = JSON.parse(await readFile('evidence/swaps/who-lost.json', 'utf8')) as { lost: [string, number, string][] }
   expect(new Set(lost.map(l => l[1])).size).toBe(10)
+  // For seven of the ten, today's rule stops at least one.
+  expect(await byAccount()).toEqual({ accounts: 10, helped: 7 })
   // Never an account: a number stands in its place.
   expect(JSON.stringify(lost)).not.toMatch(/\bG[A-Z2-7]{55}\b/)
 })
