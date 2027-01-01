@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { REAL_LOSS, lowerOf, saidBy, stellarNoteOf, worthBy } from '@orbit/sdk'
 import { expect, it } from 'vitest'
 import { countRules, readRows } from '../src/two-prices.ts'
@@ -40,4 +41,11 @@ it('catches the same losses in 9,291 real swaps, and refuses far fewer fair ones
     { rule: "Stellar's own price", caught: 105, wrong: 1_356 },
     { rule: 'the lower of the two', caught: 58, wrong: 364 },
   ])
+})
+
+it('keeps the marks of 1 January that our pages quote, and no account but ours', async () => {
+  const text = await readFile('evidence/swaps/2027-01-01-marks.json', 'utf8')
+  const { account, scores } = JSON.parse(text) as { account: string; scores: Record<string, number>[] }
+  expect(scores[0]).toMatchObject({ limitBps: 50, judged: 795, rightlyRefused: 8, missed: 1, wronglyRefused: 6, rightlyPassed: 780 })
+  expect(new Set(text.match(/\bG[A-Z2-7]{55}\b/g))).toEqual(new Set([account]))
 })
