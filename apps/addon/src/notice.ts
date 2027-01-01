@@ -6,12 +6,18 @@ export const amount = (units: string) => {
   return n.toLocaleString('en-US', n && n < 1 ? { maximumSignificantDigits: 3 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
-type Words = { title: string; about?: string; facts?: [name: string, value: string][]; more?: string }
+type Words = { title: string; about?: string; facts?: [name: string, value: string][]; more?: string; role?: 'alertdialog' }
 /** What the notice says, in plain words. Null for a payment that is no swap: nobody needs to hear about that. */
 export function words({ answer, why, swap, minimum, fair }: Said): Words | null {
   if (!swap) return null
   const [paid, asked] = [`${amount(swap.paid)} ${swap.from}`, `${amount(swap.minimum)} ${swap.to}`]
-  if (answer === 'cannot tell') return { title: 'Not checked', about: why, facts: [['The site accepts', asked]] }
+  if (answer === 'cannot tell')
+    return {
+      title: "We couldn't check this price",
+      about: why,
+      facts: [['The site accepts', asked]],
+      more: 'Your wallet waits. If you continue, Halley does not protect this swap.',
+    }
   const facts: [string, string][] = [
     [`${paid} now`, `${amount(fair!)} ${swap.to}`],
     ['The site accepts', asked],
@@ -56,10 +62,13 @@ const LOOK = `
 const GONE_AFTER_MS = 9_000
 
 let shown: HTMLElement | null = null
-/** What it said about one swap must not stay for the next. */
+/** Ends a question that nobody answered. */
+let giveUp = () => {}
+/** What it said about one swap must not stay for the next. A swap that still waits for an answer is cancelled then. */
 export function hideNotice() {
   shown?.remove()
   shown = null
+  giveUp()
 }
 
 /** Shows words over everything on the page, in a part of its own that the site's looks do not reach. */
@@ -82,7 +91,8 @@ function show(
     return part
   }
   const box = make('section')
-  box.setAttribute('role', 'status')
+  box.setAttribute('role', say.role ?? 'status')
+  if (say.role) box.setAttribute('aria-label', say.title)
   if (inside) host.className = 'inside'
   else box.popover = 'manual'
   const head = make('header')
@@ -107,10 +117,36 @@ function show(
   // Above the site's own windows, whatever it does.
   if (!inside) box.showPopover?.()
   shown = host
+  const [first] = foot.children as HTMLCollectionOf<HTMLButtonElement>
+  if (say.role) first?.focus({ preventScroll: true })
   if (!stays) setTimeout(() => host.remove(), GONE_AFTER_MS)
 }
 
 export const showLine = (title: string, about: string) => show({ title, about }, [], false)
+
+/** A swap that Halley cannot protect. True: go on without it. False: cancel, and so does anything that takes the question away. */
+export function askNotice(said: Said, inside?: HTMLElement | null): Promise<boolean> {
+  return new Promise((done, fail) => {
+    const choose = (goesOn: boolean) => () => {
+      done(goesOn)
+      hideNotice()
+    }
+    try {
+      show(
+        { ...words(said)!, role: 'alertdialog' },
+        [
+          ['Cancel', choose(false)],
+          ['Continue without Halley', choose(true)],
+        ],
+        true,
+        inside,
+      )
+      giveUp = () => done(false)
+    } catch (error) {
+      fail(error)
+    }
+  })
+}
 
 /** What Halley did with a swap. A raised one stays until somebody has read it. Our own practice page gives it a place inside. */
 export function showNotice(said: Said, leaveNext: () => void, inside?: HTMLElement | null) {

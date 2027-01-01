@@ -42,7 +42,10 @@ them for a test account. The test with a real wallet is below.
    [the same code](../../packages/sdk/src/minimum.ts) as in our client: it changes the minimum, and nothing else.
 4. Your wallet opens as always. You see the payment there, and you sign it, or not.
 
-No price, an old price, a payment that somebody signed already, a fault of ours? Then the wallet gets exactly what the site asked for.
+**No price, or an old one?** The swap waits before it reaches your wallet, and Halley asks you: Cancel, or Continue without Halley. After
+Cancel the wallet never opens, and the site hears that you said no.
+
+A payment that somebody signed already goes on untouched: changing it would break their signature.
 
 ## What it may do
 
@@ -58,8 +61,8 @@ what your wallet shows before you sign.
 
 ## What is tested
 
-- `pnpm test apps/addon` runs every way we know to get it wrong: no price, an old one, a price that never comes, a message that is
-  changed afterwards, a signed payment, and messages that are none of our business.
+- `pnpm test apps/addon` runs every way we know to get it wrong: no price, an old one, a price that never comes, Cancel and Continue, a
+  message that is changed afterwards, a signed payment, and messages that are none of our business.
 - [GitHub puts it beside a real wallet](../../.github/workflows/addon.yml): Varial, built from its own code with nothing changed. The
   test presses the wallet's Confirm button and reads what it signed. To run it yourself: `bash apps/addon/check/wallet.sh <empty folder>`.
 - LOBSTR gets the same treatment, by the message that its own published package sends. We have not pressed Confirm in LOBSTR itself.

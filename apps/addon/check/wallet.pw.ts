@@ -135,12 +135,36 @@ for (const [place, swap, name] of [
     expect(signed).not.toContain(ASKED)
   })
 
-test('the wallet signs what the site asked for when there is no price', async ({ page, extensionId, context }) => {
+/** Opens the swap without a price, and comes back once Halley asks. Its Cancel button has the keyboard then. */
+async function askedAbout(context: BrowserContext, page: Page) {
+  const opening = openSignTransactionPopup({ page, xdr: onTheExchange() }).catch(() => null)
+  const focused = async () => site(context)?.evaluate(() => document.activeElement?.localName)
+  await expect.poll(focused, { timeout: 40_000 }).toBe('halley-notice')
+  expect(asked).toBeGreaterThan(0)
+  // The wallet has heard nothing yet.
+  await site(context).waitForTimeout(1_500)
+  expect(context.pages().filter(p => p.url().includes('sign-transaction'))).toHaveLength(0)
+  return { opening } // in an object, or it would be waited for here
+}
+test('without a price the swap waits, and goes on when the user says so', async ({ page, extensionId, context }) => {
   priceIsThere = false
   await loginToTestAccount({ page, extensionId, context })
-  const popup = await openSignTransactionPopup({ page, xdr: onTheExchange() })
+  const { opening } = await askedAbout(context, page)
+  await site(context).screenshot({ path: 'shots/addon-asks.png' })
+  await site(context).keyboard.press('Tab')
+  await site(context).keyboard.press('Enter')
+  const popup = (await opening)!
+  await expect(popup).toHaveURL(/sign-transaction/)
   expect(await signedBy(context, popup)).toContain(ASKED)
-  expect(asked).toBeGreaterThan(0)
+})
+test('without a price the user can cancel, and the wallet never opens', async ({ page, extensionId, context }) => {
+  priceIsThere = false
+  await loginToTestAccount({ page, extensionId, context })
+  await askedAbout(context, page)
+  await site(context).keyboard.press('Enter')
+  await expect(site(context).locator('#result-signTx')).toContainText('You cancelled this swap')
+  await expect(site(context).locator('halley-notice')).toHaveCount(0)
+  expect(context.pages().filter(p => p.url().includes('sign-transaction'))).toHaveLength(0)
 })
 
 test('the wallet signs what the site asked for when the add-on is off', async ({ page, extensionId, addonId, context }) => {

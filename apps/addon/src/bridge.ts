@@ -1,7 +1,7 @@
 /** The add-on's own half on the page. The site cannot reach into it. It keeps a price ready, and it shows what happened. */
 import type { PriceNow } from '@orbit/sdk'
-import { ASK, HERE, type Kept, PRICE, SAID } from './names.ts'
-import { hideNotice, showLine, showNotice } from './notice.ts'
+import { ASK, CHOICE, HERE, type Kept, PRICE, QUESTION, SAID } from './names.ts'
+import { askNotice, hideNotice, showLine, showNotice } from './notice.ts'
 import { priceKeeper } from './ready.ts'
 import type { Said } from './watch.ts'
 
@@ -22,15 +22,23 @@ async function price(): Promise<PriceNow | 'leave it' | null> {
   return prices.get()
 }
 
+const heard = (event: Event) => JSON.parse((event as CustomEvent<string>).detail)
+const reply = (name: string, id: string, answer: unknown) =>
+  document.dispatchEvent(new CustomEvent(name, { detail: JSON.stringify({ id, answer }) }))
+
 document.addEventListener(ASK, async event => {
-  const id = (event as CustomEvent<string>).detail
+  const { id } = heard(event)
   hideNotice()
-  // After an update, the old half on an open page cannot ask any more. Then there is no price, and the site's own payment goes on.
-  const answer = await price().catch(() => null)
-  document.dispatchEvent(new CustomEvent(PRICE, { detail: JSON.stringify({ id, price: answer }) }))
+  reply(PRICE, id, await price().catch(() => null))
+})
+document.addEventListener(QUESTION, async event => {
+  const { id, said }: { id: string; said: Said } = heard(event)
+  // After an update, the old half on an open page cannot ask for a price any more.
+  const why = chrome.runtime?.id ? said.why : 'Halley changed in the meantime. Load this page again.'
+  reply(CHOICE, id, await askNotice({ ...said, why }).catch(() => false))
 })
 document.addEventListener(SAID, async event => {
-  const said: Said = JSON.parse((event as CustomEvent<string>).detail)
+  const said: Said = heard(event)
   showNotice(said, () => void chrome.storage.local.set({ leaveUntil: Date.now() + LEAVE_MS }))
   const { checked = 0, raised = 0 } = await kept()
   await chrome.storage.local.set({ checked: checked + 1, raised: raised + (said.answer === 'raised' ? 1 : 0) })
