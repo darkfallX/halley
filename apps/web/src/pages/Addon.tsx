@@ -74,9 +74,9 @@ export default function Addon() {
             <img
               src="/addon.webp"
               width="1400"
-              height="948"
+              height="1190"
               loading="lazy"
-              alt="Soroswap's test site says that something went wrong. Beside it, Halley says why: 93.18 XLM, or nothing."
+              alt="Soroswap's test site says that something went wrong. Beside it, Halley says why: 93.18 XLM, or nothing. Below, what Stellar recorded: cancelled, and the 10 dollars stayed."
             />
             <figcaption>
               Pressed again on 30 December. <Tx href={explorer.testnet(AGAIN)}>Cancelled again</Tx>
