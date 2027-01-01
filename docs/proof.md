@@ -90,7 +90,18 @@ We copied every swap at Soroswap that lost money in one week, 15 of them, and 15
 
 The first run was on 29 December in the morning. That afternoon we changed the rule to [the lower of two prices](#the-lower-of-two-prices), and in the evening we ran all thirty again. The three that now go through lost $0.76, $0.52 and $0.15: against today's price they were 0.3% to 0.4% short, inside the limit of 0.5%. Stopping them too would cost far more fair swaps, 41 in that week in place of 5. The price outside is Bitstamp's here, from the minutes before each swap; live, Halley asks several sources.
 
-Fourteen of the 15 losses came from one account. `node apps/cli/src/thirty.ts --verify` asks Stellar about [all of them](../evidence/swaps/thirty.json).
+Fourteen of the 15 losses came from one account. `node apps/cli/src/thirty.ts --verify` asks Stellar about [all of them](../evidence/swaps/thirty.json), and about the reason for every cancelled one: Soroswap's own router said 507, too little would arrive. Stellar's servers forget a reason after about a week, so [we kept each one in their words](../evidence/swaps/refusals.json).
+
+#### 407.58 and 407.92
+
+The swap of 24 December has two fair minimums on our pages, and both are right. Each is the price on Stellar's own exchange, less 0.5%:
+
+| Minimum | Where | Price of one euro |
+|---|---|---|
+| 407.58 | The story of that day: what the euros were worth when they were swapped, $409.63 | 1.0672558, the average from 21:35 to 21:40 UTC, the five minutes of the swap |
+| 407.92 | The thirty swaps run again: what Halley could have known before it, $409.97 | 1.0681534, the average from 21:30 to 21:35 UTC, the five minutes before |
+
+The swap brought 388.35, so either one stops it.
 
 ### From dollars to euros
 
