@@ -1,5 +1,11 @@
 # What changed
 
+## 1.9.4, 1 January 2027
+- **The add-on never lets a swap through unprotected without asking (1.6.4).** When there is no fresh price, the swap waits before it reaches your wallet, and you choose: Cancel, or Continue without Halley. Before, it went on with a notice.
+- The check of our replayed swaps also confirms who cancelled each one and why: Soroswap's router, because too little would arrive. We kept its words, because Stellar's servers forget them after about a week.
+- The proof page explains why the swap of 24 December has the minimum 407.58 in one place and 407.92 in another.
+- The add-on's picture shows what Stellar recorded, beside what the exchange said.
+
 ## 1.9.3, 31 December 2026
 - The list of swaps next to our price uses the same rule for "lost" as every other page: at least 0.5% and ten cents.
 
