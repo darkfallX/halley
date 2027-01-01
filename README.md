@@ -68,9 +68,9 @@ Halley writes its price there every minute, and every real swap that comes after
 
 ### In your browser
 
-[**The add-on**](apps/addon) works on Soroswap and Aquarius as they are. Press Swap, and your wallet opens with the fair minimum already in the payment.
+[**The add-on**](apps/addon) works on Soroswap and Aquarius as they are. Press Swap, and your wallet opens with the fair minimum already in the payment. If there is no fresh price, your swap waits and Halley asks you: cancel, or go on without it.
 
-[![Soroswap's test site says that something went wrong. Beside it, Halley says why: 93.18 XLM, or nothing](docs/pictures/addon.webp)](https://gethalley.up.railway.app/addon)
+[![Soroswap's test site says that something went wrong. Beside it, Halley says why: 93.18 XLM, or nothing. Below, what Stellar recorded: cancelled, and the 10 dollars stayed](docs/pictures/addon.webp)](https://gethalley.up.railway.app/addon)
 
 This is Soroswap's own test site, with test money. The site would have accepted 26.85 lumens for 10 dollars that were worth 93.64. Halley asked for 93.18, and [Stellar cancelled it](https://stellar.expert/explorer/testnet/tx/f01c59669fb39549cd17e0a8058c67f383714b9ed4b99e8abc13a866e3a411bb). The day before, we pressed Swap there [without Halley: it went through](https://stellar.expert/explorer/testnet/tx/02229e50c805b57961f2e25a7567ec10b901fe779e84869aa01d1a16d98bf64b). On [Aquarius's test site](docs/proof.md#the-add-on-on-the-exchanges-own-sites) Halley stopped a bad one too.
 
@@ -109,6 +109,7 @@ We took every swap at Soroswap that lost money in a week, 15 of them, and 15 fai
 | **15 that lost money**, $40.94 together | Paid the same bad amount as in real life, to the last digit | **12 cancelled by Stellar. They were $39.51 of the $40.94** |
 | **15 fair ones** | Went through in real life | **15 of 15 went through, and paid the same** |
 
+For the swap of 24 December the minimum here is 407.92, and 407.58 further up. Both are right: [one price is from the minutes before the swap, the other from the minutes of the swap itself](docs/proof.md#40758-and-40792).
 The three that went through lost $1.43 together. A stricter rule [stops those too](docs/proof.md#the-lower-of-two-prices), but that week it would have turned away 41 fair swaps, and Halley's rule 5. Fourteen of the 15 losses came from one account, so we also checked [120 losses of ten accounts](docs/proof.md#who-lost-and-where).
 
 ### We found a fault in Stellar's own library
@@ -222,7 +223,7 @@ pnpm orbit experiment --scenario real-swap    # the swap of 24 December, against
 pnpm orbit swaps                              # the real swaps of the last seven days
 pnpm orbit swaps G...                         # what one account's own swaps lost
 pnpm orbit swaps verify                       # look our real swap up on Stellar yourself
-node apps/cli/src/thirty.ts --verify          # look up all thirty
+node apps/cli/src/thirty.ts --verify          # look up all thirty, and why each was cancelled
 node apps/cli/src/euros.ts --verify           # and the 11 from dollars to euros
 pnpm check --quick                            # every test and every claim
 ```
