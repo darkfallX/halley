@@ -311,10 +311,17 @@ export class Chain {
    * Undefined if this server no longer knows it. A server forgets after about a week, and this reason is kept nowhere else.
    */
   async failureCode(hash: string): Promise<number | null | undefined> {
+    const no = await this.refusal(hash)
+    return no && no.code
+  }
+
+  /** The same, with the contract that said it and its words, to keep them longer than a server does. `readRefusal` reads those again. */
+  async refusal(hash: string): Promise<(Said & { words: string }) | null | undefined> {
     const found = await this.#current(() => this.server.getTransaction(hash))
     if (found.status === rpc.Api.GetTransactionStatus.NOT_FOUND) return undefined
     if (found.status !== rpc.Api.GetTransactionStatus.FAILED) return null
-    return whoRefused(found.diagnosticEventsXdr ?? [])?.code ?? null
+    const no = whoRefused(found.diagnosticEventsXdr ?? [])
+    return no && { code: no.code, by: no.by, words: no.event.toXDR('base64') }
   }
 
   /** Every coin that moved in a transaction, and every answer inside it, as the network noted them down while it ran. */
@@ -639,8 +646,15 @@ export function tripIn(events: xdr.DiagnosticEvent[]): Trip {
   return trip
 }
 
+type Said = { code: number; by: string | undefined }
+/** Who said no, and its number, from words that `Chain.refusal` gave. Null if they say no such thing. */
+export function readRefusal(words: string): Said | null {
+  const no = whoRefused([xdr.DiagnosticEvent.fromXDR(words, 'base64')])
+  return no && { code: no.code, by: no.by }
+}
+
 /** The first contract that said no. When an account is asked for approval, its reason is only in the events. */
-function whoRefused(events: xdr.DiagnosticEvent[]): { code: number; by: string | undefined } | null {
+function whoRefused(events: xdr.DiagnosticEvent[]): (Said & { event: xdr.DiagnosticEvent }) | null {
   const within = (value: xdr.ScVal): number | null => {
     if (value.type === 'scvError' && value.error.type === 'sceContract') return value.error.contractCode
     if (value.type === 'scvVec')
@@ -650,11 +664,11 @@ function whoRefused(events: xdr.DiagnosticEvent[]): { code: number; by: string |
       }
     return null
   }
-  for (const { event } of events) {
-    const { topics, data } = event.body.v0
-    for (const value of [...topics, data]) {
+  for (const event of events) {
+    const { contractId, body } = event.event
+    for (const value of [...body.v0.topics, body.v0.data]) {
       const code = within(value)
-      if (code !== null) return { code, by: event.contractId ? Address.contract(event.contractId.toBytes()).toString() : undefined }
+      if (code !== null) return { code, by: contractId ? Address.contract(contractId.toBytes()).toString() : undefined, event }
     }
   }
   return null
