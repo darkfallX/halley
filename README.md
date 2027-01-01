@@ -66,7 +66,7 @@ We ran that swap again on the test network, with Halley's minimum in it. [Stella
 
 Halley writes its price there every minute, and every real swap that comes after it marks that price. [See the marks](https://gethalley.up.railway.app/swaps#marks), right and wrong ones.
 
-**When Halley says no to a fair swap.** By 1 January, real swaps had marked today's rule 795 times. It would have stopped 8 of the 9 losses, and refused 6 of the 786 fair ones. On [9,291 earlier swaps](docs/proof.md#the-lower-of-two-prices) it would have refused 4% of the fair ones. A wrong no costs a tiny network fee and another try, and the money stays. A bad swap that goes through is gone for good. After a no, [ask which place pays a fair price right now](https://gethalley.up.railway.app/size?from=USDC&to=EURC&amount=1000).
+**When Halley says no to a fair swap.** By 1 January, [real swaps had marked today's rule 795 times](evidence/swaps/2027-01-01-marks.json). It would have stopped 8 of the 9 losses, and refused 6 of the 786 fair ones. On [9,291 earlier swaps](docs/proof.md#the-lower-of-two-prices) it would have refused 4% of the fair ones. A wrong no costs a tiny network fee and another try, and the money stays. A bad swap that goes through is gone for good. After a no, [ask which place pays a fair price right now](https://gethalley.up.railway.app/size?from=USDC&to=EURC&amount=1000).
 
 ## Use it in three places
 
@@ -114,7 +114,7 @@ We took every swap at Soroswap that lost money in a week, 15 of them, and 15 fai
 | **15 fair ones** | Went through in real life | **15 of 15 went through, and paid the same** |
 
 For the swap of 24 December the minimum here is 407.92, and 407.58 further up. Both are right: [one price is from the minutes before the swap, the other from the minutes of the swap itself](docs/proof.md#40758-and-40792).
-The three that went through lost $1.43 together. A stricter rule [stops those too](docs/proof.md#the-lower-of-two-prices), but that week it would have turned away 41 fair swaps, and Halley's rule 5. Fourteen of the 15 losses came from one account, so we also checked [120 losses of ten accounts](docs/proof.md#who-lost-and-where).
+The three that went through lost $1.43 together. A stricter rule [stops those too](docs/proof.md#the-lower-of-two-prices), but that week it would have turned away 41 fair swaps, and Halley's rule 5. Fourteen of the 15 losses came from one account, so we also looked at older swaps, and found 120 losses of ten accounts. **For seven of the ten, Halley would have stopped at least one.** Most of the money, 94% of what would have stayed, is still that one account's. [Who lost, and where](docs/proof.md#who-lost-and-where).
 
 ### We found a fault in Stellar's own library
 
