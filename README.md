@@ -8,6 +8,8 @@
 
 That protection is one number: the least you accept. Theirs came from the same pool that paid them badly.<br>Halley finds the real price somewhere else, and puts that into your swap.<br>If less would arrive, Stellar cancels it.
 
+**Halley writes its price on Stellar before anybody trades. Then real swaps test it.**<br>Anyone can [check the answers](#our-price-came-12-seconds-before-a-loss), also the times we got it wrong.
+
 [**Try a swap**](https://gethalley.up.railway.app/addon) · [See the proof](#the-proof) · [Judging? Start here](#judging-start-here) · [Open Halley](https://gethalley.up.railway.app)
 
 [![Get a fair price, or keep your money. A hand of real swaps that lost money, and the largest lost $21.28](docs/pictures/home.webp)](https://gethalley.up.railway.app)
@@ -63,6 +65,8 @@ On 30 December 2026, two things happened on Stellar:
 We ran that swap again on the test network, with Halley's minimum in it. [Stellar cancelled it](https://stellar.expert/explorer/testnet/tx/f95714b6336212d62fbe416665fd24ba03351dbe8a670a5ca20e2ca22d03cfed), and the dollars stayed.
 
 **It kept happening.** On 30 and 31 December, six real swaps from dollars to euros at Soroswap lost $15.71 together, that $5.88 among them. Before each one, Halley's price was already on Stellar's test network, and by that price the answer was no. All six came from that one account, and it is not ours. [Each swap, and the price before it](docs/proof.md#six-losses-from-dollars-to-euros).
+
+**And after the no?** A fair price was still to be had. The next payment of at least that size on Stellar's own exchange came 10 minutes to 4 hours later. At its price each one brings more than Halley's minimum, 14.57 euros more together, and the fees change that by cents. Those are other people's payments. [Each one, with both transactions](docs/proof.md#after-a-no).
 
 Halley writes its price there every minute, and every real swap that comes after it marks that price. [See the marks](https://gethalley.up.railway.app/swaps#marks), right and wrong ones.
 
@@ -149,6 +153,7 @@ The larger the payment, the more a mistake costs. On 28 December, turning 1,000 
 
 A price can look right while the money does not arrive. So every five minutes [a test dollar really makes the trip](https://gethalley.up.railway.app/fly): out through one pool, home through another. When it does not come home, Halley names the place that broke and writes it on Stellar.
 
+- **[Tested in the open](#our-price-came-12-seconds-before-a-loss).** Our price is on Stellar first, every minute. Real swaps mark it afterwards, and nobody can change that price any more, not even us.
 - **[Break it in secret](https://gethalley.up.railway.app/break).** Take your own copy of the route and change one thing, or nothing. Halley has to say what you changed, and where.
 - **[Other contracts can ask](contracts/orbit-consumer/src/lib.rs)** whether the dollar came home, before they trade.
 - **[The minimum comes from outside the pool](packages/sdk/src/minimum.ts),** and sits inside the payment, where Stellar enforces it.
