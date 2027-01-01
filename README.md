@@ -189,6 +189,8 @@ flowchart TD
   H((One test dollar, every 5 minutes)) --> R[(Did it come home?)] --> Q
 ```
 
+**The fair minimum works alone.** It is all that the add-on and the one call in your app need. Our contracts and the orbiting dollar are extra, for teams that want their own contracts to check as well.
+
 | Part | What it does |
 |---|---|
 | [`packages/sdk`](packages/sdk) | Reads an unsigned payment, raises its minimum, and changes nothing else |
