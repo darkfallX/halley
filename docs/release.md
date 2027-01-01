@@ -2,7 +2,7 @@
 
 One dollar, in permanent orbit around Stellar. Made for Stellar Hacks: Full Orbit. [See it flying](https://gethalley.up.railway.app).
 
-## What really ran, and what did not
+## What ran, and where
 | | |
 |---|---|
 | **Ran on Stellar's test network** | The laps, the guard and its refusals, the treasury, the thirteen experiments, the eight trips through real apps and the Full Orbit. Transactions are in every receipt under `evidence/`. On a public server since 25 December 2026 |

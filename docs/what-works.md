@@ -55,7 +55,7 @@ Every row says how far it was tested, where the code is, and how to see it yours
 | Trip | How far | Code | See it | Record |
 |---|---|---|---|---|
 | R01 our own lap, two pools | test network | `packages/routes` | `pnpm orbit run` | `evidence/7ea12679-2ebd-498a-b7b8-29c868fa6699` |
-| R02 change money. No usable euro there, so that part is not done | test network | `packages/journeys/src` | `pnpm orbit journey --route R02` | `evidence/journeys/R02` |
+| R02 change money, between dollars and lumens. The test exchange offered 0.012 euros for a dollar, and Halley refused it | test network | `packages/journeys/src` | `pnpm orbit journey --route R02` | `evidence/journeys/R02` |
 | R03 Soroswap and Aquarius against Stellar's exchange | test network | `packages/journeys/src` | `pnpm orbit journey --route R03` | `evidence/journeys/R03` |
 | R04 lend on Blend, and take it back | test network | `packages/journeys/src` | `pnpm orbit journey --route R04` | `evidence/journeys/R04` |
 | R05 to Arc and home, over Circle's bridge | test network | `packages/journeys/src` | `pnpm orbit journey --route R05` | `evidence/journeys/R05` |
