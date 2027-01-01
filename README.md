@@ -8,7 +8,7 @@
 
 That protection is one number: the least you accept. Theirs came from the same pool that paid them badly.<br>Halley finds the real price somewhere else, and puts that into your swap.<br>If less would arrive, Stellar cancels it.
 
-**Halley writes its price on Stellar before anybody trades. Then real swaps test it.**<br>Anyone can [check the answers](#our-price-came-12-seconds-before-a-loss), also the times we got it wrong.
+**Halley writes its price on Stellar before anybody trades. Then real swaps test it.**<br>Anyone can [check the answers](#our-price-came-12-seconds-before-a-loss) on Stellar.
 
 [**Try a swap**](https://gethalley.up.railway.app/addon) · [See the proof](#the-proof) · [Judging? Start here](#judging-start-here) · [Open Halley](https://gethalley.up.railway.app)
 
@@ -66,7 +66,7 @@ We ran that swap again on the test network, with Halley's minimum in it. [Stella
 
 **It kept happening.** On 30 and 31 December, six real swaps from dollars to euros at Soroswap lost $15.71 together, that $5.88 among them. Before each one, Halley's price was already on Stellar's test network, and by that price the answer was no. All six came from that one account, and it is not ours. [Each swap, and the price before it](docs/proof.md#six-losses-from-dollars-to-euros).
 
-**And after the no?** A fair price was still to be had. The next payment of at least that size on Stellar's own exchange came 10 minutes to 4 hours later. At its price each one brings more than Halley's minimum, 14.57 euros more together, and the fees change that by cents. Those are other people's payments. [Each one, with both transactions](docs/proof.md#after-a-no).
+**And after the no?** A fair price was still to be had. For each of the six we looked up the next payment of at least that size on Stellar's own exchange, 10 minutes to 4 hours later. Every time, its price was better than Halley's minimum. At those prices the six would have brought 14.57 euros more together, and the fees change that by cents. Those payments are other people's. [Each one, with both transactions](docs/proof.md#after-a-no).
 
 Halley writes its price there every minute, and every real swap that comes after it marks that price. [See the marks](https://gethalley.up.railway.app/swaps#marks), right and wrong ones.
 

@@ -20,7 +20,7 @@ The recheck returns `0` if everything passed, `1` for a wrong result and `2` for
 
 ![A 24-hour check on 26 December counted 288 test laps home](pictures/laps.webp)
 
-## One alert we got wrong
+## How a false alert made our prices better
 
 At 13:26 UTC on 25 December, Halley flagged a $10 round trip through three currencies on the Stellar DEX. We’d skipped a route because it used the same trade twice. That was our pricing mistake. We now price the second trade and check smaller amounts against larger ones. [What happened and how we fixed it](evidence-register.md#counting-ourselves-and-what-went-wrong-26-dec-2026).
 
@@ -162,7 +162,7 @@ Was there a fair price for those six amounts after all? For each we took the fir
 | [31 December, 10:41](https://stellar.expert/explorer/public/tx/1f04ec696989000ef2dd7cdd2ac39e94611dff7a90e6a174fe82183a89801974) | 87.47 dollars | 81.42 euros | 82.10 euros | [20 minutes later](https://stellar.expert/explorer/public/tx/454db27a3f28e3144631e0e92f0b564063eba71e8a0d431a0fa42e1b9083795c), 10,000.00 dollars | **82.62 euros** |
 | [31 December, 10:50](https://stellar.expert/explorer/public/tx/aa3aac1a1d2f149813f5d54b0a96c41868fecc333409e6b04a49351cd0787710) | 130.71 dollars | 120.87 euros | 122.72 euros | [10 minutes later](https://stellar.expert/explorer/public/tx/454db27a3f28e3144631e0e92f0b564063eba71e8a0d431a0fa42e1b9083795c), 10,000.00 dollars | **123.46 euros** |
 
-Each time the full amount brings more than Halley's minimum. Together that is **14.57 euros more** than they got. The wait is the time until somebody else sent that much. A fair offer may have stood there sooner.
+Each time, that price was better than Halley's minimum. At those prices the six payments would have brought **14.57 euros more** together. The wait is the time until somebody else sent that much. A fair offer may have stood there sooner.
 
 Fees change little. A cancelled swap costs at most the fee that they paid anyway, 0.10 to 1.60 XLM, and the payments in the table cost 0.00001 or 0.00002 XLM. These are other people's payments, so this is what the exchange paid and not a payment of ours. `node apps/cli/src/after.ts` asks Stellar about [each one](../evidence/swaps/after-a-no.json).
 
