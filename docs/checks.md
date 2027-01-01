@@ -1,13 +1,13 @@
 # What was checked
 
-Made by `pnpm check` on 2026-12-31 14:15 UTC, at commit `f6714d7`. Run it yourself: it needs no server, key or account.
+Made by `pnpm check` on 2027-01-01 06:15 UTC, at commit `2d4574c`. Run it yourself: it needs no server, key or account.
 
 | Check | Result | |
 |---|---|---|
 | Types | passed | No errors in strict mode |
-| Tests | passed | 930 of 930. 1 more only on another kind of computer: lock.test.ts is not fooled when a new container gives the old number to something else |
+| Tests | passed | 935 of 935. 1 more only on another kind of computer: lock.test.ts is not fooled when a new container gives the old number to something else |
 | Contract tests | passed | 98 passed |
-| Keys and passwords in the history | passed | Nothing found in 117,117 added lines. |
+| Keys and passwords in the history | passed | Nothing found in 117,573 added lines. |
 | Known flaws in the libraries | passed | No known vulnerabilities found |
 | Every receipt in this copy, against public records (a few minutes) | passed | 36 of 36 check out |
 | Original and public contract addresses on Stellar testnet | passed | 24 deployed contracts matched |
@@ -20,7 +20,7 @@ Made by `pnpm check` on 2026-12-31 14:15 UTC, at commit `f6714d7`. Run it yourse
 | A fair price is the lower of two, and in 9,291 real swaps that catches the same losses and refuses far fewer fair ones | passed, 5 tests |
 | Our price is on Stellar before the swaps it is marked by, every mark is shown, and none is ever changed | passed, 5 tests |
 | A payment gets a fair least before it is signed, nothing else in it changes, and what we cannot read stays as it was | passed, 5 tests |
-| Of thirty real swaps run again by today's rule, Stellar cancelled twelve of the fifteen that lost, $39.51 of $40.94, and paid the fifteen that were fair | passed, 5 tests |
+| Of thirty real swaps run again by today's rule, Stellar cancelled twelve of the fifteen that lost, $39.51 of $40.94, and paid the fifteen that were fair | passed, 6 tests |
 | Of eleven real swaps from dollars to euros run again, Stellar cancelled the one that lost and paid the ten that were fair, and our price was there before that loss | passed, 4 tests |
 | The browser add-on raises the least of a swap on its way to the wallet, leaves everything else alone, and tells nobody | passed, 7 tests |
 | An honest swap is never called a loss, and a week is vouched for only once every price was read | passed, 5 tests |
