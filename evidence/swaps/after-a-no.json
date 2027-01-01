@@ -1,0 +1,89 @@
+{
+ "about": "Six real swaps from dollars to euros at Soroswap that Halley's price said no to, and for each the first payment after it that went straight from USDC to EURC on Stellar's own exchange and was at least as large. All are other people's. Amounts are in units of 0.0000001.",
+ "swaps": [
+  {
+   "tx": "0efabdb6e1eb821b423578260d1c8c98a62195aafbe85d6dd4d01179de9c593f",
+   "at": "2026-12-30T06:30:14Z",
+   "paid": "1966380069",
+   "got": "1800360498",
+   "least": "1840577211",
+   "price": "d8a9d4eb8a33ad67d6f61fbf5c87682cd4ee02aaec30a4ad8d0423f1a48ab712",
+   "later": {
+    "tx": "7961f753cadf1e3d5fe5526acfca54c27723c136909cbe16dc55bfd2f2714212",
+    "at": "2026-12-30T07:32:50Z",
+    "paid": "3978600000",
+    "got": "3753842816"
+   }
+  },
+  {
+   "tx": "b5f16a6e422aa3d19a9bf6fc83bb56e0c02bb35ae9e762578873055c7f221d23",
+   "at": "2026-12-30T21:30:53Z",
+   "paid": "884677638",
+   "got": "824051921",
+   "least": "830859646",
+   "price": "e34316eed2a7c6d556913f9664684e3cd52ef0c33c5d98d69c7985961dd15988",
+   "later": {
+    "tx": "148d2e3e473eecbbb813dd814d58ad9a7be4f6b335987b3f5fe467b16ef50bc1",
+    "at": "2026-12-30T22:10:14Z",
+    "paid": "2573300000",
+    "got": "2433740163"
+   }
+  },
+  {
+   "tx": "af0c7168f541ae4676eaa4ac5383c65cd78d54f3f54f820a47d27fe489859a03",
+   "at": "2026-12-31T03:31:27Z",
+   "paid": "1179474755",
+   "got": "1097364938",
+   "least": "1107292512",
+   "price": "5f33df1f5f1523ef86c6349fa35ceb465e5be58cacb23e15a81ead9510193db5",
+   "later": {
+    "tx": "0a084b93905c154ac0fbacc17e3986fb65f0598868730bf05288f894abda2ae5",
+    "at": "2026-12-31T07:31:39Z",
+    "paid": "8700000000",
+    "got": "8232108326"
+   }
+  },
+  {
+   "tx": "b4345aeea7466c053e32339f176f4eeb6cdee9c98cae68e33384ba7c5bcfe0b3",
+   "at": "2026-12-31T10:24:45Z",
+   "paid": "1218607018",
+   "got": "1131115136",
+   "least": "1143840476",
+   "price": "f5c2f350c452e1b15a6995504b3be9a992d63a438854941ff584182bef6fe01a",
+   "later": {
+    "tx": "d4e4d51832d8f30f5bffc94838b8006a326c5b01f9f093eccf55ceb3baeac4c3",
+    "at": "2026-12-31T10:38:55Z",
+    "paid": "2884500000",
+    "got": "2728543179"
+   }
+  },
+  {
+   "tx": "1f04ec696989000ef2dd7cdd2ac39e94611dff7a90e6a174fe82183a89801974",
+   "at": "2026-12-31T10:41:20Z",
+   "paid": "874651073",
+   "got": "814222381",
+   "least": "820962429",
+   "price": "4470ddbe19d125569afff26f3dcd25a683bb4dbd974cd3815ca2650e587908b3",
+   "later": {
+    "tx": "454db27a3f28e3144631e0e92f0b564063eba71e8a0d431a0fa42e1b9083795c",
+    "at": "2026-12-31T11:00:50Z",
+    "paid": "100000000000",
+    "got": "94456214730"
+   }
+  },
+  {
+   "tx": "aa3aac1a1d2f149813f5d54b0a96c41868fecc333409e6b04a49351cd0787710",
+   "at": "2026-12-31T10:50:35Z",
+   "paid": "1307093186",
+   "got": "1208734777",
+   "least": "1227223626",
+   "price": "65ed070e7e11400ebd1326a50c2cb686ad88146112ecf0b1d0bfa93a23b383d2",
+   "later": {
+    "tx": "454db27a3f28e3144631e0e92f0b564063eba71e8a0d431a0fa42e1b9083795c",
+    "at": "2026-12-31T11:00:50Z",
+    "paid": "100000000000",
+    "got": "94456214730"
+   }
+  }
+ ]
+}
