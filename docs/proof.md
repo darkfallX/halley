@@ -132,6 +132,21 @@ On [Aquarius's test site](https://testnet.aqua.network), 20 lumens were worth ab
 
 Every minute, Halley writes its price on the test network. About 20 minutes after a real swap, it is marked by the newest price that was there before it. A mark is never changed, and [every one counts](https://gethalley.up.railway.app/swaps#marks). `pnpm orbit marks --server https://gethalley.up.railway.app` asks Stellar's own two servers whether our price was there in time, whether it says what we claim, and whether the swap paid that much.
 
+#### Six losses from dollars to euros
+
+On 30 and 31 December, six real swaps from dollars to euros at Soroswap lost money after our price was already there. All times are UTC.
+
+| Day | Our price, on the test network | The swap, on the real network | Paid | Halley's minimum | They got | Lost |
+|---|---|---|---|---|---|---|
+| 30 December | [06:30:02](https://stellar.expert/explorer/testnet/tx/d8a9d4eb8a33ad67d6f61fbf5c87682cd4ee02aaec30a4ad8d0423f1a48ab712) | [06:30:14](https://stellar.expert/explorer/public/tx/0efabdb6e1eb821b423578260d1c8c98a62195aafbe85d6dd4d01179de9c593f) | 196.64 dollars | 184.06 euros | 180.04 euros | $5.88 |
+| 30 December | [21:30:02](https://stellar.expert/explorer/testnet/tx/e34316eed2a7c6d556913f9664684e3cd52ef0c33c5d98d69c7985961dd15988) | [21:30:53](https://stellar.expert/explorer/public/tx/b5f16a6e422aa3d19a9bf6fc83bb56e0c02bb35ae9e762578873055c7f221d23) | 88.47 dollars | 83.09 euros | 82.41 euros | $1.35 |
+| 31 December | [03:31:02](https://stellar.expert/explorer/testnet/tx/5f33df1f5f1523ef86c6349fa35ceb465e5be58cacb23e15a81ead9510193db5) | [03:31:27](https://stellar.expert/explorer/public/tx/af0c7168f541ae4676eaa4ac5383c65cd78d54f3f54f820a47d27fe489859a03) | 117.95 dollars | 110.73 euros | 109.74 euros | $1.76 |
+| 31 December | [10:24:02](https://stellar.expert/explorer/testnet/tx/f5c2f350c452e1b15a6995504b3be9a992d63a438854941ff584182bef6fe01a) | [10:24:45](https://stellar.expert/explorer/public/tx/b4345aeea7466c053e32339f176f4eeb6cdee9c98cae68e33384ba7c5bcfe0b3) | 121.86 dollars | 114.38 euros | 113.11 euros | $2.33 |
+| 31 December | [10:41:02](https://stellar.expert/explorer/testnet/tx/4470ddbe19d125569afff26f3dcd25a683bb4dbd974cd3815ca2650e587908b3) | [10:41:20](https://stellar.expert/explorer/public/tx/1f04ec696989000ef2dd7cdd2ac39e94611dff7a90e6a174fe82183a89801974) | 87.47 dollars | 82.10 euros | 81.42 euros | $1.40 |
+| 31 December | [10:50:02](https://stellar.expert/explorer/testnet/tx/65ed070e7e11400ebd1326a50c2cb686ad88146112ecf0b1d0bfa93a23b383d2) | [10:50:35](https://stellar.expert/explorer/public/tx/aa3aac1a1d2f149813f5d54b0a96c41868fecc333409e6b04a49351cd0787710) | 130.71 dollars | 122.72 euros | 120.87 euros | $2.99 |
+
+Together that is $15.71. By our price, Halley's minimum would have stopped each of them. All six are from the account of 24 December, and it is not ours.
+
 ### The lower of two prices
 
 A coin can be a little cheaper on Stellar than outside. Then no swap there can reach the price outside, and a strict minimum turns fair ones away. So Halley takes the lower of the price outside and what Stellar's own exchange paid in the last five minutes that are over. Somebody could push that second price down on purpose, so it may take off 1% at most.
