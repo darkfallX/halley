@@ -149,6 +149,23 @@ On 30 and 31 December, six real swaps from dollars to euros at Soroswap lost mon
 
 Together that is $15.71. By our price, Halley's minimum would have stopped each of them. All six are from the account of 24 December, and it is not ours.
 
+#### After a no
+
+Was there a fair price for those six amounts after all? For each we took the first payment after it that went straight from dollars to euros on Stellar's own exchange and was at least as large, whatever it got. Then we worked out what the same amount brings at its average price.
+
+| The swap (UTC) | Paid | They got | Halley's minimum | The next payment of that size | The same amount there |
+|---|---|---|---|---|---|
+| [30 December, 06:30](https://stellar.expert/explorer/public/tx/0efabdb6e1eb821b423578260d1c8c98a62195aafbe85d6dd4d01179de9c593f) | 196.64 dollars | 180.04 euros | 184.06 euros | [63 minutes later](https://stellar.expert/explorer/public/tx/7961f753cadf1e3d5fe5526acfca54c27723c136909cbe16dc55bfd2f2714212), 397.86 dollars | **185.53 euros** |
+| [30 December, 21:30](https://stellar.expert/explorer/public/tx/b5f16a6e422aa3d19a9bf6fc83bb56e0c02bb35ae9e762578873055c7f221d23) | 88.47 dollars | 82.41 euros | 83.09 euros | [39 minutes later](https://stellar.expert/explorer/public/tx/148d2e3e473eecbbb813dd814d58ad9a7be4f6b335987b3f5fe467b16ef50bc1), 257.33 dollars | **83.67 euros** |
+| [31 December, 03:31](https://stellar.expert/explorer/public/tx/af0c7168f541ae4676eaa4ac5383c65cd78d54f3f54f820a47d27fe489859a03) | 117.95 dollars | 109.74 euros | 110.73 euros | [4 hours later](https://stellar.expert/explorer/public/tx/0a084b93905c154ac0fbacc17e3986fb65f0598868730bf05288f894abda2ae5), 870.00 dollars | **111.60 euros** |
+| [31 December, 10:24](https://stellar.expert/explorer/public/tx/b4345aeea7466c053e32339f176f4eeb6cdee9c98cae68e33384ba7c5bcfe0b3) | 121.86 dollars | 113.11 euros | 114.38 euros | [14 minutes later](https://stellar.expert/explorer/public/tx/d4e4d51832d8f30f5bffc94838b8006a326c5b01f9f093eccf55ceb3baeac4c3), 288.45 dollars | **115.27 euros** |
+| [31 December, 10:41](https://stellar.expert/explorer/public/tx/1f04ec696989000ef2dd7cdd2ac39e94611dff7a90e6a174fe82183a89801974) | 87.47 dollars | 81.42 euros | 82.10 euros | [20 minutes later](https://stellar.expert/explorer/public/tx/454db27a3f28e3144631e0e92f0b564063eba71e8a0d431a0fa42e1b9083795c), 10,000.00 dollars | **82.62 euros** |
+| [31 December, 10:50](https://stellar.expert/explorer/public/tx/aa3aac1a1d2f149813f5d54b0a96c41868fecc333409e6b04a49351cd0787710) | 130.71 dollars | 120.87 euros | 122.72 euros | [10 minutes later](https://stellar.expert/explorer/public/tx/454db27a3f28e3144631e0e92f0b564063eba71e8a0d431a0fa42e1b9083795c), 10,000.00 dollars | **123.46 euros** |
+
+Each time the full amount brings more than Halley's minimum. Together that is **14.57 euros more** than they got. The wait is the time until somebody else sent that much. A fair offer may have stood there sooner.
+
+Fees change little. A cancelled swap costs at most the fee that they paid anyway, 0.10 to 1.60 XLM, and the payments in the table cost 0.00001 or 0.00002 XLM. These are other people's payments, so this is what the exchange paid and not a payment of ours. `node apps/cli/src/after.ts` asks Stellar about [each one](../evidence/swaps/after-a-no.json).
+
 ### The lower of two prices
 
 A coin can be a little cheaper on Stellar than outside. Then no swap there can reach the price outside, and a strict minimum turns fair ones away. So Halley takes the lower of the price outside and what Stellar's own exchange paid in the last five minutes that are over. Somebody could push that second price down on purpose, so it may take off 1% at most.
