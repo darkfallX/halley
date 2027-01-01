@@ -132,6 +132,8 @@ On [Aquarius's test site](https://testnet.aqua.network), 20 lumens were worth ab
 
 Every minute, Halley writes its price on the test network. About 20 minutes after a real swap, it is marked by the newest price that was there before it. A mark is never changed, and [every one counts](https://gethalley.up.railway.app/swaps#marks). `pnpm orbit marks --server https://gethalley.up.railway.app` asks Stellar's own two servers whether our price was there in time, whether it says what we claim, and whether the swap paid that much.
 
+[The marks as they stood on 1 January, 10:43 UTC](../evidence/swaps/2027-01-01-marks.json), just as our server answered: 795 swaps by today's rule. It would have stopped 8 of the 9 losses, and refused 6 of the 786 fair ones. The live count goes on from there. Before that rule, 109 swaps were marked by the price outside alone. They are counted apart, in the same file.
+
 #### Six losses from dollars to euros
 
 On 30 and 31 December, six real swaps from dollars to euros at Soroswap lost money after our price was already there. All times are UTC.
@@ -163,7 +165,7 @@ Those 12 were $39.51 of the $40.94 that was lost that week. The older swaps are 
 
 ### Who lost, and where
 
-Those 120 losses came from ten accounts. This is what the lower of the two prices does with them, by the place where the payer sent the swap:
+Those 120 losses came from ten accounts. **For seven of the ten, Halley would have stopped at least one loss.** This is what the lower of the two prices does with them, by the place where the payer sent the swap:
 
 | Where | Accounts | Losses | Cancelled | Money kept |
 |---|---|---|---|---|
