@@ -1,6 +1,6 @@
 # Evidence register
 
-Facts checked by running something, with the date. Anything not listed here is unproven.
+A dated record of what we ran and what came out, mostly from the days of building. The newest results are on [the proof page](proof.md).
 
 ## Before building, 23 Dec 2026
 
