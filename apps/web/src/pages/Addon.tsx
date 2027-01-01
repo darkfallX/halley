@@ -12,7 +12,7 @@ const AGAIN = 'f01c59669fb39549cd17e0a8058c67f383714b9ed4b99e8abc13a866e3a411bb'
 const FACTS = [
   ['Your key', 'Never. You still sign in your wallet.'],
   ['Your payment', 'It stays in your browser.'],
-  ['No fresh price', 'It changes nothing, and says so.'],
+  ['No fresh price', 'Your swap waits. You cancel it, or go on without Halley.'],
 ]
 const WORKS = [
   ['Exchanges', 'Soroswap and Aquarius'],

@@ -1,4 +1,4 @@
-import { hideNotice, showNotice } from '@orbit/addon/notice'
+import { askNotice, hideNotice, showNotice } from '@orbit/addon/notice'
 import { type Said, watch } from '@orbit/addon/watch'
 import { REAL_LOSS, swapInside } from '@orbit/sdk'
 import { useEffect, useRef, useState } from 'react'
@@ -17,29 +17,39 @@ export function Practice() {
   const [isAsking, setAsking] = useState(false)
   const [signs, setSigns] = useState<string | null>(null)
   const [said, setSaid] = useState<Said | null>(null)
+  const [isCancelled, setCancelled] = useState(false)
   const leaveNext = useRef(false)
+  /** An answer to an earlier press must not show up in this one. */
+  const press = useRef(0)
   const wallet = useRef<HTMLElement>(null)
   const notice = useRef<HTMLDivElement>(null)
   useEffect(() => hideNotice, [])
   // On a phone the answer is further down: first what Halley says, and then the wallet.
   useEffect(() => {
-    if (signs && matchMedia('(max-width: 700px)').matches) (said ? notice : wallet).current?.scrollIntoView()
+    if ((signs || said) && matchMedia('(max-width: 700px)').matches) (said ? notice : wallet).current?.scrollIntoView()
   }, [signs, said])
   const pick = (on: boolean) => {
+    press.current++
     hideNotice()
+    setAsking(false)
     setOn(on)
     setSigns(null)
     setSaid(null)
+    setCancelled(false)
   }
   const swap = (withIt: boolean) => {
     setOn(withIt)
     setAsking(true)
     setSigns(null)
     setSaid(null)
+    setCancelled(false)
+    const mine = ++press.current
     hideNotice()
     const page = {
-      postMessage: (message: { transactionXdr: string }) => {
-        setSigns(swapInside(message.transactionXdr).minimum)
+      postMessage: (message: { transactionXdr?: string }) => {
+        if (mine !== press.current) return
+        if (message.transactionXdr) setSigns(swapInside(message.transactionXdr).minimum)
+        else setCancelled(true)
         setAsking(false)
       },
     }
@@ -51,8 +61,14 @@ export function Practice() {
           return 'leave it'
         },
         said: now => {
+          if (mine !== press.current) return
           setSaid(now)
           showNotice(now, () => (leaveNext.current = true), notice.current)
+        },
+        ask: async now => {
+          if (mine !== press.current) return false
+          setSaid(now)
+          return askNotice(now, notice.current)
         },
       })
     page.postMessage({ source: 'FREIGHTER_EXTERNAL_MSG_REQUEST', type: 'SUBMIT_TRANSACTION', transactionXdr: SAMPLE } as never)
@@ -82,11 +98,11 @@ export function Practice() {
             </dd>
           </dl>
           <button className="b" onClick={() => swap(isOn)} disabled={isAsking}>
-            {isAsking ? 'Checking' : 'Swap'}
+            {!isAsking ? 'Swap' : said ? 'Waiting for you' : 'Checking'}
           </button>
         </section>
         <div ref={notice} className="notice" />
-        <section ref={wallet} tabIndex={-1} aria-label="A practice wallet" className={signs ? undefined : 'asleep'}>
+        <section ref={wallet} tabIndex={-1} aria-label="A practice wallet" className={signs || isCancelled ? undefined : 'asleep'}>
           <h2>Your wallet</h2>
           <div role="status">
             {signs ? (
@@ -105,8 +121,10 @@ export function Practice() {
                     </small>
                   </p>
                 )}
-                {isOn && said?.answer === 'cannot tell' && <p>No fresh price just now, so Halley changed nothing.</p>}
+                {isOn && said?.answer === 'cannot tell' && <p>You went on without Halley.</p>}
               </>
+            ) : isCancelled ? (
+              <p>You cancelled it. Your money stays.</p>
             ) : (
               <p>Press Swap.</p>
             )}
