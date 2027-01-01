@@ -68,7 +68,10 @@ export function Practice() {
         ask: async now => {
           if (mine !== press.current) return false
           setSaid(now)
-          return askNotice(now, notice.current)
+          const goesOn = await askNotice(now, notice.current)
+          // The question goes away, and the keyboard moves on to the answer.
+          if (mine === press.current) wallet.current?.focus({ preventScroll: true })
+          return goesOn
         },
       })
     page.postMessage({ source: 'FREIGHTER_EXTERNAL_MSG_REQUEST', type: 'SUBMIT_TRANSACTION', transactionXdr: SAMPLE } as never)
@@ -126,7 +129,7 @@ export function Practice() {
             ) : isCancelled ? (
               <p>You cancelled it. Your money stays.</p>
             ) : (
-              <p>Press Swap.</p>
+              <p>{isAsking && said ? 'It has heard nothing yet.' : 'Press Swap.'}</p>
             )}
           </div>
           {signs && !isOn && (
