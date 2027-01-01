@@ -62,11 +62,11 @@ On 30 December 2026, two things happened on Stellar:
 
 We ran that swap again on the test network, with Halley's minimum in it. [Stellar cancelled it](https://stellar.expert/explorer/testnet/tx/f95714b6336212d62fbe416665fd24ba03351dbe8a670a5ca20e2ca22d03cfed), and the dollars stayed.
 
-**It kept happening.** On 30 and 31 December, six real swaps from dollars to euros at Soroswap lost $15.71 together, that $5.88 among them. Before each one, Halley's price was already on Stellar's test network, and by that price the answer was no. All six came from that one account, and it is not ours.
+**It kept happening.** On 30 and 31 December, six real swaps from dollars to euros at Soroswap lost $15.71 together, that $5.88 among them. Before each one, Halley's price was already on Stellar's test network, and by that price the answer was no. All six came from that one account, and it is not ours. [Each swap, and the price before it](docs/proof.md#six-losses-from-dollars-to-euros).
 
 Halley writes its price there every minute, and every real swap that comes after it marks that price. [See the marks](https://gethalley.up.railway.app/swaps#marks), right and wrong ones.
 
-**When Halley says no to a fair swap.** By 1 January those marks say that it would have stopped 8 of 9 losses, and refused 6 of 786 fair swaps. On [9,291 earlier swaps](docs/proof.md#the-lower-of-two-prices) it would have refused 4% of the fair ones. A wrong no costs a tiny network fee and another try, and the money stays. A bad swap that goes through is gone for good. After a no, [ask which place pays a fair price right now](https://gethalley.up.railway.app/size?from=USDC&to=EURC&amount=1000).
+**When Halley says no to a fair swap.** By 1 January, real swaps had marked today's rule 795 times. It would have stopped 8 of the 9 losses, and refused 6 of the 786 fair ones. On [9,291 earlier swaps](docs/proof.md#the-lower-of-two-prices) it would have refused 4% of the fair ones. A wrong no costs a tiny network fee and another try, and the money stays. A bad swap that goes through is gone for good. After a no, [ask which place pays a fair price right now](https://gethalley.up.railway.app/size?from=USDC&to=EURC&amount=1000).
 
 ## Use it in three places
 
