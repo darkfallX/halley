@@ -216,6 +216,13 @@ const CLAIMS: [string, string[]][] = [
     ],
   ],
   [
+    'Six amounts that our price said no to would all have brought a fair price soon after, 14.57 euros more together',
+    [
+      'finds a larger payment after each refused swap, at a price that Halley says yes to',
+      'adds up what the six would have got more, and how long it took',
+    ],
+  ],
+  [
     'The browser add-on raises the least of a swap on its way to the wallet, leaves everything else alone, and tells nobody',
     [
       'gets a fair minimum, and nothing else in the message changes',

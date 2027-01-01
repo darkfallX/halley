@@ -45,6 +45,7 @@ A command that needs a running server asks the one on this computer. Add `--serv
 | `pnpm orbit swaps <account or transaction> [--json]` | What one account's own swaps lost: at exchanges and inside payments, in up to 90 days or its last 1,000 operations. Needs no server or key, sends nothing |
 | `node apps/cli/src/thirty.ts --verify` | Asks Stellar again about thirty real swaps that we ran again with a fair least, by today's rule and by the first one: how each ended, how much arrived, and who cancelled it and why. Leave out `--verify` to run those that are missing. Needs no server |
 | `node apps/cli/src/euros.ts --verify` | The same for 11 of the 15 swaps from dollars to euros of one week, and whether our price was on Stellar before the one that lost |
+| `node apps/cli/src/after.ts` | Asks Stellar what six refused amounts would have brought soon after, on its own exchange |
 | `node apps/cli/src/two-prices.ts` | Works through 9,291 real swaps and counts what each price rule would have refused, and who lost where. Needs no server or internet |
 | `pnpm orbit marks --server <address>` | Checks our newest marks on Stellar itself: was our price there before the swap, was it still good, and did the swap pay that much? |
 | `pnpm orbit swaps verify` | Looks up our record of the swap of 24 December on Stellar, and works the loss out again |
