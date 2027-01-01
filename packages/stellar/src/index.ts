@@ -312,7 +312,7 @@ export class Chain {
    */
   async failureCode(hash: string): Promise<number | null | undefined> {
     const no = await this.refusal(hash)
-    return no && no.code
+    return no ? no.code : no
   }
 
   /** The same, with the contract that said it and its words, to keep them longer than a server does. `readRefusal` reads those again. */
