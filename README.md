@@ -62,6 +62,8 @@ On 30 December 2026, two things happened on Stellar:
 
 We ran that swap again on the test network, with Halley's minimum in it. [Stellar cancelled it](https://stellar.expert/explorer/testnet/tx/f95714b6336212d62fbe416665fd24ba03351dbe8a670a5ca20e2ca22d03cfed), and the dollars stayed.
 
+**It kept happening.** On 30 and 31 December, six real swaps from dollars to euros at Soroswap lost $15.71 together, that $5.88 among them. Before each one, Halley's price was already on Stellar's test network, and by that price the answer was no. All six came from that one account, and it is not ours.
+
 Halley writes its price there every minute, and every real swap that comes after it marks that price. [See the marks](https://gethalley.up.railway.app/swaps#marks), right and wrong ones.
 
 ## Use it in three places
